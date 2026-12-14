@@ -20,19 +20,32 @@ Open [localhost:3000](http://localhost:3000).
 | Command             | Purpose                                                                           |
 | ------------------- | --------------------------------------------------------------------------------- |
 | `pnpm dev`          | Start the development server                                                      |
+| `pnpm peers check`  | Verify dependency peer compatibility                                              |
 | `pnpm lint`         | Run the Next.js Core Web Vitals and TypeScript presets with zero warnings allowed |
 | `pnpm typecheck`    | Generate Next.js route types and check TypeScript                                 |
+| `pnpm test`         | Run Vitest unit and component tests once                                          |
+| `pnpm test:watch`   | Run Vitest in interactive watch mode                                              |
+| `pnpm test:e2e`     | Run Playwright E2E tests against `next start` (run `pnpm build` first)            |
 | `pnpm format`       | Format project files with Prettier                                                |
 | `pnpm format:check` | Verify formatting without editing files                                           |
 | `pnpm build`        | Build for production                                                              |
 | `pnpm start`        | Serve the production build                                                        |
 | `pnpm audit`        | Check dependencies for known vulnerabilities                                      |
 
-## ESLint peer warnings
+For local end-to-end testing, install Chromium once and build before running Playwright:
 
-Run `pnpm peers check` to inspect dependency compatibility. With the current lockfile, it exits with code 1 because `eslint-plugin-import@2.32.0`, `eslint-plugin-jsx-a11y@6.10.2` and `eslint-plugin-react@7.37.5` declare support only through ESLint 9.
+```sh
+pnpm exec playwright install chromium
+pnpm build
+pnpm test:e2e
+```
 
-[Next.js supports ESLint 10](https://nextjs.org/docs/app/api-reference/config/eslint), and `pnpm lint` passes with ESLint 10.17.0. Strict peer dependency checks can still block installation. Recheck the warnings when upgrading the Next.js ESLint preset or its plugins.
+## Dependency compatibility and CI
+
+- `pnpm peers check` passes (`0` issues): `eslint@9.39.5` is pinned because `eslint-plugin-import@2.32.0`, `eslint-plugin-jsx-a11y@6.10.2` and `eslint-plugin-react@7.37.5` (bundled by `eslint-config-next@16.5.1`) still declare peer support only through ESLint 9. ESLint 9 is marked upstream-deprecated; revisit upgrading to ESLint 10 once those plugins declare ESLint 10 compatibility.
+- `jsdom@29.1.1` is pinned because `jsdom@30+` requires Node.js `>=24.15.0` while the project targets `node: "24.x"`.
+- `vite@8.4.2` is pinned as an eligible release outside pnpm's default supply-chain release-age window.
+- Continuous integration in [the CI workflow](.github/workflows/ci.yml) runs frozen installs, peer checks, formatting, linting, type checking, Vitest, production build + Playwright E2E and `pnpm audit` on pull requests and pushes to `main`.
 
 ## Contributing
 

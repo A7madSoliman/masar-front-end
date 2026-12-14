@@ -8,7 +8,8 @@
 - The `@/*` alias maps to `src/*`. TypeScript 6 supplies the compiler API used by the current lint tooling.
 - [next.config.ts](../next.config.ts) wraps the config with `createNextIntlPlugin("./src/lib/i18n/request.ts")`, disables `poweredByHeader` and enables stable `typedRoutes`.
 - [tsconfig.json](../tsconfig.json) enables `strict`, `noUncheckedIndexedAccess` and `noFallthroughCasesInSwitch`.
-- [eslint.config.mjs](../eslint.config.mjs) enforces `@typescript-eslint/consistent-type-imports` (`type-imports` with `separate-type-imports` style) for TypeScript files alongside the Next.js Core Web Vitals, TypeScript and Prettier presets.
+- [eslint.config.mjs](../eslint.config.mjs) enforces `@typescript-eslint/consistent-type-imports` (`type-imports` with `separate-type-imports` style) for TypeScript files alongside the Next.js Core Web Vitals, TypeScript and Prettier presets. ESLint 9 (`9.39.5`) is pinned to preserve clean peer compatibility (`pnpm peers check` passes) because three plugins bundled by `eslint-config-next@16.5.1` (`eslint-plugin-import`, `eslint-plugin-jsx-a11y`, `eslint-plugin-react`) still cap peer ranges at ESLint 9; ESLint 9 is upstream-deprecated and should be revisited when those plugins support ESLint 10.
+- Testing uses Vitest, React Testing Library (`jsdom`) and Playwright (`e2e/`). GitHub Actions CI is configured in [the CI workflow](../.github/workflows/ci.yml).
 - Pin direct dependencies and commit [pnpm-lock.yaml](../pnpm-lock.yaml) with dependency changes.
 
 ## Approved application structure
@@ -92,6 +93,17 @@ Use Tailwind CSS v4 logical properties so layouts mirror automatically between `
 - **Alignment and floats**: Use `text-start`, `text-end`, `float-start` and `float-end`.
 - **Icons and directional content**: Flip directional UI icons (such as arrows or chevrons) selectively with `rtl:rotate-180` or `rtl:-scale-x-100`, leaving brand marks and photography unflipped. Reserve physical directions or explicit `dir="ltr"` for inherently directional content such as phone numbers, coordinates or technical identifiers.
 
+## Implemented testing and CI foundation
+
+- **Testing layers and placement**:
+  - **Unit tests (`src/**/*.test.ts`)**: Run in Vitest for pure configuration, catalog parity, metadata helpers and request proxy behavior (`@vitest-environment node` for Next server request/response primitives).
+  - **Component tests (`src/**/*.test.tsx`)**: Run in Vitest with `jsdom` ([vitest.config.mts](../vitest.config.mts), [vitest.setup.ts](../vitest.setup.ts)) and React Testing Library, preferring accessible role/label queries over DOM structure assertions. `next-intl` is inlined in `test.server.deps.inline` so Vitest resolves extensionless internal Next imports cleanly.
+  - **End-to-end tests (`e2e/**/*.spec.ts`)**: Run in Playwright ([playwright.config.ts](../playwright.config.ts)) against the production Next.js server (`pnpm build` + `next start`). Verify async Server Components, App Router navigation, real cookies, HTTP status codes, redirects and headers through Playwright rather than brittle jsdom mocks. Avoid redundant tests and arbitrary coverage targets.
+- **Continuous integration ([.github/workflows/ci.yml](../.github/workflows/ci.yml))**:
+  - Runs on pull requests and pushes to `main` with `contents: read` permissions, concurrency cancellation on pull requests, SHA-pinned third-party actions and explicit job timeouts.
+  - Executes three parallel jobs: `Quality checks` (`pnpm install --frozen-lockfile`, `pnpm peers check`, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`), `Build and E2E` (`pnpm build`, Playwright Chromium cache, `pnpm test:e2e`, failure-only artifact upload) and `Dependency audit` (`pnpm audit`).
+- **Proposed `main` branch protection**: A GitHub repository ruleset for `main` requiring pull requests, merge commits, linear/non-force history and passing CI status checks while accommodating single-owner manual review and human merge approval (see the [workflow](WORKFLOW.md)) is **Proposed** and awaits explicit owner approval before application.
+
 ## Proposed environment and configuration boundaries
 
 No environment variables or runtime configuration modules are implemented yet. When configuration needs arise, apply these conventions:
@@ -140,11 +152,10 @@ Develop the frontend first. The future backend will use Node.js, Express and Pos
 
 The following choices are planned. Introduce each when its use case arises, without adding speculative packages ahead of need. See the [roadmap](ROADMAP.md) for milestone order.
 
-| Concern              | Direction                                                                                                                   |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| UI components        | Adopt shadcn/ui components selectively.                                                                                     |
-| Server state         | Use TanStack Query for server state management.                                                                             |
-| Forms and validation | Use React Hook Form and Zod.                                                                                                |
-| HTTP mocks           | Use MSW to simulate API responses during frontend development.                                                              |
-| Animation            | Use CSS for simple animations and Motion for complex interactions.                                                          |
-| Testing              | Use Vitest for unit tests, React Testing Library for component behavior and Playwright for end-to-end flows as appropriate. |
+| Concern              | Direction                                                          |
+| -------------------- | ------------------------------------------------------------------ |
+| UI components        | Adopt shadcn/ui components selectively.                            |
+| Server state         | Use TanStack Query for server state management.                    |
+| Forms and validation | Use React Hook Form and Zod.                                       |
+| HTTP mocks           | Use MSW to simulate API responses during frontend development.     |
+| Animation            | Use CSS for simple animations and Motion for complex interactions. |
