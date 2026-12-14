@@ -244,6 +244,51 @@ test.describe("MASAR Marketing Website", () => {
     await expect(page.getByText("Contact form preview mode")).toBeVisible();
   });
 
+  test("Service Pillars section matches desktop and mobile geometry with reduced motion", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    for (const [width, expectedCardWidth] of [
+      [1440, 372],
+      [400, 320],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/ar");
+      await page.evaluate(() => document.fonts.ready);
+
+      const section = page.locator("[data-home-service-pillars]");
+      await section.scrollIntoViewIfNeeded();
+      await expect(section).toBeVisible();
+      await expect(
+        section.getByRole("heading", {
+          level: 2,
+          name: "ركائز الخدمة الثلاث للنقل التنفيذي",
+        }),
+      ).toBeVisible();
+
+      const cards = section.locator("[data-pillars-card]");
+      await expect(cards).toHaveCount(3);
+      for (let i = 0; i < 3; i++) {
+        const box = await cards.nth(i).boundingBox();
+        expect(box).not.toBeNull();
+        expect(Math.round(box!.width)).toBe(expectedCardWidth);
+      }
+
+      await expect(section.locator("[data-pillars-clock-float]")).toHaveCSS(
+        "animation-name",
+        "none",
+      );
+
+      const hasOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+      );
+      expect(hasOverflow).toBe(false);
+    }
+  });
+
   test("honors reduced-motion preference without hiding revealed sections", async ({
     page,
   }) => {
