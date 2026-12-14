@@ -24,7 +24,9 @@ export default function LocaleNotFoundPage() {
             <p className="font-display text-sm font-semibold tracking-widest text-brand-primary">
               {t("code")}
             </p>
-            <CardTitle className="masar-heading-lg">{t("title")}</CardTitle>
+            <CardTitle as="h1" className="masar-heading-lg">
+              {t("title")}
+            </CardTitle>
             <CardDescription className="masar-body">
               {t("description")}
             </CardDescription>

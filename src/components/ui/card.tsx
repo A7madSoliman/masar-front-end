@@ -53,12 +53,17 @@ export function CardHeader({
   );
 }
 
+export interface CardTitleProps extends ComponentPropsWithoutRef<"h2"> {
+  as?: "h1" | "h2" | "h3" | "h4";
+}
+
 export function CardTitle({
+  as: Heading = "h2",
   className,
   ...props
-}: ComponentPropsWithoutRef<"h2">) {
+}: CardTitleProps) {
   return (
-    <h2
+    <Heading
       className={cn(
         "masar-heading-sm text-foreground-strong tracking-tight",
         className,
