@@ -2,7 +2,7 @@
 
 A multilingual premium mobility platform for individuals and corporate clients, built with Next.js and TypeScript.
 
-This repository contains the frontend foundation with localized Arabic (`/ar`, default RTL), English (`/en`, LTR) and French (`/fr`, LTR) routes plus a minimal language switcher. Mobility features and backend integration are planned.
+This repository contains the frontend foundation with localized Arabic (`/ar`, default RTL), English (`/en`, LTR) and French (`/fr`, LTR) routes, a localized header and language switcher, Tailwind CSS v4 design tokens, `next/font` multilingual typography and foundational accessible UI primitives (`src/components/ui/`). During `pnpm dev`, a development-only verification specimen is available at `/ar/design-system` (returning HTTP 404 in production). Mobility features and backend integration are planned.
 
 ## Local development
 
