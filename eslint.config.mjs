@@ -4,7 +4,13 @@ import nextTypeScript from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
 
 export default defineConfig([
-  ...nextVitals,
+  // Next loads the ESM accessibility fork as a namespace. ESLint needs its default export.
+  ...nextVitals.map((config) => {
+    const a11y = config.plugins?.["jsx-a11y"];
+    return a11y?.default
+      ? { ...config, plugins: { ...config.plugins, "jsx-a11y": a11y.default } }
+      : config;
+  }),
   ...nextTypeScript,
   {
     files: ["**/*.{ts,tsx,mts,cts}"],
