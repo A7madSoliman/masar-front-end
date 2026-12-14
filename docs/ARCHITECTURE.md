@@ -19,10 +19,10 @@ Organize `src` across four practical layers. Create directories only when real f
 ```text
 messages/           # Implemented — locale translation catalogs (ar.json, en.json, fr.json)
 src/
-├── app/            # Implemented — App Router routes ([locale]), layouts, not-found and global styles
+├── app/            # Implemented — App Router routes ([locale]), icon.svg, layouts, not-found and global styles
 ├── features/       # Approved convention — product domains (marketing, booking, auth, dashboard)
-├── components/     # Implemented (layout/language-switcher.tsx) — cross-feature shared UI (ui, layout)
-├── lib/            # Implemented (i18n/) — domain-agnostic shared utilities and client infrastructure
+├── components/     # Implemented — cross-feature UI primitives (ui/) and structural chrome (layout/)
+├── lib/            # Implemented — domain-agnostic helpers (fonts.ts, utils.ts) and i18n infrastructure (i18n/)
 └── proxy.ts        # Implemented — Next.js 16 request proxy for locale routing and cookie persistence
 ```
 
@@ -93,16 +93,26 @@ Use Tailwind CSS v4 logical properties so layouts mirror automatically between `
 - **Alignment and floats**: Use `text-start`, `text-end`, `float-start` and `float-end`.
 - **Icons and directional content**: Flip directional UI icons (such as arrows or chevrons) selectively with `rtl:rotate-180` or `rtl:-scale-x-100`, leaving brand marks and photography unflipped. Reserve physical directions or explicit `dir="ltr"` for inherently directional content such as phone numbers, coordinates or technical identifiers.
 
+## Implemented design foundation
+
+- **Tokens and dual-surface styling ([src/app/globals.css](../src/app/globals.css))**: Tailwind CSS v4 (`@theme inline`) defines semantic tokens for the default obsidian dark canvas (`#000000`, `#0E0E0E`, `#13100D`), champagne-gold brand accents and gradients (`#DBB882`, `#C39754`, `#AF804C`, `--gradient-brand-cta`, `--gradient-brand-metallic`), light modal/card surfaces (`.surface-light` `#FFFFFF`), corporate dashboard ivory surfaces (`.surface-ivory` `#FFF8EA`), field surfaces (`#F4F6FA`), border radii (`4px`–`24px` and pill), and elevation shadows. Dark mode is the default product surface with explicit light/ivory surface scopes rather than a speculative theme toggle.
+- **Contrast, focus and Forced Colors**: Brand gold CTAs pair approved gold fills with obsidian ink (`#13100D`) text (WCAG AA/AAA), muted copy adapts per surface (`#B1B4B6`/`#868B89` on dark, `#5B5F62` on light/ivory), a global `:focus-visible` ring (`2px` offset outline) marks keyboard focus, and `@media (forced-colors: active)` restores explicit system borders and text colors on gradients and outlines.
+- **Multilingual typography ([src/lib/fonts.ts](../src/lib/fonts.ts))**: Self-hosted SIL OFL 1.1 Google Fonts loaded via `next/font/google` (`IBM Plex Sans Arabic` for Arabic, `Baskervville` for English/French display headings, `DM Sans` for English/French UI/body) resolve dynamically by `<html lang>` with unitless line heights and a responsive `clamp()` display/heading scale.
+- **Responsive layout and UI primitives (`src/components/ui/`)**: Server-first named-export primitives (`Container`, `Separator`, `DirectionalIcon`, `Button`, `Card`, `Badge`, `Alert`, `Label`, `Input`, `Textarea`, `Checkbox`, `FormField`, `Skeleton`) built with `clsx`, `tailwind-merge`, `class-variance-authority` and `lucide-react` (`cn()` in [src/lib/utils.ts](../src/lib/utils.ts)). Inputs enforce `48px` minimum height, `16px` font size, explicit `<label for>`, `aria-describedby` hints/errors and `aria-invalid`; `Alert` pairs status icons with `role="alert"` / `role="status"`.
+- **Directional icons and RTL behavior**: `DirectionalIcon` applies `rtl:rotate-180` automatically for directional icons; technical codes (such as hex color values) keep `dir="ltr"`.
+- **Motion foundation**: Duration (`150ms`, `300ms`, `700ms`) and easing (`--ease-standard`, `--ease-luxury`, `--ease-smooth`) CSS tokens power compositor-friendly hover/press feedback, while spatial animations opt in strictly under `@media (prefers-reduced-motion: no-preference)`. `motion` remains deferred until complex marketing/interactive choreography.
+- **Brand icon and dev specimen**: [src/app/icon.svg](../src/app/icon.svg) and [BrandMark](../src/components/layout/brand-mark.tsx) provide a minimal geometric monogram and localized typographic wordmark (`مَسَار` / `MASAR`) pending final brand artwork. A development-only verification route (`/[locale]/design-system`) renders the interactive specimen during `next dev` and returns HTTP 404 in production.
+
 ## Implemented testing and CI foundation
 
 - **Testing layers and placement**:
-  - **Unit tests (`src/**/*.test.ts`)**: Run in Vitest with Node.js for pure configuration, catalog parity, metadata helpers and request proxy behavior.
+  - **Unit tests (`src/**/*.test.ts`)**: Run in Vitest with Node.js for pure utilities, configuration, catalog parity, metadata helpers and request proxy behavior.
   - **Component tests (`src/**/*.test.tsx`)**: Run in Vitest with `// @vitest-environment jsdom` ([vitest.config.mts](../vitest.config.mts), [vitest.setup.ts](../vitest.setup.ts)) and React Testing Library, preferring accessible role/label queries over DOM structure assertions. `next-intl` is inlined in `test.server.deps.inline` so Vitest resolves extensionless internal Next imports cleanly.
-  - **End-to-end tests (`e2e/**/*.spec.ts`)**: Run in Playwright ([playwright.config.ts](../playwright.config.ts)) against the production Next.js server (`pnpm build` + `next start`). Verify async Server Components, App Router navigation, real cookies, HTTP status codes, redirects and headers through Playwright rather than brittle jsdom mocks. Avoid redundant tests and arbitrary coverage targets.
+  - **End-to-end tests (`e2e/**/*.spec.ts`)**: Run in Playwright ([playwright.config.ts](../playwright.config.ts)) against the production Next.js server (`pnpm build` + `next start`). Verify async Server Components, App Router navigation, real cookies, HTTP status codes, redirects, headers, typography, keyboard focus, reduced motion, responsive overflow and production 404 gating.
 - **Continuous integration ([.github/workflows/ci.yml](../.github/workflows/ci.yml))**:
   - Runs on pull requests and pushes to `main` with `contents: read` permissions, concurrency cancellation on pull requests, SHA-pinned third-party actions and explicit job timeouts.
   - Executes three parallel jobs: `Quality checks` (`pnpm install --frozen-lockfile`, `pnpm peers check`, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`), `Build and E2E` (`pnpm build`, Chromium installation with system dependencies, `pnpm test:e2e`, failure-only artifact upload) and `Dependency audit` (`pnpm audit`).
-- **Proposed `main` branch protection**: Require pull requests, merge commits, an up-to-date branch and all three checks from GitHub Actions. Block force pushes and branch deletion. Leave linear history, auto-merge and automatic branch cleanup disabled. With one owner, require zero GitHub approvals and retain independent review and explicit human approval of the final revision under the [workflow](WORKFLOW.md). No settings have been applied.
+- **Implemented `main` branch protection**: The active GitHub ruleset (`Protect main branch`) enforces pull requests, merge commits only, stale review dismissal on push, up-to-date branches and all three required GitHub Actions checks (`Quality checks`, `Build and E2E`, `Dependency audit`) with zero bypass actors. Force pushes, branch deletion, squash/rebase merges, auto-merge, automatic branch cleanup and linear history are disabled. Requiring zero GitHub approvals accommodates the sole owner while preserving independent review and explicit human approval of the final revision under the [workflow](WORKFLOW.md).
 
 ## Proposed environment and configuration boundaries
 
@@ -152,10 +162,10 @@ Develop the frontend first. The future backend will use Node.js, Express and Pos
 
 The following choices are planned. Introduce each when its use case arises, without adding speculative packages ahead of need. See the [roadmap](ROADMAP.md) for milestone order.
 
-| Concern              | Direction                                                          |
-| -------------------- | ------------------------------------------------------------------ |
-| UI components        | Adopt shadcn/ui components selectively.                            |
-| Server state         | Use TanStack Query for server state management.                    |
-| Forms and validation | Use React Hook Form and Zod.                                       |
-| HTTP mocks           | Use MSW to simulate API responses during frontend development.     |
-| Animation            | Use CSS for simple animations and Motion for complex interactions. |
+| Concern              | Direction                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| UI components        | Foundational primitives implemented (`src/components/ui/`); continue selective shadcn/ui adoption as feature needs arise. |
+| Server state         | Use TanStack Query for server state management.                                                                           |
+| Forms and validation | Use React Hook Form and Zod.                                                                                              |
+| HTTP mocks           | Use MSW to simulate API responses during frontend development.                                                            |
+| Animation            | Use CSS for simple animations and Motion for complex interactions.                                                        |
