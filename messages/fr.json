@@ -61,7 +61,10 @@
     "experienceCabin": "Dirigeant travaillant calmement à l'arrière d'une berline vitrée teintée",
     "ctaLuxurySedan": "Berline noire stationnée devant l'entrée illuminée d'un grand hôtel la nuit",
     "founderOffice": "Silhouette d'un dirigeant devant une baie vitrée face au coucher du soleil",
-    "clientPortrait": "Dirigeant d'entreprise debout près d'une berline noire en lumière de fin de journée"
+    "clientPortrait": "Dirigeant d'entreprise debout près d'une berline noire en lumière de fin de journée",
+    "pillarsPoint": "Illustration d’une carte dépliée et d’une épingle de localisation dorée pour le service point à point",
+    "pillarsHourly": "Illustration d’une horloge classique ailée dorée pour le service à l’heure",
+    "pillarsCorporate": "Illustration de tours d’affaires et d’une mallette exécutive en cuir pour les services aux entreprises"
   },
   "shared": {
     "pillarsTitle": "Pourquoi choisir MASAR ?",
@@ -129,11 +132,11 @@
     "servicePillarsTitle": "Les trois piliers du transport exécutif",
     "servicePillars": {
       "pointTitle": "Point à point",
-      "pointBody": "Transferts directs et privés entre vos adresses avec maîtrise du temps et confort optimal.",
-      "hourlyTitle": "Mise à disposition horaire",
-      "hourlyBody": "Un chauffeur dédié qui accompagne l’ensemble de vos rendez-vous en toute souplesse.",
-      "corporateTitle": "Solutions entreprises",
-      "corporateBody": "Programmes dédiés aux entreprises et délégations avec coordination centralisée."
+      "pointBody": "Un transport haut de gamme entre vos destinations choisies,\nalliant confort, confidentialité et ponctualité.",
+      "hourlyTitle": "Service à l’heure",
+      "hourlyBody": "Profitez d’une flexibilité totale avec un chauffeur dédié disponible à toute heure, prêt dès que votre emploi du temps l’exige.",
+      "corporateTitle": "Services aux entreprises",
+      "corporateBody": "Des forfaits mensuels conçus pour les entreprises, offrant des déplacements professionnels, une gestion flexible des réservations et un service fiable pour vos équipes."
     },
     "howTitle": "Comment fonctionne le service",
     "howSteps": {

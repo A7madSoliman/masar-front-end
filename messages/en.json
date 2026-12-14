@@ -61,7 +61,10 @@
     "experienceCabin": "Executive working privately inside a tinted rear luxury sedan cabin at dusk",
     "ctaLuxurySedan": "Black executive sedan parked outside a grand illuminated hotel entrance at night",
     "founderOffice": "Silhouette of an executive standing beside a high-rise office window at sunset",
-    "clientPortrait": "Business executive standing beside a black luxury sedan in warm evening light"
+    "clientPortrait": "Business executive standing beside a black luxury sedan in warm evening light",
+    "pillarsPoint": "Illustration of a folded map with a golden location pin representing point-to-point service",
+    "pillarsHourly": "Illustration of a classic golden winged clock representing hourly chauffeur service",
+    "pillarsCorporate": "Illustration of corporate office towers and a leather executive briefcase representing corporate services"
   },
   "shared": {
     "pillarsTitle": "Why Choose MASAR?",
@@ -129,11 +132,11 @@
     "servicePillarsTitle": "Three Pillars of Executive Mobility",
     "servicePillars": {
       "pointTitle": "Point to Point",
-      "pointBody": "Direct, private transfers between chosen addresses with seamless timing and comfort.",
-      "hourlyTitle": "Hourly Chauffeur",
-      "hourlyBody": "A dedicated chauffeur standing by throughout multi-stop executive schedules.",
+      "pointBody": "Premium transportation between your chosen destinations\nwith comfort, privacy, and punctual service.",
+      "hourlyTitle": "Hourly Service",
+      "hourlyBody": "Enjoy complete flexibility with a dedicated chauffeur available around the clock, ready whenever your schedule demands.",
       "corporateTitle": "Corporate Services",
-      "corporateBody": "Tailored company accounts, delegation hospitality, and coordinated team travel."
+      "corporateBody": "Monthly packages designed for companies, offering professional mobility, flexible booking management, and reliable service for your team."
     },
     "howTitle": "How the Service Works",
     "howSteps": {
