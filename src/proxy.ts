@@ -28,15 +28,17 @@ export function proxy(request: NextRequest) {
 
   const response = handleI18nRouting(request);
   const destination = request.headers.get("sec-fetch-dest");
+  // Next strips internal Flight headers before Proxy. Use document signals instead.
+  const isDocument =
+    destination === "document" ||
+    (!destination && request.headers.get("accept")?.includes("text/html"));
   const prefetch = ["purpose", "sec-purpose"].some((header) =>
     /^prefetch\b/i.test(request.headers.get(header) ?? ""),
   );
-  // Only real page visits should change the preference, never prefetches.
+
   if (
     request.method === "GET" &&
-    (!destination || destination === "document") &&
-    !request.headers.has("rsc") &&
-    !request.headers.has("next-router-prefetch") &&
+    isDocument &&
     !prefetch &&
     preference !== prefix
   ) {
