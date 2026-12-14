@@ -8,6 +8,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { HeroBookingBar } from "@/features/marketing/components/hero-booking-bar";
 import {
+  HomeHowItWorks,
+  type HowItWorksStepItem,
+} from "@/features/marketing/components/home-how-it-works";
+import {
   HomeServicePillars,
   type ServicePillarItem,
 } from "@/features/marketing/components/home-service-pillars";
@@ -69,19 +73,23 @@ export async function HomePageView() {
   ];
   const localeDir = locale === "ar" ? "rtl" : "ltr";
 
-  const howSteps = [
+  const howSteps: readonly [
+    HowItWorksStepItem,
+    HowItWorksStepItem,
+    HowItWorksStepItem,
+  ] = [
     {
-      step: "01",
+      id: "route",
       title: t("howSteps.oneTitle"),
       body: t("howSteps.oneBody"),
     },
     {
-      step: "02",
+      id: "ride",
       title: t("howSteps.twoTitle"),
       body: t("howSteps.twoBody"),
     },
     {
-      step: "03",
+      id: "confirm",
       title: t("howSteps.threeTitle"),
       body: t("howSteps.threeBody"),
     },
@@ -131,7 +139,8 @@ export async function HomePageView() {
     sizes: "100vw",
     quality: 88,
   });
-  const cabinAsset = MARKETING_MEDIA.experienceCabin;
+  const howLaptopAsset = MARKETING_MEDIA.howLaptop;
+  const howPhoneAsset = MARKETING_MEDIA.howPhone;
   const corpAsset = MARKETING_MEDIA.corporateChauffeur;
   const portraitAsset = MARKETING_MEDIA.clientPortrait;
 
@@ -197,49 +206,23 @@ export async function HomePageView() {
       />
 
       {/* 4. How It Works */}
-      <section className="py-16 sm:py-20">
-        <Container>
-          <div className="grid items-center gap-10 lg:grid-cols-2">
-            <MotionReveal>
-              <div className="overflow-hidden rounded-[var(--radius-lg)] border border-border-gold bg-surface-elevated shadow-[var(--shadow-gold-glow)]">
-                <Image
-                  src={cabinAsset.src}
-                  alt={tMedia(cabinAsset.altKey)}
-                  width={cabinAsset.width}
-                  height={cabinAsset.height}
-                  loading="lazy"
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="aspect-[16/10] w-full object-cover"
-                />
-              </div>
-            </MotionReveal>
-
-            <MotionReveal className="space-y-8 text-start">
-              <h2 className="masar-heading-lg text-brand-primary">
-                {t("howTitle")}
-              </h2>
-
-              <ol className="space-y-6">
-                {howSteps.map((item) => (
-                  <li key={item.step} className="flex items-start gap-4">
-                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-brand-primary/60 bg-brand-primary/15 font-display text-sm font-bold text-brand-primary">
-                      {item.step}
-                    </span>
-                    <div className="space-y-1">
-                      <h3 className="masar-heading-sm text-foreground-strong">
-                        {item.title}
-                      </h3>
-                      <p className="masar-body text-sm text-foreground-muted">
-                        {item.body}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </MotionReveal>
-          </div>
-        </Container>
-      </section>
+      <HomeHowItWorks
+        heading={t("howTitle")}
+        steps={howSteps}
+        laptop={{
+          src: howLaptopAsset.src,
+          width: howLaptopAsset.width,
+          height: howLaptopAsset.height,
+          alt: tMedia(howLaptopAsset.altKey),
+        }}
+        phone={{
+          src: howPhoneAsset.src,
+          width: howPhoneAsset.width,
+          height: howPhoneAsset.height,
+          alt: tMedia(howPhoneAsset.altKey),
+        }}
+        dir={localeDir}
+      />
 
       {/* 5. Why Choose Us + Commitments Gold Band */}
       <ServicePillarsBand />
