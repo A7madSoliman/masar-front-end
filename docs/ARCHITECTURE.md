@@ -69,6 +69,26 @@ Keep state with the simplest owner that fits its lifetime and scope. Introduce a
 
 Keep language, market, currency and timezone as separate concerns per the [product guide](PRODUCT.md).
 
+## Approved internationalization design
+
+- **Supported locales and routing**: Support Arabic (`ar`, default), English (`en`) and French (`fr`) under locale-prefixed routes (`/ar`, `/en`, `/fr` with `localePrefix: "always"`).
+- **Default and persistence**: Default first-time visitors to Arabic regardless of browser `Accept-Language` (`localeDetection: false`). Persist explicit language choices in a `NEXT_LOCALE` cookie (`SameSite=Lax`) for subsequent visits.
+- **Explicit URLs and unknown routes**: Always serve explicitly requested supported locale URLs regardless of stored cookie preferences. Handle unsupported locales and unknown paths consistently without redirect loops through `src/proxy.ts`, the dynamic root layout `src/app/[locale]/layout.tsx` (`lang` and `dir="rtl"` for `ar`, `dir="ltr"` for `en` and `fr`) and localized `not-found.tsx`.
+- **Type-safe messages and modules**: Organize translation JSON files under `messages/{ar,en,fr}.json` with `next-intl` `AppConfig` module augmentation and compile-time key parity checks across all three locales. Keep routing, navigation (`createNavigation`) and request config under `src/lib/i18n/`.
+- **Navigation and static rendering**: Provide a minimal accessible language switcher in `src/components/layout/` that preserves the current route and non-sensitive URL state, wrapping `useSearchParams` in `<Suspense>` so routes preserve static rendering (`generateStaticParams` and `setRequestLocale`).
+- **Localized metadata**: Generate localized metadata with `generateMetadata` and relative `alternates` (`canonical` and `hreflang`) without inventing a production domain until `metadataBase` is configured.
+- **Domain independence**: Keep language independent of market, currency and timezone per the [product guide](PRODUCT.md).
+
+## Approved logical CSS conventions for RTL and LTR
+
+Use Tailwind CSS v4 logical properties so layouts mirror automatically between `dir="rtl"` (`ar`) and `dir="ltr"` (`en`, `fr`):
+
+- **Spacing**: Use `ms-*`, `me-*`, `ps-*` and `pe-*` instead of `ml-*`, `mr-*`, `pl-*` and `pr-*`.
+- **Positioning**: Use `start-*` and `end-*` instead of `left-*` and `right-*`.
+- **Borders and radii**: Use `border-s*`, `border-e*`, `rounded-s*`, `rounded-e*`, `rounded-ss*`, `rounded-se*`, `rounded-es*` and `rounded-ee*` instead of left/right physical utilities.
+- **Alignment and floats**: Use `text-start`, `text-end`, `float-start` and `float-end`.
+- **Icons and directional content**: Flip directional UI icons (such as arrows or chevrons) selectively with `rtl:rotate-180` or `rtl:-scale-x-100`, leaving brand marks and photography unflipped. Reserve physical directions or explicit `dir="ltr"` for inherently directional content such as phone numbers, coordinates or technical identifiers.
+
 ## Proposed environment and configuration boundaries
 
 No environment variables or runtime configuration modules are implemented yet. When configuration needs arise, apply these conventions:
