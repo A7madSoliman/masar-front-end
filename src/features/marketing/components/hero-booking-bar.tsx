@@ -157,8 +157,9 @@ export function HeroBookingBar({ labels }: { labels: HeroBookingBarLabels }) {
               id={dateId}
               name="date"
               type="date"
+              dir="ltr"
               defaultValue="2026-12-20"
-              className="w-full bg-transparent text-sm font-medium text-[#191c1d] focus:outline-none"
+              className="w-full bg-transparent text-start rtl:text-right text-sm font-medium text-[#191c1d] focus:outline-none"
             />
           </div>
         </div>
@@ -179,8 +180,9 @@ export function HeroBookingBar({ labels }: { labels: HeroBookingBarLabels }) {
               id={timeId}
               name="time"
               type="time"
+              dir="ltr"
               defaultValue="09:00"
-              className="w-full bg-transparent text-sm font-medium text-[#191c1d] focus:outline-none"
+              className="w-full bg-transparent text-start rtl:text-right text-sm font-medium text-[#191c1d] focus:outline-none"
             />
           </div>
         </div>

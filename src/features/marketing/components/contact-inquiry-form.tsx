@@ -161,7 +161,6 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
           type="tel"
           name="phone"
           autoComplete="tel"
-          dir="ltr"
           surface="light"
           shape="pill"
           value={phone}
