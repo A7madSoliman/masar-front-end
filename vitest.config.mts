@@ -12,5 +12,10 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     clearMocks: true,
     restoreMocks: true,
+    server: {
+      deps: {
+        inline: ["next-intl"],
+      },
+    },
   },
 });
