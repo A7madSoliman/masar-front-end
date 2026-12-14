@@ -131,7 +131,10 @@ export default async function DesignSystemSpecimenPage({
                 <p className="text-xs font-semibold text-foreground-strong">
                   {swatch.name}
                 </p>
-                <p className="font-mono text-xs text-foreground-muted">
+                <p
+                  dir="ltr"
+                  className="font-mono text-xs text-foreground-muted text-start"
+                >
                   {swatch.token}
                 </p>
               </div>
