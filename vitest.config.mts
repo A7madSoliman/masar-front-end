@@ -7,10 +7,11 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
-    environment: "jsdom",
+    environment: "node",
+    allowOnly: false,
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
-    clearMocks: true,
+    mockReset: true,
     restoreMocks: true,
     server: {
       deps: {

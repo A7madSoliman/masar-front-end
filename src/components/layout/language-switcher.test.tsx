@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import type * as NextNavigationModule from "next/navigation";
 import { act, render, screen } from "@testing-library/react";
 import type * as NextIntlModule from "next-intl";

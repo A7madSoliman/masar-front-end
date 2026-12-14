@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ locale: "en-US" });
+
 test.describe("Internationalization foundation", () => {
   test("defaults first-time visitors to Arabic RTL regardless of browser language", async ({
-    browser,
+    context,
+    page,
   }) => {
-    const context = await browser.newContext({ locale: "en-US" });
-    const page = await context.newPage();
-
     const response = await page.goto("/");
 
     expect(response?.status()).toBe(200);
@@ -27,8 +27,6 @@ test.describe("Internationalization foundation", () => {
       httpOnly: true,
       sameSite: "Lax",
     });
-
-    await context.close();
   });
 
   test("renders all three locales with localized direction and metadata", async ({
@@ -106,7 +104,12 @@ test.describe("Internationalization foundation", () => {
       "page",
     );
 
-    await page.getByRole("link", { name: "English" }).click();
+    const english = page.getByRole("link", { name: "English" });
+    await expect(english).toHaveAttribute(
+      "href",
+      "/en?tab=vip&tag=a&tag=b#details",
+    );
+    await english.click();
 
     await expect(page).toHaveURL(/\/en\?tab=vip&tag=a&tag=b#details$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -145,43 +148,41 @@ test.describe("Internationalization foundation", () => {
   });
 
   test("redirects unsupported locales once without loops and renders localized 404 recovery", async ({
-    browser,
+    page,
   }) => {
-    // First-time visitor without preference lands on localized Arabic 404.
-    const freshContext = await browser.newContext({ locale: "en-US" });
-    const freshPage = await freshContext.newPage();
-
-    const arNotFound = await freshPage.goto("/de/unknown");
+    const arNotFound = await page.goto("/de/unknown");
     expect(arNotFound?.status()).toBe(404);
-    await expect(freshPage).toHaveURL(/\/ar\/de\/unknown$/);
-    await expect(freshPage).toHaveTitle("الصفحة غير موجودة | مَسَار");
-    await expect(freshPage.getByRole("heading", { level: 1 })).toHaveText(
+    expect(arNotFound?.request().redirectedFrom()?.redirectedFrom()).toBeNull();
+    await expect(page).toHaveURL(/\/ar\/de\/unknown$/);
+    await expect(page).toHaveTitle("الصفحة غير موجودة | مَسَار");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "الصفحة غير موجودة",
     );
-    await freshPage.getByRole("link", { name: "العودة إلى الرئيسية" }).click();
-    await expect(freshPage).toHaveURL(/\/ar$/);
-    await freshContext.close();
+    await page.getByRole("link", { name: "العودة إلى الرئيسية" }).click();
+    await expect(page).toHaveURL(/\/ar$/);
+  });
 
-    // Visitor with persisted English preference redirects once to /en/de and recovers to /en.
-    const enContext = await browser.newContext();
-    const enPage = await enContext.newPage();
-    await enPage.goto("/en");
+  test("redirects once to the stored locale and recovers from a localized 404", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/en");
 
-    const singleHop = await enContext.request.get("/de", { maxRedirects: 0 });
+    const singleHop = await context.request.get("/de", { maxRedirects: 0 });
     expect(singleHop.status()).toBe(307);
     expect(singleHop.headers()["location"]).toMatch(/\/en\/de$/);
     expect(singleHop.headers()["cache-control"]).toContain("private, no-store");
 
-    const enNotFound = await enPage.goto("/de");
+    const enNotFound = await page.goto("/de");
     expect(enNotFound?.status()).toBe(404);
-    await expect(enPage).toHaveURL(/\/en\/de$/);
-    await expect(enPage).toHaveTitle("Page not found | MASAR");
-    await expect(enPage.getByRole("heading", { level: 1 })).toHaveText(
+    expect(enNotFound?.request().redirectedFrom()?.redirectedFrom()).toBeNull();
+    await expect(page).toHaveURL(/\/en\/de$/);
+    await expect(page).toHaveTitle("Page not found | MASAR");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Page not found",
     );
 
-    await enPage.getByRole("link", { name: "Return to home" }).click();
-    await expect(enPage).toHaveURL(/\/en$/);
-    await enContext.close();
+    await page.getByRole("link", { name: "Return to home" }).click();
+    await expect(page).toHaveURL(/\/en$/);
   });
 });

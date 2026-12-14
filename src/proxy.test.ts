@@ -1,8 +1,6 @@
-// @vitest-environment node
-
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME } from "@/lib/i18n/routing";
+import { LOCALE_COOKIE_NAME } from "@/lib/i18n/routing";
 import { proxy } from "@/proxy";
 
 describe("locale proxy routing and persistence", () => {
@@ -83,11 +81,12 @@ describe("locale proxy routing and persistence", () => {
       name: LOCALE_COOKIE_NAME,
       value: "en",
       path: "/",
-      maxAge: LOCALE_COOKIE_MAX_AGE,
+      maxAge: 31_536_000,
       sameSite: "lax",
       httpOnly: true,
       secure: false,
     });
+    expect(httpCookie?.domain).toBeUndefined();
     expect(httpResponse.headers.get("cache-control")).toBe("private, no-store");
 
     const httpsRequest = new NextRequest("https://example.test/en", {
@@ -114,7 +113,7 @@ describe("locale proxy routing and persistence", () => {
         headers: { "sec-fetch-dest": "document" },
       }),
       new NextRequest("http://localhost:3000/en", {
-        headers: { "sec-fetch-dest": "empty" },
+        headers: { "sec-fetch-dest": "empty", accept: "text/html" },
       }),
       new NextRequest("http://localhost:3000/en", {
         headers: { "sec-fetch-dest": "document", purpose: "prefetch" },
