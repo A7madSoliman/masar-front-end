@@ -96,13 +96,13 @@ Use Tailwind CSS v4 logical properties so layouts mirror automatically between `
 ## Implemented testing and CI foundation
 
 - **Testing layers and placement**:
-  - **Unit tests (`src/**/*.test.ts`)**: Run in Vitest for pure configuration, catalog parity, metadata helpers and request proxy behavior (`@vitest-environment node` for Next server request/response primitives).
-  - **Component tests (`src/**/*.test.tsx`)**: Run in Vitest with `jsdom` ([vitest.config.mts](../vitest.config.mts), [vitest.setup.ts](../vitest.setup.ts)) and React Testing Library, preferring accessible role/label queries over DOM structure assertions. `next-intl` is inlined in `test.server.deps.inline` so Vitest resolves extensionless internal Next imports cleanly.
+  - **Unit tests (`src/**/*.test.ts`)**: Run in Vitest with Node.js for pure configuration, catalog parity, metadata helpers and request proxy behavior.
+  - **Component tests (`src/**/*.test.tsx`)**: Run in Vitest with `// @vitest-environment jsdom` ([vitest.config.mts](../vitest.config.mts), [vitest.setup.ts](../vitest.setup.ts)) and React Testing Library, preferring accessible role/label queries over DOM structure assertions. `next-intl` is inlined in `test.server.deps.inline` so Vitest resolves extensionless internal Next imports cleanly.
   - **End-to-end tests (`e2e/**/*.spec.ts`)**: Run in Playwright ([playwright.config.ts](../playwright.config.ts)) against the production Next.js server (`pnpm build` + `next start`). Verify async Server Components, App Router navigation, real cookies, HTTP status codes, redirects and headers through Playwright rather than brittle jsdom mocks. Avoid redundant tests and arbitrary coverage targets.
 - **Continuous integration ([.github/workflows/ci.yml](../.github/workflows/ci.yml))**:
   - Runs on pull requests and pushes to `main` with `contents: read` permissions, concurrency cancellation on pull requests, SHA-pinned third-party actions and explicit job timeouts.
-  - Executes three parallel jobs: `Quality checks` (`pnpm install --frozen-lockfile`, `pnpm peers check`, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`), `Build and E2E` (`pnpm build`, Playwright Chromium cache, `pnpm test:e2e`, failure-only artifact upload) and `Dependency audit` (`pnpm audit`).
-- **Proposed `main` branch protection**: A GitHub repository ruleset for `main` requiring pull requests, merge commits, linear/non-force history and passing CI status checks while accommodating single-owner manual review and human merge approval (see the [workflow](WORKFLOW.md)) is **Proposed** and awaits explicit owner approval before application.
+  - Executes three parallel jobs: `Quality checks` (`pnpm install --frozen-lockfile`, `pnpm peers check`, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`), `Build and E2E` (`pnpm build`, Chromium installation with system dependencies, `pnpm test:e2e`, failure-only artifact upload) and `Dependency audit` (`pnpm audit`).
+- **Proposed `main` branch protection**: Require pull requests, merge commits, an up-to-date branch and all three checks from GitHub Actions. Block force pushes and branch deletion. Leave linear history, auto-merge and automatic branch cleanup disabled. With one owner, require zero GitHub approvals and retain independent review and explicit human approval of the final revision under the [workflow](WORKFLOW.md). No settings have been applied.
 
 ## Proposed environment and configuration boundaries
 
