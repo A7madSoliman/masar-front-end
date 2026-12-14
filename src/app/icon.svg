@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#000000" />
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#C39754" stroke-opacity="0.45" stroke-width="2" />
+  <path
+    d="M16 46V19.5C16 18.6716 16.6716 18 17.5 18H21.2C21.8256 18 22.391 18.3709 22.6396 18.9449L32 40.58L41.3604 18.9449C41.609 18.3709 42.1744 18 42.8 18H46.5C47.3284 18 48 18.6716 48 19.5V46H43V26.2L34.25 45.6C33.99 46.17 33.42 46.5 32.8 46.5H31.2C30.58 46.5 30.01 46.17 29.75 45.6L21 26.2V46H16Z"
+    fill="url(#masar-gold)"
+  />
+  <defs>
+    <linearGradient id="masar-gold" x1="16" y1="18" x2="48" y2="46" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#BF904E" />
+      <stop offset="0.52" stop-color="#F6E1B9" />
+      <stop offset="1" stop-color="#C39553" />
+    </linearGradient>
+  </defs>
+</svg>

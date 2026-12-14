@@ -1,17 +1,24 @@
 {
+  "common": {
+    "skipToContent": "Skip to main content"
+  },
   "metadata": {
     "brand": "MASAR",
     "title": "MASAR",
     "description": "MASAR premium mobility and executive chauffeur services for individual and corporate clients."
   },
   "home": {
+    "badge": "Executive Chauffeur Mobility",
     "title": "MASAR",
-    "subtitle": "Premium mobility and executive chauffeur platform."
+    "subtitle": "Premium mobility and executive chauffeur platform.",
+    "statusTitle": "Experience in preparation",
+    "statusDescription": "Built on the approved MASAR design foundation with full Arabic RTL, English and French support."
   },
   "languageSwitcher": {
     "label": "Choose language"
   },
   "notFound": {
+    "code": "404",
     "title": "Page not found",
     "description": "The requested page could not be found.",
     "backHome": "Return to home"

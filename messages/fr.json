@@ -1,17 +1,24 @@
 {
+  "common": {
+    "skipToContent": "Aller au contenu principal"
+  },
   "metadata": {
     "brand": "MASAR",
     "title": "MASAR",
     "description": "MASAR, plateforme de mobilité premium et services de chauffeur exécutif pour particuliers et entreprises."
   },
   "home": {
+    "badge": "Mobilité Exécutive Premium",
     "title": "MASAR",
-    "subtitle": "Plateforme de mobilité premium et de chauffeur exécutif."
+    "subtitle": "Plateforme de mobilité premium et de chauffeur exécutif.",
+    "statusTitle": "Expérience en préparation",
+    "statusDescription": "Construite sur les fondations de design MASAR avec prise en charge complète de l’arabe RTL, de l’anglais et du français."
   },
   "languageSwitcher": {
     "label": "Choisir la langue"
   },
   "notFound": {
+    "code": "404",
     "title": "Page introuvable",
     "description": "La page demandée est introuvable.",
     "backHome": "Retour à l’accueil"
