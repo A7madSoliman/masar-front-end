@@ -1,13 +1,16 @@
 import packages from "./home-packages.module.css";
 import styles from "./home-hero.module.css";
 import Image, { getImageProps } from "next/image";
-import { Building2, CheckCircle2, Clock, MapPin } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
 import { HeroBookingBar } from "@/features/marketing/components/hero-booking-bar";
+import {
+  HomeServicePillars,
+  type ServicePillarItem,
+} from "@/features/marketing/components/home-service-pillars";
 import { LuxuryCtaBanner } from "@/features/marketing/components/luxury-cta-banner";
 import { MotionReveal } from "@/features/marketing/components/motion-primitives";
 import { ServicePillarsBand } from "@/features/marketing/components/service-pillars-band";
@@ -28,26 +31,43 @@ export async function HomePageView() {
     getTranslations("mediaAlt"),
   ]);
 
-  const servicePillars = [
+  const pillarsPointAsset = MARKETING_MEDIA.pillarsPoint;
+  const pillarsHourlyAsset = MARKETING_MEDIA.pillarsHourly;
+  const pillarsCorporateAsset = MARKETING_MEDIA.pillarsCorporate;
+  const servicePillars: readonly [
+    ServicePillarItem,
+    ServicePillarItem,
+    ServicePillarItem,
+  ] = [
     {
       key: "point",
-      icon: MapPin,
       title: t("servicePillars.pointTitle"),
       body: t("servicePillars.pointBody"),
+      imageSrc: pillarsPointAsset.src,
+      imageWidth: pillarsPointAsset.width,
+      imageHeight: pillarsPointAsset.height,
+      imageAlt: tMedia(pillarsPointAsset.altKey),
     },
     {
       key: "hourly",
-      icon: Clock,
       title: t("servicePillars.hourlyTitle"),
       body: t("servicePillars.hourlyBody"),
+      imageSrc: pillarsHourlyAsset.src,
+      imageWidth: pillarsHourlyAsset.width,
+      imageHeight: pillarsHourlyAsset.height,
+      imageAlt: tMedia(pillarsHourlyAsset.altKey),
     },
     {
       key: "corporate",
-      icon: Building2,
       title: t("servicePillars.corporateTitle"),
       body: t("servicePillars.corporateBody"),
+      imageSrc: pillarsCorporateAsset.src,
+      imageWidth: pillarsCorporateAsset.width,
+      imageHeight: pillarsCorporateAsset.height,
+      imageAlt: tMedia(pillarsCorporateAsset.altKey),
     },
   ];
+  const localeDir = locale === "ar" ? "rtl" : "ltr";
 
   const howSteps = [
     {
@@ -170,41 +190,11 @@ export async function HomePageView() {
       <HomePackages />
 
       {/* 3. Three Service Pillars */}
-      <section className="py-16 sm:py-20">
-        <Container className="space-y-10">
-          <MotionReveal>
-            <h2 className="masar-heading-lg text-center text-brand-primary">
-              {t("servicePillarsTitle")}
-            </h2>
-          </MotionReveal>
-
-          <div className="grid gap-6 md:grid-cols-3">
-            {servicePillars.map((pillar, idx) => {
-              const Icon = pillar.icon;
-              return (
-                <MotionReveal key={pillar.key} delay={idx * 0.08}>
-                  <Card surface="elevated" className="h-full text-center">
-                    <CardHeader className="items-center text-center">
-                      <span
-                        aria-hidden="true"
-                        className="mb-3 inline-flex size-16 items-center justify-center rounded-full border border-brand-primary/50 bg-brand-primary/15 text-brand-primary"
-                      >
-                        <Icon className="size-8" />
-                      </span>
-                      <Badge variant="brand" surface="dark">
-                        {pillar.title}
-                      </Badge>
-                      <CardDescription className="pt-2">
-                        {pillar.body}
-                      </CardDescription>
-                    </CardHeader>
-                  </Card>
-                </MotionReveal>
-              );
-            })}
-          </div>
-        </Container>
-      </section>
+      <HomeServicePillars
+        heading={t("servicePillarsTitle")}
+        items={servicePillars}
+        dir={localeDir}
+      />
 
       {/* 4. How It Works */}
       <section className="py-16 sm:py-20">
