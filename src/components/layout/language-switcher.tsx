@@ -46,6 +46,9 @@ function LanguageLinks({
                   aria-current={isCurrent ? "page" : undefined}
                   className={cn(
                     "inline-flex min-h-9 items-center rounded-[var(--radius-pill)] px-3 py-1.5 text-sm transition-[background-color,color] duration-[var(--duration-fast)] ease-[var(--ease-standard)]",
+                    locale === "ar"
+                      ? "font-(family-name:--font-arabic)"
+                      : "font-(family-name:--font-sans-latin)",
                     "text-foreground-muted hover:bg-foreground/10 hover:text-foreground",
                     "aria-[current=page]:bg-brand-secondary aria-[current=page]:font-semibold aria-[current=page]:text-brand-ink aria-[current=page]:hover:bg-brand-hover",
                   )}

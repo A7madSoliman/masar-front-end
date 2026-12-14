@@ -5,6 +5,7 @@ export const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
   weight: ["400", "500", "600", "700"],
   variable: "--font-arabic",
   display: "swap",
+  preload: false,
 });
 
 export const baskervville = Baskervville({
@@ -12,6 +13,7 @@ export const baskervville = Baskervville({
   weight: ["400", "500", "600", "700"],
   variable: "--font-display-latin",
   display: "swap",
+  preload: false,
 });
 
 export const dmSans = DM_Sans({
@@ -19,6 +21,7 @@ export const dmSans = DM_Sans({
   weight: ["400", "500", "600", "700"],
   variable: "--font-sans-latin",
   display: "swap",
+  preload: false,
 });
 
 export const fontVariablesClassName = [

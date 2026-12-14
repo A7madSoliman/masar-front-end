@@ -43,6 +43,11 @@ test.describe("Design foundation", () => {
     expect(enStyles.headingFont.toLowerCase()).toContain("baskervville");
 
     await page.goto("/fr");
+    await expect(page.locator('nav a[lang="ar"]')).toHaveCSS(
+      "font-family",
+      /IBM Plex Sans Arabic/i,
+    );
+    await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(0);
     const frFont = await page.evaluate(
       () => getComputedStyle(document.body).fontFamily,
     );
