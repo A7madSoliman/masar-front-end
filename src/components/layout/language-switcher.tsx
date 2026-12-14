@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Globe } from "lucide-react";
+import { Earth, Globe } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Suspense, useSyncExternalStore } from "react";
 import { getPathname, usePathname } from "@/lib/i18n/navigation";
@@ -76,10 +76,55 @@ function LanguageLinksWithState({ label }: { label: string }) {
   );
 }
 
-export function LanguageSwitcher({ label }: { label: string }) {
-  return (
+export function LanguageSwitcher({
+  label,
+  compactOnHome,
+}: {
+  label: string;
+  compactOnHome?: boolean;
+}) {
+  const pathname = usePathname();
+  const locale = useLocale();
+  const links = (
     <Suspense fallback={<LanguageLinks label={label} />}>
       <LanguageLinksWithState label={label} />
     </Suspense>
+  );
+  if (!compactOnHome || pathname !== "/") return links;
+  const target = locale === "ar" ? "en" : "ar";
+  return (
+    <details
+      className="relative hidden xl:block"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget))
+          e.currentTarget.open = false;
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.currentTarget.open = false;
+          e.currentTarget.querySelector("summary")?.focus();
+        }
+      }}
+    >
+      <summary
+        aria-label={label}
+        className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xl text-white hover:text-brand-primary [&::-webkit-details-marker]:hidden"
+      >
+        <span
+          lang={target}
+          className={
+            target === "ar"
+              ? "font-(family-name:--font-arabic)"
+              : "font-(family-name:--font-display-latin)"
+          }
+        >
+          {LOCALE_NATIVE_LABELS[target]}
+        </span>
+        <Earth aria-hidden="true" className="size-6" />
+      </summary>
+      <div className="absolute end-0 top-full w-max rounded-full bg-black">
+        {links}
+      </div>
+    </details>
   );
 }

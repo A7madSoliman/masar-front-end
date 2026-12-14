@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import styles from "./site-header.module.css";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
@@ -25,10 +26,18 @@ export async function SiteHeader() {
   }));
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-canvas/95 backdrop-blur-md">
+    <header
+      className={cn(
+        styles.header,
+        "sticky top-0 z-40 border-b border-border bg-canvas/95 backdrop-blur-md",
+      )}
+    >
       <Container
         as="div"
-        className="flex flex-wrap items-center justify-between gap-3 py-3"
+        className={cn(
+          styles.row,
+          "flex flex-wrap items-center justify-between gap-3 py-3",
+        )}
       >
         <Link
           href="/"
@@ -37,12 +46,17 @@ export async function SiteHeader() {
           <BrandMark brand={tMeta("brand")} />
         </Link>
 
-        <div className="hidden xl:block">
+        <div className={cn(styles.primary, "hidden xl:block")}>
           <SiteNavLinks items={navItems} navLabel={tNav("primaryLabel")} />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <LanguageSwitcher label={tSwitcher("label")} />
+        <div
+          className={cn(
+            styles.actions,
+            "flex flex-wrap items-center gap-2 sm:gap-3",
+          )}
+        >
+          <LanguageSwitcher compactOnHome label={tSwitcher("label")} />
           <Link
             href="/login"
             className={cn(
@@ -53,6 +67,7 @@ export async function SiteHeader() {
             {tNav("login")}
           </Link>
           <MobileNavDrawer
+            languageLabel={tSwitcher("label")}
             items={navItems}
             navLabel={tNav("mobileLabel")}
             openMenuLabel={tNav("openMenu")}

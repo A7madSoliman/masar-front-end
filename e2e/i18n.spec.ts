@@ -98,6 +98,7 @@ test.describe("Internationalization foundation", () => {
   }) => {
     await page.goto("/ar?tab=vip&tag=a&tag=b#details");
 
+    await page.locator("header summary").click();
     await expect(
       page.getByRole("navigation", { name: "اختر اللغة" }),
     ).toBeVisible();
@@ -116,6 +117,7 @@ test.describe("Internationalization foundation", () => {
     await expect(page).toHaveURL(/\/en\?tab=vip&tag=a&tag=b#details$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+    await page.locator("header summary").click();
     await expect(page.getByRole("link", { name: "English" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -132,6 +134,7 @@ test.describe("Internationalization foundation", () => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/en$/);
 
+    await page.locator("header summary").click();
     await page.getByRole("link", { name: "Français" }).click();
     await expect(page).toHaveURL(/\/fr$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");

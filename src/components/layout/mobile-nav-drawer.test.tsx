@@ -38,6 +38,7 @@ describe("MobileNavDrawer", () => {
     render(
       <MobileNavDrawer
         items={NAV_ITEMS}
+        languageLabel="Choose language"
         navLabel="Mobile navigation"
         openMenuLabel="Open navigation menu"
         closeMenuLabel="Close navigation menu"

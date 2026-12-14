@@ -131,7 +131,7 @@ export async function HomePageView() {
   return (
     <main id="main-content" tabIndex={-1}>
       {/* 1. Hero + Booking Bar */}
-      <section className="relative overflow-hidden border-b border-border bg-canvas py-16 sm:py-24 lg:py-28">
+      <section data-home-hero className="relative overflow-hidden border-b border-border bg-canvas py-16 sm:py-24 lg:py-28">
         <Image
           src={heroAsset.src}
           alt={tMedia(heroAsset.altKey)}
