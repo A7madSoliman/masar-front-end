@@ -604,3 +604,8 @@ Remix Icon v2.5.0 by Remix Design
 https://github.com/Remix-Design/RemixIcon/tree/v2.5.0
 Apache License 2.0 (full text above).
 The exported SVGs use absolute path coordinates rendered via CSS masks.
+
+----------------------------------------
+
+Homepage service pillars illustrations (pillars-point.webp, pillars-hourly.webp, pillars-corporate.webp, pillars-ellipse.webp)
+Approved project design artwork exported locally in WebP format with alpha transparency preserved for MASAR marketing delivery.

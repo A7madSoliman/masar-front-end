@@ -15,7 +15,10 @@ export interface MarketingMediaAsset {
     | "experienceCabin"
     | "ctaLuxurySedan"
     | "founderOffice"
-    | "clientPortrait";
+    | "clientPortrait"
+    | "pillarsPoint"
+    | "pillarsHourly"
+    | "pillarsCorporate";
 }
 
 export const MARKETING_MEDIA = {
@@ -103,4 +106,28 @@ export const MARKETING_MEDIA = {
     height: 1152,
     altKey: "clientPortrait",
   },
+  pillarsPoint: {
+    src: "/images/marketing/pillars-point.webp",
+    width: 640,
+    height: 386,
+    altKey: "pillarsPoint",
+  },
+  pillarsHourly: {
+    src: "/images/marketing/pillars-hourly.webp",
+    width: 640,
+    height: 279,
+    altKey: "pillarsHourly",
+  },
+  pillarsCorporate: {
+    src: "/images/marketing/pillars-corporate.webp",
+    width: 480,
+    height: 398,
+    altKey: "pillarsCorporate",
+  },
 } as const satisfies Record<string, MarketingMediaAsset>;
+
+export const PILLARS_DECORATION_ELLIPSE = {
+  src: "/images/marketing/pillars-ellipse.webp",
+  width: 256,
+  height: 256,
+} as const;
