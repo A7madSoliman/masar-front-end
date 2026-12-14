@@ -1,3 +1,4 @@
+import styles from "./home-hero.module.css";
 import Image from "next/image";
 import { Building2, CheckCircle2, Clock, MapPin } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -131,29 +132,21 @@ export async function HomePageView() {
   return (
     <main id="main-content" tabIndex={-1}>
       {/* 1. Hero + Booking Bar */}
-      <section data-home-hero className="relative overflow-hidden border-b border-border bg-canvas py-16 sm:py-24 lg:py-28">
+      <section data-home-hero className={styles.hero}>
         <Image
           src={heroAsset.src}
           alt={tMedia(heroAsset.altKey)}
           fill
           preload
           fetchPriority="high"
-          sizes="100vw"
-          className="object-cover object-center"
+          sizes="(max-width: 640px) 1280px, (max-width: 1080px) 1080px, 100vw"
+          className={styles.photo}
         />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-canvas/80 via-canvas/65 to-canvas"
-        />
-
-        <Container className="relative space-y-10 text-center">
-          <div className="mx-auto max-w-4xl space-y-5">
-            <h1 className="masar-display-xl text-foreground-strong">
-              {t("heroTitle")}
-            </h1>
-            <p className="masar-body-lg mx-auto max-w-2xl text-foreground/90">
-              {t("heroSubtitle")}
-            </p>
+        <div aria-hidden="true" className="absolute inset-0 bg-black/20" />
+        <div className={styles.content}>
+          <div className={styles.copy}>
+            <h1>{t("heroTitle")}</h1>
+            <p>{t("heroSubtitle")}</p>
           </div>
 
           <HeroBookingBar
@@ -173,7 +166,7 @@ export async function HomePageView() {
               previewNotice: t("bookingBar.previewNotice"),
             }}
           />
-        </Container>
+        </div>
       </section>
 
       {/* 2. Executive Mobility Packages Bento Grid */}

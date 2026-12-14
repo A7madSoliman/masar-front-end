@@ -47,8 +47,12 @@ test.describe("MASAR Marketing Website", () => {
 
         // Scroll through the page so lazy-loaded images trigger and decode cleanly.
         await page.evaluate(async () => {
-          window.scrollTo(0, document.body.scrollHeight);
-          await new Promise((resolve) => setTimeout(resolve, 150));
+          for (const image of document.images) {
+            if (!image.complete) {
+              image.scrollIntoView({ block: "center", behavior: "instant" });
+              await image.decode();
+            }
+          }
           window.scrollTo(0, 0);
         });
 
@@ -135,11 +139,42 @@ test.describe("MASAR Marketing Website", () => {
       name: "Mobile navigation",
     });
     await expect(mobileNav).toBeVisible();
+    for (const lang of ["ar", "en", "fr"]) {
+      await expect(
+        page.locator(`header a[lang="${lang}"]:visible`),
+      ).toBeVisible();
+    }
 
     await page.keyboard.press("Escape");
     await expect(
       page.getByRole("button", { name: "Open navigation menu" }),
     ).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("homepage retains its desktop and mobile geometry with motion disabled", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const [width, header, hero, bar] of [
+      [1440, 100, 606, 72],
+      [400, 64, 724, 356],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/ar");
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator("header").first()).toHaveCSS(
+        "height",
+        header + "px",
+      );
+      const section = page.locator("[data-home-hero]");
+      await expect(section).toHaveCSS("height", hero + "px");
+      await expect(section.locator("form")).toHaveCSS("height", bar + "px");
+      await expect(section.locator("img")).toHaveCSS("animation-name", "none");
+      await expect(section.locator("label").first()).toHaveCSS(
+        "animation-name",
+        "none",
+      );
+    }
   });
 
   test("Hero Booking Bar toggles mode and Contact form shows validation and honest preview notice", async ({
