@@ -151,6 +151,32 @@ test.describe("MASAR Marketing Website", () => {
     ).toHaveAttribute("aria-expanded", "false");
   });
 
+  test("homepage header preserves desktop spacing and mobile menu access", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/ar");
+    const header = page.getByRole("banner");
+    const links = header.getByRole("navigation").getByRole("list");
+    await expect(links).toHaveCSS("gap", "32px");
+    await expect(links).toHaveCSS("width", "743px");
+    await expect(header.locator('a[href="/ar/login"]')).toHaveCSS(
+      "background-color",
+      "rgb(195, 151, 84)",
+    );
+    const selector = header.locator("summary");
+    await selector.press("Enter");
+    await expect(header.getByRole("link", { name: "English" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(selector).toBeFocused();
+    await page.setViewportSize({ width: 400, height: 900 });
+    await expect(selector).toBeHidden();
+    const menu = header.getByRole("button");
+    await expect(menu).toHaveCSS("width", "44px");
+    await menu.press("Enter");
+    await expect(header.getByRole("link", { name: "English" })).toBeVisible();
+  });
+
   test("homepage retains its desktop and mobile geometry with motion disabled", async ({
     page,
   }) => {

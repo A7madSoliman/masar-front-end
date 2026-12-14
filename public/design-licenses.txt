@@ -596,3 +596,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+----------------------------------------
+
+Homepage header icons (earth-line and menu-line)
+Remix Icon v2.5.0 by Remix Design
+https://github.com/Remix-Design/RemixIcon/tree/v2.5.0
+Apache License 2.0 (full text above).
+The exported SVGs use white fills and absolute path coordinates.

@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import type { NavLinkItem } from "@/components/layout/nav-config";
 import { SiteNavLinks } from "@/components/layout/site-nav-links";
 import { buttonVariants } from "@/components/ui/button";
+import styles from "./site-header.module.css";
 import { LanguageSwitcher } from "./language-switcher";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -70,14 +71,16 @@ export function MobileNavDrawer({
             shape: "rounded",
           }),
           home
-            ? "border-transparent bg-transparent text-white"
+            ? "-me-2.5 border-transparent bg-transparent text-white"
             : "border-border-gold bg-surface/90 text-brand-primary",
         )}
       >
         {open ? (
           <X aria-hidden="true" className="size-5" />
+        ) : home ? (
+          <span className={styles.menu} aria-hidden="true" />
         ) : (
-          <Menu aria-hidden="true" className={home ? "size-6" : "size-5"} />
+          <Menu aria-hidden="true" className="size-5" />
         )}
       </button>
 

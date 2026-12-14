@@ -17,27 +17,41 @@ body:has([data-home-hero]) .header {
   @media (min-width: 80rem) {
     .row {
       min-height: 100px;
-      padding-inline: 32px;
+      padding: 16px 32px 14px;
       gap: clamp(24px, 3.75vw, 54px);
     }
     .row > a {
       min-width: 126px;
+      min-height: 70px;
       justify-content: center;
+    }
+    .row > a svg {
+      width: 48px;
+      height: 48px;
     }
     .primary ul {
       gap: 32px;
+      min-width: 743px;
+    }
+    .primary li {
+      flex: 1 0 auto;
     }
     .primary a {
+      width: 100%;
+      justify-content: center;
+      min-height: 70px;
+      padding-block: 0;
       font-size: 20px;
       font-weight: 400;
       color: white;
     }
-    .primary a:is(:hover, [aria-current]) {
+    .primary a:hover {
       color: var(--color-brand-primary);
     }
     .primary a[aria-current] {
       font-size: 24px;
-      font-weight: 600;
+      color: var(--color-brand-secondary);
+      border-color: currentColor;
     }
     .actions {
       gap: 24px;
@@ -47,15 +61,35 @@ body:has([data-home-hero]) .header {
       display: inline-flex;
       min-width: 120px;
       min-height: 32px;
+      padding-inline: 10px;
+      font-weight: 400;
+      background: var(--color-brand-secondary);
+      box-shadow: none;
       font-size: 16px;
     }
   }
   @media (min-width: 80rem) and (max-width: 89.99rem) {
     .primary ul {
+      min-width: 0;
       gap: 18px;
     }
     .primary a {
       font-size: 17px;
     }
   }
+}
+
+.earth,
+.menu {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background: currentColor;
+  forced-color-adjust: preserve-parent-color;
+}
+.earth {
+  mask: url("./header-earth.svg") center / contain no-repeat;
+}
+.menu {
+  mask: url("./header-menu.svg") center / contain no-repeat;
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Earth, Globe } from "lucide-react";
+import styles from "./site-header.module.css";
+import { Globe } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Suspense, useSyncExternalStore } from "react";
 import { getPathname, usePathname } from "@/lib/i18n/navigation";
@@ -107,7 +108,7 @@ export function LanguageSwitcher({
       }}
     >
       <summary
-        aria-label={label}
+        aria-label={`${label} ${LOCALE_NATIVE_LABELS[target]}`}
         className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xl text-white hover:text-brand-primary [&::-webkit-details-marker]:hidden"
       >
         <span
@@ -120,7 +121,7 @@ export function LanguageSwitcher({
         >
           {LOCALE_NATIVE_LABELS[target]}
         </span>
-        <Earth aria-hidden="true" className="size-6" />
+        <span aria-hidden="true" className={styles.earth} />
       </summary>
       <div className="absolute end-0 top-full w-max rounded-full bg-black">
         {links}
