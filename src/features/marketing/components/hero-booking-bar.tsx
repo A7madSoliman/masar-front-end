@@ -2,9 +2,9 @@
 
 import { useId, useState } from "react";
 import styles from "./home-hero.module.css";
-import { CalendarDays, Clock3, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/lib/i18n/navigation";
+import { cn } from "@/lib/utils";
 
 export interface HeroBookingBarLabels {
   modeLabel: string;
@@ -35,7 +35,7 @@ export function HeroBookingBar({ labels }: { labels: HeroBookingBarLabels }) {
       name: "pickup",
       label: labels.pickupLabel,
       value: labels.pickupPlaceholder,
-      Icon: MapPin,
+      iconClass: styles.iconMapPin,
       type: "text",
     },
     hourly
@@ -43,28 +43,28 @@ export function HeroBookingBar({ labels }: { labels: HeroBookingBarLabels }) {
           name: "hours",
           label: labels.hoursLabel,
           value: labels.hoursPlaceholder,
-          Icon: Clock3,
+          iconClass: styles.iconTime,
           type: "text",
         }
       : {
           name: "destination",
           label: labels.destinationLabel,
           value: labels.destinationPlaceholder,
-          Icon: MapPin,
+          iconClass: styles.iconMapPin,
           type: "text",
         },
     {
       name: "date",
       label: labels.dateLabel,
       value: "2026-12-20",
-      Icon: CalendarDays,
+      iconClass: styles.iconCalendar,
       type: "date",
     },
     {
       name: "time",
       label: labels.timeLabel,
       value: "09:00",
-      Icon: Clock3,
+      iconClass: styles.iconTime,
       type: "time",
     },
   ];
@@ -93,13 +93,16 @@ export function HeroBookingBar({ labels }: { labels: HeroBookingBarLabels }) {
         className={styles.bar}
         aria-describedby={noticeId}
       >
-        {fields.map(({ name, label, value, Icon, type }) => (
+        {fields.map(({ name, label, value, iconClass, type }) => (
           <label
             key={type === "text" && name !== "pickup" ? "secondary" : name}
             className={styles.field}
           >
             <span className={styles.icon}>
-              <Icon aria-hidden="true" size={20} strokeWidth={1.8} />
+              <span
+                aria-hidden="true"
+                className={cn(styles.iconGlyph, iconClass)}
+              />
             </span>
             <span className={styles.control}>
               {label}

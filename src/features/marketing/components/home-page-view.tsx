@@ -1,5 +1,5 @@
 import styles from "./home-hero.module.css";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { Building2, CheckCircle2, Clock, MapPin } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
@@ -125,6 +125,28 @@ export async function HomePageView() {
   ];
 
   const heroAsset = MARKETING_MEDIA.heroChauffeur;
+  const heroMobileAsset = MARKETING_MEDIA.heroChauffeurMobile;
+  const heroAlt = tMedia(heroAsset.altKey);
+  const {
+    props: { srcSet: heroMobileSrcSet },
+  } = getImageProps({
+    alt: heroAlt,
+    src: heroMobileAsset.src,
+    width: heroMobileAsset.width,
+    height: heroMobileAsset.height,
+    sizes: "100vw",
+    quality: 88,
+  });
+  const {
+    props: { srcSet: heroDesktopSrcSet, ...heroDesktopImgProps },
+  } = getImageProps({
+    alt: heroAlt,
+    src: heroAsset.src,
+    width: heroAsset.width,
+    height: heroAsset.height,
+    sizes: "100vw",
+    quality: 88,
+  });
   const cabinAsset = MARKETING_MEDIA.experienceCabin;
   const corpAsset = MARKETING_MEDIA.corporateChauffeur;
   const portraitAsset = MARKETING_MEDIA.clientPortrait;
@@ -133,16 +155,27 @@ export async function HomePageView() {
     <main id="main-content" tabIndex={-1}>
       {/* 1. Hero + Booking Bar */}
       <section data-home-hero className={styles.hero}>
-        <Image
-          src={heroAsset.src}
-          alt={tMedia(heroAsset.altKey)}
-          fill
-          preload
-          fetchPriority="high"
-          sizes="(max-width: 640px) 1280px, (max-width: 1080px) 1080px, 100vw"
-          className={styles.photo}
-        />
-        <div aria-hidden="true" className="absolute inset-0 bg-black/20" />
+        <picture className={styles.picture}>
+          <source
+            media="(max-width: 639px)"
+            srcSet={heroMobileSrcSet}
+            sizes="100vw"
+          />
+          <source
+            media="(min-width: 640px)"
+            srcSet={heroDesktopSrcSet}
+            sizes="100vw"
+          />
+          <img
+            {...heroDesktopImgProps}
+            alt={heroAlt}
+            fetchPriority="high"
+            loading="eager"
+            decoding="async"
+            className={styles.photo}
+          />
+        </picture>
+        <div aria-hidden="true" className={styles.scrim} />
         <div className={styles.content}>
           <div className={styles.copy}>
             <h1>{t("heroTitle")}</h1>

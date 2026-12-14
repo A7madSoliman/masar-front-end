@@ -11,18 +11,33 @@
   color: white;
   text-align: center;
 }
+.picture {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
 .photo {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  object-position: 81% 46%;
-  transform: scaleX(-1);
+  object-position: 41.2% 50%;
+  transform-origin: 50% 50%;
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgb(0 0 0 / 30%);
+  pointer-events: none;
 }
 .content {
   position: relative;
+  z-index: 2;
   width: 100%;
   margin: auto auto 0;
-  text-shadow:
-    0 1px 5px #000,
-    0 0 14px #0009;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 55%);
 }
 .copy {
   display: grid;
@@ -32,12 +47,14 @@
   margin-bottom: 32px;
 }
 .copy h1 {
-  font: 700 24px/1.25 var(--masar-font-display);
+  font: 700 24px/1.3 var(--masar-font-display);
+  color: #ffffff;
   text-wrap: balance;
 }
 .copy p {
   font-size: 16px;
-  line-height: 1.65;
+  line-height: 1.75;
+  color: rgb(255 255 255 / 90%);
   text-wrap: balance;
 }
 .booking {
@@ -51,26 +68,41 @@
   backdrop-filter: blur(4px);
 }
 .modes {
-  display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: min(240px, 100%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: min(240px, 100%);
+  max-width: 100%;
   min-height: 48px;
-  padding: 3px 8px;
-  border-radius: 100px;
+  padding: 7px 10px;
+  border-radius: 32px;
   margin-bottom: 16px;
   vertical-align: top;
 }
 .modes button {
-  border-radius: 100px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 100px;
+  min-height: 32px;
+  padding-inline: 14px;
+  border-radius: 24px;
   cursor: pointer;
+  color: #ffffff;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
   text-shadow: inherit;
-  overflow-wrap: anywhere;
+  transition:
+    background var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
 }
 .modes button[aria-pressed="true"] {
   background: var(--gradient-brand-cta);
   color: var(--color-brand-ink);
+  font-weight: 600;
   text-shadow: none;
 }
 .bar {
@@ -82,6 +114,7 @@
   border-radius: 20px;
 }
 .field {
+  position: relative;
   display: flex;
   gap: 16px;
   align-items: center;
@@ -95,59 +128,62 @@
   width: 40px;
   height: 40px;
   background: #f6f6f6;
-  color: black;
+  color: #13100d;
   border-radius: 50%;
+}
+.iconGlyph {
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  forced-color-adjust: preserve-parent-color;
+}
+.iconMapPin {
+  mask: url("./booking-map-pin.svg") center / contain no-repeat;
+}
+.iconCalendar {
+  mask: url("./booking-calendar.svg") center / contain no-repeat;
+}
+.iconTime {
+  mask: url("./booking-time.svg") center / contain no-repeat;
 }
 .control {
   min-width: 0;
   flex: 1;
   color: var(--color-brand-primary);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 16px;
-  line-height: 1.4;
-  border-bottom: 1px solid #ffffff99;
-  padding-bottom: 5px;
+  line-height: 1.35;
+  border-bottom: 1px solid rgb(255 255 255 / 65%);
+  padding-bottom: 6px;
 }
 .field input {
   display: block;
   width: 100%;
   min-width: 0;
-  color: white;
+  color: #ffffff;
   font-weight: 400;
   text-shadow: inherit;
   background: transparent;
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.4;
+  padding: 0;
 }
 .field input:focus-visible {
-  outline-color: white;
+  outline-color: #ffffff;
 }
 :global([dir="rtl"]) .field input {
   text-align: right;
 }
-.bar button {
-  font-size: 18px;
-  min-height: 40px;
-  padding-inline: 16px;
-  text-shadow: none;
-}
-.notice {
-  font-size: 12px;
-  line-height: 16px;
-  min-height: 32px;
-  display: grid;
-  place-items: center;
-}
-/* Keep native picker behavior on the visible icon without duplicating it. */
-.field {
-  position: relative;
-}
+/* Keep native picker behavior aligned with the visible icon without duplicating it. */
 .field input::-webkit-calendar-picker-indicator {
   position: absolute;
   top: calc(50% - 20px);
   left: 0;
   width: 40px;
   height: 40px;
+  margin: 0;
+  padding: 0;
   opacity: 0;
   cursor: pointer;
 }
@@ -155,13 +191,42 @@
   right: 0;
   left: auto;
 }
+.field input::-webkit-datetime-edit,
+.field input::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
 :global([dir="rtl"]) .field input::-webkit-datetime-edit {
-  flex: none;
-  margin-left: auto;
+  display: inline-flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+.bar button {
+  font-size: 18px;
+  font-weight: 600;
+  min-height: 40px;
+  height: 40px;
+  padding-inline: 20px;
+  border-radius: 24px;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.notice {
+  font-size: 12px;
+  line-height: 16px;
+  min-height: 32px;
+  color: rgb(255 255 255 / 80%);
+  display: grid;
+  place-items: center;
 }
 @media (min-width: 40rem) {
+  .hero {
+    min-height: 606px;
+  }
   .photo {
-    object-position: center 47%;
+    object-position: 0% 50%;
+  }
+  .scrim {
+    background: rgb(0 0 0 / 20%);
   }
   .copy h1 {
     font-size: clamp(36px, 4vw, 56px);
@@ -171,10 +236,7 @@
     min-height: 0;
   }
   .bar button {
-    grid-column: 1/-1;
-  }
-  .hero {
-    min-height: 606px;
+    grid-column: 1 / -1;
   }
 }
 @media (min-width: 70rem) {
@@ -184,33 +246,45 @@
   }
   .copy {
     gap: 20px;
-    margin-bottom: 44px;
+    margin-bottom: 48px;
   }
   .copy h1 {
     font-size: 56px;
-    line-height: 1.1;
+    line-height: 1.15;
   }
   .copy p {
     line-height: 1.5;
   }
   .modes {
     min-height: 64px;
-    width: 310px;
+    min-width: 310px;
     padding: 11px 16px;
+    gap: 12px;
     margin-bottom: 24px;
   }
   .modes button {
+    min-width: 132px;
+    min-height: 40px;
+    padding-inline: 18px;
     font-size: 18px;
   }
   .bar {
     min-height: 72px;
-    grid-template-columns: 1.45fr 1.2fr 1fr 0.9fr auto;
-    gap: 18px;
+    grid-template-columns:
+      minmax(0, 1.54fr)
+      minmax(0, 1.38fr)
+      minmax(0, 0.88fr)
+      minmax(0, 0.78fr)
+      auto;
+    gap: 14px;
     padding: 10px 16px;
     border-radius: 100px;
   }
   .field {
     gap: 12px;
+  }
+  .field input {
+    font-size: 15px;
   }
   .control {
     border: none;
@@ -236,6 +310,7 @@
   }
   .copy,
   .modes,
+  .bar,
   .bar > * {
     animation: enter calc(var(--duration, 750ms) * var(--pace))
       cubic-bezier(0, 0, 0.15, 1) calc(var(--delay) * var(--pace)) backwards;
@@ -251,6 +326,15 @@
     --duration: 800ms;
   }
   .bar {
+    --offset: translateY(16px);
+    --delay: 900ms;
+    --duration: 650ms;
+  }
+  .bar > * {
+    --offset: translateX(-35px);
+    --duration: 750ms;
+  }
+  :global([dir="rtl"]) .bar > * {
     --offset: translateX(35px);
   }
   .bar > :nth-child(1) {
@@ -269,6 +353,7 @@
     --delay: 1850ms;
   }
   .booking:has(:focus-visible) .modes,
+  .booking:has(:focus-visible) .bar,
   .booking:has(:focus-visible) .bar > * {
     /* Keep the timeline running so blur never restarts an entrance. */
     pointer-events: auto !important;

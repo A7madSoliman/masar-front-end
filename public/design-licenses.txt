@@ -599,8 +599,8 @@ SOFTWARE.
 
 ----------------------------------------
 
-Homepage header icons (earth-line and menu-line)
+Homepage header and booking bar icons (earth-line, menu-line, map-pin-line, calendar-2-line and time-line)
 Remix Icon v2.5.0 by Remix Design
 https://github.com/Remix-Design/RemixIcon/tree/v2.5.0
 Apache License 2.0 (full text above).
-The exported SVGs use white fills and absolute path coordinates.
+The exported SVGs use absolute path coordinates rendered via CSS masks.

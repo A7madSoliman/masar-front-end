@@ -21,8 +21,14 @@ export interface MarketingMediaAsset {
 export const MARKETING_MEDIA = {
   heroChauffeur: {
     src: "/images/marketing/hero-chauffeur.webp",
-    width: 1344,
-    height: 756,
+    width: 1920,
+    height: 791,
+    altKey: "heroChauffeur",
+  },
+  heroChauffeurMobile: {
+    src: "/images/marketing/hero-chauffeur-mobile.webp",
+    width: 1000,
+    height: 1200,
     altKey: "heroChauffeur",
   },
   destPyramids: {
