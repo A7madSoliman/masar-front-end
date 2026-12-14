@@ -42,4 +42,9 @@ Keep concise English Markdown reports in the Git-ignored `.reports/<task-id>/` d
 - For review and fixes, include findings, corrections, verification, any additional review and the outcome.
 - Track delivery, human approval, merge, synchronization and cleanup as they occur.
 
-For a clipboard handoff, copy only the latest report. Keep confidential information and private design references out of reports and review material.
+Keep confidential information and private design references out of reports and review material. For a clipboard handoff, copy only the latest report using native PowerShell.
+
+```powershell
+$reportPath = Read-Host 'Path to the latest report'
+Get-Content -LiteralPath $reportPath -Raw -Encoding UTF8 | Set-Clipboard
+```
