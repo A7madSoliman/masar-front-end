@@ -107,7 +107,9 @@ test.describe("Design foundation", () => {
   test("keeps the development-only design specimen unavailable in production", async ({
     page,
   }) => {
-    const response = await page.goto("/ar/design-system");
-    expect(response?.status()).toBe(404);
+    for (const locale of ["ar", "en", "fr"]) {
+      const response = await page.goto(`/${locale}/design-system`);
+      expect(response?.status()).toBe(404);
+    }
   });
 });

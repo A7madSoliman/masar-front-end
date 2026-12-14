@@ -59,6 +59,7 @@ export function InteractivePreview() {
           <Input
             {...emailA11y}
             type="email"
+            required
             surface="dark"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
