@@ -24,7 +24,7 @@ export function Label({
     >
       <span>{children}</span>
       {required ? (
-        <span aria-hidden="true" className="text-brand-secondary">
+        <span aria-hidden="true" className="text-brand-link">
           *
         </span>
       ) : null}

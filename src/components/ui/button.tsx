@@ -19,14 +19,14 @@ export const buttonVariants = cva(
         primary:
           "bg-brand-gradient text-brand-ink font-semibold border border-transparent shadow-[var(--shadow-cta)] hover:brightness-105",
         secondary:
-          "bg-brand-secondary text-brand-ink font-semibold border border-transparent hover:bg-brand-hover active:bg-brand-pressed",
+          "bg-brand-secondary text-brand-ink font-semibold border border-transparent hover:bg-brand-hover active:bg-brand-pressed active:text-canvas",
         outline:
-          "border border-[var(--color-brand-link)]/65 bg-transparent text-[var(--color-brand-link)] hover:bg-brand-primary/12 hover:border-[var(--color-brand-link)]",
+          "border border-brand-link bg-transparent text-brand-link hover:bg-brand-primary/12 hover:border-brand-link",
         ghost:
           "bg-transparent text-foreground hover:bg-foreground/10 active:bg-foreground/15",
         destructive:
           "bg-danger-fg text-white font-semibold border border-transparent hover:bg-[#991b1b] active:bg-[#7f1d1d]",
-        link: "bg-transparent text-[var(--color-brand-link)] underline-offset-4 hover:underline",
+        link: "bg-transparent text-brand-link underline-offset-4 hover:underline",
       },
       size: {
         sm: "min-h-10 px-4 text-sm",

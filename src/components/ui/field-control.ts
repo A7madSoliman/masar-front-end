@@ -12,12 +12,12 @@ export const fieldControlVariants = cva(
       surface: {
         light: [
           "bg-surface-field text-[#191c1d] placeholder:text-[#5b5f62]",
-          "border-[#b1b4b6] hover:border-[#6e7378] focus:border-brand-secondary",
+          "border-border-strong hover:border-[#81603c] focus:border-[#81603c]",
           "disabled:bg-[#e5e7eb] disabled:border-[#9ca3af]",
         ],
         dark: [
           "bg-surface-elevated text-[#fdfdfd] placeholder:text-[#9ea3a1]",
-          "border-border-strong/70 hover:border-brand-primary/65 focus:border-brand-primary",
+          "border-border-strong hover:border-brand-primary/65 focus:border-brand-primary",
           "disabled:bg-surface-subtle disabled:border-border",
         ],
       },

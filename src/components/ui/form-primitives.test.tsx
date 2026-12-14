@@ -22,7 +22,7 @@ describe("Form primitives", () => {
         error="Enter a valid email address."
         required
       >
-        <Input {...a11yProps} type="email" error />
+        <Input {...a11yProps} type="email" error aria-invalid={false} />
       </FormField>,
     );
 
@@ -40,8 +40,8 @@ describe("Form primitives", () => {
   it("supports disabled and error states on Textarea and Checkbox", () => {
     render(
       <div>
-        <Textarea aria-label="Trip notes" disabled error />
-        <Checkbox id="terms" label="Accept terms" error />
+        <Textarea aria-label="Trip notes" disabled error aria-invalid={false} />
+        <Checkbox id="terms" label="Accept terms" error aria-invalid={false} />
       </div>,
     );
 

@@ -1,8 +1,6 @@
 @import "tailwindcss" source("../");
 
 :root {
-  color-scheme: dark;
-
   /* Locale-aware font resolution (overridden for Latin locales below) */
   --masar-font-sans: var(--font-arabic), system-ui, -apple-system, sans-serif;
   --masar-font-display:
@@ -29,17 +27,6 @@
     transparent 72%
   );
 
-  /* Surface-adaptive semantic defaults (dark obsidian canvas) */
-  --masar-foreground: #fdfdfd;
-  --masar-foreground-strong: #ffffff;
-  --masar-foreground-muted: #b1b4b6;
-  --masar-foreground-subtle: #868b89;
-  --masar-border: #2a2724;
-  --masar-border-strong: #6e7378;
-  --masar-border-gold: rgb(219 184 130 / 0.32);
-  --masar-brand-link: #dbb882;
-  --masar-focus-ring: #dbb882;
-
   /* Motion durations & easing curves */
   --duration-fast: 150ms;
   --duration-normal: 300ms;
@@ -54,6 +41,21 @@ html[lang="fr"] {
   --masar-font-sans:
     var(--font-sans-latin), system-ui, -apple-system, sans-serif;
   --masar-font-display: var(--font-display-latin), Georgia, serif;
+}
+
+:root,
+.surface-dark {
+  color-scheme: dark;
+  /* Surface-adaptive semantic defaults (dark obsidian canvas) */
+  --masar-foreground: #fdfdfd;
+  --masar-foreground-strong: #ffffff;
+  --masar-foreground-muted: #b1b4b6;
+  --masar-foreground-subtle: #868b89;
+  --masar-border: #2a2724;
+  --masar-border-strong: #6e7378;
+  --masar-border-gold: rgb(219 184 130 / 0.32);
+  --masar-brand-link: #dbb882;
+  --masar-focus-ring: #dbb882;
 }
 
 .surface-light,
@@ -172,7 +174,7 @@ html[lang="fr"] {
     summary,
     [tabindex]
   ):focus-visible {
-    outline: 2px solid var(--color-focus-ring);
+    outline: 2px solid var(--masar-focus-ring);
     outline-offset: 2px;
   }
 }

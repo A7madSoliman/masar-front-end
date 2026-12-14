@@ -22,7 +22,8 @@ export function Checkbox({
   ...props
 }: CheckboxProps) {
   return (
-    <div
+    <label
+      htmlFor={id}
       className={cn(
         "flex min-h-11 items-center gap-3 text-start",
         disabled && "opacity-60",
@@ -32,24 +33,24 @@ export function Checkbox({
         id={id}
         type="checkbox"
         disabled={disabled}
+        {...props}
         aria-invalid={error || props["aria-invalid"] || undefined}
         className={cn(
           "size-5 shrink-0 cursor-pointer rounded-[var(--radius-2xs)] border border-border-strong accent-[var(--color-brand-secondary)]",
           "disabled:cursor-not-allowed",
-          error && "outline-2 outline-danger-fg",
+          error &&
+            "ring-2 ring-danger-fg forced-colors:outline-dashed forced-colors:focus-visible:outline-solid",
           className,
         )}
-        {...props}
       />
-      <label
-        htmlFor={id}
+      <span
         className={cn(
           "masar-body cursor-pointer select-none text-foreground",
           disabled && "cursor-not-allowed",
         )}
       >
         {label}
-      </label>
-    </div>
+      </span>
+    </label>
   );
 }

@@ -131,10 +131,5 @@ export function AlertDescription({
   className,
   ...props
 }: ComponentPropsWithoutRef<"p">) {
-  return (
-    <p
-      className={cn("text-sm leading-relaxed opacity-95", className)}
-      {...props}
-    />
-  );
+  return <p className={cn("text-sm leading-relaxed", className)} {...props} />;
 }

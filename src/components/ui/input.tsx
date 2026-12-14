@@ -28,6 +28,7 @@ export function Input({
   const inputElement = (
     <input
       type={type}
+      {...props}
       aria-invalid={isError || props["aria-invalid"] || undefined}
       className={cn(
         fieldControlVariants({ surface, shape, error: isError }),
@@ -36,7 +37,6 @@ export function Input({
         endAdornment && "pe-11",
         className,
       )}
-      {...props}
     />
   );
 

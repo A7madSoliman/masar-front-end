@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 export const cardVariants = cva("rounded-[var(--radius-lg)] border", {
   variants: {
     surface: {
-      dark: "bg-surface text-foreground border-border-gold shadow-[var(--shadow-sm)]",
+      dark: "surface-dark bg-surface text-foreground border-border-gold shadow-[var(--shadow-sm)]",
       elevated:
-        "bg-surface-elevated text-foreground border-border-gold shadow-[var(--shadow-gold-glow)]",
+        "surface-dark bg-surface-elevated text-foreground border-border-gold shadow-[var(--shadow-gold-glow)]",
       light:
         "surface-light bg-surface-light text-foreground border-border shadow-[var(--shadow-card)]",
       ivory:
