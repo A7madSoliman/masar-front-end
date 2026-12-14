@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "brand": "MASAR",
+    "title": "MASAR",
+    "description": "MASAR premium mobility and executive chauffeur services for individual and corporate clients.",
+    "notFoundTitle": "Page not found"
+  },
+  "home": {
+    "title": "MASAR",
+    "subtitle": "Premium mobility and executive chauffeur platform."
+  },
+  "languageSwitcher": {
+    "label": "Choose language"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The requested page could not be found.",
+    "backHome": "Return to home"
+  }
+}

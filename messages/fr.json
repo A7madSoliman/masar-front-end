@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "brand": "MASAR",
+    "title": "MASAR",
+    "description": "MASAR, plateforme de mobilité premium et services de chauffeur exécutif pour particuliers et entreprises.",
+    "notFoundTitle": "Page introuvable"
+  },
+  "home": {
+    "title": "MASAR",
+    "subtitle": "Plateforme de mobilité premium et de chauffeur exécutif."
+  },
+  "languageSwitcher": {
+    "label": "Choisir la langue"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "description": "La page demandée est introuvable.",
+    "backHome": "Retour à l’accueil"
+  }
+}
