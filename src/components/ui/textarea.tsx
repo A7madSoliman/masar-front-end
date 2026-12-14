@@ -1,11 +1,11 @@
-import type { ComponentPropsWithoutRef } from "react";
+import type { ComponentPropsWithRef } from "react";
 import type { VariantProps } from "class-variance-authority";
 import { fieldControlVariants } from "@/components/ui/field-control";
 import { cn } from "@/lib/utils";
 
 export interface TextareaProps
   extends
-    ComponentPropsWithoutRef<"textarea">,
+    ComponentPropsWithRef<"textarea">,
     Omit<VariantProps<typeof fieldControlVariants>, "shape"> {}
 
 /**

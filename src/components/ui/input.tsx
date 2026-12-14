@@ -1,11 +1,11 @@
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 import type { VariantProps } from "class-variance-authority";
 import { fieldControlVariants } from "@/components/ui/field-control";
 import { cn } from "@/lib/utils";
 
 export interface InputProps
   extends
-    Omit<ComponentPropsWithoutRef<"input">, "size">,
+    Omit<ComponentPropsWithRef<"input">, "size">,
     VariantProps<typeof fieldControlVariants> {
   startAdornment?: ReactNode;
   endAdornment?: ReactNode;
