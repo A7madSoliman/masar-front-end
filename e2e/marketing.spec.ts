@@ -289,6 +289,50 @@ test.describe("MASAR Marketing Website", () => {
     }
   });
 
+  test("How It Works section matches desktop and mobile geometry with reduced motion", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    for (const [width, expectedLaptopWidth] of [
+      [1440, 747],
+      [400, 307],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/ar");
+      await page.evaluate(() => document.fonts.ready);
+
+      const section = page.locator("[data-home-how-it-works]");
+      await section.scrollIntoViewIfNeeded();
+      await expect(section).toBeVisible();
+      await expect(
+        section.getByRole("heading", {
+          level: 2,
+          name: "كيف تعمل الخدمة",
+        }),
+      ).toBeVisible();
+
+      const steps = section.locator("ol > li[data-how-step]");
+      await expect(steps).toHaveCount(3);
+      for (let i = 0; i < 3; i++) {
+        await expect(steps.nth(i)).toHaveCSS("opacity", "1");
+      }
+
+      const laptopBox = await section
+        .locator("[data-how-laptop]")
+        .boundingBox();
+      expect(laptopBox).not.toBeNull();
+      expect(Math.round(laptopBox!.width)).toBe(expectedLaptopWidth);
+
+      const hasOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+      );
+      expect(hasOverflow).toBe(false);
+    }
+  });
+
   test("honors reduced-motion preference without hiding revealed sections", async ({
     page,
   }) => {
