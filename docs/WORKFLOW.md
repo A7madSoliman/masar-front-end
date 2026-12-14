@@ -1,42 +1,45 @@
 # Development and review workflow
 
-## Start a task
+## Define the objective
 
-Follow GitHub Flow. Keep `main` stable and create a dedicated branch from current `main` for each task by default. A branch name such as `docs/masar-002-context-engineering` identifies the work.
+Read the [relevant context](../AGENTS.md) and inspect the working tree. Agree on the objective, scope, acceptance criteria, validation and completion conditions. Use the existing task description when it covers these points. Plan work around the objective, even when it spans several requests.
 
-Read the [relevant context](../AGENTS.md), inspect the working tree and agree on scope, acceptance criteria and validation. Follow the [constitution](CONSTITUTION.md) for approval boundaries and evidence.
+Keep `main` stable. Start each task on a dedicated branch from current `main`. Preserve unrelated work and deliver changes through a pull request to `main`.
+
+Everyone follows the [constitution](CONSTITUTION.md), including its confidentiality and approval rules. Escalate unresolved decisions, scope changes and material risks to the human owner. Pause affected work until resolved and continue independent work within scope. Obtain approval before material product or design changes.
 
 ## Implement and validate
 
-- Keep changes focused. Update the documentation that owns any changed decision.
-- Run relevant [local checks](../README.md#commands) and exercise affected behavior. For documentation changes, check relative links, formatting and the full change set, including new files.
-- Record results, deviations and remaining risks. Resolve failures or identify them explicitly for review.
-- Before committing, verify the repository-local author using `git config --local --get user.name` and `git config --local --get user.email`.
-- Make meaningful, atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), such as `docs: clarify language preferences`. Never force-push or rewrite shared history.
+Combine planning, implementation and validation when practical. Continue within the approved scope without waiting for a new request at each step.
 
-## Review and delivery
+- Keep changes focused and update the documentation that owns each changed decision.
+- Run relevant [local checks](../README.md#commands) and exercise affected behavior. For documentation, check relative links, formatting and the full change set, including new files.
+- Record results, deviations and remaining risks. Resolve failures or explain failed, skipped or blocked checks and their impact.
+- Before committing, verify the repository-local author name and email. Make meaningful, atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), such as `docs: clarify language preferences`. Never force-push or rewrite shared history.
 
-1. Deliver changes through a pull request targeting `main`. Summarize scope, validation evidence and remaining risks so reviewers can assess the change without local files.
-2. Require independent review of the changes and evidence. Address findings, repeat affected checks and request re-review of corrections.
-3. Until CI is configured, require documented local validation. Once configured, require the automated checks to pass.
-4. Require explicit human approval before merging. Prefer a merge commit to preserve development history. Never enable automatic merging.
+Include the objective, scope, validation evidence and remaining risks in the pull request so reviewers can assess it without local reports. Keep this evidence current as changes land on the branch.
+
+## Review and correct
+
+Require independent review in a separate execution context that did not implement the change. Self-review cannot satisfy this requirement. If no independent context is available, leave review pending and request one.
+
+1. Inspect the full change set and evidence against the acceptance criteria and engineering standards. Record findings with severity, evidence and impact.
+2. Reviewers may directly correct actionable findings within scope on the task branch. Apply the same implementation and commit standards. Repeat affected checks, inspect the resulting diff and record each correction and its verification.
+3. For routine, low-risk corrections, the reviewer may close the finding after successful validation without another handoff. For any material or security-sensitive correction, require additional independent review of the correction and its effects by a separate context that did not author it. Treat changes to observable behavior, data integrity or approval boundaries as material. Escalate uncertain cases.
+4. Record the review outcome and outstanding findings. Apply the same review rules to subsequent changes. Resolve blocking findings and complete all required reviews before merge.
+
+## Approve, merge and finish
+
+Require documented local validation until CI is configured. Once configured, require automated checks to pass. Confirm the acceptance criteria are met and disclose residual risks before requesting approval. Merge only with **explicit human approval** of the reviewed revision. Renew approval if that revision changes. Never enable automatic merging. Prefer a merge commit to preserve development history.
+
+After confirming the merge, synchronize local `main` with remote `main` by fast-forward and verify the merged work is present. Remove only the merged task branches locally and remotely, after checking for unmerged commits, other users' work and active worktrees. If synchronization or cleanup is unsafe, preserve the work and report the blocker. Mark the task complete only after verifying synchronization, safe cleanup and the agreed completion conditions.
 
 ## Local reports
 
-Keep concise English Markdown reports in the Git-ignored `.reports/<task-id>/` directory. Create each report only when its stage occurs.
+Keep concise English Markdown reports in the Git-ignored `.reports/<task-id>/` directory. Combine related stages in one report when useful. Record only work that occurred and distinguish independent review from implementation.
 
-| File                | Record                                                                        |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `plan.md`           | Approved scope, sequence and acceptance criteria                              |
-| `implementation.md` | Changes, checks and results, deviations, open decisions, risks and Git status |
-| `review.md`         | Independent findings with severity, evidence and review outcome               |
-| `resolution.md`     | Responses to findings and verification                                        |
-| `re-review.md`      | Independent verification of corrections and outstanding findings              |
-| `final.md`          | Delivery status, residual risks and approval state                            |
+- Include the objective, acceptance criteria, changes, validation results, deviations, open decisions, risks and Git status as applicable.
+- For review and fixes, include findings, corrections, verification, any additional review and the outcome.
+- Track delivery, human approval, merge, synchronization and cleanup as they occur.
 
-For clipboard handoff, copy only the latest report using native PowerShell. Set `$reportPath` to the current report before copying it.
-
-```powershell
-$reportPath = Read-Host 'Path to the latest report'
-Get-Content -LiteralPath $reportPath -Raw -Encoding UTF8 | Set-Clipboard
-```
+For a clipboard handoff, copy only the latest report. Keep confidential information and private design references out of reports and review material.
