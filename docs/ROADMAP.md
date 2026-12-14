@@ -5,8 +5,8 @@
 1. Project foundation — completed (MASAR-001).
 2. Context engineering — completed (MASAR-002).
 3. Architecture and technical configuration — completed (MASAR-003).
-4. Internationalization — in progress (MASAR-004).
-5. Testing and CI foundations.
+4. Internationalization — completed (MASAR-004).
+5. Testing and CI foundations — in progress (MASAR-005).
 6. Design foundation.
 7. Marketing website.
 8. Booking system.

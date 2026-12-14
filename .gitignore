@@ -8,3 +8,6 @@ next-env.d.ts
 .reports/
 .pnpm-store/
 .pnpm-cache/
+playwright-report/
+test-results/
+coverage/

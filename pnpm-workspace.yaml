@@ -1,3 +1,7 @@
 allowBuilds:
   "@parcel/watcher": false
   "@swc/core": false
+overrides:
+  "eslint-config-next>eslint-plugin-react": "npm:@eslintplugin/eslint-plugin-react@0.1.0"
+  "eslint-config-next>eslint-plugin-import": "npm:eslint-plugin-import-x@4.20.1"
+  "eslint-config-next>eslint-plugin-jsx-a11y": "npm:eslint-plugin-jsx-a11y-x@0.2.1"
