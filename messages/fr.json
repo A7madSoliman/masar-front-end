@@ -64,7 +64,9 @@
     "clientPortrait": "Dirigeant d'entreprise debout près d'une berline noire en lumière de fin de journée",
     "pillarsPoint": "Illustration d’une carte dépliée et d’une épingle de localisation dorée pour le service point à point",
     "pillarsHourly": "Illustration d’une horloge classique ailée dorée pour le service à l’heure",
-    "pillarsCorporate": "Illustration de tours d’affaires et d’une mallette exécutive en cuir pour les services aux entreprises"
+    "pillarsCorporate": "Illustration de tours d’affaires et d’une mallette exécutive en cuir pour les services aux entreprises",
+    "howLaptop": "Ordinateur portable affichant l’interface MASAR pour découvrir les trajets et forfaits",
+    "howPhone": "Smartphone affichant l’interface MASAR pour définir l’itinéraire et l’horaire"
   },
   "shared": {
     "pillarsTitle": "Pourquoi choisir MASAR ?",
@@ -141,11 +143,11 @@
     "howTitle": "Comment fonctionne le service",
     "howSteps": {
       "oneTitle": "Définissez votre trajet",
-      "oneBody": "Indiquez votre prise en charge et destination, ou choisissez une durée horaire adaptée.",
-      "twoTitle": "Choisissez la formule",
-      "twoBody": "Sélectionnez la prestation correspondant à votre programme, transfert simple ou accompagnement.",
-      "threeTitle": "Confirmez votre voyage",
-      "threeBody": "Vérifiez les consignes d’accueil et profitez d’un habitacle calme et parfaitement préparé."
+      "oneBody": "Saisissez votre point de départ et votre destination, ou choisissez le nombre d’heures pour réserver une voiture avec chauffeur.",
+      "twoTitle": "Choisissez votre trajet",
+      "twoBody": "Sélectionnez le service ou le trajet adapté à vos besoins, qu’il s’agisse d’une destination précise ou d’une réservation à l’heure.",
+      "threeTitle": "Payez et confirmez",
+      "threeBody": "Finalisez votre réservation en quelques étapes simples et préparez-vous à une expérience de déplacement fluide et confortable."
     },
     "corporateEyebrow": "Solutions entreprises",
     "corporateTitle": "Partenaire de la réussite de vos affaires",

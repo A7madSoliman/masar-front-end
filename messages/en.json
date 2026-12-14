@@ -64,7 +64,9 @@
     "clientPortrait": "Business executive standing beside a black luxury sedan in warm evening light",
     "pillarsPoint": "Illustration of a folded map with a golden location pin representing point-to-point service",
     "pillarsHourly": "Illustration of a classic golden winged clock representing hourly chauffeur service",
-    "pillarsCorporate": "Illustration of corporate office towers and a leather executive briefcase representing corporate services"
+    "pillarsCorporate": "Illustration of corporate office towers and a leather executive briefcase representing corporate services",
+    "howLaptop": "Laptop displaying the MASAR interface for exploring chauffeur rides and packages",
+    "howPhone": "Smartphone displaying the MASAR interface for selecting route and pickup schedule"
   },
   "shared": {
     "pillarsTitle": "Why Choose MASAR?",
@@ -140,12 +142,12 @@
     },
     "howTitle": "How the Service Works",
     "howSteps": {
-      "oneTitle": "Define your route",
-      "oneBody": "Choose your pickup and destination, or select hourly availability tailored to your itinerary.",
-      "twoTitle": "Select your service",
-      "twoBody": "Pick the transfer format that suits your schedule, whether single-leg or full-day standby.",
-      "threeTitle": "Confirm your journey",
-      "threeBody": "Review arrival instructions and step into a calm, impeccably prepared cabin."
+      "oneTitle": "Set Your Route",
+      "oneBody": "Enter your pickup location and destination, or choose the number of hours you would like to reserve a chauffeured vehicle.",
+      "twoTitle": "Choose Your Ride",
+      "twoBody": "Select the service or ride tailored to your needs, whether a point-to-point transfer or an hourly booking.",
+      "threeTitle": "Pay and Confirm Booking",
+      "threeBody": "Complete your booking in simple steps and get ready for a comfortable, seamless mobility experience."
     },
     "corporateEyebrow": "Corporate Solutions",
     "corporateTitle": "A Strategic Partner for Your Business",
