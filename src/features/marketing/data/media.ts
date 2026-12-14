@@ -18,7 +18,9 @@ export interface MarketingMediaAsset {
     | "clientPortrait"
     | "pillarsPoint"
     | "pillarsHourly"
-    | "pillarsCorporate";
+    | "pillarsCorporate"
+    | "howLaptop"
+    | "howPhone";
 }
 
 export const MARKETING_MEDIA = {
@@ -123,6 +125,18 @@ export const MARKETING_MEDIA = {
     width: 480,
     height: 398,
     altKey: "pillarsCorporate",
+  },
+  howLaptop: {
+    src: "/images/marketing/how-laptop.webp",
+    width: 1498,
+    height: 1050,
+    altKey: "howLaptop",
+  },
+  howPhone: {
+    src: "/images/marketing/how-phone.webp",
+    width: 700,
+    height: 1050,
+    altKey: "howPhone",
   },
 } as const satisfies Record<string, MarketingMediaAsset>;
 
