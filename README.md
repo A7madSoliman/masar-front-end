@@ -34,11 +34,6 @@ Run `pnpm peers check` to inspect dependency compatibility. With the current loc
 
 [Next.js supports ESLint 10](https://nextjs.org/docs/app/api-reference/config/eslint), and `pnpm lint` passes with ESLint 10.17.0. Strict peer dependency checks can still block installation. Recheck the warnings when upgrading the Next.js ESLint preset or its plugins.
 
-## Engineering conventions
+## Contributing
 
-- Keep App Router layouts, routes and global styles in `src/app`. The root layout sets Arabic and right-to-left direction.
-- Use Server Components by default. Add feature directories when functionality warrants them.
-- Use strict TypeScript and the `@/*` alias for `src/*`. TypeScript 6 supplies the compiler API required by the current ESLint tooling.
-- Use Tailwind CSS through PostCSS. Utility scanning is scoped to `src`.
-- Pin direct dependencies and keep `pnpm-lock.yaml` in version control.
-- Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), for example `chore: update development dependencies`.
+Start with [AGENTS.md](AGENTS.md) for engineering rules, task-specific documentation and the review workflow.

@@ -1,0 +1,19 @@
+# Development roadmap
+
+## Approved sequence
+
+1. Project foundation — completed (MASAR-001).
+2. Context engineering — in progress (MASAR-002).
+3. Architecture and technical configuration.
+4. Internationalization.
+5. Testing and CI foundations.
+6. Design foundation.
+7. Marketing website.
+8. Booking system.
+9. Authentication.
+10. Corporate dashboard.
+11. Quality and optimization.
+12. Portfolio and delivery.
+13. Backend development and integration.
+
+Apply the [engineering standards](CONSTITUTION.md) at every milestone. Testing infrastructure and focused optimization have dedicated milestones, while quality, accessibility, security and testing remain part of each change.
