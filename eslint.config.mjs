@@ -16,5 +16,12 @@ export default defineConfig([
     },
   },
   prettier,
-  globalIgnores([".reports/**", ".pnpm-store/**", ".pnpm-cache/**"]),
+  globalIgnores([
+    ".reports/**",
+    ".pnpm-store/**",
+    ".pnpm-cache/**",
+    "playwright-report/**",
+    "test-results/**",
+    "coverage/**",
+  ]),
 ]);
