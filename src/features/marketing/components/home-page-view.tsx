@@ -1,3 +1,4 @@
+import packages from "./home-packages.module.css";
 import styles from "./home-hero.module.css";
 import Image, { getImageProps } from "next/image";
 import { Building2, CheckCircle2, Clock, MapPin } from "lucide-react";
@@ -26,45 +27,6 @@ export async function HomePageView() {
     getTranslations("shared"),
     getTranslations("mediaAlt"),
   ]);
-
-  const packages = [
-    {
-      key: "pyramids",
-      title: t("packages.pyramids"),
-      asset: MARKETING_MEDIA.destPyramids,
-      gridClass: "md:col-span-2",
-    },
-    {
-      key: "alexandria",
-      title: t("packages.alexandria"),
-      asset: MARKETING_MEDIA.destAlexandria,
-      gridClass: "lg:row-span-2",
-    },
-    {
-      key: "october",
-      title: t("packages.october"),
-      asset: MARKETING_MEDIA.destOctober,
-      gridClass: "",
-    },
-    {
-      key: "newCairo",
-      title: t("packages.newCairo"),
-      asset: MARKETING_MEDIA.destNewCairo,
-      gridClass: "",
-    },
-    {
-      key: "northCoast",
-      title: t("packages.northCoast"),
-      asset: MARKETING_MEDIA.destNorthCoast,
-      gridClass: "",
-    },
-    {
-      key: "downtown",
-      title: t("packages.downtown"),
-      asset: MARKETING_MEDIA.destDowntown,
-      gridClass: "",
-    },
-  ];
 
   const servicePillars = [
     {
@@ -205,57 +167,7 @@ export async function HomePageView() {
         </div>
       </section>
 
-      {/* 2. Executive Mobility Packages Bento Grid */}
-      <section className="py-16 sm:py-20">
-        <Container className="space-y-10">
-          <MotionReveal className="space-y-3 text-center">
-            <h2 className="masar-display-lg text-brand-primary">
-              {t("packagesTitle")}
-            </h2>
-            <p className="masar-body-lg mx-auto max-w-2xl text-foreground-muted">
-              {t("packagesSubtitle")}
-            </p>
-          </MotionReveal>
-
-          <div className="grid auto-rows-[16rem] gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {packages.map((pkg, idx) => (
-              <MotionReveal
-                key={pkg.key}
-                delay={idx * 0.05}
-                className={cn("h-full", pkg.gridClass)}
-              >
-                <Link
-                  href="/booking"
-                  className="group relative block h-full overflow-hidden rounded-[var(--radius-lg)] border border-border-gold bg-surface"
-                >
-                  <Image
-                    src={pkg.asset.src}
-                    alt={tMedia(pkg.asset.altKey)}
-                    fill
-                    loading="lazy"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-[var(--duration-slow)] ease-[var(--ease-luxury)] motion-safe:group-hover:scale-105"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/45 to-transparent"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 text-start">
-                    <div className="space-y-1.5">
-                      <h3 className="masar-heading-sm text-foreground-strong">
-                        {pkg.title}
-                      </h3>
-                      <span className="inline-block text-xs font-semibold text-brand-primary underline-offset-4 group-hover:underline">
-                        {t("packages.cta")}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              </MotionReveal>
-            ))}
-          </div>
-        </Container>
-      </section>
+      <HomePackages />
 
       {/* 3. Three Service Pillars */}
       <section className="py-16 sm:py-20">
@@ -417,5 +329,66 @@ export async function HomePageView() {
       {/* 8. Bottom Luxury CTA Banner */}
       <LuxuryCtaBanner />
     </main>
+  );
+}
+
+async function HomePackages() {
+  const t = await getTranslations("home");
+  const locale = await getLocale();
+  // Static design preview only. No fare is submitted to booking.
+  const price = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(120);
+  function card(
+    route:
+      "pyramids" | "coast" | "settlement" | "alexandria" | "october" | "ramses",
+  ) {
+    return (
+      <Link href="/booking" className={cn(packages.card, packages[route])}>
+        <Image
+          src={`/images/marketing/packages/${route}.webp`}
+          alt=""
+          fill
+          loading="lazy"
+          sizes={
+            route === "pyramids"
+              ? "(max-width: 640px) 100vw, 620px"
+              : "(max-width: 640px) 65vw, 610px"
+          }
+        />
+        <div className={packages.caption}>
+          <h3>{t(`packages.${route}`)}</h3>
+          <bdi className={packages.price}>{price}</bdi>
+          <span className={packages.cta}>{t("packages.cta")}</span>
+        </div>
+      </Link>
+    );
+  }
+  return (
+    <section aria-labelledby="packages-title" className={packages.packages}>
+      <h2 id="packages-title" className={packages.title}>
+        {t("packagesTitle")}
+      </h2>
+      <p className={packages.subtitle}>
+        {t("packagesSubtitle").replace(/\.$/, "")}
+        <span className={packages.period}>.</span>
+      </p>
+      <div className={packages.grid}>
+        <div className={packages.featured}>
+          {card("pyramids")}
+          {card("coast")}
+          {card("settlement")}
+        </div>
+        <div className={packages.remaining}>
+          {card("alexandria")}
+          <div className={packages.stack}>
+            {card("october")}
+            {card("ramses")}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

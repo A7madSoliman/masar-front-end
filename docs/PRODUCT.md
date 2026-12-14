@@ -15,6 +15,10 @@ Preserve the existing design direction while improving usability, accessibility,
 - Preserve right-to-left layout and reading order for Arabic and left-to-right behavior for English and French.
 - Treat language, market, currency and timezone as separate concerns. A language choice alone cannot determine the other three.
 
+## Approved homepage package preview
+
+The six executive mobility packages display a static USD 120 preview formatted for the visitor’s language. This amount does not determine live fares or market currency. The cards link to the localized booking preview.
+
 ## Open decisions
 
 Market-specific business rules, currency selection and timezone handling remain open. Resolve them when the relevant work requires them.

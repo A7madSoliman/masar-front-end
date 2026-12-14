@@ -116,15 +116,15 @@
       "previewNotice": "Interactive preview: live route pricing and instant booking will launch in the next milestone."
     },
     "packagesTitle": "Executive Mobility Packages",
-    "packagesSubtitle": "Curated routes and signature transfers designed for punctual, composed travel.",
+    "packagesSubtitle": "Choose from a selection of destinations with fixed fares and enjoy a refined travel experience.",
     "packages": {
-      "pyramids": "Cairo Airport — Giza Pyramids",
-      "alexandria": "Cairo Airport — Alexandria",
-      "newCairo": "Cairo Airport — New Cairo",
-      "northCoast": "Cairo Airport — North Coast",
-      "october": "Cairo Airport — 6th of October",
-      "downtown": "Cairo Airport — Downtown Cairo",
-      "cta": "View route"
+      "pyramids": "Cairo Airport - Giza Pyramids",
+      "coast": "Cairo Airport - North Coast",
+      "settlement": "Cairo Airport - Fifth Settlement",
+      "alexandria": "Cairo Airport - Alexandria",
+      "october": "Cairo Airport - 6th of October City",
+      "ramses": "Cairo Airport - Ramses Hotel",
+      "cta": "Book now"
     },
     "servicePillarsTitle": "Three Pillars of Executive Mobility",
     "servicePillars": {

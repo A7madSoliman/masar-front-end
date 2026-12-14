@@ -116,15 +116,15 @@
       "previewNotice": "Aperçu interactif : la tarification et la réservation en direct seront activées à la prochaine étape."
     },
     "packagesTitle": "Forfaits de mobilité exécutive",
-    "packagesSubtitle": "Des itinéraires sélectionnés avec soin pour des déplacements fluides et distingués.",
+    "packagesSubtitle": "Choisissez parmi une sélection de destinations à tarif fixe et profitez d’un voyage raffiné.",
     "packages": {
-      "pyramids": "Aéroport du Caire — Pyramides de Gizeh",
-      "alexandria": "Aéroport du Caire — Alexandrie",
-      "newCairo": "Aéroport du Caire — Nouveau Caire",
-      "northCoast": "Aéroport du Caire — Côte Nord",
-      "october": "Aéroport du Caire — 6 Octobre",
-      "downtown": "Aéroport du Caire — Centre-ville",
-      "cta": "Voir l’itinéraire"
+      "pyramids": "Aéroport du Caire - Pyramides de Gizeh",
+      "coast": "Aéroport du Caire - Côte Nord",
+      "settlement": "Aéroport du Caire - Cinquième District",
+      "alexandria": "Aéroport du Caire - Alexandrie",
+      "october": "Aéroport du Caire - Ville du 6 Octobre",
+      "ramses": "Aéroport du Caire - Hôtel Ramsès",
+      "cta": "Réserver maintenant"
     },
     "servicePillarsTitle": "Les trois piliers du transport exécutif",
     "servicePillars": {
