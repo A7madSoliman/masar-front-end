@@ -5,33 +5,19 @@ import type { AppLocale } from "./routing";
 
 export type AppMessages = typeof arMessages;
 
-type AssertExactKeys<A, B> = [keyof A] extends [keyof B]
-  ? [keyof B] extends [keyof A]
-    ? {
-        [K in keyof A]: A[K] extends Record<string, unknown>
-          ? B[K] extends Record<string, unknown>
-            ? AssertExactKeys<A[K], B[K]>
-            : ["Shape mismatch at key", K]
-          : B[K] extends string
-            ? true
-            : ["Expected string at key", K];
-      }
-    : ["Extra keys", Exclude<keyof B, keyof A>]
-  : ["Missing keys", Exclude<keyof A, keyof B>];
+type MessageTree = { [key: string]: string | MessageTree };
+type Assert<T extends true> = T;
 
-type VerifyAllTrue<T> = T extends true
-  ? true
-  : T extends Record<string, unknown>
-    ? { [K in keyof T]: VerifyAllTrue<T[K]> }[keyof T] extends true
-      ? true
-      : never
-    : never;
-
-type RequireTrue<T extends true> = T;
+// Check both directions so extra nested keys also fail compilation.
+type MatchesArabic<T extends MessageTree> = T extends AppMessages
+  ? AppMessages extends T
+    ? true
+    : false
+  : false;
 
 export type MessageParityCheck = [
-  RequireTrue<VerifyAllTrue<AssertExactKeys<AppMessages, typeof enMessages>>>,
-  RequireTrue<VerifyAllTrue<AssertExactKeys<AppMessages, typeof frMessages>>>,
+  Assert<MatchesArabic<typeof enMessages>>,
+  Assert<MatchesArabic<typeof frMessages>>,
 ];
 
 export async function loadMessages(locale: AppLocale): Promise<AppMessages> {
