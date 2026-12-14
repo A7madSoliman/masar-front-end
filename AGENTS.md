@@ -1,8 +1,15 @@
 # MASAR frontend
 
-See [README.md](README.md) for setup, validation commands and project conventions.
+Start with the [engineering constitution](docs/CONSTITUTION.md). Read the [workflow](docs/WORKFLOW.md) before implementation, review or Git operations.
 
-Before changing Next.js code, read the relevant App Router guide in `node_modules/next/dist/docs/`. These guides match the installed version. Check for deprecated APIs and changes to routing or file conventions.
+Load additional context by task.
+
+- [README](README.md) covers current status, setup, commands and troubleshooting.
+- [Product](docs/PRODUCT.md) defines audiences, scope, design direction and language requirements.
+- [Architecture](docs/ARCHITECTURE.md) distinguishes the installed stack from approved technical choices and defines application boundaries.
+- [Roadmap](docs/ROADMAP.md) records milestone order and progress.
+
+Before changing Next.js code, read the relevant App Router guide in `node_modules/next/dist/docs/`. Check for deprecated APIs and changes to routing or file conventions.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
