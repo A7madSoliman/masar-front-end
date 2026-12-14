@@ -7,8 +7,8 @@
 3. Architecture and technical configuration — completed (MASAR-003).
 4. Internationalization — completed (MASAR-004).
 5. Testing and CI foundations — completed (MASAR-005).
-6. Design foundation — in progress (MASAR-006).
-7. Marketing website.
+6. Design foundation — completed (MASAR-006).
+7. Marketing website — in progress (MASAR-007).
 8. Booking system.
 9. Authentication.
 10. Corporate dashboard.
