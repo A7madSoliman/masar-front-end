@@ -82,4 +82,37 @@ describe("HeroBookingBar", () => {
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith("/booking");
   });
+
+  it("formats selected date and time dynamically for Arabic with Latin digits and صباحاً / مساءً", () => {
+    render(<HeroBookingBar locale="ar" labels={LABELS} />);
+
+    const dateInput = screen.getByLabelText("Date");
+    const timeInput = screen.getByLabelText("Time");
+
+    expect(screen.getByText("20 ديسمبر 2026")).toBeInTheDocument();
+    expect(screen.getByText("09:00 صباحاً")).toBeInTheDocument();
+
+    fireEvent.change(dateInput, { target: { value: "2026-09-20" } });
+    fireEvent.change(timeInput, { target: { value: "06:00" } });
+
+    expect(screen.getByText("20 سبتمبر 2026")).toBeInTheDocument();
+    expect(screen.getByText("06:00 صباحاً")).toBeInTheDocument();
+
+    fireEvent.change(timeInput, { target: { value: "18:00" } });
+    expect(screen.getByText("06:00 مساءً")).toBeInTheDocument();
+  });
+
+  it("formats selected date and time dynamically for French", () => {
+    render(<HeroBookingBar locale="fr" labels={LABELS} />);
+
+    fireEvent.change(screen.getByLabelText("Date"), {
+      target: { value: "2026-09-20" },
+    });
+    fireEvent.change(screen.getByLabelText("Time"), {
+      target: { value: "18:00" },
+    });
+
+    expect(screen.getByText("20 sept. 2026")).toBeInTheDocument();
+    expect(screen.getByText("18:00")).toBeInTheDocument();
+  });
 });

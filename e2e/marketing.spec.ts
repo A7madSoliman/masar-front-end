@@ -207,6 +207,15 @@ test.describe("MASAR Marketing Website", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/ar");
+    const hero = page.locator("[data-home-hero]");
+    await expect(hero.getByText("20 ديسمبر 2026")).toBeVisible();
+    await expect(hero.getByText("09:00 صباحاً")).toBeVisible();
+    await hero.getByLabel("التاريخ").fill("2026-09-20");
+    await hero.getByLabel("الوقت").fill("18:00");
+    await expect(hero.getByText("20 سبتمبر 2026")).toBeVisible();
+    await expect(hero.getByText("06:00 مساءً")).toBeVisible();
+
     await page.goto("/en");
 
     const hourlyButton = page.getByRole("button", { name: "Hourly" });

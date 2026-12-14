@@ -3,7 +3,12 @@
 import { useId, useState } from "react";
 import styles from "./home-hero.module.css";
 import { Button } from "@/components/ui/button";
+import {
+  formatBookingDate,
+  formatBookingTime,
+} from "@/features/marketing/utils/format-booking-datetime";
 import { useRouter } from "@/lib/i18n/navigation";
+import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
 
 export interface HeroBookingBarLabels {
@@ -22,50 +27,78 @@ export interface HeroBookingBarLabels {
   previewNotice: string;
 }
 
+const DEFAULT_BOOKING_DATE = "2026-12-20";
+const DEFAULT_BOOKING_TIME = "09:00";
+
+function openNativePicker(input: HTMLInputElement) {
+  try {
+    input.showPicker?.();
+  } catch {
+    // Browsers without showPicker or restricted gesture calls fall back to native behavior.
+  }
+}
+
 /**
  * Interactive Hero Booking Bar preview with Point-to-Point / Hourly toggle routing to /booking.
  */
-export function HeroBookingBar({ labels }: { labels: HeroBookingBarLabels }) {
+export function HeroBookingBar({
+  labels,
+  locale = "en",
+}: {
+  labels: HeroBookingBarLabels;
+  locale?: AppLocale;
+}) {
   const router = useRouter();
   const [mode, setMode] = useState<"pointToPoint" | "hourly">("pointToPoint");
-  const noticeId = useId();
+  const [dateValue, setDateValue] = useState(DEFAULT_BOOKING_DATE);
+  const [timeValue, setTimeValue] = useState(DEFAULT_BOOKING_TIME);
+  const baseId = useId();
+  const noticeId = `${baseId}-notice`;
   const hourly = mode === "hourly";
+
+  const formattedDate = formatBookingDate(dateValue, locale);
+  const formattedTime = formatBookingTime(timeValue, locale);
+
   const fields = [
     {
       name: "pickup",
       label: labels.pickupLabel,
-      value: labels.pickupPlaceholder,
+      defaultValue: labels.pickupPlaceholder,
       iconClass: styles.iconMapPin,
-      type: "text",
+      type: "text" as const,
     },
     hourly
       ? {
           name: "hours",
           label: labels.hoursLabel,
-          value: labels.hoursPlaceholder,
+          defaultValue: labels.hoursPlaceholder,
           iconClass: styles.iconTime,
-          type: "text",
+          type: "text" as const,
         }
       : {
           name: "destination",
           label: labels.destinationLabel,
-          value: labels.destinationPlaceholder,
+          defaultValue: labels.destinationPlaceholder,
           iconClass: styles.iconMapPin,
-          type: "text",
+          type: "text" as const,
         },
     {
       name: "date",
       label: labels.dateLabel,
-      value: "2026-12-20",
+      value: dateValue,
+      formattedValue: formattedDate,
+      onChange: setDateValue,
       iconClass: styles.iconCalendar,
-      type: "date",
+      type: "date" as const,
     },
     {
       name: "time",
       label: labels.timeLabel,
-      value: "09:00",
+      value: timeValue,
+      formattedValue: formattedTime,
+      onChange: setTimeValue,
       iconClass: styles.iconTime,
-      type: "time",
+      type: "time" as const,
     },
   ];
 
@@ -93,30 +126,64 @@ export function HeroBookingBar({ labels }: { labels: HeroBookingBarLabels }) {
         className={styles.bar}
         aria-describedby={noticeId}
       >
-        {fields.map(({ name, label, value, iconClass, type }) => (
-          <label
-            key={type === "text" && name !== "pickup" ? "secondary" : name}
-            className={styles.field}
-          >
-            <span className={styles.icon}>
-              <span
-                aria-hidden="true"
-                className={cn(styles.iconGlyph, iconClass)}
-              />
-            </span>
-            <span className={styles.control}>
-              {label}
+        {fields.map((field) => {
+          const fieldKey =
+            field.type === "text" && field.name !== "pickup"
+              ? "secondary"
+              : field.name;
+          const fieldId = `${baseId}-${fieldKey}`;
+
+          if (field.type === "text") {
+            return (
+              <label key={fieldKey} className={styles.field}>
+                <span className={styles.icon}>
+                  <span
+                    aria-hidden="true"
+                    className={cn(styles.iconGlyph, field.iconClass)}
+                  />
+                </span>
+                <span className={styles.control}>
+                  {field.label}
+                  <input
+                    key={field.name}
+                    type="text"
+                    name={field.name}
+                    defaultValue={field.defaultValue}
+                    placeholder={field.defaultValue}
+                  />
+                </span>
+              </label>
+            );
+          }
+
+          return (
+            <div key={fieldKey} className={styles.field}>
+              <span className={styles.icon}>
+                <span
+                  aria-hidden="true"
+                  className={cn(styles.iconGlyph, field.iconClass)}
+                />
+              </span>
+              <span className={styles.control}>
+                <label htmlFor={fieldId} className={styles.fieldLabel}>
+                  {field.label}
+                </label>
+                <span aria-hidden="true" className={styles.formattedValue}>
+                  {field.formattedValue}
+                </span>
+              </span>
               <input
-                key={name}
-                type={type}
-                name={name}
-                defaultValue={value}
-                placeholder={type === "text" ? value : undefined}
-                dir={type === "text" ? undefined : "ltr"}
+                id={fieldId}
+                type={field.type}
+                name={field.name}
+                value={field.value}
+                onChange={(event) => field.onChange(event.target.value)}
+                onClick={(event) => openNativePicker(event.currentTarget)}
+                className={styles.nativePicker}
               />
-            </span>
-          </label>
-        ))}
+            </div>
+          );
+        })}
         <Button type="submit" aria-describedby={noticeId}>
           {labels.submit}
         </Button>

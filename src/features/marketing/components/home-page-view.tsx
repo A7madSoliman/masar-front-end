@@ -1,7 +1,7 @@
 import styles from "./home-hero.module.css";
 import Image, { getImageProps } from "next/image";
 import { Building2, CheckCircle2, Clock, MapPin } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { MotionReveal } from "@/features/marketing/components/motion-primitives"
 import { ServicePillarsBand } from "@/features/marketing/components/service-pillars-band";
 import { TestimonialCarousel } from "@/features/marketing/components/testimonial-carousel";
 import { MARKETING_MEDIA } from "@/features/marketing/data/media";
+import type { AppLocale } from "@/lib/i18n/routing";
 import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +20,8 @@ import { cn } from "@/lib/utils";
  * Complete 8-section MASAR marketing homepage view.
  */
 export async function HomePageView() {
-  const [t, tShared, tMedia] = await Promise.all([
+  const [locale, t, tShared, tMedia] = await Promise.all([
+    getLocale(),
     getTranslations("home"),
     getTranslations("shared"),
     getTranslations("mediaAlt"),
@@ -183,6 +185,7 @@ export async function HomePageView() {
           </div>
 
           <HeroBookingBar
+            locale={locale as AppLocale}
             labels={{
               modeLabel: t("bookingBar.modeLabel"),
               pointToPoint: t("bookingBar.pointToPoint"),

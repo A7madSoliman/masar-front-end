@@ -175,30 +175,45 @@
 :global([dir="rtl"]) .field input {
   text-align: right;
 }
-/* Keep native picker behavior aligned with the visible icon without duplicating it. */
-.field input::-webkit-calendar-picker-indicator {
+.fieldLabel {
+  display: block;
+}
+.formattedValue {
+  display: block;
+  width: 100%;
+  min-height: 1.4em;
+  color: #ffffff;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.4;
+  text-shadow: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.field:has(.nativePicker:focus-visible) {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+/* Keep the real native date/time control interactive and focusable over the entire field. */
+.field input.nativePicker {
   position: absolute;
-  top: calc(50% - 20px);
-  left: 0;
-  width: 40px;
-  height: 40px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.field input.nativePicker::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
   padding: 0;
   opacity: 0;
   cursor: pointer;
-}
-:global([dir="rtl"]) .field input::-webkit-calendar-picker-indicator {
-  right: 0;
-  left: auto;
-}
-.field input::-webkit-datetime-edit,
-.field input::-webkit-datetime-edit-fields-wrapper {
-  padding: 0;
-}
-:global([dir="rtl"]) .field input::-webkit-datetime-edit {
-  display: inline-flex;
-  justify-content: flex-end;
-  width: 100%;
 }
 .bar button {
   font-size: 18px;
@@ -271,10 +286,10 @@
   .bar {
     min-height: 72px;
     grid-template-columns:
-      minmax(0, 1.54fr)
-      minmax(0, 1.38fr)
-      minmax(0, 0.88fr)
-      minmax(0, 0.78fr)
+      minmax(0, 1.56fr)
+      minmax(0, 1.36fr)
+      minmax(0, 0.94fr)
+      minmax(0, 0.8fr)
       auto;
     gap: 14px;
     padding: 10px 16px;
@@ -283,7 +298,8 @@
   .field {
     gap: 12px;
   }
-  .field input {
+  .field input,
+  .formattedValue {
     font-size: 15px;
   }
   .control {
@@ -299,6 +315,9 @@
   .modes button[aria-pressed="true"] {
     border: 2px solid Highlight;
     color: ButtonText;
+  }
+  .field:has(.nativePicker:focus-visible) {
+    outline-color: Highlight;
   }
   .content {
     text-shadow: none;
