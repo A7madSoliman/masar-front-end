@@ -2,7 +2,7 @@
 
 A multilingual premium mobility platform for individuals and corporate clients, built with Next.js and TypeScript.
 
-This repository contains the frontend foundation. The root route currently renders a minimal Arabic placeholder. English and French support, mobility features and backend integration are planned.
+This repository contains the frontend foundation with localized Arabic (`/ar`, default RTL), English (`/en`, LTR) and French (`/fr`, LTR) routes plus a minimal language switcher. Mobility features and backend integration are planned.
 
 ## Local development
 

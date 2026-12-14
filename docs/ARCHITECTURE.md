@@ -2,10 +2,11 @@
 
 ## Implemented foundation
 
-- The frontend uses Next.js App Router, React, strict TypeScript, pnpm and Tailwind CSS through PostCSS. See the [manifest](../package.json) for direct versions and the [README](../README.md) for setup.
-- Routes, layouts and global styles live in `src/app`. The root layout sets Arabic and right-to-left direction. Tailwind scans `src` for utilities.
+- The frontend uses Next.js App Router, React, strict TypeScript, pnpm, Tailwind CSS through PostCSS and `next-intl` for internationalization. See the [manifest](../package.json) for direct versions and the [README](../README.md) for setup.
+- Routes, layouts, localized error fallback and global styles live in `src/app/[locale]/` and `src/app/globals.css`. The dynamic `[locale]` root layout sets `lang` and `dir` (`rtl` for Arabic, `ltr` for English and French). Tailwind scans `src` for utilities.
+- Request routing and locale persistence run through [src/proxy.ts](../src/proxy.ts), `src/lib/i18n/`, `messages/{ar,en,fr}.json` and [the language switcher](../src/components/layout/language-switcher.tsx).
 - The `@/*` alias maps to `src/*`. TypeScript 6 supplies the compiler API used by the current lint tooling.
-- [next.config.ts](../next.config.ts) disables `poweredByHeader` and enables stable `typedRoutes`.
+- [next.config.ts](../next.config.ts) wraps the config with `createNextIntlPlugin("./src/lib/i18n/request.ts")`, disables `poweredByHeader` and enables stable `typedRoutes`.
 - [tsconfig.json](../tsconfig.json) enables `strict`, `noUncheckedIndexedAccess` and `noFallthroughCasesInSwitch`.
 - [eslint.config.mjs](../eslint.config.mjs) enforces `@typescript-eslint/consistent-type-imports` (`type-imports` with `separate-type-imports` style) for TypeScript files alongside the Next.js Core Web Vitals, TypeScript and Prettier presets.
 - Pin direct dependencies and commit [pnpm-lock.yaml](../pnpm-lock.yaml) with dependency changes.
@@ -15,11 +16,13 @@
 Organize `src` across four practical layers. Create directories only when real functionality requires them; do not create empty placeholder directories.
 
 ```text
+messages/           # Implemented — locale translation catalogs (ar.json, en.json, fr.json)
 src/
-├── app/            # Implemented — App Router routes, layouts, boundaries and metadata files
+├── app/            # Implemented — App Router routes ([locale]), layouts, not-found and global styles
 ├── features/       # Approved convention — product domains (marketing, booking, auth, dashboard)
-├── components/     # Approved convention — cross-feature shared UI (ui primitives, layout chrome)
-└── lib/            # Approved convention — domain-agnostic shared utilities and client infrastructure
+├── components/     # Implemented (layout/language-switcher.tsx) — cross-feature shared UI (ui, layout)
+├── lib/            # Implemented (i18n/) — domain-agnostic shared utilities and client infrastructure
+└── proxy.ts        # Implemented — Next.js 16 request proxy for locale routing and cookie persistence
 ```
 
 - **Feature modules (`src/features/<feature>/`)**: Colocate domain-specific `components/`, `hooks/`, `api/`, `schemas/`, `types/` and `utils/` as needed. Use an explicit, narrow `index.ts` when external callers need a public boundary; avoid wide `export *` barrel files.
@@ -69,6 +72,26 @@ Keep state with the simplest owner that fits its lifetime and scope. Introduce a
 
 Keep language, market, currency and timezone as separate concerns per the [product guide](PRODUCT.md).
 
+## Implemented internationalization architecture
+
+- **Supported locales and routing**: Supports Arabic (`ar`, default), English (`en`) and French (`fr`) under locale-prefixed routes (`/ar`, `/en`, `/fr` with `localePrefix: "always"`). `generateStaticParams` and `setRequestLocale` keep `/[locale]` statically prerendered.
+- **Default and persistence**: First-time visitors default to Arabic regardless of browser `Accept-Language` (`localeDetection: false`). The proxy persists the locale of document visits in a host-only `NEXT_LOCALE` cookie (`Path=/`, `Max-Age=31536000`, `SameSite=Lax`, `HttpOnly`, `Secure` over HTTPS). Cookie writes require a document GET (or an HTML request without fetch destination) and skip speculative loads. Unprefixed paths use a valid preference or Arabic.
+- **Explicit URLs and unknown routes**: Explicitly requested supported locale URLs (`/ar`, `/en`, `/fr`) always resolve regardless of stored cookie preferences. Unsupported locales redirect once to the persisted or default locale prefix and render `src/app/[locale]/not-found.tsx` (via `src/app/[locale]/[...rest]/page.tsx`) with HTTP 404 and no redirect loops.
+- **Type-safe messages and modules**: Organized JSON messages live in `messages/{ar,en,fr}.json`, wired via `src/lib/i18n/next-intl.d.ts` (`AppConfig`) and verified for structural key parity across all three locales at compile time in `src/lib/i18n/messages.ts`. Routing, navigation (`createNavigation`), request loading and metadata helpers live under `src/lib/i18n/`.
+- **Navigation and static rendering**: `src/components/layout/language-switcher.tsx` uses document links so the proxy can set the cookie. Static links retain the pathname. After hydration, links include the query and fragment via a `<Suspense>` boundary. The server passes the translated label and keeps message catalogs out of the client provider.
+- **Localized metadata**: `src/app/[locale]/layout.tsx` and `src/app/[locale]/page.tsx` generate localized metadata and relative `alternates` (`canonical`, `hreflang` and `x-default`) without inventing a production domain before `metadataBase` is configured. Page metadata owns alternates, with `x-default` pointing to Arabic. Automatic HTTP alternate links are disabled to avoid conflicting targets and advertising missing pages.
+- **Domain independence**: Language stays independent of market, currency and timezone per the [product guide](PRODUCT.md). No global `timeZone` is hardcoded in `src/lib/i18n/request.ts`.
+
+## Approved logical CSS conventions for RTL and LTR
+
+Use Tailwind CSS v4 logical properties so layouts mirror automatically between `dir="rtl"` (`ar`) and `dir="ltr"` (`en`, `fr`):
+
+- **Spacing**: Use `ms-*`, `me-*`, `ps-*` and `pe-*` instead of `ml-*`, `mr-*`, `pl-*` and `pr-*`.
+- **Positioning**: Use `start-*` and `end-*` instead of `left-*` and `right-*`.
+- **Borders and radii**: Use `border-s*`, `border-e*`, `rounded-s*`, `rounded-e*`, `rounded-ss*`, `rounded-se*`, `rounded-es*` and `rounded-ee*` instead of left/right physical utilities.
+- **Alignment and floats**: Use `text-start`, `text-end`, `float-start` and `float-end`.
+- **Icons and directional content**: Flip directional UI icons (such as arrows or chevrons) selectively with `rtl:rotate-180` or `rtl:-scale-x-100`, leaving brand marks and photography unflipped. Reserve physical directions or explicit `dir="ltr"` for inherently directional content such as phone numbers, coordinates or technical identifiers.
+
 ## Proposed environment and configuration boundaries
 
 No environment variables or runtime configuration modules are implemented yet. When configuration needs arise, apply these conventions:
@@ -89,7 +112,7 @@ Develop the frontend first. The future backend will use Node.js, Express and Pos
 
 ## Approved error-handling conventions
 
-Error boundary files are deferred until localized design and UI foundations are in place. Follow Next.js App Router conventions when implementing them:
+`src/app/[locale]/not-found.tsx` is implemented for localized 404 responses; `error.tsx` and `global-error.tsx` boundaries are deferred until design and UI foundations are in place. Follow Next.js App Router conventions when implementing them:
 
 - **Expected errors** (validation failures, 4xx responses, missing records): Model expected failures as typed return values (including Server Function `useActionState` payloads) and render accessible inline messages; call `notFound()` from `next/navigation` for missing resources paired with `not-found.tsx`.
 - For **HTTP responses**, `fetch` does not reject its promise solely because the server returns a 4xx or 5xx status. Feature API modules must check `response.ok` or `response.status`. Return typed results for expected failures. If an error boundary should handle an unexpected response such as HTTP 503, throw an error and let it propagate during rendering or within a React transition.
@@ -120,7 +143,6 @@ The following choices are planned. Introduce each when its use case arises, with
 | Concern              | Direction                                                                                                                   |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | UI components        | Adopt shadcn/ui components selectively.                                                                                     |
-| Internationalization | Use next-intl for the [language experience](PRODUCT.md).                                                                    |
 | Server state         | Use TanStack Query for server state management.                                                                             |
 | Forms and validation | Use React Hook Form and Zod.                                                                                                |
 | HTTP mocks           | Use MSW to simulate API responses during frontend development.                                                              |
