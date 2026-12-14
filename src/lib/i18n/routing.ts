@@ -8,11 +8,8 @@ export const routing = defineRouting({
   defaultLocale: "ar",
   localePrefix: "always",
   localeDetection: false,
-  localeCookie: {
-    name: LOCALE_COOKIE_NAME,
-    maxAge: LOCALE_COOKIE_MAX_AGE,
-    sameSite: "lax",
-  },
+  alternateLinks: false,
+  localeCookie: false,
 });
 
 export type AppLocale = (typeof routing.locales)[number];

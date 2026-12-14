@@ -42,14 +42,15 @@ export default async function LocaleLayout({
 
   setRequestLocale(locale);
 
+  const t = await getTranslations("languageSwitcher");
   const dir = getLocaleDirection(locale);
 
   return (
     <html lang={locale} dir={dir}>
       <body>
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={null}>
           <header className="p-4">
-            <LanguageSwitcher />
+            <LanguageSwitcher label={t("label")} />
           </header>
           {children}
         </NextIntlClientProvider>
