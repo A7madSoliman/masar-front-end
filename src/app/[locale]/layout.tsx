@@ -3,11 +3,10 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import "@/app/globals.css";
-import { BrandMark } from "@/components/layout/brand-mark";
-import { LanguageSwitcher } from "@/components/layout/language-switcher";
-import { Container } from "@/components/ui/container";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
+import { MarketingMotionProvider } from "@/features/marketing/components/motion-primitives";
 import { fontVariablesClassName } from "@/lib/fonts";
-import { Link } from "@/lib/i18n/navigation";
 import { getLocaleDirection, routing } from "@/lib/i18n/routing";
 
 export function generateStaticParams() {
@@ -46,11 +45,7 @@ export default async function LocaleLayout({
 
   setRequestLocale(locale);
 
-  const [tCommon, tMeta, tSwitcher] = await Promise.all([
-    getTranslations("common"),
-    getTranslations("metadata"),
-    getTranslations("languageSwitcher"),
-  ]);
+  const tCommon = await getTranslations("common");
   const dir = getLocaleDirection(locale);
 
   return (
@@ -64,22 +59,13 @@ export default async function LocaleLayout({
             {tCommon("skipToContent")}
           </a>
 
-          <header className="border-b border-border bg-canvas/95">
-            <Container
-              as="div"
-              className="flex flex-wrap items-center justify-between gap-4 py-4"
-            >
-              <Link
-                href="/"
-                className="inline-flex min-h-11 items-center rounded-[var(--radius-xs)] py-1 transition-opacity duration-[var(--duration-fast)] hover:opacity-90"
-              >
-                <BrandMark brand={tMeta("brand")} />
-              </Link>
-              <LanguageSwitcher label={tSwitcher("label")} />
-            </Container>
-          </header>
+          <SiteHeader />
 
-          <div className="flex-1">{children}</div>
+          <MarketingMotionProvider>
+            <div className="flex-1">{children}</div>
+          </MarketingMotionProvider>
+
+          <SiteFooter />
         </NextIntlClientProvider>
       </body>
     </html>

@@ -54,11 +54,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       <Container as="section" size="narrow" className="relative space-y-8">
         <div className="space-y-4 text-start">
           <Badge variant="brand" surface="dark">
-            {t("badge")}
+            {t("corporateEyebrow")}
           </Badge>
-          <h1 className="masar-display-xl text-brand-primary">{t("title")}</h1>
+          <h1 className="masar-display-xl text-brand-primary">
+            {t("heroTitle")}
+          </h1>
           <p className="masar-body-lg max-w-2xl text-foreground-muted">
-            {t("subtitle")}
+            {t("heroSubtitle")}
           </p>
         </div>
 
@@ -66,8 +68,8 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
         <Card surface="elevated" padding="md">
           <CardHeader>
-            <CardTitle>{t("statusTitle")}</CardTitle>
-            <CardDescription>{t("statusDescription")}</CardDescription>
+            <CardTitle>{t("packagesTitle")}</CardTitle>
+            <CardDescription>{t("packagesSubtitle")}</CardDescription>
           </CardHeader>
         </Card>
       </Container>

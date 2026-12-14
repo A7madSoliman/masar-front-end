@@ -4,18 +4,352 @@
   },
   "metadata": {
     "brand": "MASAR",
-    "title": "MASAR",
-    "description": "MASAR, plateforme de mobilité premium et services de chauffeur exécutif pour particuliers et entreprises."
-  },
-  "home": {
-    "badge": "Mobilité Exécutive Premium",
-    "title": "MASAR",
-    "subtitle": "Plateforme de mobilité premium et de chauffeur exécutif.",
-    "statusTitle": "Expérience en préparation",
-    "statusDescription": "Construite sur les fondations de design MASAR avec prise en charge complète de l’arabe RTL, de l’anglais et du français."
+    "title": "MASAR — Chauffeur Exécutif & Mobilité de Prestige",
+    "description": "MASAR, services de chauffeur exécutif et mobilité premium pour particuliers et entreprises au Caire et à Paris."
   },
   "languageSwitcher": {
     "label": "Choisir la langue"
+  },
+  "nav": {
+    "primaryLabel": "Navigation principale",
+    "mobileLabel": "Navigation mobile",
+    "openMenu": "Ouvrir le menu de navigation",
+    "closeMenu": "Fermer le menu de navigation",
+    "login": "Connexion",
+    "bookNow": "Réserver",
+    "items": {
+      "home": "Accueil",
+      "about": "À propos",
+      "booking": "Réservation",
+      "services": "Services",
+      "corporate": "Entreprises",
+      "experience": "Expérience",
+      "contact": "Contact"
+    }
+  },
+  "footer": {
+    "tagline": "Mobilité exécutive avec chauffeur pour particuliers, délégations et dirigeants.",
+    "companyHeading": "Entreprise",
+    "destinationsHeading": "Destinations",
+    "servicesHeading": "Services",
+    "destinations": {
+      "cairo": "Le Caire",
+      "giza": "Gizeh",
+      "alexandria": "Alexandrie",
+      "luxor": "Louxor",
+      "aswan": "Assouan"
+    },
+    "services": {
+      "transfers": "Transferts point à point",
+      "hourly": "Mise à disposition horaire",
+      "corporate": "Solutions entreprises"
+    },
+    "copyright": "Copyright © 2026 MASAR. Tous droits réservés.",
+    "terms": "Conditions générales",
+    "privacy": "Politique de confidentialité"
+  },
+  "mediaAlt": {
+    "heroChauffeur": "Chauffeur exécutif en costume ouvrant la portière arrière d'une berline noire de luxe la nuit",
+    "destPyramids": "Berline exécutive noire face aux pyramides de Gizeh au coucher du soleil",
+    "destAlexandria": "Arrivée exécutive en soirée le long de la corniche d'Alexandrie",
+    "destNewCairo": "Habitacle arrière en cuir matelassé clair avec éclairage d'ambiance doré",
+    "destNorthCoast": "Berline noire circulant sur une route côtière méditerranéenne au crépuscule",
+    "destOctober": "Berline exécutive arrivant sous le auvent d'un hôtel d'affaires la nuit",
+    "destDowntown": "Berline de luxe traversant un boulevard illuminé du centre-ville au crépuscule",
+    "corporateChauffeur": "Chauffeur MASAR accueillant deux dirigeants devant une tour d'affaires vitrée",
+    "experienceAirport": "Chauffeur accueillant un voyageur d'affaires à la sortie d'un terminal international",
+    "experienceCabin": "Dirigeant travaillant calmement à l'arrière d'une berline vitrée teintée",
+    "ctaLuxurySedan": "Berline noire stationnée devant l'entrée illuminée d'un grand hôtel la nuit",
+    "founderOffice": "Silhouette d'un dirigeant devant une baie vitrée face au coucher du soleil",
+    "clientPortrait": "Dirigeant d'entreprise debout près d'une berline noire en lumière de fin de journée"
+  },
+  "shared": {
+    "pillarsTitle": "Pourquoi choisir MASAR ?",
+    "pillars": {
+      "privacyTitle": "Confidentialité absolue",
+      "privacyBody": "Isolation acoustique et vitres teintées permettent à vos dirigeants d'échanger en toute sérénité.",
+      "punctualityTitle": "Ponctualité rigoureuse",
+      "punctualityBody": "Suivi proactif des vols et planification d'itinéraire assurent une présence en avance à chaque prise en charge.",
+      "prestigeTitle": "Prestige et distinction",
+      "prestigeBody": "Une présentation irréprochable pensée pour les délégations officielles et les directions générales."
+    },
+    "commitmentsHeading": "Des standards fondés sur la confiance",
+    "commitments": {
+      "oneTitle": "Flotte exécutive sélectionnée",
+      "oneBody": "Berlines récentes entretenues avec rigueur",
+      "twoTitle": "Suivi des vols en direct",
+      "twoBody": "Synchronisation continue avec les arrivées",
+      "threeTitle": "Protocole de service européen",
+      "threeBody": "Hospitalité discrète et exécution maîtrisée"
+    },
+    "testimonialsTitle": "Ce que disent nos clients",
+    "testimonialsPrev": "Témoignage précédent",
+    "testimonialsNext": "Témoignage suivant",
+    "testimonials": {
+      "quote1": "Une expérience irréprochable du début à la fin. Véhicule impeccable, chauffeur présent en avance et conduite parfaitement maîtrisée.",
+      "author1": "Ahmed Khaled",
+      "role1": "Entrepreneur — Aperçu illustratif",
+      "quote2": "Nous avons confié à MASAR l'accueil aéroport et les rendez-vous de notre direction. Chaque trajet s'est déroulé avec calme et précision.",
+      "author2": "Nada Mansour",
+      "role2": "Directrice des opérations — Aperçu illustratif"
+    },
+    "ctaTitle": "L’élégance à chaque trajet",
+    "ctaBook": "Réserver",
+    "ctaCorporate": "Contacter l’équipe entreprises"
+  },
+  "home": {
+    "heroTitle": "Transformez le trafic du Caire en sérénité",
+    "heroSubtitle": "Service de chauffeur exécutif pour transferts aéroport, réunions de direction et trajets interurbains selon des standards exigeants.",
+    "bookingBar": {
+      "modeLabel": "Type de trajet",
+      "pointToPoint": "Point à point",
+      "hourly": "À l’heure",
+      "pickupLabel": "Lieu de prise en charge",
+      "pickupPlaceholder": "Aéroport international du Caire",
+      "destinationLabel": "Destination",
+      "destinationPlaceholder": "Centre-ville ou hôtel",
+      "hoursLabel": "Durée",
+      "hoursPlaceholder": "4 heures",
+      "dateLabel": "Date",
+      "timeLabel": "Heure",
+      "submit": "Continuer",
+      "previewNotice": "Aperçu interactif : la tarification et la réservation en direct seront activées à la prochaine étape."
+    },
+    "packagesTitle": "Forfaits de mobilité exécutive",
+    "packagesSubtitle": "Des itinéraires sélectionnés avec soin pour des déplacements fluides et distingués.",
+    "packages": {
+      "pyramids": "Aéroport du Caire — Pyramides de Gizeh",
+      "alexandria": "Aéroport du Caire — Alexandrie",
+      "newCairo": "Aéroport du Caire — Nouveau Caire",
+      "northCoast": "Aéroport du Caire — Côte Nord",
+      "october": "Aéroport du Caire — 6 Octobre",
+      "downtown": "Aéroport du Caire — Centre-ville",
+      "cta": "Voir l’itinéraire"
+    },
+    "servicePillarsTitle": "Les trois piliers du transport exécutif",
+    "servicePillars": {
+      "pointTitle": "Point à point",
+      "pointBody": "Transferts directs et privés entre vos adresses avec maîtrise du temps et confort optimal.",
+      "hourlyTitle": "Mise à disposition horaire",
+      "hourlyBody": "Un chauffeur dédié qui accompagne l’ensemble de vos rendez-vous en toute souplesse.",
+      "corporateTitle": "Solutions entreprises",
+      "corporateBody": "Programmes dédiés aux entreprises et délégations avec coordination centralisée."
+    },
+    "howTitle": "Comment fonctionne le service",
+    "howSteps": {
+      "oneTitle": "Définissez votre trajet",
+      "oneBody": "Indiquez votre prise en charge et destination, ou choisissez une durée horaire adaptée.",
+      "twoTitle": "Choisissez la formule",
+      "twoBody": "Sélectionnez la prestation correspondant à votre programme, transfert simple ou accompagnement.",
+      "threeTitle": "Confirmez votre voyage",
+      "threeBody": "Vérifiez les consignes d’accueil et profitez d’un habitacle calme et parfaitement préparé."
+    },
+    "corporateEyebrow": "Solutions entreprises",
+    "corporateTitle": "Partenaire de la réussite de vos affaires",
+    "corporatePoints": {
+      "one": "Conventions mensuelles et annuelles flexibles",
+      "two": "Coordination dédiée pour votre compte entreprise",
+      "three": "Synthèses et suivis périodiques structurés",
+      "four": "Accueil sur mesure pour délégations et invités VIP",
+      "five": "Couverture complète pour équipes et dirigeants"
+    },
+    "corporateCta": "Découvrir l’offre entreprises"
+  },
+  "about": {
+    "metaTitle": "À propos",
+    "metaDescription": "Découvrez la vision MASAR et nos standards européens de chauffeur exécutif.",
+    "heroTitle": "À propos de MASAR",
+    "heroSubtitle": "Un service de chauffeur privé qui réunit professionnalisme, sérénité et fiabilité à chaque trajet.",
+    "heroCta": "Réserver un trajet",
+    "introTitle": "Qui sommes-nous",
+    "introBody": "Nos chauffeurs qualifiés privilégient la ponctualité, la discrétion et le sens du détail pour faire de chaque transfert aéroport ou déplacement professionnel un moment fluide.",
+    "founderTitle": "Message du fondateur",
+    "founderP1": "Dans la mobilité exécutive, l’excellence ne tient pas uniquement au véhicule, mais à la discipline qui précède chaque arrivée et au soin accordé aux détails.",
+    "founderP2": "MASAR est née pour offrir au Caire et à Paris des services de chauffeur exécutif aux standards européens, où fiabilité et respect du temps vont de pair.",
+    "founderP3": "La confiance se construit par la régularité. Chaque déplacement incarne notre engagement durable envers la discrétion et la qualité de service."
+  },
+  "corporate": {
+    "metaTitle": "Solutions entreprises",
+    "metaDescription": "Programmes de mobilité exécutive conçus pour les entreprises, délégations et dirigeants.",
+    "heroTitle": "Votre partenaire stratégique de mobilité",
+    "heroSubtitle": "Des solutions conçues pour préserver le confort et la productivité de vos équipes en toute confidentialité.",
+    "heroCta": "Demander un devis",
+    "solutionsTitle": "Des solutions adaptées à votre activité",
+    "solutions": {
+      "oneTitle": "Image irréprochable",
+      "oneBody": "Chauffeurs en tenue officielle reflétant l’exigence de votre entreprise.",
+      "twoTitle": "Disponibilité prioritaire",
+      "twoBody": "Planification anticipée même lors des pics d’activité.",
+      "threeTitle": "Suivi structuré",
+      "threeBody": "Relevés périodiques clairs et suivi transparent des trajets.",
+      "fourTitle": "Coordination centralisée",
+      "fourBody": "Pilotage unifié pour vos équipes et vos invités officiels."
+    },
+    "packagesEyebrow": "Forfaits entreprises",
+    "packagesTitle": "Des formules adaptées aux organisations",
+    "packages": {
+      "oneTitle": "Mobilité des dirigeants",
+      "oneBody": "Déplacements quotidiens de la direction générale en toute discrétion.",
+      "twoTitle": "Accueil des délégations",
+      "twoBody": "Prise en charge aéroport, hôtel et trajets dédiés aux délégations officielles.",
+      "threeTitle": "Opérations récurrentes",
+      "threeBody": "Transport régulier pour réunions périodiques et équipes opérationnelles.",
+      "cta": "Demander un devis"
+    },
+    "processEyebrow": "Mise en place",
+    "processTitle": "Démarrez en quatre étapes",
+    "process": {
+      "oneTitle": "Partagez votre besoin",
+      "oneBody": "Transmettez vos volumes et itinéraires via notre page contact.",
+      "twoTitle": "Échange conseil",
+      "twoBody": "Nos équipes ajustent le protocole avec vos coordinateurs.",
+      "threeTitle": "Plan sur mesure",
+      "threeBody": "Nous structurons une formule adaptée au rythme de vos déplacements.",
+      "fourTitle": "Lancement",
+      "fourBody": "Le service démarre avec un suivi opérationnel continu."
+    }
+  },
+  "experience": {
+    "metaTitle": "Expérience de service",
+    "metaDescription": "Là où le raffinement rencontre le professionnalisme dans chaque trajet MASAR.",
+    "heroTitle": "L’alliance du luxe et du professionnalisme",
+    "heroSubtitle": "Bien plus qu’un transport : une expérience personnalisée pensée selon vos exigences.",
+    "hospitalityTitle": "Accueil et hospitalité",
+    "hospitalityBody": "Suivi anticipé des vols et accueil serein dès votre arrivée pour une transition fluide du terminal jusqu’au véhicule.",
+    "comfortTitle": "Confort et confidentialité",
+    "comfortBody": "Un habitacle silencieux aux vitres teintées pour travailler, passer vos appels confidentiels ou vous reposer entre deux rendez-vous.",
+    "standardsTitle": "Engagement et précision",
+    "standards": {
+      "oneTitle": "Ponctualité exemplaire",
+      "oneBody": "Une arrivée anticipée systématique parce que votre agenda est précieux.",
+      "twoTitle": "Discrétion totale",
+      "twoBody": "Respect strict de la confidentialité de chaque passager.",
+      "threeTitle": "Chauffeurs formés",
+      "threeBody": "Professionnels expérimentés dans le protocole d’accueil exécutif."
+    }
+  },
+  "services": {
+    "metaTitle": "Services",
+    "metaDescription": "Transferts aéroport, déplacements professionnels, trajets urbains, interurbains et événements VIP.",
+    "heroTitle": "Nos services de mobilité exécutive",
+    "heroSubtitle": "Des prestations pensées pour vos déplacements professionnels, événements privés et trajets quotidiens.",
+    "gridTitle": "Gamme de services MASAR",
+    "cards": {
+      "airportTitle": "Accueil aéroport",
+      "airportBody": "Prise en charge fluide dès l’arrivée avec suivi du vol et attente flexible.",
+      "executiveTitle": "Déplacements dirigeants",
+      "executiveBody": "Trajets quotidiens vers vos réunions et sommets en toute discrétion.",
+      "hotelsTitle": "Transferts hôteliers",
+      "hotelsBody": "Liaisons soignées vers et depuis les grands hôtels.",
+      "cityTitle": "Trajets intra-urbains",
+      "cityBody": "Déplacements flexibles au Caire et à Paris, à la course ou à l’heure.",
+      "intercityTitle": "Liaisons interurbaines",
+      "intercityBody": "Voyages longue distance confortables vers les pôles régionaux.",
+      "vipTitle": "Événements et protocole VIP",
+      "vipBody": "Coordination dédiée pour conférences, réceptions et invités de marque."
+    },
+    "detailsTitle": "Chaque détail compte",
+    "details": {
+      "oneTitle": "Sécurité prioritaire",
+      "oneBody": "Chauffeurs sélectionnés et formés à la conduite préventive.",
+      "twoTitle": "Maîtrise des horaires",
+      "twoBody": "Anticipation du trafic et des arrivées avant chaque course.",
+      "threeTitle": "Flotte soignée",
+      "threeBody": "Berlines récentes préparées avec une hygiène irréprochable.",
+      "fourTitle": "Coordination réactive",
+      "fourBody": "Suivi attentif aligné sur l’évolution de votre agenda."
+    }
+  },
+  "contact": {
+    "metaTitle": "Contact",
+    "metaDescription": "Contactez l’équipe MASAR pour vos demandes individuelles et programmes entreprises.",
+    "heroTitle": "Nous sommes à votre écoute",
+    "heroSubtitle": "Une coordination attentive et réactive pour préparer votre prochain déplacement.",
+    "heroCta": "Contacter notre équipe",
+    "formTitle": "Contactez-nous",
+    "formSubtitle": "Pour un trajet à venir ou un besoin entreprise, renseignez le formulaire ci-dessous.",
+    "corporateHint": "Demande orientée vers nos solutions entreprises.",
+    "fields": {
+      "nameLabel": "Nom complet",
+      "namePlaceholder": "Entrez votre nom complet",
+      "emailLabel": "E-mail professionnel",
+      "emailPlaceholder": "nom@entreprise.com",
+      "phoneLabel": "Téléphone",
+      "phoneHint": "Indiquez l’indicatif pays pour faciliter le rappel.",
+      "phonePlaceholder": "+33 6 00 00 00 00",
+      "messageLabel": "Message",
+      "messagePlaceholder": "Précisez votre besoin, itinéraire ou demande entreprise."
+    },
+    "validation": {
+      "nameRequired": "Veuillez saisir votre nom complet.",
+      "emailInvalid": "Veuillez saisir une adresse e-mail valide.",
+      "phoneRequired": "Veuillez saisir un numéro de téléphone.",
+      "messageRequired": "Veuillez saisir un message d’au moins 10 caractères."
+    },
+    "submit": "Aperçu de la demande",
+    "previewTitle": "Mode aperçu du formulaire",
+    "previewNotice": "Champs validés localement. L’envoi vers le serveur n’est pas encore activé ; aucune donnée n’a été transmise.",
+    "channels": {
+      "noticeBadge": "Canaux de pré-lancement",
+      "phoneLabel": "Ligne exécutive",
+      "phoneValue": "Publié lors du lancement officiel",
+      "emailLabel": "E-mail",
+      "emailValue": "Publié lors du lancement officiel",
+      "addressLabel": "Pôles opérationnels",
+      "addressValue": "Le Caire & Paris — adresses complètes à paraître"
+    }
+  },
+  "legal": {
+    "terms": {
+      "metaTitle": "Conditions générales",
+      "metaDescription": "Cadre pré-lancement des conditions générales de service MASAR.",
+      "title": "Conditions générales",
+      "noticeTitle": "Publication pré-lancement",
+      "noticeBody": "Cette page présente la structure approuvée des Conditions générales MASAR. Les clauses définitives seront publiées avant l’ouverture des réservations.",
+      "sections": {
+        "oneTitle": "1. Périmètre du service",
+        "oneBody": "Cette section précisera la couverture des services particuliers et entreprises ainsi que les modalités de confirmation.",
+        "twoTitle": "2. Horaires et modifications",
+        "twoBody": "Cette section détaillera les délais d’attente, les conditions de modification et les engagements opérationnels.",
+        "threeTitle": "3. Mentions et droit applicable",
+        "threeBody": "Cette section indiquera les informations légales de l’entité exploitante avant le lancement public."
+      }
+    },
+    "privacy": {
+      "metaTitle": "Politique de confidentialité",
+      "metaDescription": "Cadre pré-lancement de la politique de confidentialité MASAR.",
+      "title": "Politique de confidentialité",
+      "noticeTitle": "Publication pré-lancement",
+      "noticeBody": "Cette page présente la structure approuvée de la Politique de confidentialité MASAR. Les mentions complètes de traitement seront publiées avant l’activation des comptes.",
+      "sections": {
+        "oneTitle": "1. Données actuelles",
+        "oneBody": "Le site enregistre uniquement le cookie de préférence linguistique (NEXT_LOCALE) sans collecter de réservations ni de comptes.",
+        "twoTitle": "2. Préférence de langue",
+        "twoBody": "Le choix de langue sert exclusivement à conserver l’affichage et le sens de lecture sélectionnés.",
+        "threeTitle": "3. Droits et contact",
+        "threeBody": "Les coordonnées du responsable des données et les procédures d’accès ou de suppression seront publiées lors du lancement des services."
+      }
+    }
+  },
+  "deferred": {
+    "booking": {
+      "metaTitle": "Réservation",
+      "metaDescription": "Aperçu du module de réservation exécutive prévu au prochain jalon.",
+      "badge": "Disponible au prochain jalon",
+      "title": "Moteur de réservation en cours de préparation",
+      "description": "La sélection d’itinéraire, les catégories de véhicules et le calcul tarifaire seront déployés à la prochaine étape. Découvrez nos services ou contactez notre équipe.",
+      "primaryCta": "Retour à l’accueil",
+      "secondaryCta": "Contacter l’équipe"
+    },
+    "login": {
+      "metaTitle": "Connexion",
+      "metaDescription": "Aperçu du portail client et entreprise prévu aux prochains jalons.",
+      "badge": "Disponible au prochain jalon",
+      "title": "Portail client et entreprise en cours de développement",
+      "description": "L’authentification, l’historique des trajets et le tableau de bord entreprise seront activés lors des prochains jalons.",
+      "primaryCta": "Retour à l’accueil",
+      "secondaryCta": "Découvrir l’offre entreprises"
+    }
   },
   "notFound": {
     "code": "404",
