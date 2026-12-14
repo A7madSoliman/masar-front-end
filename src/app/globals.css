@@ -56,6 +56,7 @@ html[lang="fr"] {
   --masar-border-gold: rgb(219 184 130 / 0.32);
   --masar-brand-link: #dbb882;
   --masar-focus-ring: #dbb882;
+  --masar-error-ring: var(--color-danger-dark-fg);
 }
 
 .surface-light,
@@ -70,6 +71,7 @@ html[lang="fr"] {
   --masar-border-gold: rgb(195 151 84 / 0.45);
   --masar-brand-link: #81603c;
   --masar-focus-ring: #81603c;
+  --masar-error-ring: var(--color-danger-fg);
 }
 
 @theme inline {

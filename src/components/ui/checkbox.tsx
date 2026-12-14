@@ -39,7 +39,7 @@ export function Checkbox({
           "size-5 shrink-0 cursor-pointer rounded-[var(--radius-2xs)] border border-border-strong accent-[var(--color-brand-secondary)]",
           "disabled:cursor-not-allowed",
           error &&
-            "ring-2 ring-danger-fg forced-colors:outline-dashed forced-colors:focus-visible:outline-solid",
+            "ring-2 ring-(--masar-error-ring) forced-colors:outline-dashed forced-colors:focus-visible:outline-solid",
           className,
         )}
       />

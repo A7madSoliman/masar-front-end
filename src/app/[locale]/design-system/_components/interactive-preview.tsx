@@ -21,6 +21,7 @@ export function InteractivePreview() {
     submitted && !email.includes("@")
       ? "Enter a valid email address."
       : undefined;
+  const termsError = submitted && !accepted;
   const emailA11y = getFieldA11yProps("specimen-interactive-email", {
     hint: "Used to verify live aria-invalid and aria-describedby bindings.",
     error: emailError,
@@ -69,13 +70,25 @@ export function InteractivePreview() {
           />
         </FormField>
 
-        <div className="flex items-end">
+        <div className="flex flex-col justify-end">
           <Checkbox
             id="specimen-interactive-terms"
             label="Acknowledge service terms"
+            required
+            error={termsError}
+            aria-describedby={termsError ? "terms-error" : undefined}
             checked={accepted}
             onChange={(event) => setAccepted(event.target.checked)}
           />
+          {termsError && (
+            <p
+              id="terms-error"
+              role="alert"
+              className="text-sm text-danger-dark-fg"
+            >
+              Acknowledge the service terms to continue.
+            </p>
+          )}
         </div>
       </div>
 
