@@ -25,7 +25,7 @@ Require independent review in a separate execution context that did not implemen
 
 1. Inspect the full change set and evidence against the acceptance criteria and engineering standards. Record findings with severity, evidence and impact.
 2. Reviewers may directly correct actionable findings within scope on the task branch. Apply the same implementation and commit standards. Repeat affected checks, inspect the resulting diff and record each correction and its verification.
-3. For routine, low-risk corrections, the reviewer may close the finding after successful validation without another handoff. For any material or security-sensitive correction, require additional independent review of the correction and its effects by a separate context that did not author it. Treat changes to observable behavior, data integrity or approval boundaries as material. Escalate uncertain cases.
+3. Reviewers may close routine, low-risk corrections after successful validation without further review, even when a bug fix visibly restores agreed behavior. Assess materiality by impact on requirements, data integrity and approval boundaries. For any material or security-sensitive correction, require additional independent review of the correction and its effects by a separate context that did not author it. Escalate uncertain cases to the human owner.
 4. Record the review outcome and outstanding findings. Apply the same review rules to subsequent changes. Resolve blocking findings and complete all required reviews before merge.
 
 ## Approve, merge and finish
