@@ -38,7 +38,7 @@ for (const locale of ["ar", "en", "fr"]) {
           controls
             .last()
             .evaluate((button) => [
-              button.offsetLeft,
+              button.getBoundingClientRect().left,
               button.getBoundingClientRect().top -
                 button.closest("section")!.getBoundingClientRect().top,
             ]);
