@@ -35,11 +35,12 @@
   background-size: 145% 100%;
 }
 .wave {
-  width: 166.59%;
+  z-index: 0;
+  width: min(166.59%, 850px);
   aspect-ratio: 5/3;
   left: 26.31%;
   bottom: 0;
-  transform: translate(-50%, 84.4%) scaleY(-1) rotate(-28.51deg);
+  transform: translate(-50%, 68.3%) rotate(-28.51deg) scaleY(-1);
   background: url(/images/marketing/experience/wave.webp) center/cover;
   opacity: 0.8;
 }
@@ -81,6 +82,7 @@
     height: 151.3%;
     background: url(/images/marketing/experience/halo.svg) center/100% 100%;
     z-index: -2;
+    mix-blend-mode: multiply;
   }
   .hero::after {
     inset: -8.54% auto auto 31.46%;
@@ -94,9 +96,10 @@
     );
   }
   .wave {
-    width: 161.85%;
+    z-index: -1;
+    width: min(161.85%, 2800px);
     left: 17.27%;
-    transform: translate(-50%, 75.82%) scaleY(-1) rotate(-28.51deg);
+    transform: translate(-50%, 75.82%) rotate(-28.51deg) scaleY(-1);
   }
   .copy {
     width: 49%;
@@ -276,6 +279,7 @@
 .panel {
   position: relative;
   isolation: isolate;
+  padding: 32px 16px;
 }
 .panel::before {
   content: "";
@@ -284,9 +288,6 @@
   z-index: -1;
   border-radius: 20px;
   background: radial-gradient(70.5% 220.5% at center, #c79a57 20.2%, #9c6836);
-}
-.panel {
-  padding: 32px 16px;
 }
 .panel h2 {
   font: 700 26px/1.2 var(--masar-font-display);
@@ -346,6 +347,7 @@
 @media (min-width: 1024px) {
   .standards {
     max-width: 1440px;
+    margin-bottom: 78px;
     padding-inline: 32px;
     isolation: isolate;
   }
