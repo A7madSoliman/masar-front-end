@@ -624,3 +624,8 @@ Original MASAR project design artwork supplied for homepage use. Transparent shi
 
 Homepage Corporate Solutions (business-*.webp)
 Project-supplied chauffeur photography, decorative frame and five illustration crops, encoded locally for MASAR. Vehicle marks and the transport illustration's "Global Travel" lettering remain part of the supplied artwork. No separate redistribution license or third-party endorsement is asserted.
+
+----------------------------------------
+
+Homepage testimonials (images/marketing/testimonials)
+Project-supplied illustrative portrait in WebP and original desktop and mobile masks, glow effects, stars and navigation artwork in SVG. The portrait does not identify a customer. No independent redistribution rights or endorsements are asserted.
