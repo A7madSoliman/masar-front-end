@@ -19,9 +19,22 @@ Combine planning, implementation and validation when practical. Continue within 
 - Merge independently reviewed and owner-approved work frequently so `main` stays current and diffs remain small.
 - Run relevant [local checks](../README.md#commands) and exercise affected behavior. For documentation, check relative links, formatting and the full change set, including new files.
 - Record results, deviations and remaining risks. Resolve failures or explain failed, skipped or blocked checks and their impact.
-- Before committing, verify the repository-local author name and email. Make meaningful, atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), such as `docs: clarify language preferences`. Never force-push or rewrite shared history.
+- Before committing, verify the repository-local author name and email. Create meaningful, atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) incrementally after completing and validating coherent units of work (such as `docs: clarify language preferences`). Do not defer all commits until the end of a task; separate independent implementation, documentation and review corrections where appropriate.
+- Report commit messages, SHAs and working-tree status at each delivery checkpoint. Preserve commit history without squashing, force-pushing or rewriting shared history.
 
 Include the objective, scope, validation evidence and remaining risks in the pull request so reviewers can assess it without local reports. Keep this evidence current as changes land on the branch.
+
+## Design fidelity and visual validation
+
+Treat approved design references as the visual source of truth, subject to approved branding, localization and accessibility decisions.
+
+- Inspect relevant desktop and mobile designs directly before implementation, using progressive, targeted context loading.
+- Inspect layer geometry, typography, spacing, colors, gradients, image fills, cropping, masks and component states.
+- Extract and reuse original images, icons, illustrations and decorative assets. Never silently substitute, mirror or recreate available assets.
+- Inspect and reproduce authored prototype interactions, transitions and motion specifications while preserving reduced-motion support and no-JavaScript content visibility.
+- Compare actual browser screenshots against the design references section by section at corresponding viewport dimensions, and verify responsive behavior, supported locales and RTL/LTR layouts.
+- Report inaccessible assets, unavailable motion specifications, visual discrepancies and conflicts with approved requirements. Obtain owner approval for material visual deviations.
+- Passing automated tests does not establish visual fidelity or replace owner visual approval.
 
 ## Review and correct
 
@@ -34,7 +47,7 @@ Require independent review in a separate execution context that did not implemen
 
 ## Approve, merge and finish
 
-Require documented local validation until CI is configured. Once configured, require automated checks to pass. Confirm the acceptance criteria are met and disclose residual risks before requesting approval. Merge only with **explicit human approval** of the reviewed revision. Renew approval if that revision changes. Never enable automatic merging. Prefer a merge commit to preserve development history.
+Require documented local validation until CI is configured. Once configured, require automated checks to pass. Confirm the acceptance criteria are met and disclose residual risks before requesting approval. Merge only with **explicit human approval** of the reviewed revision. Renew approval if that revision changes. Never enable automatic merging. Preserve commit history through merge commits without squashing, force-pushing or rewriting shared history.
 
 After confirming the merge, synchronize local `main` with remote `main` by fast-forward and verify the merged work is present. Remove only the merged task branches locally and remotely, after checking for unmerged commits, other users' work and active worktrees. If synchronization or cleanup is unsafe, preserve the work and report the blocker. Mark the task complete only after verifying synchronization, safe cleanup and the agreed completion conditions.
 
