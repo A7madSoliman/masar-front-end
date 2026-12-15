@@ -317,20 +317,24 @@
       "emailLabel": "E-mail professionnel",
       "emailPlaceholder": "nom@entreprise.com",
       "phoneLabel": "Téléphone",
-      "phoneHint": "Indiquez l’indicatif pays pour faciliter le rappel.",
-      "phonePlaceholder": "+33 6 00 00 00 00",
+      "countryCode": "Indicatif du pays",
+      "phoneHint": "Choisissez l’indicatif du pays, puis saisissez votre numéro.",
+      "phonePlaceholder": "6 00 00 00 00",
       "messageLabel": "Message",
       "messagePlaceholder": "Précisez votre besoin, itinéraire ou demande entreprise."
     },
     "validation": {
       "nameRequired": "Veuillez saisir votre nom complet.",
       "emailInvalid": "Veuillez saisir une adresse e-mail valide.",
-      "phoneRequired": "Veuillez saisir un numéro de téléphone.",
+      "phoneRequired": "Saisissez un numéro de téléphone comportant au moins cinq chiffres.",
       "messageRequired": "Veuillez saisir un message d’au moins 10 caractères."
     },
     "submit": "Aperçu de la demande",
     "previewTitle": "Mode aperçu du formulaire",
     "previewNotice": "Champs validés localement. L’envoi vers le serveur n’est pas encore activé ; aucune donnée n’a été transmise.",
+    "popupReturnHome": "Retour à l’accueil",
+    "requiresJavaScript": "Activez JavaScript pour prévisualiser votre demande localement. Aucune donnée ne sera envoyée.",
+    "popupClose": "Fermer la fenêtre",
     "channels": {
       "noticeBadge": "Canaux de pré-lancement",
       "phoneLabel": "Ligne exécutive",

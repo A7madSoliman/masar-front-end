@@ -1,18 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Mail, Phone, User } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { getFieldA11yProps } from "@/components/ui/form-field";
+import {
+  ContactPreviewDialog,
+  type ContactPreviewDialogHandle,
+} from "./contact-preview-dialog";
+import styles from "./contact-page.module.css";
 
 export interface ContactFormLabels {
   nameLabel: string;
   namePlaceholder: string;
   emailLabel: string;
   emailPlaceholder: string;
+  countryCode: string;
   phoneLabel: string;
   phoneHint: string;
   phonePlaceholder: string;
@@ -21,6 +22,9 @@ export interface ContactFormLabels {
   submit: string;
   previewTitle: string;
   previewNotice: string;
+  requiresJavaScript: string;
+  popupReturnHome: string;
+  popupClose: string;
   validation: {
     nameRequired: string;
     emailInvalid: string;
@@ -36,18 +40,26 @@ interface FieldErrors {
   message?: string;
 }
 
+const subscribe = () => () => {};
+const COUNTRY_CODES = ["+20", "+33", "+971", "+966", "+44", "+1"] as const;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Client-side validated Contact inquiry preview with honest pre-launch status notice.
+ * Client-side validated Contact inquiry preview with accessible pre-launch dialog.
  */
 export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
+  const hydrated = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [countryCode, setCountryCode] = useState<string>("+20");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [previewed, setPreviewed] = useState(false);
+  const previewRef = useRef<ContactPreviewDialogHandle>(null);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -57,9 +69,16 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
   function validate(): FieldErrors {
     const next: FieldErrors = {};
     if (!name.trim()) next.name = labels.validation.nameRequired;
-    if (!EMAIL_PATTERN.test(email.trim()))
+    if (
+      emailRef.current?.validity.typeMismatch ||
+      !EMAIL_PATTERN.test(email.trim())
+    )
       next.email = labels.validation.emailInvalid;
-    if (phone.trim().length < 5) next.phone = labels.validation.phoneRequired;
+    if (
+      !/^\+?[\p{Nd}\s().-]+$/u.test(phone.trim()) ||
+      (phone.match(/\p{Nd}/gu)?.length ?? 0) < 5
+    )
+      next.phone = labels.validation.phoneRequired;
     if (message.trim().length < 10)
       next.message = labels.validation.messageRequired;
     return next;
@@ -71,7 +90,6 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
-      setPreviewed(false);
       if (nextErrors.name) nameRef.current?.focus();
       else if (nextErrors.email) emailRef.current?.focus();
       else if (nextErrors.phone) phoneRef.current?.focus();
@@ -79,7 +97,7 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
       return;
     }
 
-    setPreviewed(true);
+    previewRef.current?.show();
   }
 
   const nameA11y = getFieldA11yProps("contact-name", { error: errors.name });
@@ -93,121 +111,180 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
   });
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-5">
-      <FormField
-        id="contact-name"
-        label={labels.nameLabel}
-        error={errors.name}
-        required
-        surface="light"
+    <>
+      {/* Never fall back to a GET containing inquiry details. */}
+      <form
+        method="dialog"
+        noValidate
+        onSubmit={handleSubmit}
+        className={styles.form}
       >
-        <Input
-          ref={nameRef}
-          {...nameA11y}
-          name="name"
-          autoComplete="name"
-          surface="light"
-          shape="pill"
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            if (errors.name)
-              setErrors((prev) => ({ ...prev, name: undefined }));
-          }}
-          placeholder={labels.namePlaceholder}
-          startAdornment={<User className="size-4" />}
-          error={Boolean(errors.name)}
-        />
-      </FormField>
+        <div className={styles.field}>
+          <label htmlFor="contact-name" className={styles.label}>
+            {labels.nameLabel}
+          </label>
+          <input
+            ref={nameRef}
+            {...nameA11y}
+            type="text"
+            autoComplete="name"
+            required
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (errors.name)
+                setErrors((prev) => ({ ...prev, name: undefined }));
+            }}
+            placeholder={labels.namePlaceholder}
+            className={`${styles.input} ${errors.name ? styles.inputError : ""}`}
+          />
+          {errors.name ? (
+            <p
+              id="contact-name-error"
+              role="alert"
+              className={styles.fieldError}
+            >
+              {errors.name}
+            </p>
+          ) : null}
+        </div>
 
-      <FormField
-        id="contact-email"
-        label={labels.emailLabel}
-        error={errors.email}
-        required
-        surface="light"
-      >
-        <Input
-          ref={emailRef}
-          {...emailA11y}
-          type="email"
-          name="email"
-          autoComplete="email"
-          surface="light"
-          shape="pill"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            if (errors.email)
-              setErrors((prev) => ({ ...prev, email: undefined }));
-          }}
-          placeholder={labels.emailPlaceholder}
-          startAdornment={<Mail className="size-4" />}
-          error={Boolean(errors.email)}
-        />
-      </FormField>
+        <div className={styles.field}>
+          <label htmlFor="contact-email" className={styles.label}>
+            {labels.emailLabel}
+          </label>
+          <input
+            ref={emailRef}
+            {...emailA11y}
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (errors.email)
+                setErrors((prev) => ({ ...prev, email: undefined }));
+            }}
+            placeholder={labels.emailPlaceholder}
+            className={`${styles.input} ${errors.email ? styles.inputError : ""}`}
+          />
+          {errors.email ? (
+            <p
+              id="contact-email-error"
+              role="alert"
+              className={styles.fieldError}
+            >
+              {errors.email}
+            </p>
+          ) : null}
+        </div>
 
-      <FormField
-        id="contact-phone"
-        label={labels.phoneLabel}
-        hint={labels.phoneHint}
-        error={errors.phone}
-        required
-        surface="light"
-      >
-        <Input
-          ref={phoneRef}
-          {...phoneA11y}
-          type="tel"
-          name="phone"
-          autoComplete="tel"
-          surface="light"
-          shape="pill"
-          value={phone}
-          onChange={(e) => {
-            setPhone(e.target.value);
-            if (errors.phone)
-              setErrors((prev) => ({ ...prev, phone: undefined }));
-          }}
-          placeholder={labels.phonePlaceholder}
-          startAdornment={<Phone className="size-4" />}
-          error={Boolean(errors.phone)}
-        />
-      </FormField>
+        <div className={styles.field}>
+          <label htmlFor="contact-phone" className={styles.label}>
+            {labels.phoneLabel}
+          </label>
+          <div
+            className={`${styles.phoneWrap} ${errors.phone ? styles.phoneWrapError : ""}`}
+          >
+            <div className={styles.countryWrap}>
+              <select
+                aria-label={labels.countryCode}
+                autoComplete="tel-country-code"
+                value={countryCode}
+                onChange={(e) => setCountryCode(e.target.value)}
+                className={styles.countrySelect}
+              >
+                {COUNTRY_CODES.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/marketing/contact/icon-caret-down.svg"
+                alt=""
+                aria-hidden="true"
+                width={14}
+                height={14}
+                className={styles.countryCaret}
+              />
+            </div>
+            <input
+              ref={phoneRef}
+              {...phoneA11y}
+              type="tel"
+              autoComplete="tel-national"
+              required
+              value={phone}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                if (errors.phone)
+                  setErrors((prev) => ({ ...prev, phone: undefined }));
+              }}
+              placeholder={labels.phonePlaceholder}
+              className={styles.phoneInput}
+            />
+          </div>
+          <p id="contact-phone-hint" className={styles.fieldHint}>
+            {labels.phoneHint}
+          </p>
+          {errors.phone ? (
+            <p
+              id="contact-phone-error"
+              role="alert"
+              className={styles.fieldError}
+            >
+              {errors.phone}
+            </p>
+          ) : null}
+        </div>
 
-      <FormField
-        id="contact-message"
-        label={labels.messageLabel}
-        error={errors.message}
-        required
-        surface="light"
-      >
-        <Textarea
-          ref={messageRef}
-          {...messageA11y}
-          name="message"
-          surface="light"
-          value={message}
-          onChange={(e) => {
-            setMessage(e.target.value);
-            if (errors.message)
-              setErrors((prev) => ({ ...prev, message: undefined }));
-          }}
-          placeholder={labels.messagePlaceholder}
-          error={Boolean(errors.message)}
-        />
-      </FormField>
+        <div className={styles.field}>
+          <label htmlFor="contact-message" className={styles.label}>
+            {labels.messageLabel}
+          </label>
+          <textarea
+            ref={messageRef}
+            {...messageA11y}
+            required
+            value={message}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              if (errors.message)
+                setErrors((prev) => ({ ...prev, message: undefined }));
+            }}
+            placeholder={labels.messagePlaceholder}
+            className={`${styles.textarea} ${errors.message ? styles.inputError : ""}`}
+          />
+          {errors.message ? (
+            <p
+              id="contact-message-error"
+              role="alert"
+              className={styles.fieldError}
+            >
+              {errors.message}
+            </p>
+          ) : null}
+        </div>
 
-      <Button type="submit" variant="secondary" size="lg" className="w-full">
-        {labels.submit}
-      </Button>
+        {!hydrated && <p>{labels.requiresJavaScript}</p>}
+        <button
+          type="submit"
+          disabled={!hydrated}
+          className={`primary-cta ${styles.submitButton}`}
+        >
+          {labels.submit}
+        </button>
+      </form>
 
-      {previewed ? (
-        <Alert variant="info" surface="light">
-          <AlertTitle>{labels.previewTitle}</AlertTitle>
-          <AlertDescription>{labels.previewNotice}</AlertDescription>
-        </Alert>
-      ) : null}
-    </form>
+      <ContactPreviewDialog
+        ref={previewRef}
+        title={labels.previewTitle}
+        notice={labels.previewNotice}
+        returnHomeLabel={labels.popupReturnHome}
+        closeLabel={labels.popupClose}
+      />
+    </>
   );
 }

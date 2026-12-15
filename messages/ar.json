@@ -317,6 +317,7 @@
       "emailLabel": "البريد الإلكتروني للعمل",
       "emailPlaceholder": "name@company.com",
       "phoneLabel": "رقم الهاتف",
+      "countryCode": "رمز الدولة",
       "phoneHint": "اختر رمز الدولة ثم أدخل الرقم بصيغة واضحة.",
       "phonePlaceholder": "100 000 0000",
       "messageLabel": "تفاصيل الرسالة",
@@ -325,12 +326,15 @@
     "validation": {
       "nameRequired": "يرجى إدخال الاسم بالكامل.",
       "emailInvalid": "يرجى إدخال بريد إلكتروني صحيح.",
-      "phoneRequired": "يرجى إدخال رقم هاتف للتواصل.",
+      "phoneRequired": "أدخل رقم هاتف يحتوي على خمسة أرقام على الأقل.",
       "messageRequired": "يرجى كتابة نص الرسالة (10 أحرف على الأقل)."
     },
     "submit": "معاينة إرسال الرسالة",
     "previewTitle": "الوضع الاستعراضي لنموذج التواصل",
     "previewNotice": "تم التحقق من بيانات النموذج محليًا. ربط بوابة الإرسال الفعلي قيد التجهيز ولن يتم إرسال بيانات خارج المتصفح حاليًا.",
+    "popupReturnHome": "العودة إلى الرئيسية",
+    "requiresJavaScript": "فعّل JavaScript لمعاينة طلبك محليًا. لن تُرسل بياناتك.",
+    "popupClose": "إغلاق النافذة",
     "channels": {
       "noticeBadge": "قنوات ما قبل الإطلاق",
       "phoneLabel": "الهاتف التنفيذي",

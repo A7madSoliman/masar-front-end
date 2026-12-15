@@ -1,0 +1,733 @@
+.page {
+  background: #000000;
+  color: #fdfdfd;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+/* ── Hero ─────────────────────────────────────────────────────────────────── */
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 603px;
+  width: 100%;
+  overflow: hidden;
+  background: #050505;
+}
+
+.heroMedia {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.heroImage {
+  object-fit: cover;
+  object-position: center;
+}
+
+.heroOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0.35) 0%,
+    rgb(0 0 0 / 0.22) 52%,
+    rgb(0 0 0 / 0.88) 100%
+  );
+}
+
+.heroContent {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: min(672px, calc(100% - 40px));
+  text-align: center;
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: var(--masar-font-display);
+  font-size: clamp(2.25rem, 4.2vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.heroSubtitle {
+  margin: 0;
+  max-width: 600px;
+  font-family: var(--masar-font-sans);
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  font-weight: 400;
+  line-height: 1.6;
+  color: rgb(255 255 255 / 0.92);
+}
+
+.heroCtaHalo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 18px 22px;
+  border-radius: 100px;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  backdrop-filter: blur(4px);
+}
+
+.heroCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: min(220px, 100%);
+  min-height: 48px;
+  padding: 0 28px;
+  border-radius: 24px;
+  color: #000000;
+  font-family: var(--masar-font-sans);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.heroCta:focus-visible {
+  outline: 2px solid var(--masar-focus-ring);
+  outline-offset: 3px;
+}
+
+/* ── Main Contact Section ─────────────────────────────────────────────────── */
+
+.section {
+  position: relative;
+  padding: 88px 0 96px;
+  background: #000000;
+  overflow: hidden;
+}
+
+.glowRight,
+.glowLeft {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.85;
+  transform-origin: 50% 50%;
+  animation: contactGlowPulse 4s var(--ease-smooth) infinite alternate;
+}
+
+.glowRight {
+  top: 0;
+  right: -40px;
+  width: 696px;
+  height: 806px;
+}
+
+.glowLeft {
+  top: 100px;
+  left: -40px;
+  width: 607px;
+  height: 703px;
+}
+
+@keyframes contactGlowPulse {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  width: min(1376px, calc(100% - 64px));
+  margin: 0 auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 700px) minmax(0, 582px);
+  justify-content: space-between;
+  align-items: start;
+  gap: 40px;
+}
+
+.formColumn,
+.visualColumn {
+  min-width: 0;
+  width: 100%;
+}
+
+/* Match Figma desktop Arabic layout: Form on left, Portrait + Channels on right */
+:global(html[dir="rtl"]) .formColumn {
+  order: 2;
+}
+
+:global(html[dir="rtl"]) .visualColumn {
+  order: 1;
+}
+
+/* ── Form Card ────────────────────────────────────────────────────────────── */
+
+.formCard {
+  background: #ffffff;
+  color: #090909;
+  border-radius: 20px;
+  padding: 40px 28px;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.28);
+}
+
+.formHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+  text-align: center;
+}
+
+.formTitle {
+  margin: 0;
+  font-family: var(--masar-font-display);
+  font-size: clamp(2rem, 3.2vw, 3rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: #000000;
+}
+
+.formSubtitle {
+  margin: 0;
+  max-width: 504px;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #606568;
+}
+
+.topicBanner {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #f9f1e2;
+  border: 1px solid rgb(195 151 84 / 0.45);
+  color: #6b4e2b;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: start;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.label {
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #000000;
+  text-align: start;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  background: #f4f6fa;
+  color: #090909;
+  border: 1.5px solid transparent;
+  font-family: var(--masar-font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.input {
+  height: 54px;
+  padding: 0 18px;
+  border-radius: 100px;
+}
+
+.textarea {
+  min-height: 132px;
+  padding: 14px 18px;
+  border-radius: 20px;
+  resize: vertical;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: #606568;
+}
+
+.input:focus-visible,
+.textarea:focus-visible,
+.countrySelect:focus-visible {
+  outline: none;
+  border-color: #81603c;
+  box-shadow: 0 0 0 3px rgb(195 151 84 / 0.24);
+}
+
+.inputError {
+  border-color: #c62828;
+}
+
+.phoneWrap {
+  display: flex;
+  align-items: center;
+  height: 54px;
+  background: #f4f6fa;
+  border: 1.5px solid transparent;
+  border-radius: 100px;
+  padding-inline: 14px 18px;
+  gap: 10px;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.phoneWrap:focus-within {
+  border-color: #81603c;
+  box-shadow: 0 0 0 3px rgb(195 151 84 / 0.24);
+}
+
+.phoneWrapError {
+  border-color: #c62828;
+}
+
+.countryWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  border-inline-end: 1px solid rgb(134 139 137 / 0.28);
+  padding-inline-end: 10px;
+}
+
+.countrySelect {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: #101010;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding-left: 4px;
+  padding-right: 20px;
+  cursor: pointer;
+  direction: ltr;
+}
+
+:global(html[dir="rtl"]) .countrySelect {
+  padding-left: 20px;
+  padding-right: 4px;
+}
+
+.countryCaret {
+  position: absolute;
+  inset-inline-end: 10px;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.phoneInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  color: #090909;
+  font-family: var(--masar-font-sans);
+  font-size: 1rem;
+  outline: none;
+}
+
+.phoneInput::placeholder {
+  color: #606568;
+}
+
+.fieldHint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #64686d;
+  text-align: start;
+}
+
+.fieldError {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #b71c1c;
+  text-align: start;
+}
+
+.submitButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 24px;
+  color: #000000;
+  font-family: var(--masar-font-sans);
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submitButton:focus-visible {
+  outline: 2px solid #81603c;
+  outline-offset: 3px;
+}
+
+/* ── Portrait + Channels Column ───────────────────────────────────────────── */
+
+.visualColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.portraitStage {
+  position: relative;
+  width: 100%;
+  height: 540px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.portraitCircle {
+  position: absolute;
+  bottom: -64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(548px, 96%);
+  height: auto;
+  pointer-events: none;
+}
+
+.portraitImage {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+}
+
+.channelsCard {
+  width: 100%;
+  background: #ffffff;
+  color: #090909;
+  border-radius: 20px;
+  padding: 24px 20px;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.24);
+}
+
+.channelsBadge {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f9f1e2;
+  color: #81603c;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.channelsList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.channelItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.channelIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgb(219 184 130 / 0.2);
+  flex-shrink: 0;
+}
+
+.channelText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: start;
+}
+
+.channelLabel {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: #090909;
+}
+
+.channelValue {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #606568;
+}
+
+/* ── Accessible Native Modal Dialog ───────────────────────────────────────── */
+
+.dialog {
+  width: min(600px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 40px 24px 32px;
+  border: 0.5px solid #d9d9d9;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #090909;
+  box-shadow: 0 2px 18px rgb(0 0 0 / 0.18);
+  overflow-y: auto;
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.52);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.dialogClose {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgb(134 139 137 / 0.25);
+  border-radius: 50%;
+  background: #f4f6fa;
+  color: #191c1d;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.dialogClose:hover {
+  background: #e8ecf3;
+}
+
+.dialogClose:focus-visible {
+  outline: 2px solid #81603c;
+  outline-offset: 2px;
+}
+
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  width: 100%;
+  padding-top: 8px;
+  text-align: center;
+}
+
+/* Original 7-layer Figma support-agent illustration */
+.illustration {
+  position: relative;
+  width: min(280px, 100%);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  overflow: hidden;
+  transform: scaleX(-1);
+}
+
+.illLayer {
+  position: absolute;
+  display: block;
+}
+
+.illBg {
+  inset: 6.23% 6.26% 51.12% 8.15%;
+}
+
+.illPlant {
+  inset: 54.46% 79.65% 11.74% 3.33%;
+}
+
+.illChair {
+  inset: 61.82% 5.65% 11.63% 69.6%;
+}
+
+.illCharacter {
+  inset: 28.32% 8.06% 11.52% 39.66%;
+}
+
+.illBubble {
+  inset: 15.86% 42.92% 64.4% 36.75%;
+}
+
+.illTable {
+  inset: 88.38% 3.6% 11.52% 5.6%;
+}
+
+.illDevice {
+  inset: 38.54% 20.63% 11.43% 19.01%;
+}
+
+.illImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dialogCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 460px;
+}
+
+.dialogTitle {
+  margin: 0;
+  font-family: var(--masar-font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #090909;
+}
+
+.dialogNotice {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #606568;
+}
+
+.dialogAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 24px;
+  color: #000000;
+  font-family: var(--masar-font-sans);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dialogAction:focus-visible {
+  outline: 2px solid #81603c;
+  outline-offset: 3px;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+
+@media (max-width: 1023px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+
+  :global(html[dir="rtl"]) .formColumn,
+  :global(html[dir="rtl"]) .visualColumn {
+    order: 0;
+  }
+
+  .portraitStage {
+    height: 420px;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero {
+    min-height: 520px;
+  }
+
+  .section {
+    padding: 40px 0 64px;
+  }
+
+  .container {
+    width: calc(100% - 32px);
+  }
+
+  .formCard {
+    padding: 32px 18px;
+  }
+
+  .portraitStage {
+    height: 360px;
+  }
+
+  .illustration {
+    width: min(220px, 100%);
+  }
+
+  .dialog {
+    padding: 36px 20px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glowRight,
+  .glowLeft {
+    animation: none;
+  }
+
+  .dialogClose,
+  .input,
+  .textarea,
+  .phoneWrap {
+    transition: none;
+  }
+}

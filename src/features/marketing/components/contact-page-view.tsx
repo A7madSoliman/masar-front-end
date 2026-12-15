@@ -1,66 +1,122 @@
-import Image from "next/image";
-import { Mail, MapPin, Phone } from "lucide-react";
+import Image, { getImageProps } from "next/image";
 import { getTranslations } from "next-intl/server";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Container } from "@/components/ui/container";
 import { ContactInquiryForm } from "@/features/marketing/components/contact-inquiry-form";
-import { MarketingHero } from "@/features/marketing/components/marketing-hero";
-import { MARKETING_MEDIA } from "@/features/marketing/data/media";
+import styles from "./contact-page.module.css";
 
 /**
- * Contact Us page view with validated inquiry preview and pre-launch channel details.
+ * Multilingual Contact Us page with Figma-faithful hero, validated inquiry form,
+ * accessible pre-launch preview popup, and pre-launch channel details.
  */
 export async function ContactPageView({ topic }: { topic?: string }) {
-  const [t, tMedia] = await Promise.all([
-    getTranslations("contact"),
-    getTranslations("mediaAlt"),
-  ]);
+  const t = await getTranslations("contact");
+  const hero = {
+    alt: "",
+    fill: true,
+    sizes: "100vw",
+    loading: "eager",
+    fetchPriority: "high",
+  } as const;
+  const { props: desktop } = getImageProps({
+    ...hero,
+    src: "/images/marketing/contact/hero-desktop.webp",
+  });
+  const { props: mobile } = getImageProps({
+    ...hero,
+    src: "/images/marketing/contact/hero-mobile.webp",
+  });
 
-  const heroAsset = MARKETING_MEDIA.ctaLuxurySedan;
-  const portraitAsset = MARKETING_MEDIA.clientPortrait;
+  const channels = [
+    {
+      key: "phone",
+      icon: "/images/marketing/contact/icon-phone.svg",
+      label: t("channels.phoneLabel"),
+      value: t("channels.phoneValue"),
+    },
+    {
+      key: "email",
+      icon: "/images/marketing/contact/icon-mail.svg",
+      label: t("channels.emailLabel"),
+      value: t("channels.emailValue"),
+    },
+    {
+      key: "address",
+      icon: "/images/marketing/contact/icon-map-pin.svg",
+      label: t("channels.addressLabel"),
+      value: t("channels.addressValue"),
+    },
+  ] as const;
 
   return (
-    <main id="main-content" tabIndex={-1}>
-      <MarketingHero
-        asset={heroAsset}
-        alt={tMedia(heroAsset.altKey)}
-        title={t("heroTitle")}
-        subtitle={t("heroSubtitle")}
-      />
+    <main id="main-content" tabIndex={-1} className={styles.page}>
+      <section className={styles.hero} aria-labelledby="contact-hero-title">
+        <div className={styles.heroMedia} aria-hidden="true">
+          <picture>
+            <source
+              media="(max-width: 767px)"
+              srcSet={mobile.srcSet}
+              sizes={mobile.sizes}
+            />
+            <img {...desktop} alt="" className={styles.heroImage} />
+          </picture>
+          <div className={styles.heroOverlay} />
+        </div>
 
-      <section id="inquiry-form" className="py-16 sm:py-20">
-        <Container>
-          <div className="grid items-start gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-            <Card surface="light">
-              <CardHeader className="space-y-3 text-start">
-                <CardTitle className="masar-heading-lg">
-                  {t("formTitle")}
-                </CardTitle>
-                <CardDescription className="masar-body">
-                  {t("formSubtitle")}
-                </CardDescription>
-                {topic === "corporate" ? (
-                  <Alert variant="info" surface="light">
-                    <AlertDescription>{t("corporateHint")}</AlertDescription>
-                  </Alert>
-                ) : null}
-              </CardHeader>
+        <div className={styles.heroContent}>
+          <h1 id="contact-hero-title" className={styles.heroTitle}>
+            {t("heroTitle")}
+          </h1>
+          <p className={styles.heroSubtitle}>{t("heroSubtitle")}</p>
+          <div className={styles.heroCtaHalo}>
+            <a href="#inquiry-form" className={`primary-cta ${styles.heroCta}`}>
+              {t("heroCta")}
+            </a>
+          </div>
+        </div>
+      </section>
 
-              <CardContent>
+      <section
+        id="inquiry-form"
+        className={styles.section}
+        aria-labelledby="contact-form-title"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/marketing/contact/glow-right.svg"
+          alt=""
+          aria-hidden="true"
+          className={styles.glowRight}
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/marketing/contact/glow-left.svg"
+          alt=""
+          aria-hidden="true"
+          className={styles.glowLeft}
+        />
+
+        <div className={styles.container}>
+          <div className={styles.grid}>
+            <div className={styles.formColumn}>
+              <div className={styles.formCard}>
+                <header className={styles.formHeader}>
+                  <h2 id="contact-form-title" className={styles.formTitle}>
+                    {t("formTitle")}
+                  </h2>
+                  <p className={styles.formSubtitle}>{t("formSubtitle")}</p>
+                  {topic === "corporate" ? (
+                    <div role="status" className={styles.topicBanner}>
+                      {t("corporateHint")}
+                    </div>
+                  ) : null}
+                </header>
+
                 <ContactInquiryForm
                   labels={{
                     nameLabel: t("fields.nameLabel"),
                     namePlaceholder: t("fields.namePlaceholder"),
                     emailLabel: t("fields.emailLabel"),
                     emailPlaceholder: t("fields.emailPlaceholder"),
+                    countryCode: t("fields.countryCode"),
                     phoneLabel: t("fields.phoneLabel"),
                     phoneHint: t("fields.phoneHint"),
                     phonePlaceholder: t("fields.phonePlaceholder"),
@@ -69,6 +125,9 @@ export async function ContactPageView({ topic }: { topic?: string }) {
                     submit: t("submit"),
                     previewTitle: t("previewTitle"),
                     previewNotice: t("previewNotice"),
+                    popupReturnHome: t("popupReturnHome"),
+                    requiresJavaScript: t("requiresJavaScript"),
+                    popupClose: t("popupClose"),
                     validation: {
                       nameRequired: t("validation.nameRequired"),
                       emailInvalid: t("validation.emailInvalid"),
@@ -77,80 +136,51 @@ export async function ContactPageView({ topic }: { topic?: string }) {
                     },
                   }}
                 />
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
-            <div className="space-y-6">
-              <div className="overflow-hidden rounded-[var(--radius-lg)] border border-border-gold bg-surface-elevated shadow-[var(--shadow-gold-glow)]">
+            <div className={styles.visualColumn}>
+              <div className={styles.portraitStage}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/marketing/contact/portrait-circle.svg"
+                  alt=""
+                  aria-hidden="true"
+                  className={styles.portraitCircle}
+                />
                 <Image
-                  src={portraitAsset.src}
-                  alt={tMedia(portraitAsset.altKey)}
-                  width={portraitAsset.width}
-                  height={portraitAsset.height}
+                  src="/images/marketing/contact/portrait.webp"
+                  alt=""
+                  width={1000}
+                  height={866}
                   loading="lazy"
-                  sizes="(max-width: 1024px) 100vw, 40vw"
-                  className="aspect-[4/3] w-full object-cover object-top"
+                  sizes="(max-width: 1023px) 90vw, 540px"
+                  className={styles.portraitImage}
                 />
               </div>
 
-              <Card surface="light" className="space-y-4 text-start">
-                <Badge variant="brand" surface="light">
+              <div className={styles.channelsCard}>
+                <span className={styles.channelsBadge}>
                   {t("channels.noticeBadge")}
-                </Badge>
-                <ul className="space-y-4">
-                  <li className="flex items-start gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[#81603c]"
-                    >
-                      <Phone className="size-4" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-foreground-strong">
-                        {t("channels.phoneLabel")}
-                      </p>
-                      <p className="text-sm text-foreground-muted">
-                        {t("channels.phoneValue")}
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[#81603c]"
-                    >
-                      <Mail className="size-4" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-foreground-strong">
-                        {t("channels.emailLabel")}
-                      </p>
-                      <p className="text-sm text-foreground-muted">
-                        {t("channels.emailValue")}
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[#81603c]"
-                    >
-                      <MapPin className="size-4" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-foreground-strong">
-                        {t("channels.addressLabel")}
-                      </p>
-                      <p className="text-sm text-foreground-muted">
-                        {t("channels.addressValue")}
-                      </p>
-                    </div>
-                  </li>
+                </span>
+                <ul className={styles.channelsList}>
+                  {channels.map((channel) => (
+                    <li key={channel.key} className={styles.channelItem}>
+                      <span className={styles.channelIcon} aria-hidden="true">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={channel.icon} alt="" width={22} height={22} />
+                      </span>
+                      <div className={styles.channelText}>
+                        <p className={styles.channelLabel}>{channel.label}</p>
+                        <p className={styles.channelValue}>{channel.value}</p>
+                      </div>
+                    </li>
+                  ))}
                 </ul>
-              </Card>
+              </div>
             </div>
           </div>
-        </Container>
+        </div>
       </section>
     </main>
   );

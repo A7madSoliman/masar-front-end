@@ -317,20 +317,24 @@
       "emailLabel": "Work email",
       "emailPlaceholder": "name@company.com",
       "phoneLabel": "Phone number",
-      "phoneHint": "Include country code for clear callback routing.",
-      "phonePlaceholder": "+20 100 000 0000",
+      "countryCode": "Country code",
+      "phoneHint": "Select the country code, then enter your phone number.",
+      "phonePlaceholder": "100 000 0000",
       "messageLabel": "Message",
       "messagePlaceholder": "Briefly describe your route, timing, or corporate inquiry."
     },
     "validation": {
       "nameRequired": "Please enter your full name.",
       "emailInvalid": "Please enter a valid email address.",
-      "phoneRequired": "Please enter a contact phone number.",
+      "phoneRequired": "Enter a phone number with at least five digits.",
       "messageRequired": "Please enter a message of at least 10 characters."
     },
     "submit": "Preview inquiry",
     "previewTitle": "Contact form preview mode",
     "previewNotice": "Form fields validated locally. Live inquiry delivery is not connected yet, so no data has been transmitted.",
+    "popupReturnHome": "Back to Home",
+    "requiresJavaScript": "Enable JavaScript to preview your inquiry locally. No data will be sent.",
+    "popupClose": "Close dialog",
     "channels": {
       "noticeBadge": "Pre-launch channels",
       "phoneLabel": "Executive desk",
