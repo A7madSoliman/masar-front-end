@@ -639,3 +639,8 @@ Project-supplied desktop and mobile chauffeur images encoded as WebP, and origin
 
 Shared marketing footer social icons (public/icons/social-facebook.svg, social-x.svg, social-whatsapp.svg, social-instagram.svg, social-linkedin.svg)
 Project-supplied monochrome SVG icons exported locally for MASAR marketing delivery. Social brand marks remain the property of their respective trademark owners.
+
+----------------------------------------
+
+Services (images/marketing/services)
+Project-supplied hero photography and overlay, service scenes and decorative icons encoded as WebP with the design crops. Original SVG glow and shade layers. Separate redistribution rights and vehicle brand endorsements are unverified.
