@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
+import { HomeWhyEntrance } from "./home-why-entrance";
 import styles from "./home-why.module.css";
 
 const benefits = [
@@ -13,7 +14,7 @@ export async function HomeWhy() {
   const shared = await getTranslations("shared");
   return (
     <section className={styles.section} aria-labelledby="why-heading">
-      <div className={styles.stage}>
+      <HomeWhyEntrance>
         <h2 id="why-heading">{t("heading")}</h2>
         <div className={styles.features}>
           {benefits.map(({ key, width, height }) => (
@@ -46,7 +47,7 @@ export async function HomeWhy() {
             ))}
           </dl>
         </div>
-      </div>
+      </HomeWhyEntrance>
     </section>
   );
 }
