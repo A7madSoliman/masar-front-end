@@ -70,8 +70,9 @@
     padding: 48px max(32px, (100% - 1376px)/2);
     justify-items: start;
     text-align: start;
-    background: url(/images/marketing/experience/hero.webp) 46.4% 53.15% /
-      max(137.57%, 1124px) auto no-repeat;
+    /* Keep the 216px top crop at 1440px and preserve headroom on wider screens. */
+    background: url(/images/marketing/experience/hero.webp) 46.4%
+      max(-15vw, 46.85%) / max(137.57%, 1124px) auto no-repeat;
   }
   .hero:dir(ltr) {
     justify-items: end;

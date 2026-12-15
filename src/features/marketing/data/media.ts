@@ -79,7 +79,7 @@ export const MARKETING_MEDIA = {
     altKey: "corporateChauffeur",
   },
   experienceAirport: {
-    src: "/images/marketing/experience/arrival.webp",
+    src: "/images/marketing/experience/arrival-masar.webp",
     width: 1536,
     height: 1024,
     altKey: "experienceAirport",
