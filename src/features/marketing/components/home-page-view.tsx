@@ -14,7 +14,7 @@ import {
 } from "@/features/marketing/components/home-service-pillars";
 import { LuxuryCtaBanner } from "@/features/marketing/components/luxury-cta-banner";
 import { HomeWhy } from "@/features/marketing/components/home-why";
-import { TestimonialCarousel } from "@/features/marketing/components/testimonial-carousel";
+import { HomeTestimonials } from "./home-testimonials";
 import { MARKETING_MEDIA } from "@/features/marketing/data/media";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { Link } from "@/lib/i18n/navigation";
@@ -93,14 +93,14 @@ export async function HomePageView() {
 
   const testimonials = [
     {
-      quote: tShared("testimonials.quote1"),
+      quote: t("feedback.quote"),
       author: tShared("testimonials.author1"),
-      role: tShared("testimonials.role1"),
+      role: t("feedback.role"),
     },
     {
       quote: tShared("testimonials.quote2"),
       author: tShared("testimonials.author2"),
-      role: tShared("testimonials.role2"),
+      role: t("feedback.secondRole"),
     },
   ];
 
@@ -129,7 +129,6 @@ export async function HomePageView() {
   });
   const howLaptopAsset = MARKETING_MEDIA.howLaptop;
   const howPhoneAsset = MARKETING_MEDIA.howPhone;
-  const portraitAsset = MARKETING_MEDIA.clientPortrait;
 
   return (
     <main id="main-content" tabIndex={-1}>
@@ -217,15 +216,13 @@ export async function HomePageView() {
       <HomeCorporate />
 
       {/* 7. Client Testimonials */}
-      <TestimonialCarousel
-        title={tShared("testimonialsTitle")}
+      <HomeTestimonials
+        title={t("feedback.title")}
+        preview={t("feedback.preview")}
+        dir={localeDir}
         prevLabel={tShared("testimonialsPrev")}
         nextLabel={tShared("testimonialsNext")}
         items={testimonials}
-        portraitSrc={portraitAsset.src}
-        portraitWidth={portraitAsset.width}
-        portraitHeight={portraitAsset.height}
-        portraitAlt={tMedia(portraitAsset.altKey)}
       />
 
       {/* 8. Bottom Luxury CTA Banner */}

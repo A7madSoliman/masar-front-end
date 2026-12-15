@@ -103,6 +103,13 @@
     "ctaCorporate": "Contact corporate team"
   },
   "home": {
+    "feedback": {
+      "title": "What our clients say about us.",
+      "preview": "Illustrative examples, not real customer reviews",
+      "quote": "It was a wonderful experience in every way. The car was clean and luxurious, and the driver arrived right on time and was professional throughout the journey. A reliable service I’ll use for all my future trips.",
+      "role": "Entrepreneur",
+      "secondRole": "Corporate operations director"
+    },
     "heroTitle": "Transforming Cairo Traffic Into Calm & Focus",
     "heroSubtitle": "Executive chauffeur service for airport arrivals, leadership meetings, and intercity journeys — delivered with European discipline and care.",
     "bookingBar": {

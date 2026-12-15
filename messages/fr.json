@@ -103,6 +103,13 @@
     "ctaCorporate": "Contacter l’équipe entreprises"
   },
   "home": {
+    "feedback": {
+      "title": "Ce que nos clients disent de nous.",
+      "preview": "Exemples fictifs, sans témoignages réels",
+      "quote": "Une expérience remarquable à tous égards. La voiture était propre et luxueuse, et le chauffeur est arrivé à l’heure exacte. Il a fait preuve de professionnalisme tout au long du trajet. Un service fiable auquel je ferai appel pour tous mes prochains déplacements.",
+      "role": "Entrepreneur",
+      "secondRole": "Directrice des opérations"
+    },
     "heroTitle": "Transformez le trafic du Caire en sérénité",
     "heroSubtitle": "Service de chauffeur exécutif pour transferts aéroport, réunions de direction et trajets interurbains selon des standards exigeants.",
     "bookingBar": {
