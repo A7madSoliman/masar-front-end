@@ -193,15 +193,17 @@
   "about": {
     "metaTitle": "About Us",
     "metaDescription": "Discover MASAR's mission, European chauffeur standards, and commitment to discretion.",
-    "heroTitle": "About MASAR",
+    "heroTitle": "About Us",
     "heroSubtitle": "Private chauffeur mobility uniting quiet professionalism, reliability, and refined comfort on every journey.",
-    "heroCta": "Book your journey",
-    "introTitle": "Who We Are",
-    "introBody": "Our trained chauffeurs uphold strict punctuality, discretion, and attention to detail—turning airport transfers, executive schedules, and private occasions into calm, memorable travel.",
+    "heroCta": "Book Now",
+    "introTitle": "Get to Know Us",
+    "introBody": "Our trained chauffeurs uphold strict punctuality, discretion, and attention to detail—ensuring a safe, comfortable journey tailored to your needs. Whether for business travel, airport transfers, or private occasions, we make every ride seamless, refined, and memorable.",
     "founderTitle": "Founder's Message",
-    "founderP1": "In executive mobility, excellence is measured not only by the vehicle, but by the discipline behind every arrival and the care given to subtle details.",
-    "founderP2": "MASAR was established to bring European executive chauffeur standards to Cairo and Paris—pairing dependable execution with deep respect for your time.",
-    "founderP3": "Trust is earned through consistency. Every journey reflects our long-term commitment to discretion, composure, and dependable hospitality."
+    "founderP1": "In executive mobility, professionalism is not measured by luxury vehicles alone, but by the standards behind every journey and the attention to subtle details that create an exceptional client experience.",
+    "founderP2": "MASAR was built on hands-on experience gained in some of the most demanding executive transport markets, shaping a culture grounded in precision, discretion, commitment, and care at every stage of service.",
+    "founderP3": "Guided by this vision, MASAR was established to deliver European-standard executive chauffeur services in Cairo and Paris—combining dependable execution, reliability, and composure for business leaders and corporate clients.",
+    "founderP4": "We never view mobility as merely a way to reach a destination, but as a complete experience that honors the value of time, the weight of trust, and the privacy of every passenger. Every trip is an extension of our founding principles and consistent quality.",
+    "founderP5": "We believe trust is earned through consistency, and true distinction appears in the details long before it is noticed in the outcome. That is why we build lasting partnerships founded on professionalism, reliability, and enduring hospitality."
   },
   "corporate": {
     "metaTitle": "Corporate Solutions",
