@@ -1,0 +1,477 @@
+/* Shared marketing Footer — approved desktop & mobile proportions */
+
+.footer {
+  width: 100%;
+  background-color: #000000;
+  color: #fdfdfd;
+  overflow-x: clip;
+}
+
+.topHairline {
+  width: 100%;
+  height: 1px;
+  background-color: #dbb882;
+}
+
+.inner {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 32px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+}
+
+/* ============================================================================
+ * Top Brand + Navigation Area
+ * ========================================================================== */
+
+.main {
+  width: 100%;
+  max-width: 368px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+}
+
+.brandCol {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: var(--radius-xs);
+  text-decoration: none;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.brandLink:hover {
+  opacity: 0.9;
+}
+
+.brandLink:focus-visible {
+  outline: 2px solid #dbb882;
+  outline-offset: 4px;
+}
+
+.brandLockup {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.brandMonogram {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+}
+
+.brandWordmark {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  background-image: linear-gradient(
+    90deg,
+    #bf904e 0%,
+    #f6e1b9 52%,
+    #c39553 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.socialList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.socialItem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 40px;
+  border-radius: 18.75px;
+  opacity: 0.92;
+}
+
+.socialIcon {
+  display: block;
+  object-fit: contain;
+}
+
+.ctaDesktop {
+  display: none;
+}
+
+.ctaMobile {
+  display: inline-flex;
+  width: 100%;
+  max-width: 368px;
+}
+
+.ctaButton {
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding-inline: 20px;
+  border-radius: 24px;
+  background-color: #c39754;
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 32px;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.ctaButton:hover {
+  background-color: #d2a663;
+}
+
+.ctaButton:focus-visible {
+  outline: 2px solid #f6e1b9;
+  outline-offset: 3px;
+}
+
+/* ============================================================================
+ * Navigation Columns
+ * Mobile: Company + Services side-by-side, Destinations below
+ * ========================================================================== */
+
+.columns {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 32px;
+  align-items: start;
+}
+
+.colCompany {
+  order: 1;
+}
+
+.colServices {
+  order: 2;
+}
+
+.colDestinations {
+  order: 3;
+  grid-column: 1 / -1;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 28px;
+  text-align: start;
+}
+
+.colHeading {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.linkList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  width: 100%;
+}
+
+.destinationsList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 18px;
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #fdfdfd;
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.navLink:hover {
+  color: #dbb882;
+}
+
+.navLink:focus-visible {
+  outline: 2px solid #dbb882;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ============================================================================
+ * Bottom Legal Bar
+ * ========================================================================== */
+
+.legalWrap {
+  width: 100%;
+  max-width: 368px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.legalDivider {
+  width: 100%;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.55);
+}
+
+.legalRow {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+}
+
+.legalLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.legalLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 24px;
+  letter-spacing: -0.2px;
+  color: #fdfdfd;
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.legalLink:hover {
+  color: #dbb882;
+}
+
+.legalLink:focus-visible {
+  outline: 2px solid #dbb882;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.copyright {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  letter-spacing: -0.2px;
+  color: #fdfdfd;
+}
+
+/* ============================================================================
+ * Tablet (768px - 1023px)
+ * ========================================================================== */
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .inner {
+    padding: 40px 32px;
+  }
+
+  .main,
+  .legalWrap {
+    max-width: 680px;
+  }
+
+  .columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+
+  .colDestinations {
+    order: 2;
+    grid-column: auto;
+  }
+
+  .colServices {
+    order: 3;
+  }
+
+  .destinationsList {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ctaMobile {
+    max-width: 260px;
+  }
+}
+
+/* ============================================================================
+ * Desktop Reference (>= 1024px, exact 1440px 4-column layout)
+ * ========================================================================== */
+
+@media (min-width: 1024px) {
+  .inner {
+    padding: 32px;
+    gap: 0;
+    align-items: stretch;
+  }
+
+  .main {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(220px, 303px) repeat(3, minmax(0, 1fr));
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  .brandCol {
+    padding-top: 9px;
+    width: 220px;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .socialList {
+    gap: 9.6px;
+  }
+
+  .socialItem {
+    height: 45px;
+  }
+
+  .ctaDesktop {
+    display: inline-flex;
+    width: 220px;
+  }
+
+  .ctaMobile {
+    display: none;
+  }
+
+  .columns {
+    display: contents;
+  }
+
+  .colCompany {
+    order: unset;
+  }
+
+  .colDestinations {
+    order: unset;
+    grid-column: auto;
+  }
+
+  .colServices {
+    order: unset;
+  }
+
+  .column {
+    padding-top: 9px;
+    padding-bottom: 44px;
+    gap: 40px;
+  }
+
+  .colHeading {
+    font-size: 28px;
+    line-height: 24px;
+  }
+
+  .linkList {
+    gap: 24px;
+  }
+
+  .destinationsList {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .navLink {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
+  .legalWrap {
+    max-width: none;
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  .legalRow {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 32px;
+    text-align: start;
+  }
+
+  .copyright {
+    order: 1;
+    font-size: 18px;
+  }
+
+  .legalLinks {
+    order: 2;
+    justify-content: flex-start;
+    gap: 32px;
+  }
+
+  .legalLink {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brandLink,
+  .ctaButton,
+  .navLink,
+  .legalLink {
+    transition: none;
+  }
+}
