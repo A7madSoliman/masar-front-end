@@ -1,15 +1,6 @@
-import { MotionReveal } from "./motion-primitives";
 import Image from "next/image";
-import { Award, Clock, Lock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Container } from "@/components/ui/container";
-import { LuxuryCtaBanner } from "@/features/marketing/components/luxury-cta-banner";
+import { HomeClosing } from "./home-closing";
 import styles from "./experience-page.module.css";
 import { CorporateReveal as Reveal } from "./corporate-reveal";
 import { MARKETING_MEDIA } from "../data/media";
@@ -18,9 +9,11 @@ import { MARKETING_MEDIA } from "../data/media";
  * Service Experience page detailing hospitality, cabin comfort and precision standards.
  */
 export async function ExperiencePageView() {
-  const [t, tMedia] = await Promise.all([
+  const [t, tMedia, shared, meta] = await Promise.all([
     getTranslations("experience"),
     getTranslations("mediaAlt"),
+    getTranslations("shared"),
+    getTranslations("metadata"),
   ]);
 
   const stories = [
@@ -28,26 +21,10 @@ export async function ExperiencePageView() {
     ["comfort", MARKETING_MEDIA.experienceCabin],
   ] as const;
   const standards = [
-    {
-      key: "one",
-      icon: Clock,
-      title: t("standards.oneTitle"),
-      body: t("standards.oneBody"),
-    },
-    {
-      key: "two",
-      icon: Lock,
-      title: t("standards.twoTitle"),
-      body: t("standards.twoBody"),
-    },
-    {
-      key: "three",
-      icon: Award,
-      title: t("standards.threeTitle"),
-      body: t("standards.threeBody"),
-    },
-  ];
-
+    ["three", "driver"],
+    ["two", "lock"],
+    ["one", "clock"],
+  ] as const;
   return (
     <main id="main-content" tabIndex={-1} className={styles.page}>
       <section className={styles.hero}>
@@ -79,44 +56,30 @@ export async function ExperiencePageView() {
           </Reveal>
         ))}
       </div>
-      <section className="py-12 sm:py-16">
-        <Container>
-          <MotionReveal>
-            <div className="rounded-[var(--radius-lg)] bg-brand-primary px-6 py-10 text-brand-ink sm:px-10 sm:py-12">
-              <h2 className="masar-heading-lg text-center text-brand-ink">
-                {t("standardsTitle")}
-              </h2>
-
-              <div className="mt-8 grid gap-6 md:grid-cols-3">
-                {standards.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Card
-                      key={item.key}
-                      surface="dark"
-                      padding="sm"
-                      className="text-center"
-                    >
-                      <CardHeader className="items-center text-center">
-                        <span
-                          aria-hidden="true"
-                          className="mb-2 inline-flex size-12 items-center justify-center rounded-full border border-border-gold bg-brand-primary/15 text-brand-primary"
-                        >
-                          <Icon className="size-6" />
-                        </span>
-                        <CardTitle>{item.title}</CardTitle>
-                        <CardDescription>{item.body}</CardDescription>
-                      </CardHeader>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          </MotionReveal>
-        </Container>
+      <section className={styles.standards} aria-labelledby="standards-title">
+        <Reveal className={styles.panel}>
+          <h2 id="standards-title">{t("standardsTitle")}</h2>
+          <ul>
+            {standards.map(([key, icon]) => (
+              <li key={key}>
+                <span aria-hidden="true" className={styles[icon]} />
+                <h3>{t(`standards.${key}Title`)}</h3>
+                <p>{t(`standards.${key}Body`)}</p>
+              </li>
+            ))}
+          </ul>
+        </Reveal>
       </section>
-
-      <LuxuryCtaBanner ctaHref="/corporate" ctaType="corporate" />
+      <HomeClosing
+        brand={meta("brand")}
+        title={shared("ctaTitle")}
+        action={shared("ctaBook")}
+        desktopCorporateAction={shared("ctaCorporate")}
+        desktopCorporateHref={{
+          pathname: "/contact",
+          query: { topic: "corporate" },
+        }}
+      />
     </main>
   );
 }

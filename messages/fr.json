@@ -258,14 +258,14 @@
     "hospitalityBody": "Votre chauffeur vous accueille d?s votre arriv?e et veille ? chaque d?tail du trajet.",
     "comfortTitle": "Confort et intimit?",
     "comfortBody": "Profitez du calme de l?habitacle pour travailler, vous d?tendre ou pr?parer la suite de votre journ?e en toute intimit?.",
-    "standardsTitle": "Engagement et précision",
+    "standardsTitle": "Engagement et pr?cision",
     "standards": {
-      "oneTitle": "Ponctualité exemplaire",
-      "oneBody": "Une arrivée anticipée systématique parce que votre agenda est précieux.",
-      "twoTitle": "Discrétion totale",
-      "twoBody": "Respect strict de la confidentialité de chaque passager.",
-      "threeTitle": "Chauffeurs formés",
-      "threeBody": "Professionnels expérimentés dans le protocole d’accueil exécutif."
+      "oneTitle": "Ponctualit?",
+      "oneBody": "Nous arrivons ? l?heure par respect pour votre temps.",
+      "twoTitle": "Discr?tion",
+      "twoBody": "Nous prot?geons votre vie priv?e et vos donn?es.",
+      "threeTitle": "Professionnalisme",
+      "threeBody": "Nos chauffeurs sont form?s aux r?gles de courtoisie."
     },
     "heroLead": "Quand le luxe"
   },

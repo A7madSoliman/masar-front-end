@@ -258,14 +258,14 @@
     "hospitalityBody": "Your chauffeur greets you on arrival and takes care of the details throughout your journey.",
     "comfortTitle": "Comfort & privacy",
     "comfortBody": "A quiet, private cabin gives you room to work, unwind or prepare for what comes next.",
-    "standardsTitle": "Commitment & Precision",
+    "standardsTitle": "Commitment & precision",
     "standards": {
-      "oneTitle": "Punctual Execution",
-      "oneBody": "We arrive ahead of schedule because your calendar leaves no room for guesswork.",
-      "twoTitle": "Complete Discretion",
-      "twoBody": "Strict respect for passenger confidentiality and private conversations.",
-      "threeTitle": "Trained Chauffeurs",
-      "threeBody": "Courteous professionals versed in executive etiquette and route mastery."
+      "oneTitle": "Punctuality",
+      "oneBody": "We arrive on time because your time matters.",
+      "twoTitle": "Discretion",
+      "twoBody": "We protect your privacy and keep your details confidential.",
+      "threeTitle": "Professionalism",
+      "threeBody": "Our chauffeurs are trained in professional etiquette."
     },
     "heroLead": "Where luxury"
   },

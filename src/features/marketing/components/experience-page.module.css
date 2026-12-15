@@ -266,3 +266,121 @@
     color: CanvasText;
   }
 }
+
+.standards {
+  max-width: 657px;
+  margin: 0 auto 44px;
+  padding-inline: 16px;
+  text-align: center;
+}
+.panel {
+  position: relative;
+  isolation: isolate;
+}
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 20px;
+  background: radial-gradient(70.5% 220.5% at center, #c79a57 20.2%, #9c6836);
+}
+.panel {
+  padding: 32px 16px;
+}
+.panel h2 {
+  font: 700 26px/1.2 var(--masar-font-display);
+  margin-bottom: 24px;
+  text-shadow: 0 1px 3px #523312;
+}
+.panel ul {
+  display: grid;
+  gap: 24px;
+}
+.panel li {
+  background: #0e0e0e;
+  border: 2px solid #c79a57;
+  border-radius: 27px;
+  padding: 30px 14px;
+  min-height: 317px;
+  box-shadow:
+    0 11px 17px -3px #0002,
+    0 4px 7px -4px #0002;
+}
+.panel span {
+  display: block;
+  margin: auto;
+  width: 100px;
+  height: 100px;
+  background-repeat: no-repeat;
+}
+.driver {
+  background-image: url(/images/marketing/experience/driver.webp);
+  background-size: 247.74% 165.43%;
+  background-position: -82.9px -25.2px;
+}
+.lock {
+  background-image: url(/images/marketing/experience/lock.webp);
+  background-size: 234.77% 157%;
+  background-position: -66.86px -26.18px;
+}
+.clock {
+  background-image: url(/images/marketing/experience/clock.webp);
+  background-size: 250.98% 167.32%;
+  background-position: -75.65px -29.25px;
+}
+.panel h3 {
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 36px;
+  color: var(--color-brand-primary);
+  margin: 10px 0 14px;
+}
+.panel p {
+  font-size: 20px;
+  line-height: 36px;
+  padding-top: 16px;
+  border-top: 1px solid #faaf40;
+  text-wrap: balance;
+}
+@media (min-width: 1024px) {
+  .standards {
+    max-width: 1440px;
+    padding-inline: 32px;
+    isolation: isolate;
+  }
+  .panel {
+    padding: 40px 32px;
+  }
+  .panel::after {
+    content: "";
+    position: absolute;
+    inset: -54% -23% -50% -24%;
+    background: url(/images/marketing/experience/panel-glow.svg) center/100%
+      100%;
+    z-index: -2;
+  }
+  .panel h2 {
+    font-size: 64px;
+    line-height: 1.05;
+    margin-bottom: 59px;
+  }
+  .panel ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+  }
+  .panel li {
+    filter: drop-shadow(0 4px 5px #faaf4040);
+  }
+}
+@keyframes expand {
+  from {
+    scale: 0.7;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel[data-enter]::after {
+    animation: expand 2.8s var(--out);
+  }
+}
