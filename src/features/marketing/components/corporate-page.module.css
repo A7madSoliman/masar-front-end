@@ -398,7 +398,7 @@
     gap: 0;
     text-align: center;
     padding-bottom: 96px;
-    margin-inline: -4%;
+    margin-inline: max(-32px, -4%);
   }
   .steps li {
     flex-direction: column;

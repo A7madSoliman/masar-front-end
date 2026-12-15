@@ -19,6 +19,67 @@ const MARKETING_ROUTES = [
 const LOCALES = ["ar", "en", "fr"] as const;
 
 test.describe("MASAR Marketing Website", () => {
+  test("Corporate cards and actions fit each locale without JavaScript", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      reducedMotion: "reduce",
+    });
+    try {
+      const page = await context.newPage();
+      for (const locale of LOCALES) {
+        await page.goto(`/${locale}/corporate`);
+        const main = page.getByRole("main");
+        const copy = { ar, en, fr }[locale].corporate;
+        await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+          copy.heroTitle,
+        );
+        await expect(main.getByRole("article")).toHaveCount(7);
+        await expect(main.getByRole("listitem")).toHaveCount(4);
+        const inquiry = `/${locale}/contact?topic=corporate`;
+        for (const width of [320, 400, 768, 1024, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.evaluate(() => document.fonts.ready);
+          const links = main.locator("a:visible");
+          await expect(links).toHaveCount(5);
+          expect(
+            await links.evaluateAll((items) =>
+              items.map((item) => item.getAttribute("href")),
+            ),
+          ).toEqual([
+            inquiry,
+            inquiry,
+            inquiry,
+            inquiry,
+            width >= 1024 ? inquiry : `/${locale}/booking`,
+          ]);
+          // Card glows and dashed connectors extend beyond their boxes by design.
+          const offscreen = await main
+            .locator("article, li, a:visible")
+            .evaluateAll((items) =>
+              items.some((item) => {
+                const { left, right } = item.getBoundingClientRect();
+                return (
+                  left < -1 || right > document.documentElement.clientWidth + 1
+                );
+              }),
+            );
+          expect(offscreen, `${locale} at ${width}px`).toBe(false);
+          const clipped = await main
+            .locator("h1,h2,h3,p,a:visible")
+            .evaluateAll((items) =>
+              items
+                .filter((item) => item.scrollWidth > item.clientWidth + 1)
+                .map((item) => item.textContent),
+            );
+          expect(clipped, `${locale} at ${width}px`).toEqual([]);
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  });
   test("Services preserves card order, support hours and responsive actions without JavaScript", async ({
     browser,
   }) => {
