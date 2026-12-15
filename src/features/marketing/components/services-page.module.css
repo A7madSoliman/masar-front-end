@@ -140,6 +140,12 @@
   margin-bottom: 44px;
 }
 .details h2 {
+  /* Keep white lettering legible over the brightest gold. */
+  text-shadow:
+    -1px 0 #0004,
+    1px 0 #0004,
+    0 -1px #0004,
+    0 1px #0004;
   font-size: 26px;
   line-height: 1.25;
   margin-bottom: 32px;
