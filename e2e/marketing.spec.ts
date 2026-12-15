@@ -19,6 +19,26 @@ const MARKETING_ROUTES = [
 const LOCALES = ["ar", "en", "fr"] as const;
 
 test.describe("MASAR Marketing Website", () => {
+  test("leaving the Corporate quote link does not replay the hero entrance", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/en/corporate");
+    const hero = page.locator("main section").first();
+    const quote = hero.getByRole("link");
+    await hero.evaluate((section) => {
+      for (const animation of section.getAnimations({ subtree: true })) {
+        animation.finish();
+      }
+    });
+    await quote.focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(quote).not.toBeFocused();
+    expect(await quote.evaluate((node) => getComputedStyle(node).opacity)).toBe(
+      "1",
+    );
+  });
+
   test("primary actions share gold feedback without changing the glass frame", async ({
     page,
   }) => {

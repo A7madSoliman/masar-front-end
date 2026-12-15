@@ -199,7 +199,9 @@
   }
 }
 .hero:focus-within :is(div, p, .quote) {
-  animation: none;
+  /* Override keyframes without removing the animation and restarting it on blur. */
+  opacity: 1 !important;
+  transform: none !important;
 }
 @keyframes fade {
   from {
