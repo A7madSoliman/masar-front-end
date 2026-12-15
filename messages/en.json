@@ -104,10 +104,7 @@
     "ctaCorporate": "Contact corporate team"
   },
   "home": {
-    "closing": {
-      "title": "Luxury on every journey",
-      "action": "Book now"
-    },
+    "closing": { "title": "Luxury on every journey", "action": "Book now" },
     "feedback": {
       "title": "What our clients say about us.",
       "preview": "Illustrative examples, not real customer reviews",
