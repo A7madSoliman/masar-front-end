@@ -629,3 +629,8 @@ Project-supplied chauffeur photography, decorative frame and five illustration c
 
 Homepage testimonials (images/marketing/testimonials)
 Project-supplied illustrative portrait in WebP and original desktop and mobile masks, glow effects, stars and navigation artwork in SVG. The portrait does not identify a customer. No independent redistribution rights or endorsements are asserted.
+
+----------------------------------------
+
+Homepage closing CTA (images/marketing/closing)
+Project-supplied desktop and mobile chauffeur images (source layers labeled ChatGPT Image), encoded as WebP, and original ambient glow SVGs. Separate redistribution rights and vehicle brand endorsements are unverified.
