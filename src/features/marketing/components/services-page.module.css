@@ -191,10 +191,19 @@
     display: flex;
     align-items: center;
     padding: 48px max(32px, 50% - 688px);
+    /* The 603px frame centers a 601px photo against its right edge. */
     background:
-      url(/images/marketing/services/hero.webp) right center/cover,
+      url(/images/marketing/services/hero.webp) right center / auto
+        calc(100% - 2px) no-repeat,
       url(/images/marketing/services/hero-glow.svg) left center/82% auto
         no-repeat;
+  }
+  @media (min-width: 1850px) {
+    .hero {
+      background-size:
+        cover,
+        82% auto;
+    }
   }
   .hero::before {
     width: 161.85%;
