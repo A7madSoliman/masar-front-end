@@ -1,0 +1,202 @@
+.section {
+  padding: 4px 16px 66px;
+  background: black;
+  overflow: clip;
+}
+.panel {
+  position: relative;
+  isolation: isolate;
+  margin: auto;
+  max-width: 1376px;
+  min-height: clamp(229px, 57vw, 430px);
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-family: var(--font-sans);
+  --light: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: -42% -25% -46% -26%;
+  background: url(/images/marketing/closing/glow-mobile.svg) center/100% 100%
+    no-repeat;
+  z-index: -2;
+  opacity: 0.85;
+}
+.scene,
+.photo {
+  position: absolute;
+  inset: 0;
+}
+.scene {
+  overflow: hidden;
+  border-radius: 11px;
+  background: black;
+  z-index: -1;
+  box-shadow: 0 0.535px 1.07px #0001;
+}
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #dbb882;
+  border-radius: inherit;
+}
+.photo {
+  background:
+    linear-gradient(#0000004d, #0000004d),
+    url(/images/marketing/closing/mobile.webp) center/cover;
+}
+.brand {
+  min-height: 64px;
+  max-width: 100%;
+  text-shadow: 0 1px 5px black;
+}
+.brand svg {
+  width: 40px;
+  height: 40px;
+}
+.brand span {
+  font-size: 1.4rem;
+}
+.panel h2 {
+  margin: 10px 0 17px;
+  color: white;
+  font: 700 1.25rem/1.35 var(--font-sans);
+  text-shadow: 0 1px 5px black;
+  text-wrap: balance;
+}
+.glass {
+  border: 1px solid #f6e1b9;
+  border-radius: 100px;
+  padding: 8px;
+  backdrop-filter: blur(4px);
+  background: #ffffff0d;
+  width: 258px;
+  max-width: 100%;
+}
+.glass span {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  padding-inline: 12px;
+  border-radius: inherit;
+  background: #c39754;
+  color: #111;
+  font: 400 1.25rem/1.6 var(--font-sans);
+}
+.glass:is(:hover, :focus-visible) span {
+  background: #922a3e;
+  color: white;
+}
+.glass:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 4px;
+}
+@media (min-width: 64rem) {
+  .section {
+    padding: 2px 32px 225px;
+  }
+  .panel {
+    min-height: clamp(440px, 37.22vw, 536px);
+  }
+  .panel::before {
+    inset: -67% -24.7% -72% -26%;
+    background-image: url(/images/marketing/closing/glow.svg);
+  }
+  .scene {
+    border-radius: 40px;
+    box-shadow: 0 2px 4px #0000001a;
+  }
+  .scene::after {
+    border-width: 2px;
+  }
+  .photo {
+    background-image:
+      linear-gradient(#00000073, #00000073),
+      url(/images/marketing/closing/desktop.webp);
+  }
+  .brand {
+    min-height: 171px;
+    gap: 20px;
+  }
+  .brand svg {
+    width: 96px;
+    height: 96px;
+  }
+  .brand span {
+    font-size: 3.5rem;
+  }
+  .panel h2 {
+    font-size: 3.5rem;
+    margin: 12px 0 30px;
+  }
+  .glass {
+    width: 290px;
+    padding: 24px;
+  }
+  .glass span {
+    min-height: 48px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel[data-enter]::before {
+    animation: glow 4s linear;
+  }
+  .panel[data-enter] .photo {
+    animation:
+      fade 1s var(--light),
+      zoom 4s var(--light);
+  }
+  .panel[data-enter] .brand {
+    --y: -22px;
+    animation: enter 900ms var(--ease) 400ms backwards;
+  }
+  .panel[data-enter] h2 {
+    --y: 35px;
+    animation: enter 1100ms var(--ease) 800ms backwards;
+  }
+  @media (min-width: 64rem) {
+    .panel[data-enter] .glass {
+      --y: 16px;
+      --start: 0.88;
+      animation: enter 900ms var(--ease) 1300ms backwards;
+    }
+  }
+}
+@keyframes glow {
+  from {
+    opacity: 0;
+    animation-timing-function: var(--light);
+  }
+  62.5% {
+    opacity: 0.7;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1);
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes zoom {
+  from {
+    scale: 1.08;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    translate: 0 var(--y);
+    scale: var(--start, 1);
+  }
+}

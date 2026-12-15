@@ -103,6 +103,10 @@
     "ctaCorporate": "Contacter l’équipe entreprises"
   },
   "home": {
+    "closing": {
+      "title": "Le luxe à chaque trajet",
+      "action": "Réserver maintenant"
+    },
     "feedback": {
       "title": "Ce que nos clients disent de nous.",
       "preview": "Exemples fictifs, sans témoignages réels",

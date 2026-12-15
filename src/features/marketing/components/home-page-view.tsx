@@ -12,7 +12,7 @@ import {
   HomeServicePillars,
   type ServicePillarItem,
 } from "@/features/marketing/components/home-service-pillars";
-import { LuxuryCtaBanner } from "@/features/marketing/components/luxury-cta-banner";
+import { HomeClosing } from "./home-closing";
 import { HomeWhy } from "@/features/marketing/components/home-why";
 import { HomeTestimonials } from "./home-testimonials";
 import { MARKETING_MEDIA } from "@/features/marketing/data/media";
@@ -24,11 +24,12 @@ import { cn } from "@/lib/utils";
  * Complete 8-section MASAR marketing homepage view.
  */
 export async function HomePageView() {
-  const [locale, t, tShared, tMedia] = await Promise.all([
+  const [locale, t, tShared, tMedia, tMeta] = await Promise.all([
     getLocale(),
     getTranslations("home"),
     getTranslations("shared"),
     getTranslations("mediaAlt"),
+    getTranslations("metadata"),
   ]);
 
   const pillarsPointAsset = MARKETING_MEDIA.pillarsPoint;
@@ -226,7 +227,11 @@ export async function HomePageView() {
       />
 
       {/* 8. Bottom Luxury CTA Banner */}
-      <LuxuryCtaBanner />
+      <HomeClosing
+        brand={tMeta("brand")}
+        title={t("closing.title")}
+        action={t("closing.action")}
+      />
     </main>
   );
 }
