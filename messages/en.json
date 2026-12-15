@@ -130,7 +130,8 @@
       "dateLabel": "Date",
       "timeLabel": "Time",
       "submit": "Continue",
-      "previewNotice": "Interactive preview: live route pricing and instant booking will launch in the next milestone."
+      "previewNotice": "Interactive preview: live route pricing and instant booking will launch in the next milestone.",
+      "requiresJavaScript": "Enable JavaScript to continue to the booking preview. No trip details will be sent."
     },
     "packagesTitle": "Executive Mobility Packages",
     "packagesSubtitle": "Choose from a selection of destinations with fixed fares and enjoy a refined travel experience.",
@@ -373,7 +374,7 @@
         "twoTitle": "Contact form",
         "twoBody": "The contact form checks your entries in your browser. The preview does not send the form contents to MASAR. You can test the form with sample details. The message that appears after validation confirms only that the fields passed the checks.",
         "threeTitle": "Booking and sign-in",
-        "threeBody": "With JavaScript active, the home page form opens the booking preview without including your entries in the address. If the script has not loaded, submitting the form may put those details in the page address. Use sample details only. The preview cannot create a booking or sign you in."
+        "threeBody": "With JavaScript active, the home page form opens the booking preview without sending or including your entries in the page address. Without JavaScript, the form cannot be submitted and does not serialize trip fields into the address. Use sample details only. The preview cannot create a booking or sign you in."
       }
     }
   },

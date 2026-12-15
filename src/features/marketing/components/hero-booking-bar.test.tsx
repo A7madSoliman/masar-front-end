@@ -42,6 +42,8 @@ const LABELS: HeroBookingBarLabels = {
   submit: "Continue",
   previewNotice:
     "Interactive preview: live route pricing will launch in the next milestone.",
+  requiresJavaScript:
+    "Enable JavaScript to continue to the booking preview. No trip details will be sent.",
 };
 
 describe("HeroBookingBar", () => {
@@ -59,25 +61,60 @@ describe("HeroBookingBar", () => {
 
     expect(pointToPointBtn).toHaveAttribute("aria-pressed", "true");
     expect(hourlyBtn).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByLabelText("Destination")).toHaveAttribute(
-      "name",
-      "destination",
-    );
+    expect(screen.getByLabelText("Destination")).not.toHaveAttribute("name");
     expect(screen.queryByLabelText("Duration")).not.toBeInTheDocument();
 
     fireEvent.click(hourlyBtn);
 
     expect(pointToPointBtn).toHaveAttribute("aria-pressed", "false");
     expect(hourlyBtn).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByLabelText("Duration")).toHaveAttribute("name", "hours");
+    expect(screen.getByLabelText("Duration")).not.toHaveAttribute("name");
     expect(screen.queryByLabelText("Destination")).not.toBeInTheDocument();
   });
 
-  it("navigates to /booking on form submission", () => {
+  it("uses method=dialog and omits name attributes across both modes to prevent GET serialization", () => {
+    const { container } = render(<HeroBookingBar labels={LABELS} />);
+    const form = container.querySelector("form");
+
+    expect(form).not.toBeNull();
+    expect(form).toHaveAttribute("method", "dialog");
+    expect(form).toHaveAttribute("novalidate");
+    expect(form?.querySelectorAll("[name]")).toHaveLength(0);
+    expect(Array.from(new FormData(form!).entries())).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Hourly" }));
+    expect(form?.querySelectorAll("[name]")).toHaveLength(0);
+    expect(Array.from(new FormData(form!).entries())).toEqual([]);
+  });
+
+  it("navigates to /booking on form submission without transferring entered values", () => {
     render(<HeroBookingBar labels={LABELS} />);
+
+    fireEvent.change(screen.getByLabelText("Pickup location"), {
+      target: { value: "Private Residence 42" },
+    });
+    fireEvent.change(screen.getByLabelText("Destination"), {
+      target: { value: "Board Meeting HQ" },
+    });
 
     const submitButton = screen.getByRole("button", { name: "Continue" });
     fireEvent.click(submitButton);
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith("/booking");
+  });
+
+  it("navigates to /booking on programmatic form submission in hourly mode", () => {
+    const { container } = render(<HeroBookingBar labels={LABELS} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Hourly" }));
+    fireEvent.change(screen.getByLabelText("Duration"), {
+      target: { value: "6 hours" },
+    });
+
+    const form = container.querySelector("form");
+    expect(form).not.toBeNull();
+    fireEvent.submit(form!);
 
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith("/booking");

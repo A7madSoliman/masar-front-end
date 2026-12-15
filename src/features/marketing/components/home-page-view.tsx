@@ -178,6 +178,7 @@ export async function HomePageView() {
               timeLabel: t("bookingBar.timeLabel"),
               submit: t("bookingBar.submit"),
               previewNotice: t("bookingBar.previewNotice"),
+              requiresJavaScript: t("bookingBar.requiresJavaScript"),
             }}
           />
         </div>
