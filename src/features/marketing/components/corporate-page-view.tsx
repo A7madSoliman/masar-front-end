@@ -2,18 +2,18 @@ import { CorporateReveal } from "./corporate-reveal";
 import styles from "./corporate-page.module.css";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Container } from "@/components/ui/container";
-import { LuxuryCtaBanner } from "@/features/marketing/components/luxury-cta-banner";
-import { MotionReveal } from "@/features/marketing/components/motion-primitives";
+import { HomeClosing } from "./home-closing";
 import { Link } from "@/lib/i18n/navigation";
 
 /**
  * Corporate Solutions page view presenting enterprise pillars, packages and onboarding flow.
  */
 export async function CorporatePageView() {
-  const t = await getTranslations("corporate");
+  const [t, shared, meta] = await Promise.all([
+    getTranslations("corporate"),
+    getTranslations("shared"),
+    getTranslations("metadata"),
+  ]);
 
   const corporateQuoteHref = {
     pathname: "/contact",
@@ -32,11 +32,11 @@ export async function CorporatePageView() {
     ["three", "operations"],
   ] as const;
   const steps = [
-    { num: "01", title: t("process.oneTitle"), body: t("process.oneBody") },
-    { num: "02", title: t("process.twoTitle"), body: t("process.twoBody") },
-    { num: "03", title: t("process.threeTitle"), body: t("process.threeBody") },
-    { num: "04", title: t("process.fourTitle"), body: t("process.fourBody") },
-  ];
+    ["one", "request"],
+    ["two", "consult"],
+    ["three", "plan"],
+    ["four", "start"],
+  ] as const;
 
   return (
     <main id="main-content" tabIndex={-1} className={styles.page}>
@@ -89,46 +89,37 @@ export async function CorporatePageView() {
           ))}
         </div>
       </section>
-      <section className="py-16 sm:py-20">
-        <Container className="space-y-10">
-          <MotionReveal className="space-y-3 text-center">
-            <Badge variant="brand" surface="dark">
-              {t("processEyebrow")}
-            </Badge>
-            <h2 className="masar-heading-lg text-foreground-strong">
-              {t("processTitle")}
-            </h2>
-          </MotionReveal>
-
-          <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {steps.map((step, idx) => (
-              <MotionReveal key={step.num} delay={idx * 0.06}>
-                <li className="h-full">
-                  <Card
-                    surface="dark"
-                    padding="sm"
-                    className="h-full text-start"
-                  >
-                    <CardContent className="space-y-3 pt-0">
-                      <span className="inline-flex size-10 items-center justify-center rounded-full border border-brand-primary/60 bg-brand-primary/15 font-display text-sm font-bold text-brand-primary">
-                        {step.num}
-                      </span>
-                      <h3 className="masar-heading-sm text-foreground-strong">
-                        {step.title}
-                      </h3>
-                      <p className="text-sm text-foreground-muted">
-                        {step.body}
-                      </p>
-                    </CardContent>
-                  </Card>
-                </li>
-              </MotionReveal>
-            ))}
-          </ol>
-        </Container>
+      <section className={styles.section} aria-labelledby="process-title">
+        <CorporateReveal className={styles.label}>
+          {t("processEyebrow")}
+        </CorporateReveal>
+        <h2 id="process-title">{t("processTitle")}</h2>
+        <ol className={styles.steps}>
+          {steps.map(([key, icon]) => (
+            <li key={key}>
+              <span>
+                <Image
+                  src={`/images/marketing/corporate/${icon}.svg`}
+                  width={50}
+                  height={50}
+                  alt=""
+                />
+              </span>
+              <div>
+                <h3>{t(`process.${key}Title`)}</h3>
+                <p>{t(`process.${key}Body`)}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </section>
-
-      <LuxuryCtaBanner ctaHref="/contact" ctaType="corporate" />
+      <HomeClosing
+        brand={meta("brand")}
+        title={shared("ctaTitle")}
+        action={shared("ctaBook")}
+        desktopCorporateAction={shared("ctaCorporate")}
+        desktopCorporateHref={corporateQuoteHref}
+      />
     </main>
   );
 }

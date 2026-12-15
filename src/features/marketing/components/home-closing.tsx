@@ -10,11 +10,13 @@ export function HomeClosing({
   title,
   action,
   desktopCorporateAction,
+ desktopCorporateHref="/corporate",
 }: {
   brand: string;
   title: string;
   action: string;
   desktopCorporateAction?: string;
+ desktopCorporateHref?: "/corporate" | {pathname:"/contact";query:{topic:"corporate"}};
 }) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -58,7 +60,7 @@ export function HomeClosing({
           <span>{action}</span>
         </Link>
         {desktopCorporateAction && (
-          <Link href="/corporate" className={`${styles.glass} hidden lg:block`}>
+          <Link href={desktopCorporateHref} className={`${styles.glass} hidden lg:block`}>
             <span>{desktopCorporateAction}</span>
           </Link>
         )}
