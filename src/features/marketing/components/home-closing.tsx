@@ -9,10 +9,12 @@ export function HomeClosing({
   brand,
   title,
   action,
+  desktopCorporateAction,
 }: {
   brand: string;
   title: string;
   action: string;
+  desktopCorporateAction?: string;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -47,9 +49,19 @@ export function HomeClosing({
         </div>
         <BrandMark brand={brand} className={styles.brand} />
         <h2 id="closing-title">{title}</h2>
-        <Link href="/booking" className={styles.glass}>
+        <Link
+          href="/booking"
+          className={
+            desktopCorporateAction ? `${styles.glass} lg:hidden` : styles.glass
+          }
+        >
           <span>{action}</span>
         </Link>
+        {desktopCorporateAction && (
+          <Link href="/corporate" className={`${styles.glass} hidden lg:block`}>
+            <span>{desktopCorporateAction}</span>
+          </Link>
+        )}
       </div>
     </section>
   );
