@@ -1,5 +1,5 @@
+import styles from "./corporate-page.module.css";
 import Image from "next/image";
-import { Clock, FileText, LayoutDashboard, UserCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
 import { LuxuryCtaBanner } from "@/features/marketing/components/luxury-cta-banner";
-import { MarketingHero } from "@/features/marketing/components/marketing-hero";
 import { MotionReveal } from "@/features/marketing/components/motion-primitives";
 import { MARKETING_MEDIA } from "@/features/marketing/data/media";
 import { Link } from "@/lib/i18n/navigation";
@@ -28,39 +27,17 @@ export async function CorporatePageView() {
     getTranslations("mediaAlt"),
   ]);
 
-  const heroAsset = MARKETING_MEDIA.corporateChauffeur;
   const corporateQuoteHref = {
     pathname: "/contact",
     query: { topic: "corporate" },
   } as const;
 
   const solutions = [
-    {
-      key: "one",
-      icon: UserCheck,
-      title: t("solutions.oneTitle"),
-      body: t("solutions.oneBody"),
-    },
-    {
-      key: "two",
-      icon: Clock,
-      title: t("solutions.twoTitle"),
-      body: t("solutions.twoBody"),
-    },
-    {
-      key: "three",
-      icon: FileText,
-      title: t("solutions.threeTitle"),
-      body: t("solutions.threeBody"),
-    },
-    {
-      key: "four",
-      icon: LayoutDashboard,
-      title: t("solutions.fourTitle"),
-      body: t("solutions.fourBody"),
-    },
-  ];
-
+    ["four", "dashboard"],
+    ["three", "billing"],
+    ["two", "priority"],
+    ["one", "driver"],
+  ] as const;
   const packages = [
     {
       key: "one",
@@ -90,53 +67,33 @@ export async function CorporatePageView() {
   ];
 
   return (
-    <main id="main-content" tabIndex={-1}>
-      <MarketingHero
-        asset={heroAsset}
-        alt={tMedia(heroAsset.altKey)}
-        title={t("heroTitle")}
-        subtitle={t("heroSubtitle")}
-        ctaLabel={t("heroCta")}
-        ctaHref={corporateQuoteHref}
-      />
-
-      <section className="py-12 sm:py-16">
-        <Container>
-          <MotionReveal>
-            <div className="rounded-[var(--radius-lg)] bg-brand-primary px-6 py-10 text-brand-ink sm:px-10 sm:py-12">
-              <h2 className="masar-heading-lg text-center text-brand-ink">
-                {t("solutionsTitle")}
-              </h2>
-
-              <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {solutions.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Card
-                      key={item.key}
-                      surface="dark"
-                      padding="sm"
-                      className="text-center"
-                    >
-                      <CardHeader className="items-center text-center">
-                        <span
-                          aria-hidden="true"
-                          className="mb-2 inline-flex size-12 items-center justify-center rounded-full border border-border-gold bg-brand-primary/15 text-brand-primary"
-                        >
-                          <Icon className="size-6" />
-                        </span>
-                        <CardTitle>{item.title}</CardTitle>
-                        <CardDescription>{item.body}</CardDescription>
-                      </CardHeader>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          </MotionReveal>
-        </Container>
+    <main id="main-content" tabIndex={-1} className={styles.page}>
+      <section className={styles.hero} aria-labelledby="corporate-heading">
+        <div>
+          <h1 id="corporate-heading">{t("heroTitle")}</h1>
+          <p>{t("heroSubtitle")}</p>
+        </div>
+        <Link href={corporateQuoteHref} className={styles.quote}>
+          <span>{t("heroCta")}</span>
+        </Link>
       </section>
-
+      <section className={styles.solutions} aria-labelledby="solutions-title">
+        <h2 id="solutions-title">{t("solutionsTitle")}</h2>
+        <div className={styles.benefits}>
+          {solutions.map(([key, icon]) => (
+            <article key={key}>
+              <Image
+                src={`/images/marketing/corporate/${icon}.webp`}
+                width={100}
+                height={100}
+                alt=""
+              />
+              <h3>{t(`solutions.${key}Title`)}</h3>
+              <p>{t(`solutions.${key}Body`)}</p>
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="py-16 sm:py-20">
         <Container className="space-y-10">
           <MotionReveal className="space-y-3 text-center">
