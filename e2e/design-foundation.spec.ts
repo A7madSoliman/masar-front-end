@@ -74,8 +74,10 @@ test.describe("Design foundation", () => {
       .evaluate((el) => getComputedStyle(el).opacity);
     expect(headingOpacity).toBe("1");
 
+    await page.locator("header summary").press("Enter");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
     const englishLink = page.getByRole("link", { name: "English" });
-    await englishLink.focus();
     await expect(englishLink).toBeFocused();
     const outlineStyle = await englishLink.evaluate(
       (el) => getComputedStyle(el).outlineStyle,

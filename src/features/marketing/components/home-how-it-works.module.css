@@ -1,0 +1,434 @@
+/* Homepage How It Works section — approved reference proportions & responsive reflow */
+
+.section {
+  position: relative;
+  width: 100%;
+  background-color: #000000;
+  overflow-x: clip;
+  padding: 40px 16px 48px;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 368px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 48px;
+}
+
+/* ============================================================================
+ * Device Mockup Stage (Glow + Laptop + Smartphone)
+ * Mobile base: 368 x 247 reference box with percentage coordinates for
+ * proportional scaling down to 320px viewports without overflow or clipping.
+ * ========================================================================== */
+
+.devices {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 368 / 247;
+  flex-shrink: 0;
+}
+
+/* Layer 1: Golden ambient glow (Ellipse 2617) */
+.glowSlot {
+  position: absolute;
+  left: 16.36%;
+  top: 17.24%;
+  width: 48.33%;
+  height: 72.01%;
+  z-index: 1;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.glowSvgWrap {
+  position: absolute;
+  inset: -85.69%;
+}
+
+.glowSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Layer 2: Laptop mockup (outer motion wrapper -> inner static rotation) */
+.laptopMotion {
+  position: absolute;
+  left: 16.6%;
+  top: 0;
+  width: 83.4%;
+  height: 91.14%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.laptopRotate {
+  width: 98.36%;
+  height: 96.88%;
+  flex-shrink: 0;
+  transform: matrix(0.999725, 0.023444, -0.023444, 0.999725, 0, 0);
+}
+
+.laptopFrame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.laptopImg {
+  position: absolute;
+  left: 0;
+  top: -0.02%;
+  width: 103.1%;
+  height: 100.04%;
+  max-width: none;
+  object-fit: fill;
+  user-select: none;
+}
+
+/* Layer 3: Smartphone mockup (static foreground layer, no independent motion) */
+.phoneWrap {
+  position: absolute;
+  left: 0;
+  top: 6.13%;
+  width: 43.64%;
+  height: 94%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.phoneRotate {
+  width: 71.52%;
+  height: 91.03%;
+  flex-shrink: 0;
+  transform: rotate(-13.36deg);
+}
+
+.phoneFrame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.phoneImg {
+  position: absolute;
+  left: -22.69%;
+  top: 0;
+  width: 122.69%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+  user-select: none;
+}
+
+/* ============================================================================
+ * Timeline Content Column
+ * ========================================================================== */
+
+.content {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 40px;
+}
+
+.heading {
+  margin: 0;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: center;
+  background-image: linear-gradient(
+    90deg,
+    #f6e1b9 2.35%,
+    #bf904e 58.24%,
+    #c39553 66.32%,
+    #d6b373 101.45%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  will-change: transform, opacity;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.stepItem {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: stretch;
+  will-change: transform, opacity;
+}
+
+.stepRail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 3px;
+}
+
+.marker {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.connector {
+  width: 3px;
+  flex: 1 1 auto;
+  min-height: 114px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.connectorActive {
+  background-image: linear-gradient(
+    180deg,
+    #bf904e 0%,
+    #d6b373 50%,
+    #c39553 100%
+  );
+}
+
+.connectorMuted {
+  background-color: #ffffff;
+  opacity: 0.8;
+}
+
+.stepCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: start;
+  padding-bottom: 40px;
+}
+
+.stepCopyLast {
+  padding-bottom: 0;
+}
+
+.stepTitle {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 30px;
+  color: #ffffff;
+}
+
+.stepTitleActive {
+  background-image: linear-gradient(
+    90deg,
+    #d6b373 0%,
+    #bf904e 58.24%,
+    #c39553 101.45%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.stepBody {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 26px;
+  color: #ffffff;
+}
+
+/* ============================================================================
+ * Intermediate Tablet (768px - 1279px)
+ * ========================================================================== */
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .section {
+    padding: 56px 32px 64px;
+  }
+
+  .stage {
+    max-width: 560px;
+    gap: 52px;
+  }
+
+  .heading {
+    font-size: 36px;
+    line-height: 1.3;
+  }
+
+  .stepItem {
+    column-gap: 24px;
+  }
+
+  .stepTitle {
+    font-size: 22px;
+    line-height: 30px;
+  }
+}
+
+/* ============================================================================
+ * Desktop Reference (>= 1280px, exact 1440 x 584 composition)
+ * ========================================================================== */
+
+@media (min-width: 1280px) {
+  .section {
+    padding: 48px 0;
+  }
+
+  .stage {
+    max-width: 1440px;
+    min-height: 584px;
+    display: block;
+    gap: 0;
+  }
+
+  .devices {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    aspect-ratio: auto;
+    pointer-events: none;
+  }
+
+  /* Golden glow: 420x420 centered vertically inside 584px (top = 82px) */
+  .glowSlot {
+    left: 184px;
+    top: 82px;
+    width: 420px;
+    height: 420px;
+  }
+
+  /* Laptop: 746.872 x 532.09 outer bounding box, 735 x 515 rotated inner */
+  .laptopMotion {
+    left: 186.06px;
+    top: -18.54px;
+    width: 746.872px;
+    height: 532.09px;
+  }
+
+  .laptopRotate {
+    width: 735px;
+    height: 515px;
+  }
+
+  .laptopImg {
+    width: 100%;
+    height: 100.04%;
+    top: -0.02%;
+    left: 0;
+  }
+
+  /* Smartphone: 439.066 x 562.47 outer bounding box, 332.721 x 499.081 rotated inner */
+  .phoneWrap {
+    left: -18.01px;
+    top: 17.21px;
+    width: 439.066px;
+    height: 562.47px;
+  }
+
+  .phoneRotate {
+    width: 332.721px;
+    height: 499.081px;
+  }
+
+  .phoneImg {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Timeline content frame: 495px wide, top 32px, left 847px on 1440px */
+  .content {
+    position: relative;
+    margin-left: auto;
+    margin-right: clamp(32px, 6.8056vw, 98px);
+    padding-top: 32px;
+    padding-bottom: 32px;
+    width: clamp(430px, 34.375vw, 495px);
+    gap: 64px;
+    align-items: flex-start;
+  }
+
+  /* In LTR locales the circular timeline markers sit on the left edge of the
+   * content column; shift the column slightly right so markers stay cleanly
+   * separated from the angled laptop corner. */
+  .content[dir="ltr"] {
+    margin-right: clamp(24px, 3.5vw, 52px);
+    width: clamp(400px, 30.5vw, 440px);
+  }
+
+  .heading {
+    font-size: 48px;
+    font-weight: 500;
+    line-height: 54px;
+    text-align: start;
+  }
+
+  .timeline {
+    width: 398.4px;
+    max-width: 100%;
+  }
+
+  .stepItem {
+    column-gap: 32px;
+  }
+
+  .stepCopy {
+    gap: 16px;
+    padding-bottom: 40px;
+  }
+
+  .stepCopyLast {
+    padding-bottom: 0;
+  }
+
+  .stepTitle {
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .stepBody {
+    font-size: 16px;
+    line-height: 26px;
+  }
+}
+
+/* Fine-tune laptop/glow shift on 1280px-1400px laptops so devices never collide with timeline */
+@media (min-width: 1280px) and (max-width: 1419px) {
+  .devices {
+    transform: translateX(-48px);
+  }
+}

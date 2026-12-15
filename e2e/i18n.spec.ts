@@ -16,7 +16,9 @@ test.describe("Internationalization foundation", () => {
     const html = page.locator("html");
     await expect(html).toHaveAttribute("lang", "ar");
     await expect(html).toHaveAttribute("dir", "rtl");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("مَسَار");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "نحوّل زحمة القاهرة إلى راحة واستثمار",
+    );
 
     const cookies = await context.cookies();
     const localeCookie = cookies.find(
@@ -36,26 +38,26 @@ test.describe("Internationalization foundation", () => {
       {
         locale: "ar",
         dir: "rtl",
-        title: "مَسَار",
-        heading: "مَسَار",
+        title: "مَسَار — خدمات السائقين التنفيذيين والتنقل الفاخر",
+        heading: "نحوّل زحمة القاهرة إلى راحة واستثمار",
         description:
-          "منصة مَسَار للتنقل الفاخر وخدمات السائقين التنفيذيين للأفراد والشركات.",
+          "منصة مَسَار للتنقل الفاخر وخدمات السائقين التنفيذيين للأفراد والشركات في القاهرة وباريس.",
       },
       {
         locale: "en",
         dir: "ltr",
-        title: "MASAR",
-        heading: "MASAR",
+        title: "MASAR — Executive Chauffeur & Luxury Mobility",
+        heading: "Transforming Cairo Traffic Into Calm & Focus",
         description:
-          "MASAR premium mobility and executive chauffeur services for individual and corporate clients.",
+          "MASAR executive chauffeur and luxury mobility services for individuals and corporate clients across Cairo and Paris.",
       },
       {
         locale: "fr",
         dir: "ltr",
-        title: "MASAR",
-        heading: "MASAR",
+        title: "MASAR — Chauffeur Exécutif & Mobilité de Prestige",
+        heading: "Transformez le trafic du Caire en sérénité",
         description:
-          "MASAR, plateforme de mobilité premium et services de chauffeur exécutif pour particuliers et entreprises.",
+          "MASAR, services de chauffeur exécutif et mobilité premium pour particuliers et entreprises au Caire et à Paris.",
       },
     ];
 
@@ -96,6 +98,7 @@ test.describe("Internationalization foundation", () => {
   }) => {
     await page.goto("/ar?tab=vip&tag=a&tag=b#details");
 
+    await page.locator("header summary").click();
     await expect(
       page.getByRole("navigation", { name: "اختر اللغة" }),
     ).toBeVisible();
@@ -114,6 +117,7 @@ test.describe("Internationalization foundation", () => {
     await expect(page).toHaveURL(/\/en\?tab=vip&tag=a&tag=b#details$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+    await page.locator("header summary").click();
     await expect(page.getByRole("link", { name: "English" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -130,6 +134,7 @@ test.describe("Internationalization foundation", () => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/en$/);
 
+    await page.locator("header summary").click();
     await page.getByRole("link", { name: "Français" }).click();
     await expect(page).toHaveURL(/\/fr$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import styles from "./site-header.module.css";
 import { Globe } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Suspense, useSyncExternalStore } from "react";
@@ -76,10 +77,54 @@ function LanguageLinksWithState({ label }: { label: string }) {
   );
 }
 
-export function LanguageSwitcher({ label }: { label: string }) {
-  return (
+export function LanguageSwitcher({
+  label,
+  compact,
+}: {
+  label: string;
+  compact?: boolean;
+}) {
+  const locale = useLocale();
+  const links = (
     <Suspense fallback={<LanguageLinks label={label} />}>
       <LanguageLinksWithState label={label} />
     </Suspense>
+  );
+  if (!compact) return links;
+  const target = locale === "ar" ? "en" : "ar";
+  return (
+    <details
+      className="relative hidden xl:block"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget))
+          e.currentTarget.open = false;
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.currentTarget.open = false;
+          e.currentTarget.querySelector("summary")?.focus();
+        }
+      }}
+    >
+      <summary
+        aria-label={`${label} ${LOCALE_NATIVE_LABELS[target]}`}
+        className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xl text-white hover:text-brand-primary [&::-webkit-details-marker]:hidden"
+      >
+        <span
+          lang={target}
+          className={
+            target === "ar"
+              ? "font-(family-name:--font-arabic)"
+              : "font-(family-name:--font-display-latin)"
+          }
+        >
+          {LOCALE_NATIVE_LABELS[target]}
+        </span>
+        <span aria-hidden="true" className={styles.earth} />
+      </summary>
+      <div className="absolute end-0 top-full w-max rounded-full bg-black">
+        {links}
+      </div>
+    </details>
   );
 }

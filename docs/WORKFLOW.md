@@ -13,6 +13,10 @@ Everyone follows the [constitution](CONSTITUTION.md), including its confidential
 Combine planning, implementation and validation when practical. Continue within the approved scope without waiting for a new request at each step.
 
 - Keep changes focused and update the documentation that owns each changed decision.
+- Prefer focused, single-scope tasks and smaller pull requests over large multi-page batches.
+- Load context progressively by task and inspect targeted design references directly rather than pulling entire files upfront.
+- Keep prompts, status updates and local reports concise and scannable.
+- Merge independently reviewed and owner-approved work frequently so `main` stays current and diffs remain small.
 - Run relevant [local checks](../README.md#commands) and exercise affected behavior. For documentation, check relative links, formatting and the full change set, including new files.
 - Record results, deviations and remaining risks. Resolve failures or explain failed, skipped or blocked checks and their impact.
 - Before committing, verify the repository-local author name and email. Make meaningful, atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), such as `docs: clarify language preferences`. Never force-push or rewrite shared history.

@@ -572,3 +572,70 @@ Apache License
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+
+motion
+The MIT License (MIT)
+
+Copyright (c) 2024 Motion B.V.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------
+
+Homepage header and booking bar icons (earth-line, menu-line, map-pin-line, calendar-2-line and time-line)
+Remix Icon v2.5.0 by Remix Design
+https://github.com/Remix-Design/RemixIcon/tree/v2.5.0
+Apache License 2.0 (full text above).
+The exported SVGs use absolute path coordinates rendered via CSS masks.
+
+----------------------------------------
+
+Homepage service pillars illustrations (pillars-point.webp, pillars-hourly.webp, pillars-corporate.webp, pillars-ellipse.webp)
+Approved project design artwork exported locally in WebP format with alpha transparency preserved for MASAR marketing delivery.
+
+----------------------------------------
+
+Homepage How It Works device mockups (how-laptop.webp, how-phone.webp)
+Approved project design artwork exported locally in WebP format with alpha transparency preserved and temporary MASAR branding applied to visible device screens.
+
+----------------------------------------
+
+Homepage Why Choose Us illustrations (why-privacy.webp, why-precision.webp, why-prestige.webp)
+Original MASAR project design artwork supplied for homepage use. Transparent shield, clock and crown cropped to the design frames and encoded as lossless WebP. No separate third-party reuse license is asserted.
+
+----------------------------------------
+
+Homepage Corporate Solutions (business-*.webp)
+Project-supplied chauffeur photography, decorative frame and five illustration crops, encoded locally for MASAR. Vehicle marks and the transport illustration's "Global Travel" lettering remain part of the supplied artwork. No separate redistribution license or third-party endorsement is asserted.
+
+----------------------------------------
+
+Homepage testimonials (images/marketing/testimonials)
+Project-supplied illustrative portrait in WebP and original desktop and mobile masks, glow effects, stars and navigation artwork in SVG. The portrait does not identify a customer. No independent redistribution rights or endorsements are asserted.
+
+----------------------------------------
+
+Homepage closing CTA (images/marketing/closing)
+Project-supplied desktop and mobile chauffeur images encoded as WebP, and original ambient glow SVGs. Separate redistribution rights and vehicle brand endorsements are unverified.
+
+----------------------------------------
+
+Shared marketing footer social icons (public/icons/social-facebook.svg, social-x.svg, social-whatsapp.svg, social-instagram.svg, social-linkedin.svg)
+Project-supplied monochrome SVG icons exported locally for MASAR marketing delivery. Social brand marks remain the property of their respective trademark owners.

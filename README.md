@@ -2,7 +2,7 @@
 
 A multilingual premium mobility platform for individuals and corporate clients, built with Next.js and TypeScript.
 
-This repository contains the frontend foundation with localized Arabic (`/ar`, default RTL), English (`/en`, LTR) and French (`/fr`, LTR) routes, a localized header and language switcher, Tailwind CSS v4 design tokens, `next/font` multilingual typography and foundational accessible UI primitives (`src/components/ui/`). During `pnpm dev`, a development-only verification specimen is available at `/ar/design-system` (returning HTTP 404 in production). Mobility features and backend integration are planned.
+This repository contains the multilingual MASAR marketing website and frontend design foundation across Arabic (`/ar`, default RTL), English (`/en`, LTR) and French (`/fr`, LTR) routes — delivering the visually approved Homepage and shared Navbar/Footer layout (**MASAR-007A**), alongside provisional secondary routes for About, Services, Corporate, Experience, Contact inquiry preview, Terms, Privacy (scheduled for visual fidelity completion in **MASAR-007B**), and next-milestone preview pages for `/booking` and `/login`. It is supported by Tailwind CSS v4 design tokens, `next/font` typography, `motion` reveal choreography with `<noscript>` fallback, and local WebP imagery in `public/images/marketing/`. During `pnpm dev`, a development-only verification specimen is available at `/ar/design-system` (returning HTTP 404 in production). The full booking engine, authentication, corporate dashboard and backend integration are planned for upcoming milestones.
 
 ## Local development
 

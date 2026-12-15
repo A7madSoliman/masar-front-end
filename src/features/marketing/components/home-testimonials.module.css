@@ -1,0 +1,401 @@
+﻿.section {
+  background: black;
+  overflow: clip;
+  padding: 40px 16px 37px;
+  font-family: var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.stage {
+  display: grid;
+  grid-template-areas: "heading" "visual" "card";
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  max-width: 368px;
+  margin: auto;
+  isolation: isolate;
+}
+.heading {
+  grid-area: heading;
+  position: relative;
+  z-index: 1;
+}
+.accent {
+  width: 46px;
+  height: 5.48px;
+  margin-inline-start: calc(50% - 100px);
+  border-radius: 4px;
+  background: linear-gradient(177.51deg, #ffd482 13.347%, #ffbe82 118.92%);
+  box-shadow: 0 1.37px 4.11px #e5891826;
+}
+.heading h2 {
+  text-align: center;
+  font: 700 1.5rem/1.4 var(--font-sans);
+  padding-block: 0.5em;
+  margin-block: calc(20px - 0.5em) -0.5em;
+  text-box: trim-both cap alphabetic;
+  color: #dbb882;
+  text-wrap: balance;
+}
+@supports (background-clip: text) {
+  .heading h2 {
+    background: linear-gradient(
+      90deg,
+      #bf904e -58.24%,
+      #f6e1b9 -2.35%,
+      #c39553 66.32%,
+      #d6b373 101.45%
+    );
+    background-clip: text;
+    color: transparent;
+  }
+}
+.visual {
+  grid-area: visual;
+  position: relative;
+  justify-self: center;
+  width: min(302px, 100%);
+  aspect-ratio: 390/539;
+}
+.halo,
+.glow {
+  position: absolute;
+  pointer-events: none;
+  aspect-ratio: 1;
+  z-index: -1;
+  background: center/contain no-repeat;
+}
+.halo {
+  background-image: url("/images/marketing/testimonials/mobile-portrait-glow.svg");
+  width: 203.54%;
+  left: -48.5%;
+  top: -21.34%;
+}
+.portrait {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  mask: url("/images/marketing/testimonials/mobile-mask.svg") center/100% 100%
+    no-repeat;
+}
+.portrait img {
+  position: absolute;
+  left: -20.513%;
+  top: -1.484%;
+  max-width: none;
+  width: 214.615%;
+  height: 103.525%;
+}
+.card {
+  grid-area: card;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 21.93px 20.56px 20.56px;
+  min-height: 194px;
+  gap: 10px;
+  color: #5b5f62;
+  font-weight: 500;
+  touch-action: pan-y pinch-zoom;
+}
+.glow {
+  background-image: url("/images/marketing/testimonials/mobile-card-glow.svg");
+  width: 187.68%;
+  left: -40.45%;
+  top: calc(50% - 351px);
+  z-index: 0;
+}
+.paper {
+  position: absolute;
+  inset: 0;
+  background: white;
+  border-radius: 9.6px;
+}
+.copy,
+.footer {
+  position: relative;
+}
+.copy {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+}
+.copy p {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #6c5029;
+}
+.copy blockquote {
+  font-size: 0.771rem;
+  line-height: 1.667;
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+/* Keep controls stationary when the translation or attribution wraps. */
+.copy blockquote,
+.people {
+  display: grid;
+}
+.copy blockquote > span:not(:first-child),
+.person {
+  grid-area: 1/1;
+  align-self: start;
+}
+.copy blockquote > [aria-hidden="true"],
+.person[aria-hidden="true"] {
+  visibility: hidden;
+}
+.person {
+  display: grid;
+  justify-items: start;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  gap: 4px;
+}
+.person strong {
+  color: #2d3134;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+.stars {
+  display: block;
+  width: 73.53px;
+  height: 11.65px;
+  background: url("/images/marketing/testimonials/mobile-stars.svg")
+    center/contain no-repeat;
+}
+.controls {
+  display: flex;
+  gap: 0;
+  margin-inline-end: -5px;
+  margin-bottom: -5px;
+}
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.controls button::before {
+  content: "";
+  width: 27.41px;
+  aspect-ratio: 1;
+  background: url("/images/marketing/testimonials/mobile-previous.svg")
+    center/contain no-repeat;
+}
+.controls button:last-child::before {
+  background-image: url("/images/marketing/testimonials/mobile-next.svg");
+}
+.controls button:first-child:dir(ltr)::before,
+.controls button:last-child:dir(rtl)::before {
+  transform: scaleX(-1);
+}
+.controls button:focus-visible {
+  outline: 3px solid #78531a;
+  outline-offset: 1px;
+}
+@media (min-width: 64rem) {
+  .section {
+    padding: 79px 40px;
+  }
+  .stage {
+    max-width: 1102px;
+    grid-template-columns: minmax(0, 537px) minmax(0, 390px);
+    grid-template-areas: "heading visual" "card visual";
+    align-content: center;
+    justify-content: space-between;
+    gap: 32px 6%;
+    min-height: 539px;
+  }
+  .stage:dir(rtl) {
+    grid-template-columns: minmax(0, 390px) minmax(0, 537px);
+    grid-template-areas: "visual heading" "visual card";
+  }
+  .heading h2 {
+    font-size: 4rem;
+    line-height: 1.25;
+    text-align: start;
+    max-width: 452px;
+    margin-top: calc(29px - 0.5em);
+    text-wrap: wrap;
+  }
+  .heading:dir(ltr) h2 {
+    font-size: 3rem;
+    max-width: 100%;
+    text-wrap: balance;
+  }
+  .accent {
+    width: 67px;
+    height: 8px;
+    margin: 0;
+    box-shadow: 0 2px 6px #e5891826;
+  }
+  .visual {
+    align-self: center;
+    width: 100%;
+    height: 0;
+    aspect-ratio: auto;
+  }
+  .crop {
+    position: absolute;
+    inset-inline: 0;
+    aspect-ratio: 390/539;
+    transform: translateY(-50%);
+  }
+  .halo {
+    width: 292.26%;
+    left: -99.97%;
+    top: -55.64%;
+    background-image: url("/images/marketing/testimonials/desktop-portrait-glow.svg");
+  }
+  .portrait {
+    mask-image: url("/images/marketing/testimonials/desktop-mask.svg");
+  }
+  .glow {
+    width: 212.25%;
+    left: -95.33%;
+    top: calc(50% - 410.5px);
+    background-image: url("/images/marketing/testimonials/desktop-card-glow.svg");
+    z-index: -1;
+  }
+  .card {
+    min-height: 283px;
+    padding: 32px 30px 30px;
+    gap: 16px;
+  }
+  .paper {
+    border-radius: 14px;
+  }
+  .copy {
+    gap: 12px;
+  }
+  .copy blockquote {
+    font-size: 1.125rem;
+    line-height: 1.6667;
+    max-width: 473px;
+  }
+  .copy p,
+  .person {
+    font-size: 0.875rem;
+  }
+  .person {
+    gap: 8px;
+  }
+  .person strong {
+    font-size: 1.25rem;
+  }
+  .stars {
+    width: 107.3px;
+    height: 17px;
+    background-image: url("/images/marketing/testimonials/desktop-stars.svg");
+  }
+  .controls {
+    gap: 12px;
+    margin-inline-end: -2px;
+    margin-bottom: -2px;
+  }
+  .controls button {
+    width: 44px;
+    height: 44px;
+  }
+  .controls button::before {
+    width: 40px;
+    background-image: url("/images/marketing/testimonials/desktop-previous.svg");
+  }
+  .controls button:last-child::before {
+    background-image: url("/images/marketing/testimonials/desktop-next.svg");
+  }
+}
+
+/* The artwork and its crop stay fixed while each layer enters once. */
+@media (prefers-reduced-motion: no-preference) {
+  .section[data-enter] {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --glide: cubic-bezier(0.16, 1, 0.3, 1);
+    --portrait-x: 30.974px;
+    --title-y: 21.929px;
+    --copy-y: 13.706px;
+    --footer-y: 12.335px;
+    --halo-time: 2000ms;
+    --glow-time: 1800ms;
+  }
+  .section[data-enter] .halo {
+    animation: expand var(--halo-time) var(--ease) backwards;
+  }
+  .section[data-enter] .glow {
+    animation: expand var(--glow-time) var(--ease) 200ms backwards;
+  }
+  .section[data-enter] .accent {
+    animation:
+      fade 600ms var(--glide) 100ms backwards,
+      extend 800ms var(--glide) 100ms backwards;
+  }
+  .section[data-enter] h2 {
+    --offset: 0 var(--title-y);
+    animation: slide 1000ms var(--glide) 300ms backwards;
+  }
+  .section[data-enter] .portrait {
+    --offset: var(--portrait-x) 0;
+    animation: slide 1350ms var(--ease) 350ms backwards;
+  }
+  .section[data-enter] .paper {
+    --start: 0.97;
+    animation: expand 1000ms var(--ease) 550ms backwards;
+  }
+  .section[data-enter] .copy {
+    --offset: 0 var(--copy-y);
+    animation: slide 1000ms var(--glide) 750ms backwards;
+  }
+  .section[data-enter] .footer {
+    --offset: 0 var(--footer-y);
+    animation: slide 1000ms var(--glide) 1000ms backwards;
+  }
+  @media (min-width: 64rem) {
+    .section[data-enter] {
+      --portrait-x: 40px;
+      --title-y: 32px;
+      --copy-y: 20px;
+      --footer-y: 18px;
+      --halo-time: 2800ms;
+      --glow-time: 2800ms;
+    }
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes extend {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes expand {
+  from {
+    opacity: 0;
+    scale: var(--start, 0.7);
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    translate: var(--offset);
+  }
+}
+@media (forced-colors: active) {
+  .heading h2 {
+    color: CanvasText;
+  }
+  .controls button::before {
+    forced-color-adjust: none;
+  }
+}

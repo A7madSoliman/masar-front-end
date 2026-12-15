@@ -1,0 +1,320 @@
+﻿.section {
+  background: black;
+  color: white;
+  overflow: clip;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.stage {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  grid-template-rows: minmax(76.25cqw, auto) auto auto;
+  padding-bottom: 40px;
+  font-family: var(--font-sans);
+}
+.glow,
+.scene,
+.photo,
+.frame,
+.fade {
+  position: absolute;
+  pointer-events: none;
+}
+.glow {
+  background: #ffdeac;
+  border-radius: 50%;
+  filter: blur(180px);
+  width: 420px;
+  height: 420px;
+  left: calc(50% - 200px);
+  top: 362px;
+  opacity: 0.14;
+}
+.scene {
+  position: relative;
+  grid-area: 1/1;
+  overflow: hidden;
+  background: black;
+}
+.photo {
+  left: -36.25%;
+  top: calc(50% - 90.875cqw);
+  width: 229%;
+  height: 175cqw;
+  overflow: hidden;
+}
+.photo img {
+  position: absolute;
+  max-width: none;
+  left: -9.35%;
+  width: 109.54%;
+  height: 100%;
+  opacity: 0.8;
+}
+.frame {
+  background: url("/images/marketing/business-frame.webp") center/cover;
+  width: 285.038%;
+  aspect-ratio: 5/3;
+  left: -168%;
+  top: calc(50% - 67.232cqw);
+  transform-origin: 0 0;
+  transform: rotate(67.77378deg) scaleY(-1);
+}
+.stage h2,
+.stage ul,
+.glass {
+  position: relative;
+}
+.stage h2 {
+  grid-area: 1/1;
+  align-self: center;
+  display: grid;
+  text-align: center;
+  gap: 24px;
+  color: #dbb882;
+  font-size: 2rem;
+  line-height: 1.6875;
+  font-weight: 700;
+  padding: 32px 12px 16px;
+  text-shadow:
+    0 0 2px black,
+    0 1px 5px black,
+    0 0 12px black;
+}
+.stage span {
+  text-box: trim-both cap alphabetic;
+}
+.stage ul {
+  width: min(100% - 32px, 32rem);
+  margin: 32px auto 40px;
+  display: grid;
+  gap: 16px;
+}
+.stage li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  background: #ffffff1a;
+  backdrop-filter: blur(8px);
+  border-radius: 100px;
+  font-weight: 400;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+.stage li:last-child {
+  min-height: 67px;
+  font-size: 1rem;
+  white-space: pre-line;
+}
+.stage li img {
+  width: 32px;
+  height: auto;
+  flex: none;
+  border-radius: 50%;
+}
+.glass {
+  justify-self: center;
+  align-self: start;
+  width: min(274px, 100% - 32px);
+  padding: 16px;
+  border: 1px solid #f6e1b9;
+  background: #ffffff0d;
+  backdrop-filter: blur(8px);
+  border-radius: 100px;
+}
+.glass a {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: #c39754;
+  color: #15110b;
+  font-weight: 400;
+  font-size: 1.25rem;
+  line-height: 2rem;
+  min-height: 40px;
+  border-radius: 24px;
+  transition: none;
+}
+.glass a:is(:hover, :focus-visible) {
+  background: #922a3e;
+  color: white;
+}
+.glass a:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 4px;
+}
+@media (min-width: 64rem) {
+  .stage {
+    grid-template-rows: auto auto auto;
+    min-height: 55.556cqw;
+    padding: 2.57cqw 0 5.486cqw;
+  }
+  .glow {
+    width: 32.014%;
+    height: 15.208cqw;
+    top: 22.36cqw;
+    left: 6.32%;
+    opacity: 1;
+  }
+  .scene {
+    position: absolute;
+    inset: 0;
+    grid-area: auto;
+    max-height: 55.56cqw;
+    background: transparent;
+  }
+  .photo {
+    left: -14.861%;
+    top: -10.972cqw;
+    width: 115.417%;
+    height: 70.556cqw;
+    background: black;
+  }
+  .frame {
+    width: 206.651%;
+    left: -119.722%;
+    top: -23.432cqw;
+  }
+  .fade {
+    left: 38.681%;
+    top: -0.278cqw;
+    width: 104.097%;
+    height: 56.042cqw;
+    transform: scaleX(-1);
+    background: linear-gradient(
+      98.808deg,
+      black 1.2531%,
+      #010100 54.206%,
+      rgb(23 31 37/0) 84.222%
+    );
+  }
+  .stage h2 {
+    font-size: clamp(3rem, 4.444cqw, 4rem);
+    line-height: 1.15;
+    gap: 2.64cqw;
+    padding: 0;
+    min-height: 8.89cqw;
+    align-content: center;
+  }
+  .stage:dir(rtl) h2 {
+    line-height: 0.84375;
+    text-wrap: balance;
+  }
+  .stage ul {
+    width: 32%;
+    margin: 1.25cqw 6.11% 0 auto;
+    gap: 2.778cqw;
+  }
+  .stage li,
+  .stage li:last-child {
+    background: none;
+    backdrop-filter: none;
+    min-height: 4.444cqw;
+    font-size: clamp(1.25rem, 2.083cqw, 1.875rem);
+    font-weight: 500;
+    padding: 0;
+    gap: 1.667cqw;
+  }
+  .stage li:last-child {
+    min-height: 4.583cqw;
+  }
+  .stage li {
+    text-shadow: 0 1px 4px black;
+  }
+  .stage li img {
+    width: 4.444cqw;
+  }
+  .glass {
+    width: 290px;
+    padding: 24px;
+    margin-top: clamp(-2.917cqw, 1240px - 100cqw, 16px);
+  }
+  .glass a {
+    min-height: 48px;
+    font-size: 1.5rem;
+  }
+  .stage:dir(ltr) h2 {
+    font-size: clamp(2.125rem, 3.4cqw, 3rem);
+  }
+  .stage:dir(ltr) li {
+    font-size: clamp(1.0625rem, 1.67cqw, 1.5rem);
+  }
+}
+
+/* Only the moving layers use individual transforms. The frame and gradient
+   retain their static rotation and reflection throughout the reveal. */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  .section[data-enter] {
+    --soft: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    --out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .section[data-enter] .frame {
+    animation: appear 1200ms var(--soft) backwards;
+  }
+  .section[data-enter] .fade {
+    animation: appear 1000ms var(--soft) 100ms backwards;
+  }
+  .section[data-enter] .glow {
+    --zoom: 0.88;
+    animation:
+      appear 1000ms var(--soft) 300ms backwards,
+      zoom 1300ms var(--soft) 300ms backwards;
+  }
+  .section[data-enter] .photo {
+    --zoom: 1.05;
+    animation:
+      appear 1400ms var(--out) 300ms backwards,
+      zoom 2000ms var(--out) 300ms backwards;
+  }
+  .section[data-enter] h2 {
+    --offset: 0 35px;
+    animation:
+      appear 900ms var(--out) 600ms backwards,
+      slide 1000ms var(--out) 600ms backwards;
+  }
+  .section[data-enter] ul {
+    animation: appear 600ms var(--soft) 850ms backwards;
+  }
+  .section[data-enter] li {
+    --offset: 45px 0;
+    --delay: 1000ms;
+    animation:
+      appear 700ms var(--out) var(--delay) backwards,
+      slide 800ms var(--out) var(--delay) backwards;
+  }
+  .section[data-enter] li:nth-child(2) {
+    --delay: 1130ms;
+  }
+  .section[data-enter] li:nth-child(3) {
+    --delay: 1260ms;
+  }
+  .section[data-enter] li:nth-child(4) {
+    --delay: 1390ms;
+  }
+  .section[data-enter] li:nth-child(5) {
+    --delay: 1520ms;
+  }
+  .section[data-enter] .glass {
+    --offset: 0 22px;
+    animation:
+      appear 800ms var(--out) 1900ms backwards,
+      slide 900ms var(--out) 1900ms backwards;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes zoom {
+  from {
+    scale: var(--zoom);
+  }
+}
+@keyframes slide {
+  from {
+    translate: var(--offset);
+  }
+}
