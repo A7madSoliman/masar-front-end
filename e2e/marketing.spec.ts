@@ -434,6 +434,30 @@ test.describe("MASAR Marketing Website", () => {
     ).toBeVisible();
   });
 
+  test("keeps homepage headings and sections visible when JavaScript is disabled", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto("/ar");
+      for (const selector of [
+        "[data-home-service-pillars] [data-pillars-heading]",
+        "[data-home-how-it-works] [data-how-heading]",
+      ]) {
+        const opacity = await page
+          .locator(selector)
+          .evaluate((el) => getComputedStyle(el).opacity);
+        expect(opacity).toBe("1");
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
   test("honors reduced-motion preference without hiding revealed sections", async ({
     page,
   }) => {

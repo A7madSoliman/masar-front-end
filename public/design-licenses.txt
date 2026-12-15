@@ -633,7 +633,7 @@ Project-supplied illustrative portrait in WebP and original desktop and mobile m
 ----------------------------------------
 
 Homepage closing CTA (images/marketing/closing)
-Project-supplied desktop and mobile chauffeur images (source layers labeled ChatGPT Image), encoded as WebP, and original ambient glow SVGs. Separate redistribution rights and vehicle brand endorsements are unverified.
+Project-supplied desktop and mobile chauffeur images encoded as WebP, and original ambient glow SVGs. Separate redistribution rights and vehicle brand endorsements are unverified.
 
 ----------------------------------------
 

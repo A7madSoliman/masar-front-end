@@ -51,6 +51,9 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} dir={dir} className={fontVariablesClassName}>
       <body className="flex min-h-dvh flex-col bg-canvas text-foreground">
+        <noscript>
+          <style>{`main [style*="opacity"] { opacity: 1 !important; transform: none !important; }`}</style>
+        </noscript>
         <NextIntlClientProvider messages={null}>
           <a
             href="#main-content"
