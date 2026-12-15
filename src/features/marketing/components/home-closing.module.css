@@ -1,5 +1,12 @@
 .section {
-  padding: 4px 16px 66px;
+  margin-top: -36px;
+  padding: 40px 16px 66px;
+  mask-image: linear-gradient(
+    transparent,
+    black 36px,
+    black calc(100% - 56px),
+    transparent
+  );
   background: black;
   overflow: clip;
 }
@@ -101,7 +108,14 @@
 }
 @media (min-width: 64rem) {
   .section {
-    padding: 2px 32px 225px;
+    margin-top: -79px;
+    padding: 81px 32px 225px;
+    mask-image: linear-gradient(
+      transparent,
+      black 79px,
+      black calc(100% - 200px),
+      transparent
+    );
   }
   .panel {
     min-height: clamp(440px, 37.22vw, 536px);
