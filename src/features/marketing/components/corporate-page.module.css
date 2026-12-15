@@ -197,3 +197,119 @@
     transform: translateY(var(--offset, 40px)) scale(var(--scale, 1));
   }
 }
+
+.section h2 {
+  font-size: 30px;
+  color: var(--gold);
+  margin: 16px 0 32px;
+  text-wrap: balance;
+}
+.label {
+  display: table;
+  margin: auto;
+  background: #fff3;
+  color: var(--gold);
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 16px;
+}
+.packages {
+  display: grid;
+  gap: 24px;
+  max-width: 480px;
+  margin: auto;
+}
+.package {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--gold);
+  border-radius: 18px;
+  background: black;
+  padding: 0 13px 22px;
+  min-height: 457px;
+}
+.photo {
+  position: relative;
+  aspect-ratio: 432/294;
+  margin: 0 -13px;
+  overflow: hidden;
+  border-radius: 17px 17px 0 0;
+  mask-image: linear-gradient(black 64%, transparent);
+}
+.photo img {
+  object-fit: cover;
+}
+.package h3 {
+  font-size: 27px;
+  color: var(--gold);
+  margin-top: 14px;
+}
+.package p {
+  font-size: 17px;
+  line-height: 1.65;
+  margin: 8px 0 18px;
+  text-wrap: balance;
+}
+.package a {
+  margin-top: auto;
+}
+@media (min-width: 64rem) {
+  .section h2 {
+    font-size: clamp(44px, 4.45vw, 64px);
+    margin: 28px 0 48px;
+  }
+  .label {
+    font-size: 24px;
+    padding: 6px 24px;
+  }
+  .packages {
+    max-width: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(24px, 2.78vw, 40px);
+  }
+  .package {
+    padding: 0 16px 28px;
+    min-height: 537px;
+    border-radius: 20px;
+  }
+  .package::before {
+    background-image: url(/images/marketing/corporate/card-glow.svg);
+    inset: -44% -54%;
+  }
+  .photo {
+    margin: 0 -16px;
+  }
+  .package h3 {
+    font-size: 32px;
+    margin-top: 22px;
+  }
+  .package p {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photo[data-enter] {
+    animation: expand 2.8s var(--ease);
+  }
+  .label[data-enter] {
+    --offset: 20px;
+    --scale: 0.92;
+    animation: rise 0.9s 1.5s var(--ease) backwards;
+  }
+  @media (min-width: 64rem) {
+    .benefits[data-enter],
+    .photo[data-enter] {
+      animation: expand 2s var(--ease);
+    }
+    .label[data-enter] {
+      animation-duration: 0.5s;
+    }
+  }
+}
+@keyframes expand {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
