@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { type Ref, useEffect, useId, useImperativeHandle, useRef } from "react";
 import { Link } from "@/lib/i18n/navigation";
 import styles from "./contact-page.module.css";
 
+export interface ContactPreviewDialogHandle {
+  show(): void;
+}
+
 export interface ContactPreviewDialogProps {
-  open: boolean;
-  onClose: () => void;
+  ref: Ref<ContactPreviewDialogHandle>;
   title: string;
   notice: string;
   returnHomeLabel: string;
@@ -48,8 +51,7 @@ const ILLUSTRATION_LAYERS = [
  * Accessible native modal dialog presenting the Contact form's honest pre-launch preview notice.
  */
 export function ContactPreviewDialog({
-  open,
-  onClose,
+  ref,
   title,
   notice,
   returnHomeLabel,
@@ -59,37 +61,32 @@ export function ContactPreviewDialog({
   const titleId = useId();
   const noticeId = useId();
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (open) {
-      if (!dialog.open) {
+  // Native close restores focus before dispatching the queued close event.
+  // Read the dialog directly so an immediate resubmission can reopen it.
+  useImperativeHandle(
+    ref,
+    () => ({
+      show() {
+        const dialog = dialogRef.current;
+        if (!dialog || dialog.open) return;
         if (typeof dialog.showModal === "function") {
           dialog.showModal();
         } else {
           dialog.setAttribute("open", "");
         }
-      }
-    } else if (dialog.open) {
-      if (typeof dialog.close === "function") {
-        dialog.close();
-      } else {
-        dialog.removeAttribute("open");
-      }
-    }
-  }, [open]);
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    const handleNativeClose = () => {
-      dialog.returnValue = "";
-      onClose();
-    };
-
-    dialog.addEventListener("close", handleNativeClose);
+    if (
+      !dialog ||
+      typeof dialog.close !== "function" ||
+      "closedBy" in HTMLDialogElement.prototype
+    )
+      return;
 
     // Fallback light-dismiss for browsers without native <dialog closedby="any">
     let pressedOutside = false;
@@ -103,10 +100,6 @@ export function ContactPreviewDialog({
       );
     };
 
-    const needsLightDismissFallback =
-      typeof HTMLDialogElement !== "undefined" &&
-      !("closedBy" in HTMLDialogElement.prototype);
-
     const handlePointerDown = (event: PointerEvent) => {
       pressedOutside = isOutside(event);
     };
@@ -118,26 +111,20 @@ export function ContactPreviewDialog({
       pressedOutside = false;
     };
 
-    if (needsLightDismissFallback) {
-      dialog.addEventListener("pointerdown", handlePointerDown);
-      dialog.addEventListener("pointerup", handlePointerUp);
-    }
-
+    dialog.addEventListener("pointerdown", handlePointerDown);
+    dialog.addEventListener("pointerup", handlePointerUp);
     return () => {
-      dialog.removeEventListener("close", handleNativeClose);
-      if (needsLightDismissFallback) {
-        dialog.removeEventListener("pointerdown", handlePointerDown);
-        dialog.removeEventListener("pointerup", handlePointerUp);
-      }
+      dialog.removeEventListener("pointerdown", handlePointerDown);
+      dialog.removeEventListener("pointerup", handlePointerUp);
     };
-  }, [onClose]);
+  }, []);
 
   function handleDismiss() {
     const dialog = dialogRef.current;
     if (dialog?.open && typeof dialog.close === "function") {
       dialog.close();
     } else {
-      onClose();
+      dialog?.removeAttribute("open");
     }
   }
 

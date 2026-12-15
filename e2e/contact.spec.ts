@@ -103,6 +103,23 @@ test.describe("Contact page and preview popup", () => {
       await page.keyboard.press("Shift+Tab");
       await expect(close).toBeFocused();
 
+      // Re-submit before the browser delivers the previous dialog's close event.
+      await close.evaluate(async (button: HTMLButtonElement) => {
+        const dialog = button.closest("dialog")!;
+        const closed = new Promise<void>((resolve) => {
+          dialog.addEventListener("close", () => resolve(), { once: true });
+        });
+        button.click();
+        const invoker = document.activeElement;
+        if (!(invoker instanceof HTMLButtonElement) || !invoker.form) {
+          throw new Error("The preview button did not regain focus");
+        }
+        invoker.form.requestSubmit(invoker);
+        await closed;
+      });
+      await expect(dialog).toBeVisible();
+      await expect(close).toBeFocused();
+
       // Escape key closes modal and returns focus to invoker
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();

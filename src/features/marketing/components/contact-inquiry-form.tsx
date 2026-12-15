@@ -2,7 +2,10 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { getFieldA11yProps } from "@/components/ui/form-field";
-import { ContactPreviewDialog } from "./contact-preview-dialog";
+import {
+  ContactPreviewDialog,
+  type ContactPreviewDialogHandle,
+} from "./contact-preview-dialog";
 import styles from "./contact-page.module.css";
 
 export interface ContactFormLabels {
@@ -56,7 +59,7 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const previewRef = useRef<ContactPreviewDialogHandle>(null);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -87,7 +90,6 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
-      setDialogOpen(false);
       if (nextErrors.name) nameRef.current?.focus();
       else if (nextErrors.email) emailRef.current?.focus();
       else if (nextErrors.phone) phoneRef.current?.focus();
@@ -95,7 +97,7 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
       return;
     }
 
-    setDialogOpen(true);
+    previewRef.current?.show();
   }
 
   const nameA11y = getFieldA11yProps("contact-name", { error: errors.name });
@@ -277,8 +279,7 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
       </form>
 
       <ContactPreviewDialog
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
+        ref={previewRef}
         title={labels.previewTitle}
         notice={labels.previewNotice}
         returnHomeLabel={labels.popupReturnHome}
