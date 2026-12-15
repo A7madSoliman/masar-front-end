@@ -130,7 +130,8 @@
       "dateLabel": "Date",
       "timeLabel": "Heure",
       "submit": "Continuer",
-      "previewNotice": "Aperçu interactif : la tarification et la réservation en direct seront activées à la prochaine étape."
+      "previewNotice": "Aperçu interactif : la tarification et la réservation en direct seront activées à la prochaine étape.",
+      "requiresJavaScript": "Activez JavaScript pour accéder à l’aperçu de réservation. Aucune donnée de trajet ne sera envoyée."
     },
     "packagesTitle": "Forfaits de mobilité exécutive",
     "packagesSubtitle": "Choisissez parmi une sélection de destinations à tarif fixe et profitez d’un voyage raffiné.",
@@ -373,7 +374,7 @@
         "twoTitle": "Formulaire de contact",
         "twoBody": "Le formulaire vérifie les champs dans votre navigateur. Cette démonstration ne transmet pas le contenu du formulaire à MASAR. Vous pouvez utiliser des données fictives pour le tester. Le message qui apparaît ensuite confirme uniquement que les champs sont valides.",
         "threeTitle": "Réservation et connexion",
-        "threeBody": "Avec JavaScript actif, le formulaire d’accueil ouvre la démonstration sans inclure vos données dans l’adresse. Si le script n’est pas chargé, ces données peuvent apparaître dans l’adresse lors de l’envoi. Utilisez des données fictives. La démonstration ne permet ni de réserver ni de se connecter."
+        "threeBody": "Avec JavaScript actif, le formulaire d’accueil ouvre la démonstration sans envoyer vos données ni les inclure dans l’adresse. Sans JavaScript, le formulaire ne peut pas être envoyé et n’ajoute aucun champ de trajet à l’adresse. Utilisez des données fictives. La démonstration ne permet ni de réserver ni de se connecter."
       }
     }
   },

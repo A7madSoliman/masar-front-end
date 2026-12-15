@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import styles from "./home-hero.module.css";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,8 +25,10 @@ export interface HeroBookingBarLabels {
   timeLabel: string;
   submit: string;
   previewNotice: string;
+  requiresJavaScript: string;
 }
 
+const subscribe = () => () => {};
 const DEFAULT_BOOKING_DATE = "2026-12-20";
 const DEFAULT_BOOKING_TIME = "09:00";
 
@@ -49,6 +51,11 @@ export function HeroBookingBar({
   locale?: AppLocale;
 }) {
   const router = useRouter();
+  const hydrated = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [mode, setMode] = useState<"pointToPoint" | "hourly">("pointToPoint");
   const [dateValue, setDateValue] = useState(DEFAULT_BOOKING_DATE);
   const [timeValue, setTimeValue] = useState(DEFAULT_BOOKING_TIME);
@@ -121,7 +128,10 @@ export function HeroBookingBar({
           </button>
         ))}
       </div>
+      {/* Never fall back to a GET containing trip details. */}
       <form
+        method="dialog"
+        noValidate
         onSubmit={handleSubmit}
         className={styles.bar}
         aria-describedby={noticeId}
@@ -147,7 +157,6 @@ export function HeroBookingBar({
                   <input
                     key={field.name}
                     type="text"
-                    name={field.name}
                     defaultValue={field.defaultValue}
                     placeholder={field.defaultValue}
                   />
@@ -175,7 +184,6 @@ export function HeroBookingBar({
               <input
                 id={fieldId}
                 type={field.type}
-                name={field.name}
                 value={field.value}
                 onChange={(event) => field.onChange(event.target.value)}
                 onClick={(event) => openNativePicker(event.currentTarget)}
@@ -184,13 +192,16 @@ export function HeroBookingBar({
             </div>
           );
         })}
-        <Button type="submit" aria-describedby={noticeId}>
+        <Button type="submit" disabled={!hydrated} aria-describedby={noticeId}>
           {labels.submit}
         </Button>
       </form>
       <p className={styles.notice} id={noticeId}>
         {labels.previewNotice}
       </p>
+      {!hydrated && (
+        <p className={styles.notice}>{labels.requiresJavaScript}</p>
+      )}
     </div>
   );
 }
