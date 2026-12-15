@@ -32,8 +32,18 @@ test.describe("Homepage HeroBookingBar privacy hardening", () => {
         const destinationInput = form.getByLabel(bookingBar.destinationLabel);
         await pickupInput.fill("Private Villa 18");
         await destinationInput.fill("Executive Office Tower");
-        await destinationInput.press("Enter");
 
+        const requestsAfterFill: string[] = [];
+        const onRequest = (req: { url: () => string }) => {
+          requestsAfterFill.push(req.url());
+        };
+        page.on("request", onRequest);
+        await destinationInput.press("Enter");
+        // Allow any unintended native navigation request to fire if method="dialog" were missing.
+        await page.waitForTimeout(150);
+        page.off("request", onRequest);
+
+        expect(requestsAfterFill).toEqual([]);
         await expect(page).toHaveURL(new RegExp(`/${locale}$`));
         expect(new URL(page.url()).search).toBe("");
       });
@@ -45,6 +55,27 @@ test.describe("Homepage HeroBookingBar privacy hardening", () => {
       page,
     }) => {
       const { bookingBar } = MESSAGES[locale].home;
+      const sensitiveEntries = [
+        "Private Airport VIP",
+        "Confidential Summit Venue",
+        "Button Click Pickup",
+        "Maadi Residence",
+        "6 hours",
+        "Secret Location",
+      ];
+      const leakedRequests: string[] = [];
+      page.on("request", (req) => {
+        const payload = `${req.url()} ${req.postData() ?? ""}`;
+        for (const entry of sensitiveEntries) {
+          if (
+            payload.includes(entry) ||
+            payload.includes(encodeURIComponent(entry))
+          ) {
+            leakedRequests.push(payload);
+          }
+        }
+      });
+
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(`/${locale}`);
 
@@ -60,6 +91,14 @@ test.describe("Homepage HeroBookingBar privacy hardening", () => {
       const destinationInput = form.getByLabel(bookingBar.destinationLabel);
       await destinationInput.fill("Confidential Summit Venue");
       await destinationInput.press("Enter");
+
+      await expect(page).toHaveURL(new RegExp(`/${locale}/booking$`));
+      expect(new URL(page.url()).search).toBe("");
+
+      // Point-to-Point mode: submit button activation
+      await page.goto(`/${locale}`);
+      await form.getByLabel(bookingBar.pickupLabel).fill("Button Click Pickup");
+      await form.getByRole("button", { name: bookingBar.submit }).click();
 
       await expect(page).toHaveURL(new RegExp(`/${locale}/booking$`));
       expect(new URL(page.url()).search).toBe("");
@@ -82,14 +121,29 @@ test.describe("Homepage HeroBookingBar privacy hardening", () => {
       await expect(page).toHaveURL(new RegExp(`/${locale}/booking$`));
       expect(new URL(page.url()).search).toBe("");
 
-      // Programmatic native form.submit() does not serialize fields or navigate via GET
+      // Programmatic native form.submit() does not serialize fields or trigger a navigation request
       await page.goto(`/${locale}`);
       await form.getByLabel(bookingBar.pickupLabel).fill("Secret Location");
+      const navigationRequestsOnNativeSubmit: string[] = [];
+      const onNativeSubmitRequest = (req: {
+        isNavigationRequest: () => boolean;
+        url: () => string;
+      }) => {
+        if (req.isNavigationRequest()) {
+          navigationRequestsOnNativeSubmit.push(req.url());
+        }
+      };
+      page.on("request", onNativeSubmitRequest);
       await form.evaluate((el: HTMLFormElement) => {
         el.submit();
       });
+      await page.waitForTimeout(150);
+      page.off("request", onNativeSubmitRequest);
+
+      expect(navigationRequestsOnNativeSubmit).toEqual([]);
       await expect(page).toHaveURL(new RegExp(`/${locale}$`));
       expect(new URL(page.url()).search).toBe("");
+      expect(leakedRequests).toEqual([]);
     });
   }
 });
