@@ -149,3 +149,120 @@
     }
   }
 }
+
+.stories {
+  max-width: 657px;
+  margin: 48px auto;
+  padding-inline: 16px;
+  display: grid;
+  gap: 48px;
+}
+.story {
+  display: grid;
+  align-items: center;
+  gap: 26px;
+}
+.story h2 {
+  width: fit-content;
+  font: 500 clamp(28px, 8vw, 32px)/1.35 var(--masar-font-display);
+  background: linear-gradient(
+    90deg,
+    #bf904e -58.24%,
+    #f6e1b9 -2.35%,
+    #c39553 66.32%,
+    #d6b373 101.45%
+  );
+  background-clip: text;
+  color: transparent;
+}
+.story p {
+  font-size: clamp(20px, 6vw, 24px);
+  line-height: 44px;
+  margin-top: 12px;
+}
+.photo {
+  position: relative;
+  isolation: isolate;
+}
+.photo::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -75% -54% -79% -58%;
+  background: url(/images/marketing/experience/arrival-small.svg) center/100%
+    100%;
+}
+.story:last-child .photo::before {
+  background-image: url(/images/marketing/experience/cabin-small.svg);
+}
+.photo img {
+  width: 100%;
+  border: 1px solid var(--color-brand-primary);
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: left;
+}
+.story:last-child img {
+  aspect-ratio: 625/420;
+}
+@media (min-width: 1024px) {
+  .stories {
+    max-width: 1440px;
+    margin-block: 80px;
+    gap: 80px;
+    padding-inline: 0;
+  }
+  .story {
+    padding-inline: 5.25%;
+    grid-template-columns: 1fr 48.1%;
+    gap: 9.46%;
+  }
+  .story:last-child {
+    padding-inline: 3.6%;
+    grid-template-columns: 46.8% 1fr;
+    gap: 5.4%;
+  }
+  .story:last-child .photo {
+    grid-area: 1/1;
+  }
+  .photo img {
+    border-radius: 20px;
+  }
+  .photo::before {
+    background-image: url(/images/marketing/experience/arrival-glow.svg);
+  }
+  .story:last-child .photo::before {
+    background-image: url(/images/marketing/experience/cabin-glow.svg);
+  }
+  .story h2 {
+    font-size: clamp(36px, 3.89vw, 56px);
+    line-height: 1.15;
+  }
+  .story p {
+    margin-top: 42px;
+    font-size: clamp(24px, 2.5vw, 36px);
+    line-height: 1.23;
+  }
+}
+@keyframes lift {
+  from {
+    translate: 0 22px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story[data-enter] h2 {
+    animation:
+      fade 1260ms var(--out) 630ms backwards,
+      lift 1260ms cubic-bezier(0.16, 1, 0.3, 1) 630ms backwards;
+  }
+  .story[data-enter] .photo::before {
+    animation:
+      fade 1680ms var(--out),
+      grow 1960ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@media (forced-colors: active) {
+  .story h2 {
+    color: CanvasText;
+  }
+}

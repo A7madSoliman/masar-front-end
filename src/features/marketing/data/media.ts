@@ -79,15 +79,15 @@ export const MARKETING_MEDIA = {
     altKey: "corporateChauffeur",
   },
   experienceAirport: {
-    src: "/images/marketing/experience-airport.webp",
-    width: 960,
-    height: 540,
+    src: "/images/marketing/experience/arrival.webp",
+    width: 1536,
+    height: 1024,
     altKey: "experienceAirport",
   },
   experienceCabin: {
-    src: "/images/marketing/experience-cabin.webp",
-    width: 960,
-    height: 540,
+    src: "/images/marketing/experience/cabin.webp",
+    width: 1536,
+    height: 1024,
     altKey: "experienceCabin",
   },
   ctaLuxurySedan: {

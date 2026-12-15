@@ -1,3 +1,4 @@
+import { MotionReveal } from "./motion-primitives";
 import Image from "next/image";
 import { Award, Clock, Lock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -10,8 +11,8 @@ import {
 import { Container } from "@/components/ui/container";
 import { LuxuryCtaBanner } from "@/features/marketing/components/luxury-cta-banner";
 import styles from "./experience-page.module.css";
-import { MotionReveal } from "@/features/marketing/components/motion-primitives";
-import { MARKETING_MEDIA } from "@/features/marketing/data/media";
+import { CorporateReveal as Reveal } from "./corporate-reveal";
+import { MARKETING_MEDIA } from "../data/media";
 
 /**
  * Service Experience page detailing hospitality, cabin comfort and precision standards.
@@ -22,9 +23,10 @@ export async function ExperiencePageView() {
     getTranslations("mediaAlt"),
   ]);
 
-  const airportAsset = MARKETING_MEDIA.experienceAirport;
-  const cabinAsset = MARKETING_MEDIA.experienceCabin;
-
+  const stories = [
+    ["hospitality", MARKETING_MEDIA.experienceAirport],
+    ["comfort", MARKETING_MEDIA.experienceCabin],
+  ] as const;
   const standards = [
     {
       key: "one",
@@ -58,60 +60,25 @@ export async function ExperiencePageView() {
         </div>
       </section>
 
-      <section className="py-16 sm:py-20">
-        <Container className="space-y-16">
-          <div className="grid items-center gap-10 lg:grid-cols-2">
-            <MotionReveal>
-              <div className="overflow-hidden rounded-[var(--radius-lg)] border border-border-gold bg-surface-elevated shadow-[var(--shadow-gold-glow)]">
-                <Image
-                  src={airportAsset.src}
-                  alt={tMedia(airportAsset.altKey)}
-                  width={airportAsset.width}
-                  height={airportAsset.height}
-                  loading="lazy"
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="aspect-[16/10] w-full object-cover"
-                />
-              </div>
-            </MotionReveal>
-
-            <MotionReveal className="space-y-4 text-start">
-              <h2 className="masar-heading-lg text-brand-primary">
-                {t("hospitalityTitle")}
-              </h2>
-              <p className="masar-body-lg text-foreground-muted">
-                {t("hospitalityBody")}
-              </p>
-            </MotionReveal>
-          </div>
-
-          <div className="grid items-center gap-10 lg:grid-cols-2">
-            <MotionReveal className="order-2 space-y-4 text-start lg:order-1">
-              <h2 className="masar-heading-lg text-brand-primary">
-                {t("comfortTitle")}
-              </h2>
-              <p className="masar-body-lg text-foreground-muted">
-                {t("comfortBody")}
-              </p>
-            </MotionReveal>
-
-            <MotionReveal className="order-1 lg:order-2">
-              <div className="overflow-hidden rounded-[var(--radius-lg)] border border-border-gold bg-surface-elevated shadow-[var(--shadow-gold-glow)]">
-                <Image
-                  src={cabinAsset.src}
-                  alt={tMedia(cabinAsset.altKey)}
-                  width={cabinAsset.width}
-                  height={cabinAsset.height}
-                  loading="lazy"
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="aspect-[16/10] w-full object-cover"
-                />
-              </div>
-            </MotionReveal>
-          </div>
-        </Container>
-      </section>
-
+      <div className={styles.stories}>
+        {stories.map(([key, asset]) => (
+          <Reveal className={styles.story} key={key}>
+            <div>
+              <h2>{t(`${key}Title`)}</h2>
+              <p>{t(`${key}Body`)}</p>
+            </div>
+            <div className={styles.photo}>
+              <Image
+                src={asset.src}
+                width={asset.width}
+                height={asset.height}
+                alt={tMedia(asset.altKey)}
+                sizes="(min-width: 1024px) 46vw, (min-width: 660px) 625px, 100vw"
+              />
+            </div>
+          </Reveal>
+        ))}
+      </div>
       <section className="py-12 sm:py-16">
         <Container>
           <MotionReveal>
