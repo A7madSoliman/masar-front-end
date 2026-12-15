@@ -50,7 +50,7 @@ export async function ExperiencePageView() {
                 width={asset.width}
                 height={asset.height}
                 alt={tMedia(asset.altKey)}
-                sizes="(min-width: 1024px) 46vw, (min-width: 660px) 625px, 100vw"
+                sizes="(min-width: 1440px) 625px, (min-width: 1024px) 46vw, (min-width: 660px) 625px, 100vw"
               />
             </div>
           </Reveal>

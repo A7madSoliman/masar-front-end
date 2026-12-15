@@ -19,6 +19,28 @@ const MARKETING_ROUTES = [
 const LOCALES = ["ar", "en", "fr"] as const;
 
 test.describe("MASAR Marketing Website", () => {
+  test("Experience keeps story downloads proportional on wide screens", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 3840, height: 900 });
+    await page.goto("/en/experience");
+    for (const alt of [
+      en.mediaAlt.experienceAirport,
+      en.mediaAlt.experienceCabin,
+    ]) {
+      const photo = page.getByRole("img", { name: alt });
+      await expect(photo).toHaveAttribute("loading", "lazy");
+      await photo.scrollIntoViewIfNeeded();
+      const ratio = await photo.evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+        const width = Number(new URL(img.currentSrc).searchParams.get("w"));
+        return width / (img.clientWidth * window.devicePixelRatio);
+      });
+      expect(ratio).toBeGreaterThanOrEqual(1);
+      expect(ratio).toBeLessThan(1.5);
+    }
+  });
+
   for (const locale of LOCALES) {
     test(`Experience content and closing actions in ${locale}`, async ({
       page,
