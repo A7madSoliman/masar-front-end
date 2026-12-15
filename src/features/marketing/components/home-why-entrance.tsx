@@ -64,18 +64,6 @@ export function HomeWhyEntrance({ children }: { children: ReactNode }) {
           glide,
         );
         rise(metrics, wide ? 28 : 16.047, 620);
-        play(
-          metrics.lastElementChild!,
-          {
-            transform: [
-              `translateY(${wide ? 24 : 13.754}px) scale(.9)`,
-              "none",
-            ],
-          },
-          1600,
-          wide ? 900 : 400,
-          glide,
-        );
       }
     }
     // Start the desktop timeline together. Stacked items wait for their own viewport entry.

@@ -52,7 +52,7 @@ for (const locale of ["ar", "en", "fr"]) {
   });
 }
 
-test("desktop benefits stagger once with nested trust motion", async ({
+test("desktop benefits stagger once and trust indicators enter together", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -78,7 +78,24 @@ test("desktop benefits stagger once with nested trust motion", async ({
     [620, 850],
     [720, 850],
     [1100, 1000],
-    [1600, 900],
+  ]);
+  const indicators = section.locator("dl");
+  expect(
+    await indicators.evaluate((group) =>
+      group.getAnimations({ subtree: true }).map((animation) => ({
+        onGroup: (animation.effect as KeyframeEffect).target === group,
+        delay: animation.effect!.getTiming().delay,
+        duration: animation.effect!.getTiming().duration,
+        easing: animation.effect!.getTiming().easing,
+      })),
+    ),
+  ).toEqual([
+    {
+      onGroup: true,
+      delay: 620,
+      duration: 850,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    },
   ]);
   await expect.poll(timings).toEqual([]);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
