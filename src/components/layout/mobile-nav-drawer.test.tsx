@@ -1,11 +1,21 @@
 // @vitest-environment jsdom
 
+import type * as NextNavigationModule from "next/navigation";
 import type { ReactNode } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import type * as NavigationModule from "@/lib/i18n/navigation";
 import { describe, expect, it, vi } from "vitest";
 import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 import type { NavLinkItem } from "@/components/layout/nav-config";
+
+vi.mock("next/navigation", async (importOriginal) => {
+  const actual = await importOriginal<typeof NextNavigationModule>();
+  return {
+    ...actual,
+    useSearchParams: () => new URLSearchParams(),
+  };
+});
 
 vi.mock("@/lib/i18n/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof NavigationModule>();
@@ -36,15 +46,17 @@ const NAV_ITEMS: NavLinkItem[] = [
 describe("MobileNavDrawer", () => {
   it("toggles aria-expanded, renders nav items, and closes on Escape while restoring focus", () => {
     render(
-      <MobileNavDrawer
-        items={NAV_ITEMS}
-        languageLabel="Choose language"
-        navLabel="Mobile navigation"
-        openMenuLabel="Open navigation menu"
-        closeMenuLabel="Close navigation menu"
-        loginLabel="Sign in"
-        bookNowLabel="Book now"
-      />,
+      <NextIntlClientProvider locale="en" messages={{}}>
+        <MobileNavDrawer
+          items={NAV_ITEMS}
+          languageLabel="Choose language"
+          navLabel="Mobile navigation"
+          openMenuLabel="Open navigation menu"
+          closeMenuLabel="Close navigation menu"
+          loginLabel="Sign in"
+          bookNowLabel="Book now"
+        />
+      </NextIntlClientProvider>,
     );
 
     const openTrigger = screen.getByRole("button", {
@@ -61,6 +73,9 @@ describe("MobileNavDrawer", () => {
       name: "Close navigation menu",
     });
     expect(closeTrigger).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("navigation", { name: "Choose language" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("navigation", { name: "Mobile navigation" }),
     ).toBeInTheDocument();

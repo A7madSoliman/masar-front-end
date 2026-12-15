@@ -112,4 +112,30 @@ describe("LanguageSwitcher", () => {
       "/en?view=compact#faq",
     );
   });
+
+  it("renders the compact dropdown switcher on non-homepage routes when compact is enabled", () => {
+    window.history.replaceState(null, "", "/ar/about?ref=nav#story");
+    mockUseLocale.mockReturnValue("ar");
+    mockUsePathname.mockReturnValue("/about");
+    mockUseSearchParams.mockReturnValue(new URLSearchParams("ref=nav"));
+
+    const { container } = render(
+      <LanguageSwitcher compact label="اختر اللغة" />,
+    );
+
+    const details = container.querySelector("details");
+    expect(details).toBeInTheDocument();
+    expect(details?.querySelector("summary")).toHaveAttribute(
+      "aria-label",
+      "اختر اللغة English",
+    );
+    expect(screen.getByRole("link", { name: "English" })).toHaveAttribute(
+      "href",
+      "/en/about?ref=nav#story",
+    );
+    expect(screen.getByRole("link", { name: "Français" })).toHaveAttribute(
+      "href",
+      "/fr/about?ref=nav#story",
+    );
+  });
 });

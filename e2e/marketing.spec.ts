@@ -377,6 +377,63 @@ test.describe("MASAR Marketing Website", () => {
     }
   });
 
+  test("Shared Navbar and Footer stay consistent across direct loads, client navigation, and language switches", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // Direct loads across Arabic RTL, English LTR, and French LTR secondary routes
+    for (const { url, activeName } of [
+      { url: "/ar/about", activeName: "من نحن" },
+      { url: "/en/services", activeName: "Services" },
+      { url: "/fr/corporate", activeName: "Entreprises" },
+    ]) {
+      await page.goto(url);
+      await page.evaluate(() => document.fonts.ready);
+
+      const header = page.locator("header");
+      await expect(header).toHaveCSS("background-color", "rgb(0, 0, 0)");
+      const headerBox = await header.boundingBox();
+      expect(headerBox).not.toBeNull();
+      expect(Math.round(headerBox!.height)).toBe(100);
+      await expect(header.locator("details > summary")).toBeVisible();
+      await expect(
+        header.getByRole("link", { name: activeName }),
+      ).toHaveAttribute("aria-current", "page");
+
+      const footer = page.locator("footer[data-site-footer]");
+      await expect(footer).toBeVisible();
+    }
+
+    // Client-side navigation from homepage to About and language switch via compact menu
+    await page.goto("/ar");
+    await page.locator("header").getByRole("link", { name: "من نحن" }).click();
+    await expect(page).toHaveURL(/\/ar\/about$/);
+    await expect(
+      page.locator("header").getByRole("link", { name: "من نحن" }),
+    ).toHaveAttribute("aria-current", "page");
+
+    await page.locator("header details > summary").click();
+    await page
+      .locator("header details")
+      .getByRole("link", { name: "English" })
+      .click();
+    await expect(page).toHaveURL(/\/en\/about$/);
+    await expect(page.locator("header details > summary")).toBeVisible();
+
+    // Mobile consistency on secondary route (64px single-row header + drawer language switcher)
+    await page.setViewportSize({ width: 400, height: 900 });
+    await page.goto("/ar/about");
+    const mobileHeaderBox = await page.locator("header").boundingBox();
+    expect(mobileHeaderBox).not.toBeNull();
+    expect(Math.round(mobileHeaderBox!.height)).toBe(64);
+
+    await page.getByRole("button", { name: "فتح قائمة التنقل" }).click();
+    await expect(
+      page.locator("header").getByRole("navigation", { name: "اختر اللغة" }),
+    ).toBeVisible();
+  });
+
   test("honors reduced-motion preference without hiding revealed sections", async ({
     page,
   }) => {
