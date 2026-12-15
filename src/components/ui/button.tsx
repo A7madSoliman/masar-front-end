@@ -17,7 +17,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-brand-gradient text-brand-ink font-semibold border border-transparent shadow-[var(--shadow-cta)] hover:brightness-105",
+          "primary-cta text-brand-ink font-semibold border border-transparent shadow-[var(--shadow-cta)]",
         secondary:
           "bg-brand-secondary text-brand-ink font-semibold border border-transparent hover:bg-brand-hover active:bg-brand-pressed active:text-canvas",
         outline:

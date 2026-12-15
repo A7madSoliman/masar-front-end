@@ -265,7 +265,9 @@ async function HomePackages() {
         <div className={packages.caption}>
           <h3>{t(`packages.${route}`)}</h3>
           <bdi className={packages.price}>{price}</bdi>
-          <span className={packages.cta}>{t("packages.cta")}</span>
+          <span className={cn("primary-cta", packages.cta)}>
+            {t("packages.cta")}
+          </span>
         </div>
       </Link>
     );

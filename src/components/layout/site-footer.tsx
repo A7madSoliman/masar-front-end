@@ -136,7 +136,7 @@ export async function SiteFooter() {
 
             <Link
               href="/booking"
-              className={cn(styles.ctaButton, styles.ctaDesktop)}
+              className={cn("primary-cta", styles.ctaButton, styles.ctaDesktop)}
             >
               {tNav("bookNow")}
             </Link>
@@ -204,7 +204,7 @@ export async function SiteFooter() {
 
           <Link
             href="/booking"
-            className={cn(styles.ctaButton, styles.ctaMobile)}
+            className={cn("primary-cta", styles.ctaButton, styles.ctaMobile)}
           >
             {tNav("bookNow")}
           </Link>

@@ -128,18 +128,13 @@
   display: grid;
   place-items: center;
   text-align: center;
-  background: #c39754;
+  --cta-fill: none;
   color: #15110b;
   font-weight: 400;
   font-size: 1.25rem;
   line-height: 2rem;
   min-height: 40px;
   border-radius: 24px;
-  transition: none;
-}
-.glass a:is(:hover, :focus-visible) {
-  background: #922a3e;
-  color: white;
 }
 .glass a:focus-visible {
   outline: 3px solid white;

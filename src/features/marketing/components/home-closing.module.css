@@ -94,13 +94,9 @@
   min-height: 32px;
   padding-inline: 12px;
   border-radius: inherit;
-  background: #c39754;
+  --cta-fill: none;
   color: #111;
   font: 400 1.25rem/1.6 var(--font-sans);
-}
-.glass:is(:hover, :focus-visible) span {
-  background: #922a3e;
-  color: white;
 }
 .glass:focus-visible {
   outline: 3px solid white;

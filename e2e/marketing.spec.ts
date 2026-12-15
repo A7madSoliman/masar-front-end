@@ -19,6 +19,135 @@ const MARKETING_ROUTES = [
 const LOCALES = ["ar", "en", "fr"] as const;
 
 test.describe("MASAR Marketing Website", () => {
+  test("leaving the Corporate quote link does not replay the hero entrance", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/en/corporate");
+    const hero = page.locator("main section").first();
+    const quote = hero.getByRole("link");
+    await hero.evaluate((section) => {
+      for (const animation of section.getAnimations({ subtree: true })) {
+        animation.finish();
+      }
+    });
+    await quote.focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(quote).not.toBeFocused();
+    expect(await quote.evaluate((node) => getComputedStyle(node).opacity)).toBe(
+      "1",
+    );
+  });
+
+  test("primary actions share gold feedback without changing the glass frame", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/en/corporate");
+    await page.evaluate(() => document.fonts.ready);
+    const hero = page.locator("main section").first().getByRole("link");
+    const surface = hero.locator("span");
+    const frame = () =>
+      hero.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return [
+          node.getBoundingClientRect().width,
+          node.getBoundingClientRect().height,
+          style.background,
+          style.border,
+          style.padding,
+          style.backdropFilter,
+        ];
+      });
+    const initial = await frame();
+    const fill = (node: Element) => {
+      const style = getComputedStyle(node, "::before");
+      return [style.opacity, style.backgroundImage];
+    };
+    expect((await surface.evaluate(fill))[0]).toBe("0");
+    await hero.hover({ position: { x: 20, y: 40 } });
+    await expect(surface).toHaveCSS("color", "rgb(33, 24, 12)");
+    const gold = await surface.evaluate(fill);
+    expect(gold).toEqual([
+      "1",
+      "linear-gradient(90deg, rgb(214, 163, 84), rgb(242, 205, 130) 50%, rgb(214, 163, 84))",
+    ]);
+    expect(await frame()).toEqual(initial);
+    await hero.focus();
+    await page.keyboard.press("Tab");
+    const card = page.locator("article a").first();
+    await expect(card).toBeFocused();
+    expect(await card.evaluate(fill)).toEqual(gold);
+    await expect(card).toHaveCSS("outline-style", "solid");
+    const footer = page.locator("footer a.primary-cta:visible");
+    await expect(footer).toHaveCSS("color", "rgb(0, 0, 0)");
+    await footer.hover();
+    expect(await footer.evaluate(fill)).toEqual(gold);
+    await expect(footer).toHaveCSS("color", "rgb(0, 0, 0)");
+    expect((await surface.evaluate(fill))[0]).toBe("0");
+  });
+
+  test("Corporate cards and actions fit each locale without JavaScript", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      reducedMotion: "reduce",
+    });
+    try {
+      const page = await context.newPage();
+      for (const locale of LOCALES) {
+        await page.goto(`/${locale}/corporate`);
+        const main = page.getByRole("main");
+        const copy = { ar, en, fr }[locale].corporate;
+        await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+          copy.heroTitle,
+        );
+        await expect(main.getByRole("article")).toHaveCount(7);
+        await expect(main.getByRole("listitem")).toHaveCount(4);
+        const inquiry = `/${locale}/contact?topic=corporate`;
+        for (const width of [320, 400, 768, 1024, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.evaluate(() => document.fonts.ready);
+          const links = main.locator("a:visible");
+          await expect(links).toHaveCount(5);
+          expect(
+            await links.evaluateAll((items) =>
+              items.map((item) => item.getAttribute("href")),
+            ),
+          ).toEqual([
+            inquiry,
+            inquiry,
+            inquiry,
+            inquiry,
+            width >= 1024 ? inquiry : `/${locale}/booking`,
+          ]);
+          // Card glows and dashed connectors extend beyond their boxes by design.
+          const offscreen = await main
+            .locator("article, li, a:visible")
+            .evaluateAll((items) =>
+              items.some((item) => {
+                const { left, right } = item.getBoundingClientRect();
+                return (
+                  left < -1 || right > document.documentElement.clientWidth + 1
+                );
+              }),
+            );
+          expect(offscreen, `${locale} at ${width}px`).toBe(false);
+          const clipped = await main
+            .locator("h1,h2,h3,p,a:visible")
+            .evaluateAll((items) =>
+              items
+                .filter((item) => item.scrollWidth > item.clientWidth + 1)
+                .map((item) => item.textContent),
+            );
+          expect(clipped, `${locale} at ${width}px`).toEqual([]);
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  });
   test("Services preserves card order, support hours and responsive actions without JavaScript", async ({
     browser,
   }) => {

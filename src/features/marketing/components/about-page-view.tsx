@@ -97,7 +97,7 @@ export async function AboutPageView() {
             <p>{t("heroSubtitle")}</p>
           </div>
           <Link href="/booking" className={styles.heroGlass}>
-            <span>{t("heroCta")}</span>
+            <span className="primary-cta">{t("heroCta")}</span>
           </Link>
         </div>
       </section>

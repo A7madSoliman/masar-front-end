@@ -97,20 +97,12 @@
   min-height: 40px;
   padding: 4px 20px;
   border-radius: inherit;
-  background: #c39754;
+  --cta-fill: none;
   color: #111111;
   font-size: 20px;
   font-weight: 500;
   line-height: 32px;
   white-space: nowrap;
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    color var(--duration-fast) var(--ease-standard);
-}
-
-.heroGlass:is(:hover, :focus-visible, :active) span {
-  background: #922a3e;
-  color: #ffffff;
 }
 
 .heroGlass:focus-visible {
