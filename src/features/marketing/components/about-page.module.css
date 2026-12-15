@@ -1,0 +1,622 @@
+.page {
+  background: var(--color-surface-canvas);
+  color: var(--color-foreground);
+  overflow-x: clip;
+}
+
+/* 1. Hero Section (V-01) */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 504px;
+  padding: 56px 16px;
+  background: var(--color-surface-canvas);
+  color: #ffffff;
+  text-align: center;
+}
+
+.heroPicture {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.heroPhoto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 38% 58%;
+}
+
+.heroScrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgb(0 0 0 / 30%);
+  pointer-events: none;
+}
+
+.heroContent {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 672px;
+  margin-inline: auto;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 55%);
+}
+
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.heroCopy h1 {
+  font: 700 24px / 1.3 var(--masar-font-display);
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.heroCopy p {
+  font-size: 16px;
+  line-height: 32px;
+  color: rgb(255 255 255 / 90%);
+  text-wrap: balance;
+}
+
+.heroGlass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: min(240px, 100%);
+  padding: 16px;
+  border-radius: 100px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  background: rgb(255 255 255 / 5%);
+  backdrop-filter: blur(4px);
+  text-shadow: none;
+  margin-top: 8px;
+  text-decoration: none;
+}
+
+.heroGlass span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 20px;
+  border-radius: inherit;
+  background: #c39754;
+  color: #111111;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 32px;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.heroGlass:is(:hover, :focus-visible, :active) span {
+  background: #922a3e;
+  color: #ffffff;
+}
+
+.heroGlass:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 4px;
+}
+
+/* 2. Get to Know Us ("تعرّف علينا") (V-02 / V-03) */
+.introSection {
+  position: relative;
+  isolation: isolate;
+  padding: 48px 16px 24px;
+}
+
+.introGlow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(618px, 155vw);
+  height: min(618px, 155vw);
+  translate: -50% -50%;
+  z-index: -1;
+  pointer-events: none;
+  background: url(/images/marketing/about/intro-glow.svg) center / contain
+    no-repeat;
+}
+
+.introInner {
+  max-width: 1280px;
+  margin-inline: auto;
+  position: relative;
+}
+
+.introGoldBox {
+  position: relative;
+  isolation: isolate;
+  padding: 20px 22px 64px;
+  color: #ffffff;
+}
+
+.introGoldBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.introGoldBox h2 {
+  font: 700 32px / 1.25 var(--masar-font-display);
+  color: #ffffff;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.introGoldBox p {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24px;
+  color: #ffffff;
+  text-align: start;
+  max-width: 1126px;
+  margin-inline: auto;
+}
+
+.introMediaWrap {
+  position: relative;
+  z-index: 1;
+  width: min(320px, 88%);
+  margin: -42px auto 0;
+  aspect-ratio: 320 / 180.87;
+}
+
+.introMediaClipDef {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.introMediaCard {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  clip-path: url(#about-intro-card-clip);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px 16px;
+  text-align: center;
+  background: var(--color-surface-canvas);
+}
+
+.introMediaBorder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.introMediaPhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.introMediaScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 28%) 0%,
+    rgb(0 0 0 / 48%) 100%
+  );
+}
+
+.introMediaOverlay {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.introBrand {
+  text-shadow: 0 2px 8px rgb(0 0 0 / 70%);
+}
+
+.introBrand svg {
+  width: 34px;
+  height: 34px;
+}
+
+.introBrand span {
+  font-size: 1.25rem;
+}
+
+.introTagline {
+  font: 700 14px / 1.25 var(--masar-font-display);
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 70%);
+}
+
+/* 3. Founder's Message ("رسالة المؤسس") (V-04) */
+.founderSection {
+  position: relative;
+  isolation: isolate;
+  padding: 56px 16px 40px;
+}
+
+.founderGlowPrimary,
+.founderGlowSecondary {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(72px);
+}
+
+.founderGlowPrimary {
+  inset-inline-start: 0;
+  top: 60px;
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(
+    circle,
+    rgb(219 184 130 / 24%) 0%,
+    transparent 70%
+  );
+}
+
+.founderGlowSecondary {
+  inset-inline-end: -34px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(
+    circle,
+    rgb(219 184 130 / 20%) 0%,
+    transparent 70%
+  );
+}
+
+.founderInner {
+  max-width: 1376px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.founderInner h2 {
+  font: 700 28px / 1.3 var(--masar-font-display);
+  color: var(--color-brand-primary);
+  text-align: center;
+}
+
+.founderGrid {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+
+.founderPhotoFrame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--color-brand-primary);
+  background: var(--color-surface-elevated);
+  aspect-ratio: 624 / 469;
+  box-shadow: var(--shadow-gold-glow);
+}
+
+.founderPhoto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 100% 50%;
+}
+
+.founderCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  text-align: start;
+}
+
+.founderCopy p {
+  font-size: 14px;
+  line-height: 1.9;
+  color: #ffffff;
+}
+
+/* Tablet & Desktop breakpoints */
+@media (min-width: 40rem) {
+  .hero {
+    min-height: 560px;
+    padding: 72px 32px;
+  }
+
+  .heroPhoto {
+    object-position: 50% 50%;
+  }
+
+  .heroCopy h1 {
+    font-size: clamp(36px, 4vw, 56px);
+  }
+
+  .heroCopy p {
+    font-size: 18px;
+    line-height: 1.75;
+  }
+
+  .introGoldBox {
+    padding: 36px 48px 104px;
+  }
+
+  .introGoldBox h2 {
+    font-size: clamp(40px, 4.5vw, 56px);
+    margin-bottom: 20px;
+  }
+
+  .introGoldBox p {
+    font-size: clamp(20px, 2.2vw, 30px);
+    line-height: 1.45;
+  }
+
+  .introMediaWrap {
+    width: min(860px, 84%);
+    margin-top: -64px;
+  }
+
+  .founderInner h2 {
+    font-size: clamp(36px, 4vw, 56px);
+  }
+
+  .founderCopy p {
+    font-size: 16px;
+    line-height: 1.85;
+  }
+}
+
+@media (min-width: 64rem) {
+  .hero {
+    min-height: 603px;
+  }
+
+  .heroCopy h1 {
+    font-size: 56px;
+    line-height: 1.15;
+  }
+
+  .heroCopy p {
+    font-size: 20px;
+    line-height: 32px;
+  }
+
+  .heroGlass {
+    width: auto;
+    padding: 24px;
+    border-color: var(--color-brand-accent-light);
+  }
+
+  .heroGlass span {
+    width: 220px;
+    min-height: 48px;
+    font-size: 20px;
+  }
+
+  .introSection {
+    padding: 56px 32px 40px;
+  }
+
+  .introGlow {
+    width: 1534px;
+    height: 1534px;
+    top: 468px;
+  }
+
+  .introGoldBox {
+    padding: 32px 77px 144px;
+    min-height: 402px;
+  }
+
+  .introGoldBox h2 {
+    font-size: 64px;
+    line-height: 54px;
+    margin-bottom: 28px;
+  }
+
+  .introGoldBox p {
+    font-size: 36px;
+    line-height: 48px;
+  }
+
+  .introMediaWrap {
+    width: min(1060px, 100%);
+    margin-top: -87px;
+    aspect-ratio: 1060 / 444;
+  }
+
+  .introMediaCard {
+    padding: 48px 24px 24px;
+    gap: 20px;
+  }
+
+  .introBrand svg {
+    width: 76px;
+    height: 76px;
+  }
+
+  .introBrand span {
+    font-size: 2.75rem;
+  }
+
+  .introTagline {
+    font-size: 40px;
+    line-height: 1.2;
+  }
+
+  .founderSection {
+    padding: 72px 32px 56px;
+  }
+
+  .founderGlowPrimary {
+    width: 420px;
+    height: 420px;
+  }
+
+  .founderGlowSecondary {
+    width: 678px;
+    height: 678px;
+  }
+
+  .founderInner {
+    gap: 64px;
+  }
+
+  .founderInner h2 {
+    font-size: 64px;
+    line-height: 54px;
+  }
+
+  .founderGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 624px);
+    gap: 64px;
+  }
+
+  .founderCopy {
+    order: 1;
+    gap: 40px;
+  }
+
+  .founderPhotoFrame {
+    order: 2;
+  }
+
+  .founderCopy p {
+    font-size: 18px;
+    line-height: 32px;
+  }
+}
+
+@media (forced-colors: active) {
+  .heroContent {
+    text-shadow: none;
+  }
+
+  .heroGlass span {
+    border: 2px solid ButtonText;
+  }
+}
+
+/* Authored Figma motion specifications (V-06) with reduced-motion & no-JS safety */
+@media (prefers-reduced-motion: no-preference) {
+  .heroCopy {
+    animation: fadeUp 1100ms cubic-bezier(0, 0, 0.15, 1) 390ms backwards;
+  }
+
+  .heroGlass {
+    --cta-x: 35px;
+    animation: fadeSlideX 975ms cubic-bezier(0, 0, 0.15, 1) 600ms backwards;
+  }
+
+  :global([dir="ltr"]) .heroGlass {
+    --cta-x: -35px;
+  }
+
+  .introGlow {
+    animation: glowPulse 2000ms cubic-bezier(0.22, 1, 0.36, 1) alternate
+      infinite;
+  }
+
+  .founderGlowPrimary {
+    animation: glowExpand 2800ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .founderGlowSecondary {
+    animation: glowExpand 2800ms cubic-bezier(0.22, 1, 0.36, 1) 200ms backwards;
+  }
+
+  .founderInner h2 {
+    animation: headingReveal 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes fadeSlideX {
+  from {
+    opacity: 0;
+    translate: var(--cta-x, 35px) 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes glowExpand {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes glowPulse {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes headingReveal {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
