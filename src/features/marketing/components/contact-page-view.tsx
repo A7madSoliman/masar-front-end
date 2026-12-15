@@ -67,7 +67,7 @@ export async function ContactPageView({ topic }: { topic?: string }) {
           </h1>
           <p className={styles.heroSubtitle}>{t("heroSubtitle")}</p>
           <div className={styles.heroCtaHalo}>
-            <a href="#inquiry-form" className={styles.heroCta}>
+            <a href="#inquiry-form" className={`primary-cta ${styles.heroCta}`}>
               {t("heroCta")}
             </a>
           </div>

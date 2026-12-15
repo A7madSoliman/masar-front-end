@@ -57,6 +57,7 @@ export function ContactPreviewDialog({
 }: ContactPreviewDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const noticeId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -144,6 +145,7 @@ export function ContactPreviewDialog({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
+      aria-describedby={noticeId}
       className={styles.dialog}
       {...({ closedby: "any" } as Record<string, string>)}
     >
@@ -170,17 +172,18 @@ export function ContactPreviewDialog({
         </div>
 
         <div className={styles.dialogCopy}>
-          <h1 id={titleId} className={styles.dialogTitle}>
+          <h2 id={titleId} className={styles.dialogTitle}>
             {title}
-          </h1>
-          <p className={styles.dialogNotice}>{notice}</p>
+          </h2>
+          <p id={noticeId} className={styles.dialogNotice}>
+            {notice}
+          </p>
         </div>
 
         <Link
           href="/"
-          autoFocus
           onClick={handleDismiss}
-          className={styles.dialogAction}
+          className={`primary-cta ${styles.dialogAction}`}
         >
           {returnHomeLabel}
         </Link>

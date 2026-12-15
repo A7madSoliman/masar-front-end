@@ -270,7 +270,7 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
         <button
           type="submit"
           disabled={!hydrated}
-          className={styles.submitButton}
+          className={`primary-cta ${styles.submitButton}`}
         >
           {labels.submit}
         </button>

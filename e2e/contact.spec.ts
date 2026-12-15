@@ -61,6 +61,13 @@ test.describe("Contact page and preview popup", () => {
 
       // Invalid submission focuses first invalid field and does not open dialog
       const submitButton = main.getByRole("button", { name: contact.submit });
+      const heroAction = main.getByRole("link", { name: contact.heroCta });
+      for (const action of [heroAction, submitButton]) {
+        await expect(action).toHaveCSS("color", "rgb(0, 0, 0)");
+        await expect(action).toHaveClass(/primary-cta/);
+      }
+      await heroAction.click();
+      await expect(page).toHaveURL(/contact\?topic=corporate#inquiry-form$/);
       await submitButton.click();
 
       const nameInput = main.getByLabel(contact.fields.nameLabel);
@@ -84,20 +91,36 @@ test.describe("Contact page and preview popup", () => {
 
       const dialog = page.getByRole("dialog", { name: contact.previewTitle });
       await expect(dialog).toBeVisible();
-      await expect(dialog).toContainText(contact.previewNotice);
-      await expect(
-        dialog.getByRole("link", { name: contact.popupReturnHome }),
-      ).toHaveAttribute("href", `/${locale}`);
+      await expect(dialog).toHaveAccessibleDescription(contact.previewNotice);
+      const close = dialog.getByRole("button", { name: contact.popupClose });
+      const home = dialog.getByRole("link", { name: contact.popupReturnHome });
+      await expect(home).toHaveAttribute("href", `/${locale}`);
+      await expect(home).toHaveCSS("color", "rgb(0, 0, 0)");
+      await expect(home).toHaveClass(/primary-cta/);
+      await expect(close).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(home).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(close).toBeFocused();
 
       // Escape key closes modal and returns focus to invoker
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
+      await expect(submitButton).toBeFocused();
 
       // Re-open and close via close button
       await submitButton.click();
       await expect(dialog).toBeVisible();
-      await dialog.getByRole("button", { name: contact.popupClose }).click();
+      await close.click();
       await expect(dialog).toBeHidden();
+      await expect(submitButton).toBeFocused();
+
+      await page.keyboard.press("Enter");
+      await expect(dialog).toBeVisible();
+      await page.mouse.click(4, 4);
+      await expect(dialog).toBeHidden();
+      await expect(submitButton).toBeFocused();
+      await expect(nameInput).toHaveValue("Salma Mansour");
     });
   }
 
