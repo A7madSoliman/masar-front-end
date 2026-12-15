@@ -614,3 +614,8 @@ Approved project design artwork exported locally in WebP format with alpha trans
 
 Homepage How It Works device mockups (how-laptop.webp, how-phone.webp)
 Approved project design artwork exported locally in WebP format with alpha transparency preserved and temporary MASAR branding applied to visible device screens.
+
+----------------------------------------
+
+Homepage Why Choose Us illustrations (why-privacy.webp, why-precision.webp, why-prestige.webp)
+Original MASAR project design artwork supplied for homepage use. Transparent shield, clock and crown cropped to the design frames and encoded as lossless WebP. No separate third-party reuse license is asserted.
