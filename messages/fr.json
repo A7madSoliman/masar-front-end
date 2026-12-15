@@ -331,6 +331,8 @@
     "submit": "Aperçu de la demande",
     "previewTitle": "Mode aperçu du formulaire",
     "previewNotice": "Champs validés localement. L’envoi vers le serveur n’est pas encore activé ; aucune donnée n’a été transmise.",
+    "popupReturnHome": "Retour à l’accueil",
+    "popupClose": "Fermer la fenêtre",
     "channels": {
       "noticeBadge": "Canaux de pré-lancement",
       "phoneLabel": "Ligne exécutive",

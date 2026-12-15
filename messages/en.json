@@ -331,6 +331,8 @@
     "submit": "Preview inquiry",
     "previewTitle": "Contact form preview mode",
     "previewNotice": "Form fields validated locally. Live inquiry delivery is not connected yet, so no data has been transmitted.",
+    "popupReturnHome": "Back to Home",
+    "popupClose": "Close dialog",
     "channels": {
       "noticeBadge": "Pre-launch channels",
       "phoneLabel": "Executive desk",
