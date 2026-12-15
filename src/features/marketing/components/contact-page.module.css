@@ -24,26 +24,20 @@
   pointer-events: none;
 }
 
-.heroImgDesktop,
-.heroImgMobile {
+.heroImage {
   object-fit: cover;
   object-position: center;
-}
-
-.heroImgMobile {
-  display: none;
 }
 
 .heroOverlay {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      180deg,
-      rgb(0 0 0 / 0.35) 0%,
-      rgb(0 0 0 / 0.22) 52%,
-      rgb(0 0 0 / 0.88) 100%
-    );
+  background: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0.35) 0%,
+    rgb(0 0 0 / 0.22) 52%,
+    rgb(0 0 0 / 0.88) 100%
+  );
 }
 
 .heroContent {
@@ -719,14 +713,6 @@
   .hero {
     min-height: 440px;
     height: 520px;
-  }
-
-  .heroImgDesktop {
-    display: none;
-  }
-
-  .heroImgMobile {
-    display: block;
   }
 
   .section {

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { getTranslations } from "next-intl/server";
 import { ContactInquiryForm } from "@/features/marketing/components/contact-inquiry-form";
 import styles from "./contact-page.module.css";
@@ -8,10 +8,22 @@ import styles from "./contact-page.module.css";
  * accessible pre-launch preview popup, and pre-launch channel details.
  */
 export async function ContactPageView({ topic }: { topic?: string }) {
-  const [t, tMedia] = await Promise.all([
-    getTranslations("contact"),
-    getTranslations("mediaAlt"),
-  ]);
+  const t = await getTranslations("contact");
+  const hero = {
+    alt: "",
+    fill: true,
+    sizes: "100vw",
+    loading: "eager",
+    fetchPriority: "high",
+  } as const;
+  const { props: desktop } = getImageProps({
+    ...hero,
+    src: "/images/marketing/contact/hero-desktop.webp",
+  });
+  const { props: mobile } = getImageProps({
+    ...hero,
+    src: "/images/marketing/contact/hero-mobile.webp",
+  });
 
   const channels = [
     {
@@ -38,22 +50,14 @@ export async function ContactPageView({ topic }: { topic?: string }) {
     <main id="main-content" tabIndex={-1} className={styles.page}>
       <section className={styles.hero} aria-labelledby="contact-hero-title">
         <div className={styles.heroMedia} aria-hidden="true">
-          <Image
-            src="/images/marketing/contact/hero-desktop.webp"
-            alt={tMedia("ctaLuxurySedan")}
-            fill
-            priority
-            sizes="100vw"
-            className={styles.heroImgDesktop}
-          />
-          <Image
-            src="/images/marketing/contact/hero-mobile.webp"
-            alt={tMedia("ctaLuxurySedan")}
-            fill
-            priority
-            sizes="100vw"
-            className={styles.heroImgMobile}
-          />
+          <picture>
+            <source
+              media="(max-width: 767px)"
+              srcSet={mobile.srcSet}
+              sizes={mobile.sizes}
+            />
+            <img {...desktop} alt="" className={styles.heroImage} />
+          </picture>
           <div className={styles.heroOverlay} />
         </div>
 
@@ -146,9 +150,9 @@ export async function ContactPageView({ topic }: { topic?: string }) {
                 />
                 <Image
                   src="/images/marketing/contact/portrait.webp"
-                  alt={tMedia("clientPortrait")}
+                  alt=""
                   width={1000}
-                  height={1000}
+                  height={866}
                   loading="lazy"
                   sizes="(max-width: 1023px) 90vw, 540px"
                   className={styles.portraitImage}

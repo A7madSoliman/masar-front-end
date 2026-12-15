@@ -7,6 +7,24 @@ const MESSAGES = { ar, en, fr } as const;
 const LOCALES = ["ar", "en", "fr"] as const;
 
 test.describe("Contact page and preview popup", () => {
+  for (const width of [400, 1440]) {
+    test(`loads only the matching hero at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const requests: string[] = [];
+      page.on("request", (request) => {
+        const path = new URL(request.url()).searchParams.get("url");
+        if (path?.includes("/contact/hero-")) requests.push(path);
+      });
+      await page.goto("/en/contact");
+      await page
+        .locator("main picture img")
+        .evaluate((img: HTMLImageElement) => img.decode());
+      expect(requests).toEqual([
+        `/images/marketing/contact/hero-${width === 400 ? "mobile" : "desktop"}.webp`,
+      ]);
+    });
+  }
+
   test.describe("local-only preview", () => {
     test.use({ javaScriptEnabled: false });
 
