@@ -7,6 +7,23 @@ const MESSAGES = { ar, en, fr } as const;
 const LOCALES = ["ar", "en", "fr"] as const;
 
 test.describe("Contact page and preview popup", () => {
+  test.describe("local-only preview", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("cannot submit inquiry details without JavaScript", async ({
+      page,
+    }) => {
+      await page.goto("/en/contact?topic=corporate");
+      const form = page.locator("main form");
+      await expect(form).toContainText(en.contact.requiresJavaScript);
+      await expect(form.getByRole("button")).toBeDisabled();
+      await expect(form.locator("[name]")).toHaveCount(0);
+      await form.getByLabel(en.contact.fields.nameLabel).fill("Preview only");
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/contact\?topic=corporate$/);
+    });
+  });
+
   for (const locale of LOCALES) {
     test(`renders Contact page, preserves corporate topic, and manages modal popup in ${locale}`, async ({
       page,

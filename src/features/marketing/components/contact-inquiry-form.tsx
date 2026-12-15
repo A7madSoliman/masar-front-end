@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { getFieldA11yProps } from "@/components/ui/form-field";
 import { ContactPreviewDialog } from "./contact-preview-dialog";
 import styles from "./contact-page.module.css";
@@ -18,6 +18,7 @@ export interface ContactFormLabels {
   submit: string;
   previewTitle: string;
   previewNotice: string;
+  requiresJavaScript: string;
   popupReturnHome?: string;
   popupClose?: string;
   validation: {
@@ -35,6 +36,7 @@ interface FieldErrors {
   message?: string;
 }
 
+const subscribe = () => () => {};
 const COUNTRY_CODES = ["+20", "+33", "+971", "+966", "+44", "+1"] as const;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -42,6 +44,11 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Client-side validated Contact inquiry preview with accessible pre-launch dialog.
  */
 export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
+  const hydrated = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [countryCode, setCountryCode] = useState<string>("+20");
@@ -95,7 +102,13 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
 
   return (
     <>
-      <form noValidate onSubmit={handleSubmit} className={styles.form}>
+      {/* Never fall back to a GET containing inquiry details. */}
+      <form
+        method="dialog"
+        noValidate
+        onSubmit={handleSubmit}
+        className={styles.form}
+      >
         <div className={styles.field}>
           <label htmlFor="contact-name" className={styles.label}>
             {labels.nameLabel}
@@ -103,7 +116,6 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
           <input
             ref={nameRef}
             {...nameA11y}
-            name="name"
             type="text"
             autoComplete="name"
             required
@@ -117,7 +129,11 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
             className={`${styles.input} ${errors.name ? styles.inputError : ""}`}
           />
           {errors.name ? (
-            <p id="contact-name-error" role="alert" className={styles.fieldError}>
+            <p
+              id="contact-name-error"
+              role="alert"
+              className={styles.fieldError}
+            >
               {errors.name}
             </p>
           ) : null}
@@ -130,7 +146,6 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
           <input
             ref={emailRef}
             {...emailA11y}
-            name="email"
             type="email"
             autoComplete="email"
             required
@@ -187,7 +202,6 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
             <input
               ref={phoneRef}
               {...phoneA11y}
-              name="phone"
               type="tel"
               autoComplete="tel-national"
               required
@@ -222,7 +236,6 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
           <textarea
             ref={messageRef}
             {...messageA11y}
-            name="message"
             required
             value={message}
             onChange={(e) => {
@@ -244,7 +257,12 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
           ) : null}
         </div>
 
-        <button type="submit" className={styles.submitButton}>
+        {!hydrated && <p>{labels.requiresJavaScript}</p>}
+        <button
+          type="submit"
+          disabled={!hydrated}
+          className={styles.submitButton}
+        >
           {labels.submit}
         </button>
       </form>

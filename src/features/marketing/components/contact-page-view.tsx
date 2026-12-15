@@ -121,6 +121,7 @@ export async function ContactPageView({ topic }: { topic?: string }) {
                     previewTitle: t("previewTitle"),
                     previewNotice: t("previewNotice"),
                     popupReturnHome: t("popupReturnHome"),
+                    requiresJavaScript: t("requiresJavaScript"),
                     popupClose: t("popupClose"),
                     validation: {
                       nameRequired: t("validation.nameRequired"),
@@ -162,12 +163,7 @@ export async function ContactPageView({ topic }: { topic?: string }) {
                     <li key={channel.key} className={styles.channelItem}>
                       <span className={styles.channelIcon} aria-hidden="true">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={channel.icon}
-                          alt=""
-                          width={22}
-                          height={22}
-                        />
+                        <img src={channel.icon} alt="" width={22} height={22} />
                       </span>
                       <div className={styles.channelText}>
                         <p className={styles.channelLabel}>{channel.label}</p>

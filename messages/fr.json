@@ -332,6 +332,7 @@
     "previewTitle": "Mode aperçu du formulaire",
     "previewNotice": "Champs validés localement. L’envoi vers le serveur n’est pas encore activé ; aucune donnée n’a été transmise.",
     "popupReturnHome": "Retour à l’accueil",
+    "requiresJavaScript": "Activez JavaScript pour prévisualiser votre demande localement. Aucune donnée ne sera envoyée.",
     "popupClose": "Fermer la fenêtre",
     "channels": {
       "noticeBadge": "Canaux de pré-lancement",

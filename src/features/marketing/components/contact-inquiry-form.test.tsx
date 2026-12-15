@@ -23,6 +23,7 @@ const LABELS: ContactFormLabels = {
   previewNotice:
     "Your inquiry has been validated locally. Direct submission will launch soon.",
   popupReturnHome: "Back to Home",
+  requiresJavaScript: "Enable JavaScript to preview.",
   popupClose: "Close dialog",
   validation: {
     nameRequired: "Please enter your name.",
@@ -84,9 +85,10 @@ describe("ContactInquiryForm", () => {
     expect(dialog).toHaveAttribute("open");
     expect(screen.getByText(LABELS.previewTitle)).toBeInTheDocument();
     expect(screen.getByText(LABELS.previewNotice)).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Back to Home" }),
-    ).toHaveAttribute("href", "/en");
+    expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute(
+      "href",
+      "/en",
+    );
     expect(screen.getByLabelText(/Full name/)).not.toHaveAttribute(
       "aria-invalid",
     );
