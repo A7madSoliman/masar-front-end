@@ -1,11 +1,8 @@
+import { HomeCorporate } from "./home-corporate";
 import packages from "./home-packages.module.css";
 import styles from "./home-hero.module.css";
 import Image, { getImageProps } from "next/image";
-import { CheckCircle2 } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { Container } from "@/components/ui/container";
 import { HeroBookingBar } from "@/features/marketing/components/hero-booking-bar";
 import {
   HomeHowItWorks,
@@ -16,7 +13,6 @@ import {
   type ServicePillarItem,
 } from "@/features/marketing/components/home-service-pillars";
 import { LuxuryCtaBanner } from "@/features/marketing/components/luxury-cta-banner";
-import { MotionReveal } from "@/features/marketing/components/motion-primitives";
 import { HomeWhy } from "@/features/marketing/components/home-why";
 import { TestimonialCarousel } from "@/features/marketing/components/testimonial-carousel";
 import { MARKETING_MEDIA } from "@/features/marketing/data/media";
@@ -95,14 +91,6 @@ export async function HomePageView() {
     },
   ];
 
-  const corporatePoints = [
-    t("corporatePoints.one"),
-    t("corporatePoints.two"),
-    t("corporatePoints.three"),
-    t("corporatePoints.four"),
-    t("corporatePoints.five"),
-  ];
-
   const testimonials = [
     {
       quote: tShared("testimonials.quote1"),
@@ -141,7 +129,6 @@ export async function HomePageView() {
   });
   const howLaptopAsset = MARKETING_MEDIA.howLaptop;
   const howPhoneAsset = MARKETING_MEDIA.howPhone;
-  const corpAsset = MARKETING_MEDIA.corporateChauffeur;
   const portraitAsset = MARKETING_MEDIA.clientPortrait;
 
   return (
@@ -227,65 +214,7 @@ export async function HomePageView() {
       {/* 5. Why Choose Us + Commitments Gold Band */}
       <HomeWhy />
 
-      {/* 6. Corporate Solutions Highlight */}
-      <section className="py-16 sm:py-20">
-        <Container>
-          <MotionReveal>
-            <div className="relative overflow-hidden rounded-[var(--radius-lg)] border border-border-gold bg-surface-elevated">
-              <Image
-                src={corpAsset.src}
-                alt={tMedia(corpAsset.altKey)}
-                fill
-                loading="lazy"
-                sizes="(max-width: 1440px) 100vw, 1376px"
-                className="object-cover"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-r from-canvas/95 via-canvas/80 to-canvas/65 rtl:bg-gradient-to-l"
-              />
-
-              <div className="relative grid gap-8 p-8 sm:p-12 lg:grid-cols-2 lg:items-center">
-                <div className="space-y-4 text-start">
-                  <Badge variant="brand" surface="dark">
-                    {t("corporateEyebrow")}
-                  </Badge>
-                  <h2 className="masar-display-lg text-foreground-strong">
-                    {t("corporateTitle")}
-                  </h2>
-                  <div className="pt-2">
-                    <Link
-                      href="/corporate"
-                      className={cn(
-                        buttonVariants({ variant: "primary", size: "lg" }),
-                      )}
-                    >
-                      {t("corporateCta")}
-                    </Link>
-                  </div>
-                </div>
-
-                <ul className="space-y-3 text-start">
-                  {corporatePoints.map((point) => (
-                    <li
-                      key={point}
-                      className="flex items-center gap-3 rounded-[var(--radius-sm)] border border-border-gold bg-surface/85 px-4 py-3 backdrop-blur-sm"
-                    >
-                      <CheckCircle2
-                        aria-hidden="true"
-                        className="size-5 shrink-0 text-brand-primary"
-                      />
-                      <span className="text-sm font-medium text-foreground">
-                        {point}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </MotionReveal>
-        </Container>
-      </section>
+      <HomeCorporate />
 
       {/* 7. Client Testimonials */}
       <TestimonialCarousel
