@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import ar from "../messages/ar.json";
+import en from "../messages/en.json";
+import fr from "../messages/fr.json";
 
 const MARKETING_ROUTES = [
   "/",
@@ -16,6 +19,80 @@ const MARKETING_ROUTES = [
 const LOCALES = ["ar", "en", "fr"] as const;
 
 test.describe("MASAR Marketing Website", () => {
+  test("Services preserves card order, support hours and responsive actions without JavaScript", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      reducedMotion: "reduce",
+    });
+    try {
+      const page = await context.newPage();
+      for (const locale of LOCALES) {
+        await page.goto(`/${locale}/services`);
+        const main = page.getByRole("main");
+        const { cards: services, details } = { ar, en, fr }[locale].services;
+        const cards = main.getByRole("article");
+        await expect(cards.getByRole("heading", { level: 3 })).toHaveText([
+          services.airportTitle,
+          services.executiveTitle,
+          services.hotelsTitle,
+          services.cityTitle,
+          services.intercityTitle,
+          services.vipTitle,
+          details.oneTitle,
+          details.twoTitle,
+          details.threeTitle,
+          details.fourTitle,
+        ]);
+        await expect(cards.last()).toContainText("24/7");
+        await expect(cards.first()).toHaveId("point-to-point");
+        await expect(cards.nth(3)).toHaveId("hourly");
+        for (const width of [320, 400, 768, 1023, 1024, 1099, 1100, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.evaluate(() => document.fonts.ready);
+          const columns = width >= 1100 ? 3 : width >= 768 ? 2 : 1;
+          const positions = await main
+            .locator("#destinations article")
+            .evaluateAll((items) =>
+              items.map((item) => item.getBoundingClientRect().left),
+            );
+          const row = [...new Set(positions)].sort((a, b) => a - b);
+          expect(row).toHaveLength(columns);
+          expect(positions).toEqual(
+            Array(6 / columns)
+              .fill(row)
+              .flat(),
+          );
+          await expect(main.getByRole("link")).toHaveAttribute(
+            "href",
+            `/${locale}/${width >= 1024 ? "corporate" : "booking"}`,
+          );
+          const overflow = await cards.evaluateAll((items) => {
+            const root = document.documentElement;
+            // Decorative glows extend beyond the cards. Check the content boxes.
+            return (
+              root.scrollWidth > root.clientWidth ||
+              items.some((item) => {
+                const { left, right } = item.getBoundingClientRect();
+                return (
+                  left < 0 ||
+                  right > root.clientWidth ||
+                  Array.from(item.children).some(
+                    (child) => child.scrollWidth > child.clientWidth,
+                  )
+                );
+              })
+            );
+          });
+          expect(overflow, `${locale} services at ${width}px`).toBe(false);
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
   test("all localized marketing, legal, and deferred preview routes load cleanly with loaded images", async ({
     page,
   }) => {

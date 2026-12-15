@@ -1,0 +1,310 @@
+.page {
+  overflow-x: clip;
+  background: black;
+  color: white;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  min-height: 504px;
+  padding: 246px 12px 64px;
+  background:
+    url(/images/marketing/services/shade-mobile.svg) center 209px / 579px 510px
+      no-repeat,
+    linear-gradient(#0002, #0003),
+    url(/images/marketing/services/mobile.webp) 54.54% top/cover;
+}
+.hero::before,
+.hero::after,
+.catalog article::before,
+.details::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.hero::before {
+  width: 166.59%;
+  aspect-ratio: 5/3;
+  left: 26.3%;
+  top: calc(100% + 32vw - 55px);
+  transform: translate(-50%, -50%) rotate(-28.51deg) scaleY(-1);
+  background: url(/images/marketing/services/overlay.webp) center/cover;
+  opacity: 0.8;
+}
+.copy {
+  margin: auto;
+  max-width: 675px;
+  text-shadow: 0 2px 6px black;
+}
+.copy h1,
+.catalog h2,
+.details h2,
+.grid h3 {
+  font: 700 32px/1.5 var(--masar-font-display);
+}
+.copy span {
+  display: block;
+  color: #ffdca6;
+}
+.copy p {
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 16px auto 0;
+  max-width: 23em;
+  text-wrap: balance;
+}
+.catalog,
+.details {
+  margin: 48px auto 0;
+  width: min(100% - 32px, 1376px);
+  scroll-margin-top: 100px;
+}
+.catalog h2 {
+  color: var(--color-brand-primary);
+  margin-bottom: 56px;
+}
+@media (max-width: 47.999rem) {
+  .catalog h2 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+.grid {
+  display: grid;
+  gap: 24px;
+  /* The source arranges the cards left to right even in Arabic. */
+  direction: ltr;
+}
+.grid article {
+  min-width: 0;
+  scroll-margin-top: 100px;
+}
+.grid article:dir(rtl) {
+  direction: rtl;
+}
+.grid img {
+  margin: auto;
+}
+.catalog article,
+.details {
+  position: relative;
+}
+.catalog article::before,
+.details::before {
+  inset: -55% -54%;
+  background: url(/images/marketing/services/card-mobile.svg) center/100% 100%
+    no-repeat;
+}
+.catalog,
+.page {
+  isolation: isolate;
+}
+.catalog article {
+  border-radius: 17px;
+  box-shadow:
+    0 0 0 1px #dbb88266,
+    0 4px 20px #d6b3730d;
+  background: black;
+  min-height: 411px;
+  padding-bottom: 14px;
+}
+.catalog img {
+  width: 100%;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.grid h3 {
+  font-size: clamp(22px, 6.8vw, 27.26px);
+  line-height: 1.25;
+  color: #dbb882;
+  margin: 32px 8px 15px;
+}
+.grid p {
+  padding-inline: 16px;
+  font-size: 17px;
+  line-height: 1.8;
+  text-wrap: balance;
+}
+.details {
+  padding: 32px 16px;
+  background: radial-gradient(71% 220% at center, #c79a57 20%, #9c6836);
+  border-radius: 20px;
+  margin-bottom: 44px;
+}
+.details h2 {
+  /* Keep white lettering legible over the brightest gold. */
+  text-shadow:
+    -1px 0 #0004,
+    1px 0 #0004,
+    0 -1px #0004,
+    0 1px #0004;
+  font-size: 26px;
+  line-height: 1.25;
+  margin-bottom: 32px;
+}
+.details article {
+  background: #0e0e0e;
+  border: 2px solid #c79a57;
+  border-radius: 27px;
+  padding: 30px 14px 22px;
+  min-height: 317px;
+  box-shadow: 0 11px 17px -3px #0002;
+}
+.details h3 {
+  margin: 10px 0 13px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #faaf40;
+  font-size: 25px;
+}
+.details p {
+  padding: 0;
+  font-size: 20px;
+}
+@media (min-width: 48rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .catalog h2,
+  .details h2 {
+    font-size: clamp(38px, 4.45vw, 64px);
+    line-height: 1.1;
+  }
+  .hero {
+    padding-top: 260px;
+    background-size:
+      100% 510px,
+      cover,
+      cover;
+  }
+}
+@media (min-width: 64rem) {
+  .hero {
+    min-height: clamp(480px, 41.875vw, 603px);
+    display: flex;
+    align-items: center;
+    padding: 48px max(32px, 50% - 688px);
+    background:
+      url(/images/marketing/services/hero.webp) right center/cover,
+      url(/images/marketing/services/hero-glow.svg) left center/82% auto
+        no-repeat;
+  }
+  .hero::before {
+    width: 161.85%;
+    left: 5.8%;
+    top: 145.28%;
+    transform: translate(-50%, -50%) rotate(-23.32deg) scaleY(-1);
+  }
+  .hero::after {
+    inset: 0;
+    background: linear-gradient(
+      261.19deg,
+      black -37%,
+      #010100 22%,
+      #171f2500 54%
+    );
+  }
+  .copy {
+    margin: 0 0 0 auto;
+    text-align: right;
+    width: 50%;
+    position: relative;
+  }
+  .copy h1 {
+    font-size: clamp(40px, 4.44vw, 64px);
+  }
+  .copy span {
+    color: #dbb882;
+  }
+  .copy p {
+    font-size: clamp(22px, 2.22vw, 32px);
+    margin-top: 20px;
+  }
+  .catalog,
+  .details {
+    width: min(100% - 64px, 1376px);
+  }
+  .catalog {
+    margin-top: 54px;
+  }
+  .catalog h2 {
+    margin-bottom: 42px;
+  }
+  .catalog article {
+    min-height: 537px;
+    border-radius: 20px;
+  }
+  .catalog article::before {
+    inset: -44% -53.5%;
+    background-image: url(/images/marketing/services/card.svg);
+  }
+  .catalog h3 {
+    font-size: clamp(25px, 2.22vw, 32px);
+    margin: 40px 8px 18px;
+  }
+  .catalog p {
+    font-size: 20px;
+  }
+  .details {
+    margin-top: 80px;
+    padding: 40px 32px;
+    margin-bottom: 78px;
+  }
+  .details::before {
+    inset: -55% -25%;
+    background-image: url(/images/marketing/services/details.svg);
+  }
+  .details h2 {
+    margin-bottom: 50px;
+  }
+  .details .grid {
+    gap: 32px;
+  }
+}
+@media (min-width: 1100px) {
+  .catalog .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 56px 40px;
+  }
+  .details .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .catalog article::before,
+  .details::before {
+    animation: glow 2.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (min-width: 64rem) {
+    .hero::after {
+      animation: fade 1s 0.1s cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards;
+    }
+    .copy {
+      animation: enter 0.85s 0.3s cubic-bezier(0, 0, 0.15, 1) backwards;
+    }
+  }
+}
+@keyframes glow {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+  }
+}
