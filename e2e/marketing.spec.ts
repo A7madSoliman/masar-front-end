@@ -19,6 +19,25 @@ const MARKETING_ROUTES = [
 const LOCALES = ["ar", "en", "fr"] as const;
 
 test.describe("MASAR Marketing Website", () => {
+  test("Services keeps the photo covered and limits wave growth on wide screens", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/ar/services");
+    const hero = page.locator("main section").first();
+    for (const width of [1849, 1850, 1920, 2560, 3840]) {
+      await page.setViewportSize({ width, height: 900 });
+      const { size, wave, mask } = await hero.evaluate((element) => ({
+        size: getComputedStyle(element).backgroundSize.split(",")[0],
+        wave: parseFloat(getComputedStyle(element, "::before").width),
+        mask: getComputedStyle(element, "::before").maskImage,
+      }));
+      expect(size).toBe(width >= 1850 ? "cover" : "auto calc(100% - 2px)");
+      expect(wave).toBeCloseTo(Math.min(width, 1920) * 1.6185, 0);
+      expect(mask !== "none").toBe(width > 1920);
+    }
+  });
+
   test("Experience keeps story downloads proportional on wide screens", async ({
     page,
   }) => {
