@@ -333,6 +333,50 @@ test.describe("MASAR Marketing Website", () => {
     }
   });
 
+  test("Shared Footer preserves desktop and mobile geometry, links and non-misleading social indicators", async ({
+    page,
+  }) => {
+    for (const width of [1440, 400] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/ar");
+      await page.evaluate(() => document.fonts.ready);
+
+      const footer = page.locator("footer[data-site-footer]");
+      await footer.scrollIntoViewIfNeeded();
+      await expect(footer).toBeVisible();
+
+      await expect(
+        footer.getByRole("heading", { level: 2, name: "الشركة" }),
+      ).toBeVisible();
+      await expect(
+        footer.getByRole("heading", { level: 2, name: "الوجهات" }),
+      ).toBeVisible();
+      await expect(
+        footer.getByRole("heading", { level: 2, name: "الخدمات" }),
+      ).toBeVisible();
+
+      await expect(
+        footer.getByRole("link", { name: "الشروط والأحكام" }),
+      ).toHaveAttribute("href", "/ar/terms");
+      await expect(
+        footer.getByRole("link", { name: "سياسة الخصوصية" }),
+      ).toHaveAttribute("href", "/ar/privacy");
+
+      // Social channels are rendered as accessible non-navigational indicators (no fake URLs)
+      const socialIcons = footer.locator(
+        'ul[aria-label*="التواصل"] [role="img"]',
+      );
+      await expect(socialIcons).toHaveCount(5);
+
+      const hasOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+      );
+      expect(hasOverflow).toBe(false);
+    }
+  });
+
   test("honors reduced-motion preference without hiding revealed sections", async ({
     page,
   }) => {
