@@ -53,7 +53,12 @@ test.describe("Contact page and preview popup", () => {
       // Valid submission opens native modal dialog
       await nameInput.fill("Salma Mansour");
       await main.getByLabel(contact.fields.emailLabel).fill("salma@masar.test");
-      await main.getByLabel(contact.fields.phoneLabel).fill("1001234567");
+      await main
+        .getByRole("combobox", { name: contact.fields.countryCode })
+        .selectOption("+33");
+      await main
+        .getByLabel(contact.fields.phoneLabel)
+        .fill(locale === "ar" ? "١٠٠ ١٢٣ ٤٥٦٧" : "1001234567");
       await main
         .getByLabel(contact.fields.messageLabel)
         .fill("Executive transfer inquiry for airport arrival and meetings.");

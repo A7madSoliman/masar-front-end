@@ -10,6 +10,7 @@ export interface ContactFormLabels {
   namePlaceholder: string;
   emailLabel: string;
   emailPlaceholder: string;
+  countryCode: string;
   phoneLabel: string;
   phoneHint: string;
   phonePlaceholder: string;
@@ -19,8 +20,8 @@ export interface ContactFormLabels {
   previewTitle: string;
   previewNotice: string;
   requiresJavaScript: string;
-  popupReturnHome?: string;
-  popupClose?: string;
+  popupReturnHome: string;
+  popupClose: string;
   validation: {
     nameRequired: string;
     emailInvalid: string;
@@ -65,9 +66,16 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
   function validate(): FieldErrors {
     const next: FieldErrors = {};
     if (!name.trim()) next.name = labels.validation.nameRequired;
-    if (!EMAIL_PATTERN.test(email.trim()))
+    if (
+      emailRef.current?.validity.typeMismatch ||
+      !EMAIL_PATTERN.test(email.trim())
+    )
       next.email = labels.validation.emailInvalid;
-    if (phone.trim().length < 5) next.phone = labels.validation.phoneRequired;
+    if (
+      !/^\+?[\p{Nd}\s().-]+$/u.test(phone.trim()) ||
+      (phone.match(/\p{Nd}/gu)?.length ?? 0) < 5
+    )
+      next.phone = labels.validation.phoneRequired;
     if (message.trim().length < 10)
       next.message = labels.validation.messageRequired;
     return next;
@@ -178,7 +186,8 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
           >
             <div className={styles.countryWrap}>
               <select
-                aria-label="Country code"
+                aria-label={labels.countryCode}
+                autoComplete="tel-country-code"
                 value={countryCode}
                 onChange={(e) => setCountryCode(e.target.value)}
                 className={styles.countrySelect}
@@ -272,8 +281,8 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
         onClose={() => setDialogOpen(false)}
         title={labels.previewTitle}
         notice={labels.previewNotice}
-        returnHomeLabel={labels.popupReturnHome ?? labels.submit}
-        closeLabel={labels.popupClose ?? "Close"}
+        returnHomeLabel={labels.popupReturnHome}
+        closeLabel={labels.popupClose}
       />
     </>
   );

@@ -13,6 +13,7 @@ const LABELS: ContactFormLabels = {
   namePlaceholder: "Enter your full name",
   emailLabel: "Email address",
   emailPlaceholder: "name@example.com",
+  countryCode: "Country code",
   phoneLabel: "Phone number",
   phoneHint: "Include country code",
   phonePlaceholder: "+20 ...",
@@ -62,6 +63,20 @@ describe("ContactInquiryForm", () => {
     expect(alerts).toHaveLength(4);
     expect(document.querySelector("dialog")).not.toHaveAttribute("open");
   });
+
+  it.each(["abcde", "----.", "12 34"])(
+    "rejects invalid phone input %s",
+    (value) => {
+      renderForm();
+      const phone = screen.getByLabelText(/Phone number/);
+      fireEvent.change(phone, { target: { value } });
+      fireEvent.click(screen.getByRole("button", { name: "Send inquiry" }));
+      expect(phone).toHaveAttribute("aria-invalid", "true");
+      expect(phone).toHaveAccessibleDescription(
+        LABELS.phoneHint + " " + LABELS.validation.phoneRequired,
+      );
+    },
+  );
 
   it("opens and closes the honest pre-launch preview dialog when all inputs are valid", () => {
     renderForm();

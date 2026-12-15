@@ -112,6 +112,7 @@ export async function ContactPageView({ topic }: { topic?: string }) {
                     namePlaceholder: t("fields.namePlaceholder"),
                     emailLabel: t("fields.emailLabel"),
                     emailPlaceholder: t("fields.emailPlaceholder"),
+                    countryCode: t("fields.countryCode"),
                     phoneLabel: t("fields.phoneLabel"),
                     phoneHint: t("fields.phoneHint"),
                     phonePlaceholder: t("fields.phonePlaceholder"),
