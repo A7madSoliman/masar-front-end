@@ -58,8 +58,8 @@
     "destOctober": "Berline exécutive arrivant sous le auvent d'un hôtel d'affaires la nuit",
     "destDowntown": "Berline de luxe traversant un boulevard illuminé du centre-ville au crépuscule",
     "corporateChauffeur": "Chauffeur MASAR accueillant deux dirigeants devant une tour d'affaires vitrée",
-    "experienceAirport": "Chauffeur accueillant un voyageur d'affaires à la sortie d'un terminal international",
-    "experienceCabin": "Dirigeant travaillant calmement à l'arrière d'une berline vitrée teintée",
+    "experienceAirport": "Chauffeur tenant une pancarte à l’arrivée à l’aéroport",
+    "experienceCabin": "Passager installé sur la banquette arrière",
     "ctaLuxurySedan": "Berline noire stationnée devant l'entrée illuminée d'un grand hôtel la nuit",
     "founderOffice": "Silhouette d'un dirigeant devant une baie vitrée face au coucher du soleil",
     "clientPortrait": "Dirigeant d'entreprise debout près d'une berline noire en lumière de fin de journée",
@@ -252,21 +252,22 @@
   "experience": {
     "metaTitle": "Expérience de service",
     "metaDescription": "Là où le raffinement rencontre le professionnalisme dans chaque trajet MASAR.",
-    "heroTitle": "L’alliance du luxe et du professionnalisme",
-    "heroSubtitle": "Bien plus qu’un transport : une expérience personnalisée pensée selon vos exigences.",
+    "heroTitle": "rencontre le professionnalisme",
+    "heroSubtitle": "Bien plus qu’un trajet, une expérience sur mesure.",
     "hospitalityTitle": "Accueil et hospitalité",
-    "hospitalityBody": "Suivi anticipé des vols et accueil serein dès votre arrivée pour une transition fluide du terminal jusqu’au véhicule.",
-    "comfortTitle": "Confort et confidentialité",
-    "comfortBody": "Un habitacle silencieux aux vitres teintées pour travailler, passer vos appels confidentiels ou vous reposer entre deux rendez-vous.",
+    "hospitalityBody": "Votre chauffeur vous accueille dès votre arrivée et veille à chaque détail du trajet.",
+    "comfortTitle": "Confort et intimité",
+    "comfortBody": "Profitez du calme de l’habitacle pour travailler, vous détendre ou préparer la suite de votre journée en toute intimité.",
     "standardsTitle": "Engagement et précision",
     "standards": {
-      "oneTitle": "Ponctualité exemplaire",
-      "oneBody": "Une arrivée anticipée systématique parce que votre agenda est précieux.",
-      "twoTitle": "Discrétion totale",
-      "twoBody": "Respect strict de la confidentialité de chaque passager.",
-      "threeTitle": "Chauffeurs formés",
-      "threeBody": "Professionnels expérimentés dans le protocole d’accueil exécutif."
-    }
+      "oneTitle": "Ponctualité",
+      "oneBody": "Nous arrivons à l’heure par respect pour votre temps.",
+      "twoTitle": "Discrétion",
+      "twoBody": "Nous protégeons votre vie privée et vos données.",
+      "threeTitle": "Professionnalisme",
+      "threeBody": "Nos chauffeurs sont formés aux règles de courtoisie."
+    },
+    "heroLead": "Quand le luxe"
   },
   "services": {
     "metaTitle": "Services",

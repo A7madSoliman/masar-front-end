@@ -1,0 +1,389 @@
+.page {
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+  background: black;
+  color: white;
+  --out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  text-align: center;
+  min-height: 504px;
+  padding: 192px 16px 32px;
+  background:
+    linear-gradient(#00000026, #00000026),
+    url(/images/marketing/experience/mobile.webp) 33.46% center/cover;
+}
+.hero::after,
+.hero::before,
+.wave {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero::after {
+  inset: 0;
+  background: url(/images/marketing/experience/shade.svg) 41% center no-repeat;
+  top: 41.5%;
+  height: 101%;
+  background-size: 145% 100%;
+}
+.wave {
+  z-index: 0;
+  width: min(166.59%, 850px);
+  aspect-ratio: 5/3;
+  left: 26.31%;
+  bottom: 0;
+  transform: translate(-50%, 68.3%) rotate(-28.51deg) scaleY(-1);
+  background: url(/images/marketing/experience/wave.webp) center/cover;
+  opacity: 0.8;
+}
+.copy {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 2px 6px black;
+}
+.copy h1 {
+  font: 700 32px/1.5 var(--masar-font-display);
+}
+.copy span {
+  display: block;
+  color: #ffdca6;
+}
+.copy p {
+  font-size: 18px;
+  line-height: 32px;
+  margin-top: 16px;
+  white-space: pre-line;
+  text-wrap: balance;
+  color: #ffffffe6;
+}
+@media (min-width: 1024px) {
+  .hero {
+    min-height: 603px;
+    padding: 48px max(32px, (100% - 1376px)/2);
+    justify-items: start;
+    text-align: start;
+    /* Keep the 216px top crop at 1440px and preserve headroom on wider screens. */
+    background: url(/images/marketing/experience/hero.webp) 46.4%
+      max(-15vw, 46.85%) / max(137.57%, 1124px) auto no-repeat;
+  }
+  .hero:dir(ltr) {
+    justify-items: end;
+  }
+  .hero::before {
+    inset: -12.8% auto auto -18.68%;
+    width: 82%;
+    height: 151.3%;
+    background: url(/images/marketing/experience/halo.svg) center/100% 100%;
+    z-index: -2;
+    mix-blend-mode: multiply;
+  }
+  .hero::after {
+    inset: -8.54% auto auto 31.46%;
+    width: 104.1%;
+    height: 133.83%;
+    background: linear-gradient(
+      261.19deg,
+      black -1.25%,
+      #010100 54.21%,
+      #171f2500 84.22%
+    );
+  }
+  .wave {
+    z-index: -1;
+    width: min(161.85%, 2800px);
+    left: 17.27%;
+    transform: translate(-50%, 75.82%) rotate(-28.51deg) scaleY(-1);
+  }
+  .copy {
+    width: 49%;
+    max-width: 675px;
+  }
+  .copy h1 {
+    font-size: clamp(42px, 4.45vw, 64px);
+  }
+  .copy span {
+    color: var(--color-brand-primary);
+  }
+  .copy p {
+    font-size: clamp(24px, 2.23vw, 32px);
+    line-height: 1.5;
+    margin-top: 24px;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes grow {
+  from {
+    scale: 0.88;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .copy {
+    animation: rise 1105ms cubic-bezier(0, 0, 0.15, 1) 390ms backwards;
+  }
+  @media (min-width: 1024px) {
+    .copy {
+      animation-duration: 850ms;
+      animation-delay: 300ms;
+    }
+    .hero::after {
+      animation: fade 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) 100ms backwards;
+    }
+    .hero::before {
+      animation:
+        fade 1s ease-out 300ms backwards,
+        grow 1.3s ease-out 300ms backwards;
+    }
+  }
+}
+
+.stories {
+  max-width: 657px;
+  margin: 48px auto;
+  padding-inline: 16px;
+  display: grid;
+  gap: 48px;
+}
+.story {
+  display: grid;
+  align-items: center;
+  gap: 26px;
+}
+.story h2 {
+  width: fit-content;
+  font: 500 clamp(28px, 8vw, 32px)/1.35 var(--masar-font-display);
+  background: linear-gradient(
+    90deg,
+    #bf904e -58.24%,
+    #f6e1b9 -2.35%,
+    #c39553 66.32%,
+    #d6b373 101.45%
+  );
+  background-clip: text;
+  color: transparent;
+}
+.story p {
+  font-size: clamp(20px, 6vw, 24px);
+  line-height: 44px;
+  margin-top: 12px;
+}
+.photo {
+  position: relative;
+  isolation: isolate;
+}
+.photo::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -75% -54% -79% -58%;
+  background: url(/images/marketing/experience/arrival-small.svg) center/100%
+    100%;
+}
+.story:last-child .photo::before {
+  background-image: url(/images/marketing/experience/cabin-small.svg);
+}
+.photo img {
+  width: 100%;
+  border: 1px solid var(--color-brand-primary);
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: left;
+}
+.story:last-child img {
+  aspect-ratio: 625/420;
+}
+@media (min-width: 1024px) {
+  .stories {
+    max-width: 1440px;
+    margin-block: 80px;
+    gap: 80px;
+    padding-inline: 0;
+  }
+  .story {
+    padding-inline: 5.25%;
+    grid-template-columns: 1fr 48.1%;
+    gap: 9.46%;
+  }
+  .story:last-child {
+    padding-inline: 3.6%;
+    grid-template-columns: 46.8% 1fr;
+    gap: 5.4%;
+  }
+  .story:last-child .photo {
+    grid-area: 1/1;
+  }
+  .photo img {
+    border-radius: 20px;
+  }
+  .photo::before {
+    background-image: url(/images/marketing/experience/arrival-glow.svg);
+  }
+  .story:last-child .photo::before {
+    background-image: url(/images/marketing/experience/cabin-glow.svg);
+  }
+  .story h2 {
+    font-size: clamp(36px, 3.89vw, 56px);
+    line-height: 1.15;
+  }
+  .story p {
+    margin-top: 42px;
+    font-size: clamp(24px, 2.5vw, 36px);
+    line-height: 1.23;
+  }
+}
+@keyframes lift {
+  from {
+    translate: 0 22px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story[data-enter] h2 {
+    animation:
+      fade 1260ms var(--out) 630ms backwards,
+      lift 1260ms cubic-bezier(0.16, 1, 0.3, 1) 630ms backwards;
+  }
+  .story[data-enter] .photo::before {
+    animation:
+      fade 1680ms var(--out),
+      grow 1960ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@media (forced-colors: active) {
+  .story h2 {
+    color: CanvasText;
+  }
+}
+
+.standards {
+  max-width: 657px;
+  margin: 0 auto 44px;
+  padding-inline: 16px;
+  text-align: center;
+}
+.panel {
+  position: relative;
+  isolation: isolate;
+  padding: 32px 16px;
+}
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 20px;
+  background: radial-gradient(70.5% 220.5% at center, #c79a57 20.2%, #9c6836);
+}
+.panel h2 {
+  font: 700 26px/1.2 var(--masar-font-display);
+  margin-bottom: 24px;
+  text-shadow: 0 1px 3px #523312;
+}
+.panel ul {
+  display: grid;
+  gap: 24px;
+}
+.panel li {
+  background: #0e0e0e;
+  border: 2px solid #c79a57;
+  border-radius: 27px;
+  padding: 30px 14px;
+  min-height: 317px;
+  box-shadow:
+    0 11px 17px -3px #0002,
+    0 4px 7px -4px #0002;
+}
+.panel span {
+  display: block;
+  margin: auto;
+  width: 100px;
+  height: 100px;
+  background-repeat: no-repeat;
+}
+.driver {
+  background-image: url(/images/marketing/experience/driver.webp);
+  background-size: 247.74% 165.43%;
+  background-position: -82.9px -25.2px;
+}
+.lock {
+  background-image: url(/images/marketing/experience/lock.webp);
+  background-size: 234.77% 157%;
+  background-position: -66.86px -26.18px;
+}
+.clock {
+  background-image: url(/images/marketing/experience/clock.webp);
+  background-size: 250.98% 167.32%;
+  background-position: -75.65px -29.25px;
+}
+.panel h3 {
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 36px;
+  color: var(--color-brand-primary);
+  margin: 10px 0 14px;
+}
+.panel p {
+  font-size: 20px;
+  line-height: 36px;
+  padding-top: 16px;
+  border-top: 1px solid #faaf40;
+  text-wrap: balance;
+}
+@media (min-width: 1024px) {
+  .standards {
+    max-width: 1440px;
+    margin-bottom: 78px;
+    padding-inline: 32px;
+    isolation: isolate;
+  }
+  .panel {
+    padding: 40px 32px;
+  }
+  .panel::after {
+    content: "";
+    position: absolute;
+    inset: -54% -23% -50% -24%;
+    background: url(/images/marketing/experience/panel-glow.svg) center/100%
+      100%;
+    z-index: -2;
+  }
+  .panel h2 {
+    font-size: 64px;
+    line-height: 1.05;
+    margin-bottom: 59px;
+  }
+  .panel ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+  }
+  .panel li {
+    filter: drop-shadow(0 4px 5px #faaf4040);
+  }
+}
+@keyframes expand {
+  from {
+    scale: 0.7;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel[data-enter]::after {
+    animation: expand 2.8s var(--out);
+  }
+}

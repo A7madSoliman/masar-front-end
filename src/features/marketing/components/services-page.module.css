@@ -191,16 +191,36 @@
     display: flex;
     align-items: center;
     padding: 48px max(32px, 50% - 688px);
+    /* The 603px frame centers a 601px photo against its right edge. */
     background:
-      url(/images/marketing/services/hero.webp) right center/cover,
+      url(/images/marketing/services/hero.webp) right center / auto
+        calc(100% - 2px) no-repeat,
       url(/images/marketing/services/hero-glow.svg) left center/82% auto
         no-repeat;
   }
+  @media (min-width: 1850px) {
+    .hero {
+      background-size:
+        cover,
+        82% auto;
+    }
+  }
   .hero::before {
-    width: 161.85%;
+    /* Cap the wave at its 1920px composition so it stays below the faces. */
+    width: min(161.85%, 3107.52px);
     left: 5.8%;
     top: 145.28%;
     transform: translate(-50%, -50%) rotate(-23.32deg) scaleY(-1);
+  }
+  @media (width > 1920px) {
+    .hero::before {
+      /* Blend the exposed edge of the capped artwork into the photo. */
+      mask-image: linear-gradient(
+        to right,
+        black calc(100% - min(40vw - 768px, 550px)),
+        transparent
+      );
+    }
   }
   .hero::after {
     inset: 0;

@@ -19,6 +19,77 @@ const MARKETING_ROUTES = [
 const LOCALES = ["ar", "en", "fr"] as const;
 
 test.describe("MASAR Marketing Website", () => {
+  test("Services keeps the photo covered and limits wave growth on wide screens", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/ar/services");
+    const hero = page.locator("main section").first();
+    for (const width of [1849, 1850, 1920, 2560, 3840]) {
+      await page.setViewportSize({ width, height: 900 });
+      const { size, wave, mask } = await hero.evaluate((element) => ({
+        size: getComputedStyle(element).backgroundSize.split(",")[0],
+        wave: parseFloat(getComputedStyle(element, "::before").width),
+        mask: getComputedStyle(element, "::before").maskImage,
+      }));
+      expect(size).toBe(width >= 1850 ? "cover" : "auto calc(100% - 2px)");
+      expect(wave).toBeCloseTo(Math.min(width, 1920) * 1.6185, 0);
+      expect(mask !== "none").toBe(width > 1920);
+    }
+  });
+
+  test("Experience keeps story downloads proportional on wide screens", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 3840, height: 900 });
+    await page.goto("/en/experience");
+    for (const alt of [
+      en.mediaAlt.experienceAirport,
+      en.mediaAlt.experienceCabin,
+    ]) {
+      const photo = page.getByRole("img", { name: alt });
+      await expect(photo).toHaveAttribute("loading", "lazy");
+      await photo.scrollIntoViewIfNeeded();
+      const ratio = await photo.evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+        const width = Number(new URL(img.currentSrc).searchParams.get("w"));
+        return width / (img.clientWidth * window.devicePixelRatio);
+      });
+      expect(ratio).toBeGreaterThanOrEqual(1);
+      expect(ratio).toBeLessThan(1.5);
+    }
+  });
+
+  for (const locale of LOCALES) {
+    test(`Experience content and closing actions in ${locale}`, async ({
+      page,
+    }) => {
+      const { experience, shared } = { ar, en, fr }[locale];
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(`/${locale}/experience`);
+      const main = page.getByRole("main");
+      await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+        `${experience.heroLead} ${experience.heroTitle}`,
+      );
+      await expect(main).not.toContainText(/[?�]/);
+      await expect(main.getByRole("heading", { level: 3 })).toHaveText([
+        experience.standards.threeTitle,
+        experience.standards.twoTitle,
+        experience.standards.oneTitle,
+      ]);
+      for (const width of [1440, 400]) {
+        await page.setViewportSize({ width, height: 900 });
+        const action = main.getByRole("link");
+        await expect(action).toHaveAccessibleName(
+          width === 1440 ? shared.ctaCorporate : shared.ctaBook,
+        );
+        await expect(action).toHaveAttribute(
+          "href",
+          `/${locale}/${width === 1440 ? "contact?topic=corporate" : "booking"}`,
+        );
+      }
+    });
+  }
   test("leaving the Corporate quote link does not replay the hero entrance", async ({
     page,
   }) => {
@@ -297,7 +368,13 @@ test.describe("MASAR Marketing Website", () => {
     for (const viewport of viewports) {
       await page.setViewportSize(viewport);
       for (const locale of LOCALES) {
-        for (const route of ["/", "/services", "/corporate", "/contact"]) {
+        for (const route of [
+          "/",
+          "/services",
+          "/corporate",
+          "/experience",
+          "/contact",
+        ]) {
           const target = route === "/" ? `/${locale}` : `/${locale}${route}`;
           await page.goto(target);
 
