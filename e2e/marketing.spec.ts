@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import ar from "../messages/ar.json";
+import en from "../messages/en.json";
+import fr from "../messages/fr.json";
 
 const MARKETING_ROUTES = [
   "/",
@@ -28,14 +31,39 @@ test.describe("MASAR Marketing Website", () => {
       for (const locale of LOCALES) {
         await page.goto(`/${locale}/services`);
         const main = page.getByRole("main");
-        await expect(main).toContainText("24/7");
+        const { cards: services, details } = { ar, en, fr }[locale].services;
         const cards = main.getByRole("article");
-        await expect(cards).toHaveCount(10);
+        await expect(cards.getByRole("heading", { level: 3 })).toHaveText([
+          services.airportTitle,
+          services.executiveTitle,
+          services.hotelsTitle,
+          services.cityTitle,
+          services.intercityTitle,
+          services.vipTitle,
+          details.oneTitle,
+          details.twoTitle,
+          details.threeTitle,
+          details.fourTitle,
+        ]);
+        await expect(cards.last()).toContainText("24/7");
         await expect(cards.first()).toHaveId("point-to-point");
         await expect(cards.nth(3)).toHaveId("hourly");
-        for (const width of [320, 400, 1024, 1100, 1440]) {
+        for (const width of [320, 400, 768, 1023, 1024, 1099, 1100, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.evaluate(() => document.fonts.ready);
+          const columns = width >= 1100 ? 3 : width >= 768 ? 2 : 1;
+          const positions = await main
+            .locator("#destinations article")
+            .evaluateAll((items) =>
+              items.map((item) => item.getBoundingClientRect().left),
+            );
+          const row = [...new Set(positions)].sort((a, b) => a - b);
+          expect(row).toHaveLength(columns);
+          expect(positions).toEqual(
+            Array(6 / columns)
+              .fill(row)
+              .flat(),
+          );
           await expect(main.getByRole("link")).toHaveAttribute(
             "href",
             `/${locale}/${width >= 1024 ? "corporate" : "booking"}`,
