@@ -348,32 +348,32 @@
   "legal": {
     "terms": {
       "metaTitle": "Conditions générales",
-      "metaDescription": "Cadre pré-lancement des conditions générales de service MASAR.",
+      "metaDescription": "Vous pouvez consulter les services, les destinations et les offres de MASAR pour les entreprises. Projet en attente de validation juridique",
       "title": "Conditions générales",
-      "noticeTitle": "Publication pré-lancement",
-      "noticeBody": "Cette page présente la structure approuvée des Conditions générales MASAR. Les clauses définitives seront publiées avant l’ouverture des réservations.",
+      "noticeTitle": "Aperçu",
+      "noticeBody": "Projet en attente de validation juridique",
       "sections": {
-        "oneTitle": "1. Périmètre du service",
-        "oneBody": "Cette section précisera la couverture des services particuliers et entreprises ainsi que les modalités de confirmation.",
-        "twoTitle": "2. Horaires et modifications",
-        "twoBody": "Cette section détaillera les délais d’attente, les conditions de modification et les engagements opérationnels.",
-        "threeTitle": "3. Mentions et droit applicable",
-        "threeBody": "Cette section indiquera les informations légales de l’entité exploitante avant le lancement public."
+        "oneTitle": "Utilisation du site",
+        "oneBody": "Vous pouvez consulter les services, les destinations et les offres de MASAR pour les entreprises. Le site est en version de démonstration. Les pages de réservation et de connexion ne permettent pas de réserver un véhicule, de payer ou de se connecter à un compte.",
+        "twoTitle": "Tarifs et disponibilité",
+        "twoBody": "Le montant de 120 USD affiché pour chaque formule sur la page d’accueil est donné à titre d’exemple. Il ne fixe pas le prix de votre trajet. Choisir une formule ouvre la démonstration sans vérifier la disponibilité des véhicules ni calculer le tarif du parcours.",
+        "threeTitle": "Demandes de devis",
+        "threeBody": "Le lien de demande de devis pour les entreprises ouvre la page de contact. Avec JavaScript activé, vous pouvez tester le formulaire. Le message de confirmation signale une simulation. Il ne signifie pas que MASAR a reçu une demande, établi un devis ou confirmé un trajet."
       }
     },
     "privacy": {
       "metaTitle": "Politique de confidentialité",
-      "metaDescription": "Cadre pré-lancement de la politique de confidentialité MASAR.",
+      "metaDescription": "Préférence linguistique et formulaires de la démonstration MASAR. Projet en attente de validation juridique.",
       "title": "Politique de confidentialité",
-      "noticeTitle": "Publication pré-lancement",
-      "noticeBody": "Cette page présente la structure approuvée de la Politique de confidentialité MASAR. Les mentions complètes de traitement seront publiées avant l’activation des comptes.",
+      "noticeTitle": "Aperçu",
+      "noticeBody": "Projet en attente de validation juridique",
       "sections": {
-        "oneTitle": "1. Données actuelles",
-        "oneBody": "Le site enregistre uniquement le cookie de préférence linguistique (NEXT_LOCALE) sans collecter de réservations ni de comptes.",
-        "twoTitle": "2. Préférence de langue",
-        "twoBody": "Le choix de langue sert exclusivement à conserver l’affichage et le sens de lecture sélectionnés.",
-        "threeTitle": "3. Droits et contact",
-        "threeBody": "Les coordonnées du responsable des données et les procédures d’accès ou de suppression seront publiées lors du lancement des services."
+        "oneTitle": "Votre langue de navigation",
+        "oneBody": "Lorsque vous ouvrez une page, le site mémorise la langue indiquée dans son adresse à l’aide du cookie NEXT_LOCALE. Ce cookie a une durée de vie maximale d’un an. Si l’adresse ne précise pas de langue, le site utilise cette préférence ou, à défaut, l’arabe.",
+        "twoTitle": "Formulaire de contact",
+        "twoBody": "Le formulaire vérifie les champs dans votre navigateur. Cette démonstration ne transmet pas le contenu du formulaire à MASAR. Vous pouvez utiliser des données fictives pour le tester. Le message qui apparaît ensuite confirme uniquement que les champs sont valides.",
+        "threeTitle": "Réservation et connexion",
+        "threeBody": "Avec JavaScript actif, le formulaire d’accueil ouvre la démonstration sans inclure vos données dans l’adresse. Si le script n’est pas chargé, ces données peuvent apparaître dans l’adresse lors de l’envoi. Utilisez des données fictives. La démonstration ne permet ni de réserver ni de se connecter."
       }
     }
   },
