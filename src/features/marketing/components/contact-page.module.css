@@ -96,7 +96,7 @@
   padding: 0 28px;
   border-radius: 24px;
   background: var(--gradient-brand-cta);
-  color: #ffffff;
+  color: #000000;
   font-family: var(--masar-font-sans);
   font-size: 1.125rem;
   font-weight: 600;
@@ -398,7 +398,7 @@
   border: 0;
   border-radius: 24px;
   background: var(--gradient-brand-cta);
-  color: #ffffff;
+  color: #000000;
   font-family: var(--masar-font-sans);
   font-size: 1.125rem;
   font-weight: 600;
@@ -677,7 +677,7 @@
   height: 48px;
   border-radius: 24px;
   background: var(--gradient-brand-cta);
-  color: #ffffff;
+  color: #000000;
   font-family: var(--masar-font-sans);
   font-size: 1.125rem;
   font-weight: 600;
