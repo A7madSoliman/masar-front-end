@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
 import { LuxuryCtaBanner } from "@/features/marketing/components/luxury-cta-banner";
-import { MarketingHero } from "@/features/marketing/components/marketing-hero";
+import styles from "./experience-page.module.css";
 import { MotionReveal } from "@/features/marketing/components/motion-primitives";
 import { MARKETING_MEDIA } from "@/features/marketing/data/media";
 
@@ -47,13 +47,16 @@ export async function ExperiencePageView() {
   ];
 
   return (
-    <main id="main-content" tabIndex={-1}>
-      <MarketingHero
-        asset={airportAsset}
-        alt={tMedia(airportAsset.altKey)}
-        title={t("heroTitle")}
-        subtitle={t("heroSubtitle")}
-      />
+    <main id="main-content" tabIndex={-1} className={styles.page}>
+      <section className={styles.hero}>
+        <div className={styles.wave} aria-hidden="true" />
+        <div className={styles.copy}>
+          <h1>
+            <span>{t("heroLead")}</span> {t("heroTitle")}
+          </h1>
+          <p>{t("heroSubtitle")}</p>
+        </div>
+      </section>
 
       <section className="py-16 sm:py-20">
         <Container className="space-y-16">

@@ -104,7 +104,10 @@
     "ctaCorporate": "Contact corporate team"
   },
   "home": {
-    "closing": { "title": "Luxury on every journey", "action": "Book now" },
+    "closing": {
+      "title": "Luxury on every journey",
+      "action": "Book now"
+    },
     "feedback": {
       "title": "What our clients say about us.",
       "preview": "Illustrative examples, not real customer reviews",
@@ -249,8 +252,8 @@
   "experience": {
     "metaTitle": "Service Experience",
     "metaDescription": "Where quiet luxury meets disciplined professionalism in every MASAR journey.",
-    "heroTitle": "Where Luxury Meets Professionalism",
-    "heroSubtitle": "More than transportation—a composed, personalized travel experience built around your schedule.",
+    "heroTitle": "meets professionalism",
+    "heroSubtitle": "More than a ride, each journey is tailored to you.",
     "hospitalityTitle": "Arrival & Hospitality",
     "hospitalityBody": "From proactive flight tracking to a calm terminal welcome, every transition from arrivals hall to vehicle feels effortless.",
     "comfortTitle": "Comfort & Privacy",
@@ -263,7 +266,8 @@
       "twoBody": "Strict respect for passenger confidentiality and private conversations.",
       "threeTitle": "Trained Chauffeurs",
       "threeBody": "Courteous professionals versed in executive etiquette and route mastery."
-    }
+    },
+    "heroLead": "Where luxury"
   },
   "services": {
     "metaTitle": "Services",
