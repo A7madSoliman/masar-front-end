@@ -56,7 +56,7 @@ export async function SiteHeader() {
             "flex flex-wrap items-center gap-2 sm:gap-3",
           )}
         >
-          <LanguageSwitcher compactOnHome label={tSwitcher("label")} />
+          <LanguageSwitcher compact label={tSwitcher("label")} />
           <Link
             href="/login"
             className={cn(

@@ -79,19 +79,18 @@ function LanguageLinksWithState({ label }: { label: string }) {
 
 export function LanguageSwitcher({
   label,
-  compactOnHome,
+  compact,
 }: {
   label: string;
-  compactOnHome?: boolean;
+  compact?: boolean;
 }) {
-  const pathname = usePathname();
   const locale = useLocale();
   const links = (
     <Suspense fallback={<LanguageLinks label={label} />}>
       <LanguageLinksWithState label={label} />
     </Suspense>
   );
-  if (!compactOnHome || pathname !== "/") return links;
+  if (!compact) return links;
   const target = locale === "ar" ? "en" : "ar";
   return (
     <details

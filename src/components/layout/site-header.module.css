@@ -1,5 +1,5 @@
-/* Scope the shared shell to the homepage, including server-rendered navigation. */
-body:has([data-home-hero]) .header {
+/* Shared obsidian navigation bar applied consistently across all localized routes. */
+.header {
   background: black;
   border: 0;
   .row {
