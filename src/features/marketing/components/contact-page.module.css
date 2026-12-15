@@ -176,6 +176,12 @@
   gap: 40px;
 }
 
+.formColumn,
+.visualColumn {
+  min-width: 0;
+  width: 100%;
+}
+
 /* Match Figma desktop Arabic layout: Form on left, Portrait + Channels on right */
 :global(html[dir="rtl"]) .formColumn {
   order: 2;
@@ -596,6 +602,7 @@
   height: 280px;
   flex-shrink: 0;
   overflow: hidden;
+  transform: scaleX(-1);
 }
 
 .illLayer {
@@ -694,7 +701,7 @@
 
 @media (max-width: 1023px) {
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 48px;
   }
 
