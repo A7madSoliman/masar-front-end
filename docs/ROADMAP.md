@@ -9,8 +9,8 @@
 5. Testing and CI foundations — completed (MASAR-005).
 6. Design foundation — completed (MASAR-006).
 7. Marketing website — split into two delivery milestones:
-   - **MASAR-007A**: Homepage and Shared Layout — in progress (ready for owner merge approval).
-   - **MASAR-007B**: Remaining Marketing Pages (About, Services, Corporate, Experience, Contact, Legal) — pending (current routes remain provisional).
+   - **MASAR-007A**: Homepage and Shared Layout — completed.
+   - **MASAR-007B**: Remaining Marketing Pages (About, Services, Corporate, Experience, Contact, Legal) — in progress (About page implemented and awaiting owner visual approval; Services, Corporate, Experience, Contact and Legal remain provisional).
 8. Booking system.
 9. Authentication.
 10. Corporate dashboard.
