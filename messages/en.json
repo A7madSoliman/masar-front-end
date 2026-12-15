@@ -158,7 +158,28 @@
       "four": "Bespoke hosting for delegations and VIP guests",
       "five": "Unified mobility coverage for teams and leadership"
     },
-    "corporateCta": "Explore corporate solutions"
+    "corporateCta": "Explore corporate solutions",
+    "why": {
+      "heading": "Why Choose Us?",
+      "privacy": {
+        "title": "Privacy",
+        "body": "We value your executives’ privacy during strategic conversations and conference calls on the road.",
+        "value": "Privacy",
+        "label": "In conversation"
+      },
+      "precision": {
+        "title": "Strict Punctuality",
+        "body": "Respecting your schedule starts with planning ahead and allowing time for the unexpected.",
+        "value": "Timing",
+        "label": "On your schedule"
+      },
+      "prestige": {
+        "title": "Prestige and Dignity",
+        "body": "Refined travel for official delegations and executives reflects the distinction of your organisation.",
+        "value": "Poise",
+        "label": "On the road"
+      }
+    }
   },
   "about": {
     "metaTitle": "About Us",

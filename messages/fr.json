@@ -158,7 +158,28 @@
       "four": "Accueil sur mesure pour délégations et invités VIP",
       "five": "Couverture complète pour équipes et dirigeants"
     },
-    "corporateCta": "Découvrir l’offre entreprises"
+    "corporateCta": "Découvrir l’offre entreprises",
+    "why": {
+      "heading": "Pourquoi nous choisir ?",
+      "privacy": {
+        "title": "Confidentialité",
+        "body": "Nous tenons à la discrétion des échanges stratégiques et des réunions téléphoniques de vos dirigeants en déplacement.",
+        "value": "Discrétion",
+        "label": "Dans les échanges"
+      },
+      "precision": {
+        "title": "Ponctualité rigoureuse",
+        "body": "Le respect de vos horaires commence par la préparation du trajet et la prise en compte des imprévus.",
+        "value": "Rigueur",
+        "label": "Dans les horaires"
+      },
+      "prestige": {
+        "title": "Prestige et dignité",
+        "body": "Des déplacements raffinés pour vos délégations officielles et vos dirigeants, à l’image de votre entreprise.",
+        "value": "Allure",
+        "label": "En chemin"
+      }
+    }
   },
   "about": {
     "metaTitle": "À propos",

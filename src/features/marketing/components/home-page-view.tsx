@@ -17,7 +17,7 @@ import {
 } from "@/features/marketing/components/home-service-pillars";
 import { LuxuryCtaBanner } from "@/features/marketing/components/luxury-cta-banner";
 import { MotionReveal } from "@/features/marketing/components/motion-primitives";
-import { ServicePillarsBand } from "@/features/marketing/components/service-pillars-band";
+import { HomeWhy } from "@/features/marketing/components/home-why";
 import { TestimonialCarousel } from "@/features/marketing/components/testimonial-carousel";
 import { MARKETING_MEDIA } from "@/features/marketing/data/media";
 import type { AppLocale } from "@/lib/i18n/routing";
@@ -225,7 +225,7 @@ export async function HomePageView() {
       />
 
       {/* 5. Why Choose Us + Commitments Gold Band */}
-      <ServicePillarsBand />
+      <HomeWhy />
 
       {/* 6. Corporate Solutions Highlight */}
       <section className="py-16 sm:py-20">
