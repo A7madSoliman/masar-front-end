@@ -136,7 +136,8 @@
   padding-inline: 20px;
   border-radius: 24px;
   --cta-fill: none;
-  color: #ffffff;
+  --color-cta-hover-ink: #000000;
+  color: var(--color-cta-hover-ink);
   font-family: var(--font-sans);
   font-size: 20px;
   font-weight: 400;

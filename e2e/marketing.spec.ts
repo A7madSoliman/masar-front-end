@@ -60,9 +60,10 @@ test.describe("MASAR Marketing Website", () => {
     expect(await card.evaluate(fill)).toEqual(gold);
     await expect(card).toHaveCSS("outline-style", "solid");
     const footer = page.locator("footer a.primary-cta:visible");
+    await expect(footer).toHaveCSS("color", "rgb(0, 0, 0)");
     await footer.hover();
     expect(await footer.evaluate(fill)).toEqual(gold);
-    await expect(footer).toHaveCSS("color", "rgb(33, 24, 12)");
+    await expect(footer).toHaveCSS("color", "rgb(0, 0, 0)");
     expect((await surface.evaluate(fill))[0]).toBe("0");
   });
 
