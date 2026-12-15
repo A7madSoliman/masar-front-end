@@ -54,7 +54,10 @@ export async function HomeCorporate() {
           ))}
         </ul>
         <div className={styles.glass}>
-          <Link href={{ pathname: "/contact", query: { topic: "corporate" } }}>
+          <Link
+            className="primary-cta"
+            href={{ pathname: "/contact", query: { topic: "corporate" } }}
+          >
             {t("corporateCta")}
           </Link>
         </div>

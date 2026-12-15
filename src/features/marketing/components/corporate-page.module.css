@@ -50,15 +50,9 @@
   min-height: 40px;
   border-radius: 999px;
   padding: 6px 24px;
-  background: var(--gradient-brand-cta);
   color: #211507;
   font-weight: 600;
   text-shadow: none;
-  transition: filter 0.3s;
-}
-.quote:hover span,
-.package a:hover {
-  filter: brightness(1.12);
 }
 .solutions,
 .section {

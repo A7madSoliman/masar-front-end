@@ -63,7 +63,7 @@
       min-height: 32px;
       padding-inline: 10px;
       font-weight: 400;
-      background: var(--color-brand-secondary);
+      --cta-fill: none;
       box-shadow: none;
       font-size: 16px;
     }

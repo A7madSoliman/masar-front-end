@@ -58,14 +58,14 @@ export function HomeClosing({
             desktopCorporateAction ? `${styles.glass} lg:hidden` : styles.glass
           }
         >
-          <span>{action}</span>
+          <span className="primary-cta">{action}</span>
         </Link>
         {desktopCorporateAction && (
           <Link
             href={desktopCorporateHref}
             className={`${styles.glass} hidden lg:block`}
           >
-            <span>{desktopCorporateAction}</span>
+            <span className="primary-cta">{desktopCorporateAction}</span>
           </Link>
         )}
       </div>

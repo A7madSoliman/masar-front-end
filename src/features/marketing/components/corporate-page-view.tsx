@@ -46,7 +46,7 @@ export async function CorporatePageView() {
           <p>{t("heroSubtitle")}</p>
         </div>
         <Link href={corporateQuoteHref} className={styles.quote}>
-          <span>{t("heroCta")}</span>
+          <span className="primary-cta">{t("heroCta")}</span>
         </Link>
       </section>
       <section className={styles.solutions} aria-labelledby="solutions-title">
@@ -84,7 +84,9 @@ export async function CorporatePageView() {
               </CorporateReveal>
               <h3>{t(`packages.${key}Title`)}</h3>
               <p>{t(`packages.${key}Body`)}</p>
-              <Link href={corporateQuoteHref}>{t("packages.cta")}</Link>
+              <Link className="primary-cta" href={corporateQuoteHref}>
+                {t("packages.cta")}
+              </Link>
             </article>
           ))}
         </div>

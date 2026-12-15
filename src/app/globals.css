@@ -13,6 +13,13 @@
     #d6b373 68%,
     #c39553 100%
   );
+  --gradient-brand-cta-hover: linear-gradient(
+    90deg,
+    #d6a354,
+    #f2cd82 50%,
+    #d6a354
+  );
+  --color-cta-hover-ink: #21180c;
   --gradient-brand-metallic: linear-gradient(
     90deg,
     #bf904e 0%,
@@ -181,9 +188,53 @@ html[lang="fr"] {
   }
 }
 
-.bg-brand-gradient {
+.primary-cta {
+  position: relative;
+  isolation: isolate;
   background-color: var(--color-brand-secondary);
-  background-image: var(--gradient-brand-cta);
+  background-image: var(--cta-fill, var(--gradient-brand-cta));
+}
+
+/* Fade a separate fill because gradients cannot transition directly. */
+.primary-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--gradient-brand-cta-hover);
+  opacity: var(--cta-hover-opacity, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .primary-cta {
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-standard);
+  }
+  .primary-cta::before {
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .primary-cta {
+    transition: none;
+  }
+}
+
+/* Glass links and package cards own focus. Only their inner CTA changes. */
+@media (forced-colors: none) {
+  :is(a, button).primary-cta:not(:disabled, [aria-disabled="true"]):is(
+      :hover,
+      :focus-visible,
+      :active
+    ),
+  a:not([aria-disabled="true"]):is(:hover, :focus-visible, :active)
+    .primary-cta {
+    --cta-hover-opacity: 1;
+    color: var(--color-cta-hover-ink);
+  }
 }
 
 .text-brand-gradient {
@@ -284,7 +335,7 @@ html[lang="fr"] {
     outline-offset: 2px;
   }
 
-  .bg-brand-gradient {
+  :is(a, button).primary-cta {
     background-image: none;
     background-color: ButtonFace;
     color: ButtonText;

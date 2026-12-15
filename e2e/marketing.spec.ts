@@ -19,6 +19,53 @@ const MARKETING_ROUTES = [
 const LOCALES = ["ar", "en", "fr"] as const;
 
 test.describe("MASAR Marketing Website", () => {
+  test("primary actions share gold feedback without changing the glass frame", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/en/corporate");
+    await page.evaluate(() => document.fonts.ready);
+    const hero = page.locator("main section").first().getByRole("link");
+    const surface = hero.locator("span");
+    const frame = () =>
+      hero.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return [
+          node.getBoundingClientRect().width,
+          node.getBoundingClientRect().height,
+          style.background,
+          style.border,
+          style.padding,
+          style.backdropFilter,
+        ];
+      });
+    const initial = await frame();
+    const fill = (node: Element) => {
+      const style = getComputedStyle(node, "::before");
+      return [style.opacity, style.backgroundImage];
+    };
+    expect((await surface.evaluate(fill))[0]).toBe("0");
+    await hero.hover({ position: { x: 20, y: 40 } });
+    await expect(surface).toHaveCSS("color", "rgb(33, 24, 12)");
+    const gold = await surface.evaluate(fill);
+    expect(gold).toEqual([
+      "1",
+      "linear-gradient(90deg, rgb(214, 163, 84), rgb(242, 205, 130) 50%, rgb(214, 163, 84))",
+    ]);
+    expect(await frame()).toEqual(initial);
+    await hero.focus();
+    await page.keyboard.press("Tab");
+    const card = page.locator("article a").first();
+    await expect(card).toBeFocused();
+    expect(await card.evaluate(fill)).toEqual(gold);
+    await expect(card).toHaveCSS("outline-style", "solid");
+    const footer = page.locator("footer a.primary-cta:visible");
+    await footer.hover();
+    expect(await footer.evaluate(fill)).toEqual(gold);
+    await expect(footer).toHaveCSS("color", "rgb(33, 24, 12)");
+    expect((await surface.evaluate(fill))[0]).toBe("0");
+  });
+
   test("Corporate cards and actions fit each locale without JavaScript", async ({
     browser,
   }) => {
