@@ -19,6 +19,36 @@ const MARKETING_ROUTES = [
 const LOCALES = ["ar", "en", "fr"] as const;
 
 test.describe("MASAR Marketing Website", () => {
+  for (const locale of LOCALES) {
+    test(`Experience content and closing actions in ${locale}`, async ({
+      page,
+    }) => {
+      const { experience, shared } = { ar, en, fr }[locale];
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(`/${locale}/experience`);
+      const main = page.getByRole("main");
+      await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+        `${experience.heroLead} ${experience.heroTitle}`,
+      );
+      await expect(main).not.toContainText(/[?�]/);
+      await expect(main.getByRole("heading", { level: 3 })).toHaveText([
+        experience.standards.threeTitle,
+        experience.standards.twoTitle,
+        experience.standards.oneTitle,
+      ]);
+      for (const width of [1440, 400]) {
+        await page.setViewportSize({ width, height: 900 });
+        const action = main.getByRole("link");
+        await expect(action).toHaveAccessibleName(
+          width === 1440 ? shared.ctaCorporate : shared.ctaBook,
+        );
+        await expect(action).toHaveAttribute(
+          "href",
+          `/${locale}/${width === 1440 ? "contact?topic=corporate" : "booking"}`,
+        );
+      }
+    });
+  }
   test("leaving the Corporate quote link does not replay the hero entrance", async ({
     page,
   }) => {
@@ -297,7 +327,13 @@ test.describe("MASAR Marketing Website", () => {
     for (const viewport of viewports) {
       await page.setViewportSize(viewport);
       for (const locale of LOCALES) {
-        for (const route of ["/", "/services", "/corporate", "/contact"]) {
+        for (const route of [
+          "/",
+          "/services",
+          "/corporate",
+          "/experience",
+          "/contact",
+        ]) {
           const target = route === "/" ? `/${locale}` : `/${locale}${route}`;
           await page.goto(target);
 
