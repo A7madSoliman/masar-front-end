@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import {
+  getMessages,
+  getTranslations,
+  setRequestLocale,
+} from "next-intl/server";
+import { BookingJourney } from "@/features/booking/booking-journey";
 import { DeferredMilestoneView } from "@/features/marketing/components/deferred-milestone-view";
 import { getLocaleAlternates } from "@/lib/i18n/metadata";
 import { routing } from "@/lib/i18n/routing";
@@ -35,5 +40,10 @@ export default async function BookingPreviewPage({
 
   setRequestLocale(locale);
 
-  return <DeferredMilestoneView milestone="booking" />;
+  const { deferred } = await getMessages({ locale });
+  return (
+    <DeferredMilestoneView milestone="booking">
+      <BookingJourney labels={deferred.booking.journey} />
+    </DeferredMilestoneView>
+  );
 }

@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,8 +20,10 @@ import { cn } from "@/lib/utils";
  */
 export async function DeferredMilestoneView({
   milestone,
+  children,
 }: {
   milestone: "booking" | "login";
+  children?: ReactNode;
 }) {
   const t = await getTranslations(`deferred.${milestone}`);
 
@@ -44,6 +47,7 @@ export async function DeferredMilestoneView({
             </CardDescription>
           </CardHeader>
 
+          {children}
           <CardFooter className="gap-3">
             <Link
               href="/"

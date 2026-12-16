@@ -1,6 +1,6 @@
 # MASAR-008 booking requirements
 
-**Implemented** — The localized booking and login pages are [previews](ARCHITECTURE.md#implemented-marketing-website-masar-007a--masar-007b).
+**Implemented** — The localized `/booking` [foundation](ARCHITECTURE.md#implemented-booking-foundation) validates trip inputs, updates a live summary and supports Next and Back between trip details and an unavailable vehicle step. Drafts last only within the mounted preview. Homepage and package links still open a fresh draft. Login remains a preview. The remaining journey and the end-to-end acceptance criteria below are targets.
 
 **Approved** — This document defines the frontend target. Simulate authentication, availability, holds and payment. Clearly identify simulations throughout, including confirmation. Never collect real card information. See the [product scope](PRODUCT.md), [engineering boundaries](ARCHITECTURE.md#approved-booking-boundaries) and [proposed sequence](ROADMAP.md#proposed-masar-008-sequence).
 
