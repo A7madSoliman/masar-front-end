@@ -1,0 +1,65 @@
+# MASAR-008 booking requirements
+
+**Implemented** — The localized booking and login pages are [previews](ARCHITECTURE.md#implemented-marketing-website-masar-007a--masar-007b).
+
+**Approved** — This document defines the frontend target. Simulate authentication, availability, holds and payment. Clearly identify simulations throughout, including confirmation. Never collect real card information. See the [product scope](PRODUCT.md), [engineering boundaries](ARCHITECTURE.md#approved-booking-boundaries) and [proposed sequence](ROADMAP.md#proposed-masar-008-sequence).
+
+## Approved journey
+
+Use one journey for the homepage form, direct booking page and predefined packages. Carry forward valid inputs and package context without duplicate entry. Future corporate entry uses the same journey. These logical steps can share routes.
+
+1. **Trip details** — Choose service and timing independently. On-demand requests the earliest available service with no guarantee of immediate confirmation.
+2. **Vehicle selection** — Show availability and upfront pricing alongside passenger and luggage capacities. MASAR assigns the physical vehicle. Never offer individual vehicles or registration plates for selection.
+3. **Conditional authentication gateway** — Offer Google Sign-In, email sign-in or registration, and guest checkout without an account. Skip redundant prompts for signed-in customers. Preserve the draft through authentication. Request an email one-time password (OTP) only when verification is needed. Avoid repeating verification for an already verified email identity.
+4. **Passenger and booking contact details** — Distinguish the registered customer (if any), booking contact and passenger. Support booking for oneself or another passenger. Allow an optional flight number for relevant airport trips.
+5. **Booking review and availability revalidation** — Present trip, vehicle, passenger, contact and agreed charges before payment. Recheck availability before creating a hold. Search results alone reserve nothing.
+6. **Temporary reservation hold and online payment** — Create an expiring hold after successful revalidation. Require full online payment before confirmation. Show processing, failure, cancellation and expiration separately. An expired hold requires renewed availability validation and a new hold before payment can proceed.
+7. **Booking confirmation** — Show a booking reference, trip timing and service, vehicle choice, confirmed price and payment status. Future real confirmation requires authoritative backend verification. Client navigation alone can never establish success.
+
+### Vehicle eligibility
+
+| Service        | Scheduled                                                 | On-demand  |
+| -------------- | --------------------------------------------------------- | ---------- |
+| Point-to-point | Class or specific model subject to confirmed availability | Class only |
+| Hourly         | Class or specific model subject to confirmed availability | Class only |
+
+Load price and availability together efficiently. Show loading, empty, error and changed-availability states with appropriate next actions. Keep a minimal stepper, live summary and backward navigation. Retain valid information across steps. When an edit affects price, capacity or availability, invalidate or revalidate affected choices before continuing.
+
+### Price and consent
+
+Calculate custom point-to-point and hourly fares. Use fixed prices for predefined chauffeur packages. The [homepage preview](PRODUCT.md#approved-homepage-package-preview) supplies no live quote.
+
+- **Estimate** — Label an indicative amount clearly.
+- **Valid quote** — Show the current offer, currency and charges for the selected details. Present changed charges for agreement before payment.
+- **Confirmed price** — Protect the agreed price unless the customer agrees to a booking modification.
+
+## Approved design review decisions
+
+The review covered five desktop and five mobile frames. Keep the original layout and premium, minimal direction. Replace legacy EEC branding with MASAR. Use compact vehicle imagery and concise class and model information. Avoid oversized images, galleries, excessive animation and irrelevant specifications.
+
+The journey above incorporates the added authentication gateway, conditional email OTP, booking for others and operational states. Clarify checkout charges, improve mobile reading order so customers can review details before paying, and provide meaningful confirmation details.
+
+## Outside MASAR-008
+
+- Flight ticket uploads, live flight tracking, coupons and promotions, Apple Sign-In and live GPS tracking.
+- Provider portal, driver application, corporate postpaid credit billing and all [future account and administration modules](PRODUCT.md#approved-future-modules).
+- Real authentication or payment integrations, production backend and database work. Payment integration in test mode is a future backend target.
+
+## Open decisions
+
+- Production fare formulas and quote validity rules.
+- Guest verification policy and secure draft persistence across entry points and authentication.
+- Hold duration and production allocation rules.
+- [Market, currency and timezone rules](PRODUCT.md#open-decisions) and [integration contracts and sessions](ARCHITECTURE.md#approved-service-boundary-and-rest-integration).
+
+## Acceptance criteria
+
+Verify the frontend against deterministic simulations.
+
+- Start from each current entry point. Go back and edit the trip. Valid values survive, the summary updates and no sensitive data appears in URLs.
+- Exercise all four service and timing combinations. Switching a scheduled model to on-demand removes the model choice. Capacity changes cannot leave an incompatible selection payable.
+- Compare a custom fare with a fixed package. Distinguish each price state and prevent payment on stale terms or silent changes to a confirmed price.
+- Exercise guest, Google, email registration, email sign-in and existing sessions. Verify draft retention, conditional OTP and both passenger scenarios, including an airport journey without a flight number.
+- Exercise loading, no results, service errors and loss of availability at review. Failed revalidation creates no hold. Expiration blocks use of the old hold.
+- Processing, failed, cancelled or expired payments and direct navigation cannot produce a successful confirmation. Successful simulated full payment yields a clearly simulated reference and summary.
+- Complete the journey on desktop and mobile in Arabic (RTL), English and French (LTR). Verify keyboard navigation, visible focus, accessible labels and errors, announced status changes and reduced motion. Changing language alone preserves market, currency and timezone.

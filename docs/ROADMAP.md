@@ -11,11 +11,20 @@
 7. Marketing website — completed across two delivery milestones:
    - **MASAR-007A**: Homepage and Shared Layout — completed.
    - **MASAR-007B**: Remaining Marketing Pages (About, Services, Corporate, Experience, Contact, Legal) and booking form privacy hardening (`MASAR-007B-01` through `MASAR-007B-07`) — completed. All marketing and legal pages are implemented, visually approved, independently reviewed and merged; production legal approval of Terms and Privacy copy remains a pending pre-launch requirement.
-8. Booking system — next milestone (**MASAR-008**).
-9. Authentication.
+8. [Booking system](BOOKING.md) — next milestone (**MASAR-008**, simulated services).
+9. Authentication — separate from the simulated booking gateway.
 10. Corporate dashboard.
 11. Quality and optimization.
 12. Portfolio and delivery.
 13. Backend development and integration.
 
 Apply the [engineering standards](CONSTITUTION.md) at every milestone. Testing infrastructure and focused optimization have dedicated milestones, while quality, accessibility, security and testing remain part of each change.
+
+## Proposed MASAR-008 sequence
+
+- **MASAR-008A** — Document requirements first. Stop for human review before implementing the booking foundation as a separate task.
+- **MASAR-008B** — Connect trip search, package entry and vehicle selection.
+- **MASAR-008C** — Add conditional authentication, guest access and passenger and booking contact details.
+- **MASAR-008D** — Complete review, holds, simulated checkout and confirmation. Verify the [acceptance criteria](BOOKING.md#acceptance-criteria) across the journey.
+
+**Open** — Placement of the [personal account and platform admin milestones](PRODUCT.md#approved-future-modules) in the wider sequence.

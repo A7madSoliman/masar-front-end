@@ -134,13 +134,21 @@ No environment variables or runtime configuration modules are implemented yet. W
 
 ## Approved service boundary and REST integration
 
-Develop the frontend first. The future backend will use Node.js, Express and PostgreSQL in a separate repository. The frontend will communicate with it over REST. Define API contracts when the relevant work begins.
+Develop the frontend first. Use REST for future backend communication. Define API contracts when the relevant work begins.
+
+**Proposed** — A separate Node.js backend using Express and PostgreSQL. The stack is undecided and no production backend or database is implemented here.
 
 - UI components must not hardcode backend base URLs or parse raw transport responses inline.
 - Keep endpoint functions, request/response validation and data mapping inside the owning feature's `api/` module when real consumers exist. Extract a shared transport helper under `src/lib/` only when concrete duplication justifies it—avoid premature API wrapper abstractions.
 - Validate external API payloads at the boundary before exposing them to UI components.
 - Use MSW at the HTTP boundary during frontend development so feature code stays independent of mock vs. live backends.
 - **Open decisions**: Authentication and session mechanism, direct browser-to-backend calls vs. Next.js server-mediated (BFF) requests, and concrete REST contracts remain open until the authentication, booking, dashboard and backend integration milestones.
+
+## Approved booking boundaries
+
+Apply the [booking requirements](BOOKING.md) within the feature structure above. Compose entry points through the app or a narrow booking feature export. Reuse shared design primitives and server-render the surrounding layout. Keep interactive steps in client components with local state. Prefer the approved React Hook Form and Zod direction when needed. A multi-step journey alone does not justify a global state library.
+
+Keep realistic, deterministic simulations clearly labeled. Separate simulated service outcomes from presentation where useful. Use MSW when mocking HTTP. Avoid speculative service layers, microservices, Redis and queues. Keep personal data, sensitive trip details, credentials and tokens out of URLs, including during entry, authentication and navigation.
 
 ## Approved error-handling conventions
 
