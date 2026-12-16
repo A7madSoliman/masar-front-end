@@ -60,7 +60,10 @@ export function activeFields(trip: Trip): Field[] {
 
 export function validateTrip(trip: Trip) {
   const errors: Partial<
-    Record<Field, "required" | "positive" | "count" | "invalidSchedule">
+    Record<
+      Field,
+      "required" | "positive" | "passengerCount" | "count" | "invalidSchedule"
+    >
   > = {};
   for (const field of activeFields(trip)) {
     const value = trip[field].trim();
@@ -71,7 +74,7 @@ export function validateTrip(trip: Trip) {
         !Number.isSafeInteger(Number(value)) ||
         (field === "passengers" && Number(value) < 1)
       )
-        errors[field] = field === "passengers" ? "positive" : "count";
+        errors[field] = field === "passengers" ? "passengerCount" : "count";
     } else if (
       field === "hours" &&
       (!Number.isFinite(Number(value)) || Number(value) <= 0)
