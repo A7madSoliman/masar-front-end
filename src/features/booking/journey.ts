@@ -176,7 +176,10 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         trip.service !== draft.trip.service ||
         trip.timing !== draft.trip.timing ||
         activeFields(trip).some((field) => trip[field] !== draft.trip[field]);
-      const packageId = trip.service === "hourly" ? undefined : draft.packageId;
+      const packageChanged =
+        trip.service !== "pointToPoint" ||
+        trip.destination !== draft.trip.destination;
+      const packageId = packageChanged ? undefined : draft.packageId;
       return {
         step: changed ? "trip" : step,
         draft: {

@@ -130,6 +130,24 @@ describe("booking journey", () => {
 
     const cleared = journeyReducer(fromPackage, { type: "clearPackage" });
     expect(cleared.draft.packageId).toBeUndefined();
+
+    // Editing destination invalidates package context and any fixed-package quote
+    const withQuote: Journey = {
+      step: "vehicle",
+      draft: {
+        ...fromPackage.draft,
+        vehicle: { kind: "class", classId: "executive-sedan" },
+        quote: sampleQuote,
+      },
+    };
+    const editedDestination = journeyReducer(withQuote, {
+      type: "edit",
+      changes: { destination: "Custom Destination" },
+    });
+    expect(editedDestination.step).toBe("trip");
+    expect(editedDestination.draft.packageId).toBeUndefined();
+    expect(editedDestination.draft.vehicle).toBeUndefined();
+    expect(editedDestination.draft.quote).toBeUndefined();
   });
 
   it("enforces eligibility rules on vehicle selection", () => {

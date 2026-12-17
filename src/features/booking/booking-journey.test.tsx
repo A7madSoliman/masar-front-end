@@ -143,4 +143,79 @@ describe("BookingJourney", () => {
       screen.queryByRole("button", { name: /Mercedes-Benz E-Class/ }),
     ).not.toBeInTheDocument();
   });
+
+  it("recovers from a rejected vehicle-search promise without getting stuck loading", async () => {
+    let attempts = 0;
+    const flakySearch: VehicleSearchService = async (query) => {
+      attempts += 1;
+      if (attempts === 1) {
+        throw new Error("Simulated network failure");
+      }
+      return evaluateSimulatedVehicleSearch(query);
+    };
+
+    render(
+      <BookingJourney
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={flakySearch}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: labels.onDemand }));
+    fireEvent.change(screen.getByLabelText(labels.pickup, { exact: false }), {
+      target: { value: "Zamalek" },
+    });
+    fireEvent.change(
+      screen.getByLabelText(labels.destination, { exact: false }),
+      { target: { value: "Cairo Airport" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: labels.next }));
+
+    await waitFor(() => {
+      expect(screen.getByText(labels.errorTitle)).toBeVisible();
+    });
+    expect(screen.queryByText(labels.loadingVehicles)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: labels.retry }));
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+  });
+
+  it("invalidates package context and switches to custom fare when destination is edited", async () => {
+    stageBookingHandoff({ kind: "package", packageId: "pyramids" });
+    render(
+      <BookingJourney
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+      />,
+    );
+
+    expect(screen.getAllByText(labels.packageSelected)).toHaveLength(2);
+    fireEvent.change(
+      screen.getByLabelText(labels.destination, { exact: false }),
+      { target: { value: "New Administrative Capital" } },
+    );
+    expect(screen.queryByText(labels.packageSelected)).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(labels.pickup, { exact: false }), {
+      target: { value: "Downtown Cairo" },
+    });
+    fireEvent.change(screen.getByLabelText(labels.date, { exact: false }), {
+      target: { value: "2026-12-22" },
+    });
+    fireEvent.change(screen.getByLabelText(labels.time, { exact: false }), {
+      target: { value: "10:00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: labels.next }));
+
+    await waitFor(() => {
+      expect(screen.getByText(labels.customFare)).toBeVisible();
+    });
+    expect(screen.queryByText(labels.fixedPackageFare)).not.toBeInTheDocument();
+  });
 });

@@ -97,10 +97,17 @@ export function BookingJourney({
     setSearchLoading(true);
     setSearchResult(null);
     const query = buildVehicleSearchQuery(trip, packageId);
-    const result = await searchVehicles(query);
-    if (searchRequestId.current === requestId) {
-      setSearchResult(result);
-      setSearchLoading(false);
+    try {
+      const result = await searchVehicles(query);
+      if (searchRequestId.current === requestId) {
+        setSearchResult(result);
+        setSearchLoading(false);
+      }
+    } catch {
+      if (searchRequestId.current === requestId) {
+        setSearchResult({ status: "error", code: "SERVICE_UNAVAILABLE" });
+        setSearchLoading(false);
+      }
     }
   }, [packageId, searchVehicles, trip]);
 
