@@ -146,9 +146,9 @@ Develop the frontend first. Use REST for future backend communication. Define AP
 
 ## Implemented booking foundation
 
-The localized booking page composes the existing server-rendered preview with [BookingJourney](../src/features/booking/booking-journey.tsx). Only the journey labels cross that client boundary. The [feature reducer](../src/features/booking/journey.ts) owns an in-memory draft. Active fields drive validation and summary content. Inactive values survive mode changes. Any change to active search criteria clears a prior vehicle choice because there is no availability service yet.
+The localized booking page composes the existing server-rendered preview with [BookingJourney](../src/features/booking/booking-journey.tsx). Only the journey and package labels cross that client boundary. The [feature reducer](../src/features/booking/journey.ts) owns an in-memory draft, hydrated from a one-shot in-memory [handoff](../src/features/booking/handoff.ts) staged by the homepage search bar or package cards without URL or storage serialization. Active fields drive validation and summary content. Inactive values survive mode changes. Any change to active search criteria clears a prior vehicle selection and quote.
 
-The form disables input before hydration, omits field names and uses the homepage's dialog submission pattern. It makes no booking requests. Validation checks required fields, count ranges, positive duration and calendar and clock syntax. Schedule eligibility and timezone policy remain open.
+Vehicle availability and illustrative USD pricing run through a narrow async [simulation boundary](../src/features/booking/vehicle-search.ts) supporting Point-to-Point and Hourly custom fares, fixed package fares, scheduled class/model eligibility, on-demand class-only eligibility, capacity filtering, and deterministic loading, empty and recoverable error states. The form disables input before hydration, omits field names and uses the homepage's dialog submission pattern. It makes no network booking requests. Validation checks required fields, count ranges, positive duration and calendar and clock syntax. Schedule eligibility, timezone policy, authentication, passenger details, holds and payment remain deferred.
 
 ## Approved booking boundaries
 

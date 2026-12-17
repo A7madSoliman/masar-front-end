@@ -492,6 +492,7 @@ test.describe("MASAR Marketing Website", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/ar");
     const hero = page.locator("[data-home-hero]");
+    await expect(hero.locator('button[type="submit"]')).toBeEnabled();
     await expect(hero.getByText("20 ديسمبر 2026")).toBeVisible();
     await expect(hero.getByText("09:00 صباحاً")).toBeVisible();
     await hero.getByLabel("التاريخ").fill("2026-09-20");
