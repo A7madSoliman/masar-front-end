@@ -48,7 +48,21 @@ describe("booking journey", () => {
     );
     const next = journeyReducer(ready, { type: "next" });
     expect(next.step).toBe("vehicle");
-    expect(journeyReducer(next, { type: "next" })).toEqual(next);
+    const gateway = journeyReducer(next, { type: "next" });
+    expect(gateway.step).toBe("gateway");
+    const missing = { ...next, draft: { trip } };
+    expect(journeyReducer(missing, { type: "next" })).toEqual(missing);
+    const signed = journeyReducer(gateway, {
+      type: "access",
+      access: { kind: "customer", email: "demo@example.com" },
+    });
+    expect(signed.draft.quote).toEqual(sampleQuote);
+    expect(
+      journeyReducer(journeyReducer(signed, { type: "back" }), {
+        type: "next",
+      }),
+    ).toEqual(signed);
+    expect(journeyReducer(signed, { type: "next" })).toEqual(signed);
     expect(journeyReducer(next, { type: "back" })).toEqual(ready);
   });
 
