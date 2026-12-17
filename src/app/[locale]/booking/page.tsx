@@ -40,10 +40,21 @@ export default async function BookingPreviewPage({
 
   setRequestLocale(locale);
 
-  const { deferred } = await getMessages({ locale });
+  const { deferred, home } = await getMessages({ locale });
   return (
     <DeferredMilestoneView milestone="booking">
-      <BookingJourney labels={deferred.booking.journey} />
+      <BookingJourney
+        locale={locale}
+        labels={deferred.booking.journey}
+        packageLabels={{
+          pyramids: home.packages.pyramids,
+          coast: home.packages.coast,
+          settlement: home.packages.settlement,
+          alexandria: home.packages.alexandria,
+          october: home.packages.october,
+          ramses: home.packages.ramses,
+        }}
+      />
     </DeferredMilestoneView>
   );
 }

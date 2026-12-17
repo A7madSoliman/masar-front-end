@@ -413,7 +413,36 @@
         "count": "Saisissez un entier positif ou nul.",
         "invalidSchedule": "Vérifiez la date et l’heure.",
         "noJs": "Activez JavaScript pour essayer cet aperçu.",
-        "passengerCount": "Saisissez un entier supérieur ou égal à un."
+        "passengerCount": "Saisissez un entier supérieur ou égal à un.",
+        "packageSelected": "Formule sélectionnée",
+        "clearPackage": "Passer à un trajet sur mesure",
+        "simulationNotice": "Disponibilités simulées et tarifs indicatifs en USD. Aucun véhicule n’est encore réservé.",
+        "loadingVehicles": "Vérification des disponibilités et tarifs simulés…",
+        "emptyAvailability": "Aucun véhicule n’est disponible pour cette recherche dans la simulation actuelle.",
+        "emptyCapacity": "Aucune catégorie ne correspond au nombre de passagers et de bagages. Ajustez votre trajet pour continuer.",
+        "errorTitle": "Impossible de charger les disponibilités",
+        "errorBody": "Le service simulé n’a pas pu traiter cette demande. Réessayez ou modifiez les détails du trajet.",
+        "retry": "Réessayer",
+        "editTrip": "Modifier le trajet",
+        "onDemandClassOnly": "Les trajets à la demande attribuent uniquement une catégorie. Les modèles précis sont réservés aux trajets planifiés.",
+        "selectClass": "Choisir la catégorie",
+        "selected": "Sélectionné",
+        "selectModel": "Modèle précis (optionnel)",
+        "available": "Disponible",
+        "capacityExceeded": "Capacité dépassée",
+        "maxPassengers": "Passagers max",
+        "maxLuggage": "Bagages max",
+        "fixedPackageFare": "Tarif fixe de formule (USD, indicatif)",
+        "customFare": "Tarif calculé (USD, indicatif)",
+        "selectedVehicle": "Véhicule sélectionné",
+        "quotedAmount": "Montant affiché",
+        "continueNextMilestone": "Continuer vers la connexion (prochain jalon)",
+        "nextMilestoneNote": "L’authentification, les coordonnées du passager, le blocage temporaire et le paiement arriveront aux prochains jalons.",
+        "classes": {
+          "executive-sedan": "Berline exécutive",
+          "luxury-sedan": "Berline de prestige",
+          "executive-suv": "SUV & Van exécutif"
+        }
       }
     },
     "login": {

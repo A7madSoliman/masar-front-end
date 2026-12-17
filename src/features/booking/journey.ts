@@ -1,3 +1,6 @@
+import type { BookingHandoff, PackageId } from "./handoff";
+import type { PricingKind, VehicleClassId } from "./vehicle-search";
+
 export type Service = "pointToPoint" | "hourly";
 export type Timing = "scheduled" | "onDemand";
 
@@ -15,12 +18,23 @@ export interface Trip {
 }
 
 export type VehicleSelection =
-  { kind: "class"; classId: string } | { kind: "model"; modelId: string };
+  | { kind: "class"; classId: VehicleClassId }
+  | { kind: "model"; classId: VehicleClassId; modelId: string };
+
+export interface VehicleQuote {
+  classId: VehicleClassId;
+  modelId?: string;
+  modelName?: string;
+  amount: number;
+  currency: "USD";
+  pricingKind: PricingKind;
+}
 
 export interface BookingDraft {
   trip: Trip;
-  packageId?: string;
+  packageId?: PackageId;
   vehicle?: VehicleSelection;
+  quote?: VehicleQuote;
 }
 
 export const steps = ["trip", "vehicle"] as const;
@@ -95,24 +109,101 @@ export function validateTrip(trip: Trip) {
   return errors;
 }
 
-type Action =
+export type Action =
   | { type: "edit"; changes: Partial<Trip> }
+  | {
+      type: "hydrate";
+      handoff: BookingHandoff;
+      packageDestination?: string;
+    }
+  | { type: "clearPackage" }
+  | {
+      type: "selectVehicle";
+      selection: VehicleSelection;
+      quote: VehicleQuote;
+      available: boolean;
+      eligibleForCapacity: boolean;
+    }
   | { type: "next" }
   | { type: "back" };
 
 export function journeyReducer(state: Journey, action: Action): Journey {
   const { draft, step } = state;
   switch (action.type) {
+    case "hydrate": {
+      if (action.handoff.kind === "package") {
+        return {
+          step: "trip",
+          draft: {
+            trip: {
+              ...initialJourney.draft.trip,
+              service: "pointToPoint",
+              timing: "scheduled",
+              destination: action.packageDestination ?? "",
+            },
+            packageId: action.handoff.packageId,
+            vehicle: undefined,
+            quote: undefined,
+          },
+        };
+      }
+      return {
+        step: "trip",
+        draft: {
+          trip: {
+            ...initialJourney.draft.trip,
+            ...action.handoff.trip,
+          },
+          packageId: undefined,
+          vehicle: undefined,
+          quote: undefined,
+        },
+      };
+    }
+    case "clearPackage":
+      return {
+        step: "trip",
+        draft: {
+          ...draft,
+          packageId: undefined,
+          vehicle: undefined,
+          quote: undefined,
+        },
+      };
     case "edit": {
       const trip = { ...draft.trip, ...action.changes };
       const changed =
         trip.service !== draft.trip.service ||
         trip.timing !== draft.trip.timing ||
         activeFields(trip).some((field) => trip[field] !== draft.trip[field]);
-      // No availability service yet. Re-select after any search input changes.
+      const packageId = trip.service === "hourly" ? undefined : draft.packageId;
       return {
         step: changed ? "trip" : step,
-        draft: { ...draft, trip, vehicle: changed ? undefined : draft.vehicle },
+        draft: {
+          ...draft,
+          trip,
+          packageId,
+          vehicle: changed ? undefined : draft.vehicle,
+          quote: changed ? undefined : draft.quote,
+        },
+      };
+    }
+    case "selectVehicle": {
+      if (step !== "vehicle") return state;
+      if (!action.available || !action.eligibleForCapacity) return state;
+      if (
+        action.selection.kind === "model" &&
+        draft.trip.timing !== "scheduled"
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        draft: {
+          ...draft,
+          vehicle: action.selection,
+          quote: action.quote,
+        },
       };
     }
     case "next":

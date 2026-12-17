@@ -413,7 +413,36 @@
         "count": "Enter a whole number of zero or more.",
         "invalidSchedule": "Enter a valid date and time.",
         "noJs": "Enable JavaScript to try the booking preview.",
-        "passengerCount": "Enter a whole number of at least one."
+        "passengerCount": "Enter a whole number of at least one.",
+        "packageSelected": "Selected package",
+        "clearPackage": "Switch to custom trip",
+        "simulationNotice": "Simulated availability and illustrative USD fares. No vehicle is reserved yet.",
+        "loadingVehicles": "Checking simulated availability and fares…",
+        "emptyAvailability": "No vehicles are available for this search in the current simulation.",
+        "emptyCapacity": "No vehicle class fits the selected passenger and luggage count. Adjust your trip details to continue.",
+        "errorTitle": "Unable to load vehicle availability",
+        "errorBody": "The simulated availability service could not complete this request. Try again or edit your trip details.",
+        "retry": "Try again",
+        "editTrip": "Edit trip details",
+        "onDemandClassOnly": "On-demand trips assign a vehicle class only. Specific models are available for scheduled trips.",
+        "selectClass": "Select class",
+        "selected": "Selected",
+        "selectModel": "Specific model (optional)",
+        "available": "Available",
+        "capacityExceeded": "Capacity exceeded",
+        "maxPassengers": "Max passengers",
+        "maxLuggage": "Max bags",
+        "fixedPackageFare": "Fixed package fare (USD, illustrative)",
+        "customFare": "Calculated fare (USD, illustrative)",
+        "selectedVehicle": "Selected vehicle",
+        "quotedAmount": "Quoted total",
+        "continueNextMilestone": "Continue to sign-in (next milestone)",
+        "nextMilestoneNote": "Authentication, passenger details, reservation holds and payment will launch in the next booking milestones.",
+        "classes": {
+          "executive-sedan": "Executive Sedan",
+          "luxury-sedan": "First-Class Sedan",
+          "executive-suv": "Executive SUV & MPV"
+        }
       }
     },
     "login": {
