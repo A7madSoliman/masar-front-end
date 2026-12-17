@@ -51,10 +51,13 @@ Use fictional data only. A selected vehicle and quote unlock guest access, simul
 
 Registration alone asks for the six-digit test code `123456` within 60 seconds. Resend restarts the timer with the same fixture. No email, OAuth, account, session or real security check exists. Production verification and password policies remain open.
 
-A verified address prefills an empty or invalid contact email. Customers can edit the booking contact separately and identify another passenger by name and phone. Mark airport pickup to enter an optional flight number. Checking details validates the form locally and stops before review.
+A verified address prefills an empty or invalid contact email. Customers can edit the booking contact separately and identify another passenger by name and phone. Checking details validates the form locally and stops before review.
+
+The airport pickup checkbox is an illustrative frontend control. It reveals an optional flight number without inferring eligibility from location text. Changing pickup location clears both fields. Changing timing or the active pickup date or time clears the flight number only. Destination, capacity and other unrelated edits preserve both fields.
 
 ## Open decisions
 
+- Which trip context establishes airport pickup eligibility in production and when to offer the flight field.
 - Production fare formulas and quote validity rules.
 - Guest verification policy and secure draft persistence across entry points and authentication.
 - Hold duration and production allocation rules.

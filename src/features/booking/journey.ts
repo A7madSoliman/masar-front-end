@@ -182,6 +182,19 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       };
     case "edit": {
       const trip = { ...draft.trip, ...action.changes };
+      const pickupChanged = trip.pickup.trim() !== draft.trip.pickup.trim();
+      const scheduleChanged =
+        trip.timing !== draft.trip.timing ||
+        (trip.timing === "scheduled" &&
+          (trip.date !== draft.trip.date || trip.time !== draft.trip.time));
+      let details = draft.details;
+      if (details && (pickupChanged || scheduleChanged)) {
+        details = {
+          ...details,
+          airport: !pickupChanged && details.airport,
+          flight: "",
+        };
+      }
       const changed =
         trip.service !== draft.trip.service ||
         trip.timing !== draft.trip.timing ||
@@ -195,10 +208,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         draft: {
           ...draft,
           trip,
-          details:
-            draft.details && trip.pickup !== draft.trip.pickup
-              ? { ...draft.details, airport: false, flight: "" }
-              : draft.details,
+          details,
           packageId,
           vehicle: changed ? undefined : draft.vehicle,
           quote: changed ? undefined : draft.quote,

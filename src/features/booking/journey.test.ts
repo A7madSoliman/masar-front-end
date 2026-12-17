@@ -1,3 +1,4 @@
+import { emptyDetails } from "./identity";
 import { describe, it, expect } from "vitest";
 import {
   initialJourney,
@@ -264,5 +265,40 @@ describe("booking journey", () => {
       hours: "positive",
     });
     expect(validateTrip({ ...hourly, hours: "2.5" })).toEqual({});
+  });
+});
+
+describe("airport pickup context", () => {
+  const details = {
+    ...emptyDetails,
+    name: "Contact",
+    other: true,
+    passengerName: "Passenger",
+    airport: true,
+    flight: "MS123",
+  };
+  const state = { ...ready, draft: { ...ready.draft, details } };
+  it.each([
+    [{ pickup: "Station" }, false],
+    [{ date: "2028-03-01" }, true],
+    [{ time: "10:00" }, true],
+    [{ timing: "onDemand" }, true],
+  ] as const)("discards stale flight data after %o", (changes, airport) => {
+    const edited = journeyReducer(state, { type: "edit", changes });
+    expect(edited.draft.details).toEqual({ ...details, airport, flight: "" });
+    expect(edited.draft.quote).toBeUndefined();
+    expect(edited.draft.vehicle).toBeUndefined();
+  });
+  it("keeps airport and flight details for unrelated edits", () => {
+    const edited = journeyReducer(state, {
+      type: "edit",
+      changes: {
+        pickup: " Airport ",
+        destination: "Museum",
+        passengers: "2",
+        luggage: "1",
+      },
+    });
+    expect(edited.draft.details).toEqual(details);
   });
 });
