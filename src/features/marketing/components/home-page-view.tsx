@@ -17,7 +17,7 @@ import { HomeWhy } from "@/features/marketing/components/home-why";
 import { HomeTestimonials } from "./home-testimonials";
 import { MARKETING_MEDIA } from "@/features/marketing/data/media";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { Link } from "@/lib/i18n/navigation";
+import { PackageBookingLink } from "./package-booking-link";
 import { cn } from "@/lib/utils";
 
 /**
@@ -251,7 +251,10 @@ async function HomePackages() {
       "pyramids" | "coast" | "settlement" | "alexandria" | "october" | "ramses",
   ) {
     return (
-      <Link href="/booking" className={cn(packages.card, packages[route])}>
+      <PackageBookingLink
+        packageId={route}
+        className={cn(packages.card, packages[route])}
+      >
         <Image
           src={`/images/marketing/packages/${route}.webp`}
           alt=""
@@ -270,7 +273,7 @@ async function HomePackages() {
             {t("packages.cta")}
           </span>
         </div>
-      </Link>
+      </PackageBookingLink>
     );
   }
   return (

@@ -3,6 +3,7 @@
 import { useId, useState, useSyncExternalStore } from "react";
 import styles from "./home-hero.module.css";
 import { Button } from "@/components/ui/button";
+import { buildSearchHandoff, stageBookingHandoff } from "@/features/booking";
 import {
   formatBookingDate,
   formatBookingTime,
@@ -57,6 +58,9 @@ export function HeroBookingBar({
     () => false,
   );
   const [mode, setMode] = useState<"pointToPoint" | "hourly">("pointToPoint");
+  const [pickupValue, setPickupValue] = useState("");
+  const [destinationValue, setDestinationValue] = useState("");
+  const [hoursValue, setHoursValue] = useState("");
   const [dateValue, setDateValue] = useState(DEFAULT_BOOKING_DATE);
   const [timeValue, setTimeValue] = useState(DEFAULT_BOOKING_TIME);
   const baseId = useId();
@@ -70,7 +74,9 @@ export function HeroBookingBar({
     {
       name: "pickup",
       label: labels.pickupLabel,
-      defaultValue: labels.pickupPlaceholder,
+      value: pickupValue,
+      placeholder: labels.pickupPlaceholder,
+      onChange: setPickupValue,
       iconClass: styles.iconMapPin,
       type: "text" as const,
     },
@@ -78,14 +84,18 @@ export function HeroBookingBar({
       ? {
           name: "hours",
           label: labels.hoursLabel,
-          defaultValue: labels.hoursPlaceholder,
+          value: hoursValue,
+          placeholder: labels.hoursPlaceholder,
+          onChange: setHoursValue,
           iconClass: styles.iconTime,
           type: "text" as const,
         }
       : {
           name: "destination",
           label: labels.destinationLabel,
-          defaultValue: labels.destinationPlaceholder,
+          value: destinationValue,
+          placeholder: labels.destinationPlaceholder,
+          onChange: setDestinationValue,
           iconClass: styles.iconMapPin,
           type: "text" as const,
         },
@@ -111,6 +121,16 @@ export function HeroBookingBar({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    stageBookingHandoff(
+      buildSearchHandoff({
+        service: mode,
+        pickup: pickupValue,
+        destination: destinationValue,
+        hours: hoursValue,
+        date: dateValue,
+        time: timeValue,
+      }),
+    );
     router.push("/booking");
   }
 
@@ -157,8 +177,9 @@ export function HeroBookingBar({
                   <input
                     key={field.name}
                     type="text"
-                    defaultValue={field.defaultValue}
-                    placeholder={field.defaultValue}
+                    value={field.value}
+                    onChange={(event) => field.onChange(event.target.value)}
+                    placeholder={field.placeholder}
                   />
                 </span>
               </label>
