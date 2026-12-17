@@ -62,3 +62,26 @@ it("requires verification for registration and supports expiry and resend", asyn
   click(l.back);
   expect(document.getElementById("username")).toHaveFocus();
 });
+
+it.each([
+  [l.google, "demo@example.com"],
+  [l.login, "test@example.com"],
+])(
+  "locks the submitted %s operation until it completes",
+  async (action, email) => {
+    const access = setup();
+    fill("username", "test@example.com");
+    fill("password", "test-only");
+    click(action);
+    for (const name of [l.register, l.google, l.guest, l.back, l.login]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toBeDisabled();
+      fireEvent.click(button);
+    }
+    fireEvent.submit(screen.getByRole("group").closest("form")!);
+    expect(access).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(310));
+    expect(access).toHaveBeenCalledExactlyOnceWith({ kind: "customer", email });
+    expect(document.getElementById("otp")).toBeNull();
+  },
+);

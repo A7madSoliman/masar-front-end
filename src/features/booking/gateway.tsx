@@ -6,6 +6,8 @@ import type { AppMessages } from "@/lib/i18n/messages";
 type Labels = AppMessages["deferred"]["booking"]["journey"];
 import { simulateAccess, validEmail, checkCode, type Access } from "./identity";
 
+type Operation = "google" | "login" | "register";
+
 type Props = {
   labels: Labels;
   back: () => void;
@@ -16,15 +18,15 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
   const [show, setShow] = useState(false);
   const [email, setEmail] = useState("");
   const [error, setError] = useState<"badEmail" | "badPassword" | "failed">();
+  const [verificationEmail, setVerificationEmail] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [verify, setVerify] = useState(false);
   const password = useRef<HTMLInputElement>(null);
   const username = useRef<HTMLInputElement>(null);
   const returning = useRef(false);
   useEffect(() => {
     if (error === "failed" || returning.current) username.current?.focus();
     returning.current = false;
-  }, [error, verify]);
+  }, [error, verificationEmail]);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -32,7 +34,9 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
       active.current = false;
     };
   }, []);
-  async function authenticate(address: string) {
+  async function authenticate(operation: Operation) {
+    if (busy) return;
+    const address = operation === "google" ? "demo@example.com" : email.trim();
     setError(undefined);
     setBusy(true);
     const ok = await simulateAccess(address);
@@ -42,8 +46,8 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
       setError("failed");
       return;
     }
-    if (register) {
-      setVerify(true);
+    if (operation === "register") {
+      setVerificationEmail(address);
       return;
     }
     onAccess({ kind: "customer", email: address });
@@ -53,16 +57,16 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
   return (
     <div className="mx-auto max-w-lg space-y-5">
       <p className="text-sm text-foreground-muted">{l.demo}</p>
-      {verify ? (
+      {verificationEmail ? (
         <Verification
           labels={l}
           back={() => {
             returning.current = true;
             setShow(false);
-            setVerify(false);
+            setVerificationEmail(undefined);
           }}
           onAccess={onAccess}
-          email={email.trim()}
+          email={verificationEmail}
         />
       ) : (
         <form
@@ -81,7 +85,7 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
               password.current?.focus();
               return;
             }
-            void authenticate(email.trim());
+            void authenticate(register ? "register" : "login");
           }}
         >
           <fieldset disabled={busy} className="min-w-0 space-y-4">
@@ -147,6 +151,7 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
               type="button"
               variant="outline"
               className="w-full"
+              disabled={busy}
               onClick={() => {
                 setRegister(!register);
                 setShow(false);
@@ -161,18 +166,25 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
                 type="button"
                 variant="outline"
                 className="w-full"
-                onClick={() => void authenticate("demo@example.com")}
+                disabled={busy}
+                onClick={() => void authenticate("google")}
               >
                 {l.google}
               </Button>
             )}
             <div className="flex flex-wrap justify-between gap-2">
-              <Button type="button" variant="outline" onClick={back}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={back}
+              >
                 {l.back}
               </Button>
               <Button
                 type="button"
                 variant="outline"
+                disabled={busy}
                 onClick={() => onAccess({ kind: "guest" })}
               >
                 {l.guest}
