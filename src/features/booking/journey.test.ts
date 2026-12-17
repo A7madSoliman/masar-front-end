@@ -1,3 +1,4 @@
+import { emptyDetails } from "./identity";
 import { describe, it, expect } from "vitest";
 import {
   initialJourney,
@@ -48,10 +49,43 @@ describe("booking journey", () => {
     );
     const next = journeyReducer(ready, { type: "next" });
     expect(next.step).toBe("vehicle");
-    expect(journeyReducer(next, { type: "next" })).toEqual(next);
+    const gateway = journeyReducer(next, { type: "next" });
+    expect(gateway.step).toBe("gateway");
+    const missing = { ...next, draft: { trip } };
+    expect(journeyReducer(missing, { type: "next" })).toEqual(missing);
+    const signed = journeyReducer(gateway, {
+      type: "access",
+      access: { kind: "customer", email: "demo@example.com" },
+    });
+    expect(signed.draft.quote).toEqual(sampleQuote);
+    expect(
+      journeyReducer(journeyReducer(signed, { type: "back" }), {
+        type: "next",
+      }),
+    ).toEqual(signed);
+    expect(journeyReducer(signed, { type: "next" })).toEqual(signed);
     expect(journeyReducer(next, { type: "back" })).toEqual(ready);
   });
 
+  it("preserves a separate booking contact when a guest signs in", () => {
+    const gateway = journeyReducer(
+      { ...ready, step: "vehicle" },
+      { type: "next" },
+    );
+    const guest = journeyReducer(gateway, {
+      type: "access",
+      access: { kind: "guest" },
+    });
+    const details = journeyReducer(guest, {
+      type: "details",
+      details: { ...guest.draft.details!, email: "contact@example.com" },
+    });
+    const customer = journeyReducer(journeyReducer(details, { type: "back" }), {
+      type: "access",
+      access: { kind: "customer", email: "customer@example.com" },
+    });
+    expect(customer.draft.details?.email).toBe("contact@example.com");
+  });
   it("drops a scheduled model and quote on timing change but retains schedule inputs and package context", () => {
     const edited = journeyReducer(ready, {
       type: "edit",
@@ -231,5 +265,40 @@ describe("booking journey", () => {
       hours: "positive",
     });
     expect(validateTrip({ ...hourly, hours: "2.5" })).toEqual({});
+  });
+});
+
+describe("airport pickup context", () => {
+  const details = {
+    ...emptyDetails,
+    name: "Contact",
+    other: true,
+    passengerName: "Passenger",
+    airport: true,
+    flight: "MS123",
+  };
+  const state = { ...ready, draft: { ...ready.draft, details } };
+  it.each([
+    [{ pickup: "Station" }, false],
+    [{ date: "2028-03-01" }, true],
+    [{ time: "10:00" }, true],
+    [{ timing: "onDemand" }, true],
+  ] as const)("discards stale flight data after %o", (changes, airport) => {
+    const edited = journeyReducer(state, { type: "edit", changes });
+    expect(edited.draft.details).toEqual({ ...details, airport, flight: "" });
+    expect(edited.draft.quote).toBeUndefined();
+    expect(edited.draft.vehicle).toBeUndefined();
+  });
+  it("keeps airport and flight details for unrelated edits", () => {
+    const edited = journeyReducer(state, {
+      type: "edit",
+      changes: {
+        pickup: " Airport ",
+        destination: "Museum",
+        passengers: "2",
+        luggage: "1",
+      },
+    });
+    expect(edited.draft.details).toEqual(details);
   });
 });

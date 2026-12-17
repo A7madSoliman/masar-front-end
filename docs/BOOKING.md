@@ -1,6 +1,6 @@
 # MASAR-008 booking requirements
 
-**Implemented** — The localized `/booking` [foundation](ARCHITECTURE.md#implemented-booking-foundation) connects the homepage Point-to-Point / Hourly search bar and predefined package cards via a one-shot in-memory handoff without URL serialization, validates trip inputs, updates a live summary and provides interactive simulated vehicle selection (class or specific model for scheduled trips, class-only for on-demand trips, capacity enforcement, fixed package vs. illustrative custom USD fares, loading/empty/error states, and stale quote invalidation on trip edits). Direct `/booking` entry opens an empty draft. Authentication, passenger details, reservation holds, payment and confirmation remain deferred to subsequent milestones. Login remains a preview. The remaining journey and the end-to-end acceptance criteria below are targets.
+**Implemented** — The localized `/booking` [foundation](ARCHITECTURE.md#implemented-booking-foundation) connects the homepage Point-to-Point / Hourly search bar and predefined package cards via a one-shot in-memory handoff without URL serialization, validates trip inputs, updates a live summary and provides interactive simulated vehicle selection (class or specific model for scheduled trips, class-only for on-demand trips, capacity enforcement, fixed package vs. illustrative custom USD fares, loading/empty/error states, and stale quote invalidation on trip edits). Direct `/booking` entry opens an empty draft. The booking gateway and passenger form run locally. Review, reservation holds, payment and confirmation remain deferred. Login remains a preview. The remaining journey and the end-to-end acceptance criteria below are targets.
 
 **Approved** — This document defines the frontend target. Simulate authentication, availability, holds and payment. Clearly identify simulations throughout, including confirmation. Never collect real card information. See the [product scope](PRODUCT.md), [engineering boundaries](ARCHITECTURE.md#approved-booking-boundaries) and [proposed sequence](ROADMAP.md#proposed-masar-008-sequence).
 
@@ -45,8 +45,19 @@ The journey above incorporates the added authentication gateway, conditional ema
 - Provider portal, driver application, corporate postpaid credit billing and all [future account and administration modules](PRODUCT.md#approved-future-modules).
 - Real authentication or payment integrations, production backend and database work. Payment integration in test mode is a future backend target.
 
+## Implemented simulation policy
+
+Use fictional data only. A selected vehicle and quote unlock guest access, simulated Google sign-in or email access. Guests need no account or verification. Google uses a sample customer. Email sign-in accepts a valid address and any test password of at least eight trimmed characters. Use `error@example.com` to exercise failure and retry. These sign-in paths represent verified identities and skip verification on return.
+
+Registration alone asks for the six-digit test code `123456` within 60 seconds. Resend restarts the timer with the same fixture. No email, OAuth, account, session or real security check exists. Production verification and password policies remain open.
+
+A verified address prefills an empty or invalid contact email. Customers can edit the booking contact separately and identify another passenger by name and phone. Checking details validates the form locally and stops before review.
+
+The airport pickup checkbox is an illustrative frontend control. It reveals an optional flight number without inferring eligibility from location text. Changing pickup location clears both fields. Changing timing or the active pickup date or time clears the flight number only. Destination, capacity and other unrelated edits preserve both fields.
+
 ## Open decisions
 
+- Which trip context establishes airport pickup eligibility in production and when to offer the flight field.
 - Production fare formulas and quote validity rules.
 - Guest verification policy and secure draft persistence across entry points and authentication.
 - Hold duration and production allocation rules.

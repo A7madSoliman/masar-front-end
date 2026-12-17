@@ -8,6 +8,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { Gateway } from "./gateway";
+import { PassengerDetails } from "./passenger-details";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
@@ -128,7 +130,7 @@ export function BookingJourney({
 
   return (
     <section className="space-y-6 border-y border-border-gold py-6">
-      <ol className="grid grid-cols-2 gap-4 text-sm">
+      <ol className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
         {steps.map((item, index) => (
           <li
             key={item}
@@ -265,8 +267,22 @@ export function BookingJourney({
             {labels.next}
           </Button>
         </form>
+      ) : step === "gateway" ? (
+        <Gateway
+          labels={labels}
+          onAccess={(access) => dispatch({ type: "access", access })}
+          back={() => dispatch({ type: "back" })}
+        />
+      ) : step === "details" && draft.details ? (
+        <PassengerDetails
+          labels={labels}
+          details={draft.details}
+          update={(details) => dispatch({ type: "details", details })}
+          back={() => dispatch({ type: "back" })}
+        />
       ) : (
         <VehicleSelectionStep
+          onNext={() => dispatch({ type: "next" })}
           labels={labels}
           locale={locale}
           timing={trip.timing}
@@ -307,6 +323,12 @@ export function BookingJourney({
               </dd>
             </div>
           ))}
+          {step === "details" && (
+            <div>
+              <dt className="text-foreground-muted">{labels.details}</dt>
+              <dd>{draft.details?.other ? labels.other : labels.self}</dd>
+            </div>
+          )}
           {selectedVehicleLabel && (
             <div className="min-w-0">
               <dt className="text-foreground-muted">

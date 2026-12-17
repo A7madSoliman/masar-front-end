@@ -35,6 +35,7 @@ export function VehicleSelectionStep({
   selection,
   onSelect,
   onRetry,
+  onNext,
   onBack,
 }: {
   labels: Labels;
@@ -50,6 +51,7 @@ export function VehicleSelectionStep({
     eligibleForCapacity: boolean;
   }) => void;
   onRetry: () => void;
+  onNext: () => void;
   onBack: () => void;
 }) {
   if (loading || !result) {
@@ -266,13 +268,15 @@ export function VehicleSelectionStep({
           <Button type="button" variant="outline" onClick={onBack}>
             {labels.back}
           </Button>
-          <Button type="button" disabled>
+          <Button type="button" disabled={!selection} onClick={onNext}>
             {labels.continueNextMilestone}
           </Button>
         </div>
-        <p className="text-xs text-foreground-muted">
-          {labels.nextMilestoneNote}
-        </p>
+        {!selection && (
+          <p className="text-xs text-foreground-muted">
+            {labels.nextMilestoneNote}
+          </p>
+        )}
       </div>
     </div>
   );
