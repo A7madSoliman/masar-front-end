@@ -161,11 +161,9 @@ for (const [locale, messages] of Object.entries({ ar, en, fr })) {
           ),
         ).toBe(true);
         if (process.env.BOOKING_SCREENSHOTS)
-          await main
-            .locator("form")
-            .screenshot({
-              path: ".reports/MASAR-008C/" + locale + "-" + stage + ".png",
-            });
+          await main.locator("form").screenshot({
+            path: ".reports/MASAR-008C/" + locale + "-" + stage + ".png",
+          });
       };
       await capture("gateway");
       if (locale === "en") {
