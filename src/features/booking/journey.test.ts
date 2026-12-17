@@ -66,6 +66,25 @@ describe("booking journey", () => {
     expect(journeyReducer(next, { type: "back" })).toEqual(ready);
   });
 
+  it("preserves a separate booking contact when a guest signs in", () => {
+    const gateway = journeyReducer(
+      { ...ready, step: "vehicle" },
+      { type: "next" },
+    );
+    const guest = journeyReducer(gateway, {
+      type: "access",
+      access: { kind: "guest" },
+    });
+    const details = journeyReducer(guest, {
+      type: "details",
+      details: { ...guest.draft.details!, email: "contact@example.com" },
+    });
+    const customer = journeyReducer(journeyReducer(details, { type: "back" }), {
+      type: "access",
+      access: { kind: "customer", email: "customer@example.com" },
+    });
+    expect(customer.draft.details?.email).toBe("contact@example.com");
+  });
   it("drops a scheduled model and quote on timing change but retains schedule inputs and package context", () => {
     const edited = journeyReducer(ready, {
       type: "edit",

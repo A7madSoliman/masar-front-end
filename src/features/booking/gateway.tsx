@@ -20,6 +20,11 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
   const [verify, setVerify] = useState(false);
   const password = useRef<HTMLInputElement>(null);
   const username = useRef<HTMLInputElement>(null);
+  const returning = useRef(false);
+  useEffect(() => {
+    if (error === "failed" || returning.current) username.current?.focus();
+    returning.current = false;
+  }, [error, verify]);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -35,7 +40,6 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
     setBusy(false);
     if (!ok) {
       setError("failed");
-      username.current?.focus();
       return;
     }
     if (register) {
@@ -52,7 +56,11 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
       {verify ? (
         <Verification
           labels={l}
-          back={() => setVerify(false)}
+          back={() => {
+            returning.current = true;
+            setShow(false);
+            setVerify(false);
+          }}
           onAccess={onAccess}
           email={email.trim()}
         />

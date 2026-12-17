@@ -32,6 +32,7 @@ it("allows retry after simulated failure and signs in without verification", asy
   click(l.login);
   expect(screen.getByText(l.busy)).toBeVisible();
   await act(() => vi.advanceTimersByTimeAsync(310));
+  expect(document.getElementById("username")).toHaveFocus();
   expect(screen.getByText(l.failed)).toBeVisible();
   fill("username", "test@example.com");
   click(l.login);
@@ -58,4 +59,6 @@ it("requires verification for registration and supports expiry and resend", asyn
   fill("otp", "123456");
   click(l.verify);
   expect(access).toHaveBeenCalledTimes(1);
+  click(l.back);
+  expect(document.getElementById("username")).toHaveFocus();
 });

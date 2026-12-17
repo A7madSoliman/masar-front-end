@@ -1,4 +1,9 @@
-import { emptyDetails, type Access, type Details } from "./identity";
+import {
+  validEmail,
+  emptyDetails,
+  type Access,
+  type Details,
+} from "./identity";
 import type { BookingHandoff, PackageId } from "./handoff";
 import type { PricingKind, VehicleClassId } from "./vehicle-search";
 
@@ -227,7 +232,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           ...draft,
           access: action.access,
           details:
-            action.access.kind === "customer"
+            action.access.kind === "customer" && !validEmail(details.email)
               ? { ...details, email: action.access.email }
               : details,
         },
