@@ -22,8 +22,8 @@ Apply the [engineering standards](CONSTITUTION.md) at every milestone. Testing i
 
 ## Proposed MASAR-008 sequence
 
-- **MASAR-008A** — **Implemented** — [Requirements and booking foundation](BOOKING.md). The interactive preview stops before vehicle selection.
-- **MASAR-008B** — Connect trip search, package entry and vehicle selection.
+- **MASAR-008A** — **Implemented** — [Requirements and booking foundation](BOOKING.md).
+- **MASAR-008B** — **Implemented** — Connected homepage trip search, package entry and deterministic simulated vehicle selection.
 - **MASAR-008C** — Add conditional authentication, guest access and passenger and booking contact details.
 - **MASAR-008D** — Complete review, holds, simulated checkout and confirmation. Verify the [acceptance criteria](BOOKING.md#acceptance-criteria) across the journey.
 
