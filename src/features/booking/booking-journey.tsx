@@ -8,18 +8,30 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import {
+  CalendarDays,
+  Check,
+  Clock,
+  Flag,
+  Luggage,
+  MapPin,
+  Route,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { BookingSummary, MobileSummaryBar } from "./booking-summary";
 import { Gateway } from "./gateway";
 import { PassengerDetails } from "./passenger-details";
 import { ReviewStep } from "./review-step";
 import { PaymentStep } from "./payment-step";
 import { ConfirmationStep } from "./confirmation-step";
-import { formatIllustrativeUsd } from "./format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
+import { cn } from "@/lib/utils";
 import { consumeBookingHandoff, type PackageId } from "./handoff";
 import {
   activeFields,
@@ -62,6 +74,16 @@ const controls = {
   passengers: { type: "number", min: 1 },
   luggage: { type: "number", min: 0 },
 } satisfies Record<Field, React.ComponentProps<"input">>;
+
+const fieldIcons: Record<Field, LucideIcon> = {
+  pickup: MapPin,
+  destination: Flag,
+  hours: Clock,
+  date: CalendarDays,
+  time: Clock,
+  passengers: Users,
+  luggage: Luggage,
+};
 
 let paymentKeySequence = 0;
 
@@ -129,6 +151,9 @@ export function BookingJourney({
       if (activeHoldIdRef.current) {
         const shouldRelease =
           action.type === "edit" ||
+          action.type === "editTrip" ||
+          action.type === "editDetails" ||
+          action.type === "openGateway" ||
           action.type === "selectVehicle" ||
           action.type === "details" ||
           action.type === "clearPackage" ||
@@ -344,14 +369,52 @@ export function BookingJourney({
     previous.current = step;
   }, [step]);
 
-  const selectedVehicleLabel = quote
-    ? quote.modelName
-      ? `${labels.classes[quote.classId]} — ${quote.modelName}`
-      : labels.classes[quote.classId]
-    : undefined;
+  function renderTripField(field: Field) {
+    const id = "trip-" + field;
+    const issue = attempted && errors[field];
+    const error = issue ? labels[issue] : undefined;
+    const Icon = fieldIcons[field];
+    return (
+      <FormField
+        key={field}
+        id={id}
+        label={labels[field]}
+        error={error}
+        required
+        className="min-w-0"
+      >
+        <Input
+          {...controls[field]}
+          {...getFieldA11yProps(id, { error })}
+          className="min-w-0"
+          required
+          surface="dark"
+          error={!!error}
+          startAdornment={<Icon aria-hidden="true" className="size-4" />}
+          value={trip[field]}
+          onChange={(event) =>
+            dispatch({
+              type: "edit",
+              changes: { [field]: event.target.value },
+            })
+          }
+        />
+      </FormField>
+    );
+  }
 
   function renderStep() {
     if (step === "trip") {
+      const routeFields = fields.filter(
+        (field) =>
+          field === "pickup" || field === "destination" || field === "hours",
+      );
+      const scheduleFields = fields.filter(
+        (field) => field === "date" || field === "time",
+      );
+      const peopleFields = fields.filter(
+        (field) => field === "passengers" || field === "luggage",
+      );
       return (
         <form
           method="dialog"
@@ -373,87 +436,119 @@ export function BookingJourney({
             void runVehicleSearch();
           }}
         >
-          {!hydrated && <p>{labels.noJs}</p>}
-          <fieldset
-            disabled={!hydrated}
-            className="grid min-w-0 gap-5 sm:grid-cols-2"
-          >
-            <fieldset className="min-w-0">
-              <legend className="mb-2 text-sm">{labels.service}</legend>
-              <div className="flex flex-wrap gap-2">
-                {(["pointToPoint", "hourly"] as const).map((service) => (
-                  <Button
-                    key={service}
-                    type="button"
-                    variant={trip.service === service ? "primary" : "outline"}
-                    aria-pressed={trip.service === service}
-                    onClick={() =>
-                      dispatch({ type: "edit", changes: { service } })
-                    }
-                  >
-                    {labels[service]}
-                  </Button>
-                ))}
+          {!hydrated && (
+            <p className="rounded-[var(--radius-sm)] border border-border bg-surface-elevated p-4 text-sm text-foreground-muted">
+              {labels.noJs}
+            </p>
+          )}
+          <fieldset disabled={!hydrated} className="min-w-0 space-y-5">
+            <legend className="sr-only">{labels.trip}</legend>
+            <div className="grid gap-4 rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:grid-cols-2 sm:p-5">
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-sm font-medium text-foreground-strong">
+                  {labels.service}
+                </legend>
+                <div className="inline-flex w-full rounded-[var(--radius-pill)] border border-border bg-surface p-1">
+                  {(["pointToPoint", "hourly"] as const).map((service) => {
+                    const active = trip.service === service;
+                    return (
+                      <Button
+                        key={service}
+                        type="button"
+                        size="sm"
+                        shape="pill"
+                        variant={active ? "primary" : "ghost"}
+                        aria-pressed={active}
+                        className={cn(
+                          "min-w-0 flex-1",
+                          !active &&
+                            "text-foreground-muted hover:text-foreground",
+                        )}
+                        onClick={() =>
+                          dispatch({ type: "edit", changes: { service } })
+                        }
+                      >
+                        {labels[service]}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-sm font-medium text-foreground-strong">
+                  {labels.timing}
+                </legend>
+                <div className="inline-flex w-full rounded-[var(--radius-pill)] border border-border bg-surface p-1">
+                  {(["scheduled", "onDemand"] as const).map((timing) => {
+                    const active = trip.timing === timing;
+                    return (
+                      <Button
+                        key={timing}
+                        type="button"
+                        size="sm"
+                        shape="pill"
+                        variant={active ? "primary" : "ghost"}
+                        aria-pressed={active}
+                        className={cn(
+                          "min-w-0 flex-1",
+                          !active &&
+                            "text-foreground-muted hover:text-foreground",
+                        )}
+                        onClick={() =>
+                          dispatch({ type: "edit", changes: { timing } })
+                        }
+                      >
+                        {labels[timing]}
+                      </Button>
+                    );
+                  })}
+                </div>
+                {trip.timing === "onDemand" && (
+                  <p className="mt-2 text-sm text-foreground-muted">
+                    {labels.notice}
+                  </p>
+                )}
+              </fieldset>
+            </div>
+
+            <fieldset className="min-w-0 rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:p-5">
+              <legend className="mb-3 text-sm font-semibold text-foreground-strong">
+                {labels.routeSection}
+              </legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {routeFields.map(renderTripField)}
               </div>
             </fieldset>
-            <fieldset className="min-w-0">
-              <legend className="mb-2 text-sm">{labels.timing}</legend>
-              <div className="flex flex-wrap gap-2">
-                {(["scheduled", "onDemand"] as const).map((timing) => (
-                  <Button
-                    key={timing}
-                    type="button"
-                    variant={trip.timing === timing ? "primary" : "outline"}
-                    aria-pressed={trip.timing === timing}
-                    onClick={() =>
-                      dispatch({ type: "edit", changes: { timing } })
-                    }
-                  >
-                    {labels[timing]}
-                  </Button>
-                ))}
+
+            {scheduleFields.length > 0 && (
+              <fieldset className="min-w-0 rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:p-5">
+                <legend className="mb-3 text-sm font-semibold text-foreground-strong">
+                  {labels.scheduleSection}
+                </legend>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {scheduleFields.map(renderTripField)}
+                </div>
+              </fieldset>
+            )}
+
+            <fieldset className="min-w-0 rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:p-5">
+              <legend className="mb-3 text-sm font-semibold text-foreground-strong">
+                {labels.peopleSection}
+              </legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {peopleFields.map(renderTripField)}
               </div>
-              {trip.timing === "onDemand" && (
-                <p className="mt-2 text-sm text-foreground-muted">
-                  {labels.notice}
-                </p>
-              )}
             </fieldset>
-            {fields.map((field) => {
-              const id = "trip-" + field;
-              const issue = attempted && errors[field];
-              const error = issue ? labels[issue] : undefined;
-              return (
-                <FormField
-                  key={field}
-                  id={id}
-                  label={labels[field]}
-                  error={error}
-                  required
-                  className="min-w-0"
-                >
-                  <Input
-                    {...controls[field]}
-                    {...getFieldA11yProps(id, { error })}
-                    className="min-w-0"
-                    required
-                    surface="dark"
-                    error={!!error}
-                    value={trip[field]}
-                    onChange={(event) =>
-                      dispatch({
-                        type: "edit",
-                        changes: { [field]: event.target.value },
-                      })
-                    }
-                  />
-                </FormField>
-              );
-            })}
           </fieldset>
-          <Button type="submit" disabled={!hydrated}>
-            {labels.next}
-          </Button>
+          <div className="flex justify-end">
+            <Button
+              type="submit"
+              disabled={!hydrated}
+              className="w-full sm:w-auto"
+            >
+              {labels.next}
+            </Button>
+          </div>
         </form>
       );
     }
@@ -473,9 +568,11 @@ export function BookingJourney({
         <PassengerDetails
           labels={labels}
           details={details}
+          access={access}
           update={(nextDetails) =>
             dispatch({ type: "details", details: nextDetails })
           }
+          onSwitchToSignIn={() => dispatch({ type: "openGateway" })}
           back={() => dispatch({ type: "back" })}
           next={() => dispatch({ type: "next" })}
         />
@@ -506,12 +603,19 @@ export function BookingJourney({
           locale={locale}
           revalidation={revalidation}
           holdCreating={holdCreating}
+          trip={trip}
+          packageId={packageId}
+          packageLabels={packageLabels}
+          quote={quote}
+          details={details}
           onRetry={() => dispatch({ type: "revalidateStart" })}
           onAcceptPriceChange={(accepted) =>
             dispatch({ type: "acceptPriceChange", accepted })
           }
           onCreateHold={() => void handleCreateHold()}
+          onEditTrip={() => dispatch({ type: "editTrip" })}
           onChangeVehicle={() => dispatch({ type: "changeVehicle" })}
+          onEditDetails={() => dispatch({ type: "editDetails" })}
           onBack={() => dispatch({ type: "back" })}
         />
       );
@@ -545,22 +649,92 @@ export function BookingJourney({
     return null;
   }
 
+  const currentIndex = steps.indexOf(step);
+  const stepProgress = labels.stepOf
+    .replace("{current}", String(currentIndex + 1))
+    .replace("{total}", String(steps.length));
+
   return (
-    <section className="space-y-6 border-y border-border-gold py-6">
-      <ol className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4 lg:grid-cols-7">
-        {steps.map((item, index) => (
-          <li
-            key={item}
-            aria-current={item === step ? "step" : undefined}
-            className="border-t-2 border-border pt-2 text-foreground-muted aria-[current=step]:border-brand-primary aria-[current=step]:text-brand-primary"
+    <div className="space-y-6">
+      <div className="space-y-4">
+        <div className="space-y-2 lg:hidden" data-booking-stepper-mobile>
+          <p
+            className="text-sm font-medium text-brand-primary"
+            data-booking-step-progress
           >
-            {index + 1}. {labels[item]}
-          </li>
-        ))}
-      </ol>
+            {stepProgress} — {labels[step]}
+          </p>
+          <div
+            className="h-1.5 overflow-hidden rounded-[var(--radius-pill)] bg-surface-subtle"
+            role="progressbar"
+            aria-valuemin={1}
+            aria-valuemax={steps.length}
+            aria-valuenow={currentIndex + 1}
+            aria-label={stepProgress}
+          >
+            <div
+              className="h-full rounded-[var(--radius-pill)] [background-image:var(--gradient-brand-cta)] transition-[width] duration-[var(--duration-normal)] ease-[var(--ease-standard)]"
+              style={{
+                width: `${((currentIndex + 1) / steps.length) * 100}%`,
+              }}
+            />
+          </div>
+        </div>
+
+        <ol
+          className="hidden gap-3 lg:grid lg:grid-cols-7"
+          data-booking-stepper-desktop
+        >
+          {steps.map((item, index) => {
+            const state =
+              item === step
+                ? "active"
+                : index < currentIndex
+                  ? "completed"
+                  : "upcoming";
+            return (
+              <li
+                key={item}
+                aria-current={item === step ? "step" : undefined}
+                data-step-state={state}
+                className={cn(
+                  "flex min-h-16 items-start gap-2 rounded-[var(--radius-md)] border px-3 py-3 text-sm transition-colors",
+                  state === "active" &&
+                    "border-brand-primary bg-brand-primary/10 text-brand-primary shadow-[var(--shadow-gold-glow)]",
+                  state === "completed" &&
+                    "border-border-gold bg-surface-elevated text-foreground",
+                  state === "upcoming" &&
+                    "border-border bg-surface/40 text-foreground-muted",
+                )}
+              >
+                <span
+                  className={cn(
+                    "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border text-xs font-semibold",
+                    state === "active" &&
+                      "border-brand-primary bg-brand-primary text-brand-ink",
+                    state === "completed" &&
+                      "border-brand-primary/50 bg-brand-primary/15 text-brand-primary",
+                    state === "upcoming" &&
+                      "border-border text-foreground-subtle",
+                  )}
+                >
+                  {state === "completed" ? (
+                    <Check aria-hidden="true" className="size-3.5" />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+                <span className="min-w-0 font-medium leading-snug">
+                  {labels[item]}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
 
       {packageId && step !== "confirmation" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-gold p-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border-gold bg-surface-elevated p-3 text-sm shadow-[var(--shadow-sm)]">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="brand">{labels.packageSelected}</Badge>
             <span className="font-medium text-foreground">
@@ -579,126 +753,67 @@ export function BookingJourney({
         </div>
       )}
 
-      <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">
-        {labels[step]}
-      </h2>
-      {renderStep()}
-      {step !== "confirmation" && (
-        <div className="rounded-xl border border-border p-4">
-          <h3 className="mb-3 font-semibold text-brand-primary">
-            {labels.summary}
-          </h3>
-          <dl aria-live="polite" className="grid gap-3 text-sm sm:grid-cols-2">
-            {packageId && (
-              <div className="min-w-0">
-                <dt className="text-foreground-muted">
-                  {labels.packageSelected}
-                </dt>
-                <dd className="wrap-anywhere">
-                  <bdi>{packageLabels?.[packageId] ?? packageId}</bdi>
-                </dd>
-              </div>
-            )}
-            {(["service", "timing", ...fields] as const).map((field) => (
-              <div key={field} className="min-w-0">
-                <dt className="text-foreground-muted">{labels[field]}</dt>
-                <dd className="wrap-anywhere">
-                  <bdi>
-                    {field === "service" || field === "timing"
-                      ? labels[trip[field]]
-                      : trip[field].trim() || "—"}
-                  </bdi>
-                </dd>
-              </div>
-            ))}
-            {step === "details" && details && (
-              <div>
-                <dt className="text-foreground-muted">{labels.details}</dt>
-                <dd>{details.other ? labels.other : labels.self}</dd>
-              </div>
-            )}
-            {(step === "review" || step === "payment") && details && (
-              <>
-                <div className="min-w-0">
-                  <dt className="text-foreground-muted">{labels.name}</dt>
-                  <dd className="wrap-anywhere">
-                    <bdi>{details.name}</bdi>
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-foreground-muted">{labels.phone}</dt>
-                  <dd className="wrap-anywhere">
-                    <bdi>{details.phone}</bdi>
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-foreground-muted">{labels.email}</dt>
-                  <dd className="wrap-anywhere">
-                    <bdi>{details.email}</bdi>
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-foreground-muted">{labels.details}</dt>
-                  <dd>{details.other ? labels.other : labels.self}</dd>
-                </div>
-                {details.other && (
-                  <>
-                    <div className="min-w-0">
-                      <dt className="text-foreground-muted">
-                        {labels.passengerName}
-                      </dt>
-                      <dd className="wrap-anywhere">
-                        <bdi>{details.passengerName}</bdi>
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-foreground-muted">
-                        {labels.passengerPhone}
-                      </dt>
-                      <dd className="wrap-anywhere">
-                        <bdi>{details.passengerPhone}</bdi>
-                      </dd>
-                    </div>
-                  </>
-                )}
-                {details.airport && (
-                  <div className="min-w-0">
-                    <dt className="text-foreground-muted">{labels.airport}</dt>
-                    <dd className="wrap-anywhere">
-                      <bdi>{details.flight.trim() || "—"}</bdi>
-                    </dd>
-                  </div>
-                )}
-              </>
-            )}
-            {selectedVehicleLabel && (
-              <div className="min-w-0">
-                <dt className="text-foreground-muted">
-                  {labels.selectedVehicle}
-                </dt>
-                <dd className="wrap-anywhere">
-                  <bdi>{selectedVehicleLabel}</bdi>
-                </dd>
-              </div>
-            )}
-            {quote && (
-              <div className="min-w-0">
-                <dt className="text-foreground-muted">{labels.quotedAmount}</dt>
-                <dd className="font-semibold text-brand-primary wrap-anywhere">
-                  <bdi>{formatIllustrativeUsd(quote.amount, locale)}</bdi>{" "}
-                  <span className="text-xs font-normal text-foreground-muted">
-                    (
-                    {quote.pricingKind === "fixedPackage"
-                      ? labels.fixedPackageFare
-                      : labels.customFare}
-                    )
-                  </span>
-                </dd>
-              </div>
-            )}
-          </dl>
+      {step === "confirmation" ? (
+        <div className="space-y-5">
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className="masar-heading-md scroll-mt-28 text-center text-foreground-strong lg:scroll-mt-36"
+          >
+            {labels[step]}
+          </h2>
+          {renderStep()}
+        </div>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,13fr)_minmax(18rem,7fr)] lg:items-start">
+          <div className="min-w-0 space-y-5">
+            <MobileSummaryBar
+              key={step}
+              labels={labels}
+              locale={locale}
+              step={step}
+              trip={trip}
+              packageId={packageId}
+              packageLabels={packageLabels}
+              quote={quote}
+            />
+            <div
+              className="rounded-[var(--radius-lg)] border border-border-gold bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-7"
+              data-booking-step-card
+            >
+              <h2
+                ref={heading}
+                tabIndex={-1}
+                className="masar-heading-md mb-5 scroll-mt-28 text-foreground-strong lg:scroll-mt-36"
+              >
+                {labels[step]}
+              </h2>
+              {renderStep()}
+            </div>
+          </div>
+
+          <aside
+            className="hidden lg:sticky lg:top-28 lg:block"
+            aria-label={labels.summary}
+            data-booking-summary-desktop
+          >
+            <div className="rounded-[var(--radius-lg)] border border-border-gold bg-surface-elevated p-5 shadow-[var(--shadow-sm)]">
+              <h3 className="masar-heading-sm mb-4 flex items-center gap-2 text-brand-primary">
+                <Route aria-hidden="true" className="size-4" />
+                <span>{labels.summary}</span>
+              </h3>
+              <BookingSummary
+                labels={labels}
+                locale={locale}
+                trip={trip}
+                packageId={packageId}
+                packageLabels={packageLabels}
+                quote={quote}
+              />
+            </div>
+          </aside>
         </div>
       )}
-    </section>
+    </div>
   );
 }

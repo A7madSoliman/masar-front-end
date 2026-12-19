@@ -55,8 +55,10 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
   const emailError = error === "badEmail" ? l.badEmail : undefined;
   const passError = error === "badPassword" ? l.badPassword : undefined;
   return (
-    <div className="mx-auto max-w-lg space-y-5">
-      <p className="text-sm text-foreground-muted">{l.demo}</p>
+    <div className="space-y-5">
+      <p className="rounded-[var(--radius-sm)] border border-border bg-surface-elevated px-4 py-3 text-sm text-foreground-muted">
+        {l.demo}
+      </p>
       {verificationEmail ? (
         <Verification
           labels={l}
@@ -69,130 +71,161 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
           email={verificationEmail}
         />
       ) : (
-        <form
-          method="dialog"
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (busy) return;
-            if (!validEmail(email)) {
-              setError("badEmail");
-              username.current?.focus();
-              return;
-            }
-            if ((password.current?.value.trim().length ?? 0) < 8) {
-              setError("badPassword");
-              password.current?.focus();
-              return;
-            }
-            void authenticate(register ? "register" : "login");
-          }}
-        >
-          <fieldset disabled={busy} className="min-w-0 space-y-4">
-            <legend className="mb-3 font-semibold">
-              {register ? l.register : l.login}
-            </legend>
-            <FormField
-              id="username"
-              required
-              label={l.email}
-              error={emailError}
-            >
-              <Input
-                surface="dark"
-                ref={username}
-                {...getFieldA11yProps("username", { error: emailError })}
-                type="email"
-                dir="ltr"
-                autoComplete="username"
-                required
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setError(undefined);
-                }}
-              />
-            </FormField>
-            <FormField
-              id="password"
-              required
-              label={l.password}
-              error={passError}
-              hint={l.badPassword}
-            >
-              <Input
-                surface="dark"
-                key={String(register)}
-                ref={password}
-                {...getFieldA11yProps("password", {
-                  error: passError,
-                  hint: l.badPassword,
-                })}
-                required
-                minLength={8}
-                type={show ? "text" : "password"}
-                autoComplete={register ? "new-password" : "current-password"}
-                onChange={() => setError(undefined)}
-              />
-            </FormField>
-            <Button
-              type="button"
-              variant="outline"
-              aria-controls="password"
-              onClick={() => setShow(!show)}
-            >
-              {show ? l.hide : l.show}
-            </Button>
-            {error === "failed" && <p role="alert">{l.failed}</p>}
-            <Button type="submit" className="w-full">
-              {register ? l.register : l.login}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              disabled={busy}
-              onClick={() => {
-                setRegister(!register);
-                setShow(false);
-                setError(undefined);
+        <div className="space-y-4">
+          <form
+            method="dialog"
+            noValidate
+            className="rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:p-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (busy) return;
+              if (!validEmail(email)) {
+                setError("badEmail");
                 username.current?.focus();
-              }}
-            >
-              {register ? l.login : l.register}
-            </Button>
-            {!register && (
+                return;
+              }
+              if ((password.current?.value.trim().length ?? 0) < 8) {
+                setError("badPassword");
+                password.current?.focus();
+                return;
+              }
+              void authenticate(register ? "register" : "login");
+            }}
+          >
+            <fieldset disabled={busy} className="min-w-0 space-y-4">
+              <legend className="sr-only">
+                {register ? l.register : l.login}
+              </legend>
+              <div className="space-y-1">
+                <p className="masar-caption font-medium text-brand-primary">
+                  {l.signInSection}
+                </p>
+                <h3 className="masar-heading-sm text-foreground-strong">
+                  {register ? l.register : l.login}
+                </h3>
+              </div>
+              <FormField
+                id="username"
+                required
+                label={l.email}
+                error={emailError}
+              >
+                <Input
+                  surface="dark"
+                  ref={username}
+                  {...getFieldA11yProps("username", { error: emailError })}
+                  type="email"
+                  dir="ltr"
+                  autoComplete="username"
+                  required
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setError(undefined);
+                  }}
+                />
+              </FormField>
+              <FormField
+                id="password"
+                required
+                label={l.password}
+                error={passError}
+                hint={l.badPassword}
+              >
+                <Input
+                  surface="dark"
+                  key={String(register)}
+                  ref={password}
+                  {...getFieldA11yProps("password", {
+                    error: passError,
+                    hint: l.badPassword,
+                  })}
+                  required
+                  minLength={8}
+                  type={show ? "text" : "password"}
+                  autoComplete={register ? "new-password" : "current-password"}
+                  onChange={() => setError(undefined)}
+                />
+              </FormField>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-controls="password"
+                  onClick={() => setShow(!show)}
+                >
+                  {show ? l.hide : l.show}
+                </Button>
+              </div>
+              {error === "failed" && (
+                <p role="alert" className="text-sm text-danger-dark-fg">
+                  {l.failed}
+                </p>
+              )}
+              <Button type="submit" className="w-full">
+                {register ? l.register : l.login}
+              </Button>
               <Button
                 type="button"
                 variant="outline"
                 className="w-full"
                 disabled={busy}
-                onClick={() => void authenticate("google")}
+                onClick={() => {
+                  setRegister(!register);
+                  setShow(false);
+                  setError(undefined);
+                  username.current?.focus();
+                }}
               >
-                {l.google}
+                {register ? l.login : l.register}
               </Button>
-            )}
-            <div className="flex flex-wrap justify-between gap-2">
+              {!register && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  disabled={busy}
+                  onClick={() => void authenticate("google")}
+                >
+                  {l.google}
+                </Button>
+              )}
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
+                className="w-full"
                 disabled={busy}
                 onClick={back}
               >
                 {l.back}
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={() => onAccess({ kind: "guest" })}
-              >
-                {l.guest}
-              </Button>
+            </fieldset>
+            <p role="status" className="mt-3 text-sm text-foreground-muted">
+              {busy ? l.busy : ""}
+            </p>
+          </form>
+
+          <div className="space-y-3 rounded-[var(--radius-md)] border border-border-gold bg-surface p-4 sm:p-5">
+            <div className="space-y-1">
+              <h3 className="masar-heading-sm text-foreground-strong">
+                {l.guestSection}
+              </h3>
+              <p className="text-sm text-foreground-muted">
+                {l.guestSectionBody}
+              </p>
             </div>
-          </fieldset>
-          <p role="status">{busy ? l.busy : ""}</p>
-        </form>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={busy}
+              onClick={() => onAccess({ kind: "guest" })}
+            >
+              {l.guest}
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -219,11 +252,13 @@ function Verification({
     return () => clearInterval(id);
   }, [deadline]);
   const error = !seconds ? l.expired : invalid ? l.invalidCode : undefined;
+  const resendLabel =
+    seconds > 0 ? l.resendIn.replace("{seconds}", String(seconds)) : l.resend;
   return (
     <form
       method="dialog"
       noValidate
-      className="space-y-4 rounded-xl border border-border-gold p-5 text-center"
+      className="mx-auto max-w-md space-y-4 rounded-[var(--radius-md)] border border-border-gold bg-surface-elevated p-5 text-center shadow-[var(--shadow-gold-glow)] sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         const result = checkCode(input.current?.value ?? "", deadline);
@@ -236,7 +271,9 @@ function Verification({
         input.current?.select();
       }}
     >
-      <h3 className="text-xl font-semibold">{l.verify}</h3>
+      <h3 className="masar-heading-sm text-foreground-strong">
+        {l.verificationTitle}
+      </h3>
       <FormField
         id="otp"
         label={l.code}
@@ -259,7 +296,9 @@ function Verification({
           }}
         />
       </FormField>
-      <p role="status">{resent && seconds > 0 ? l.resent : ""}</p>
+      <p role="status" className="min-h-5 text-sm">
+        {resent && seconds > 0 ? l.resent : ""}
+      </p>
       <Button type="submit" className="w-full" disabled={!seconds}>
         {l.verify}
       </Button>
@@ -270,7 +309,9 @@ function Verification({
         <Button
           type="button"
           variant="outline"
+          disabled={seconds > 0}
           onClick={() => {
+            if (seconds > 0) return;
             if (input.current) input.current.value = "";
             setInvalid(false);
             setResent(true);
@@ -278,7 +319,7 @@ function Verification({
             setDeadline(Date.now() + 60000);
           }}
         >
-          {l.resend}
+          {resendLabel}
         </Button>
       </div>
     </form>

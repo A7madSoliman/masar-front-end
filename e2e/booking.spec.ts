@@ -32,7 +32,8 @@ for (const [locale, messages] of Object.entries({ ar, en, fr })) {
     await expect(form.getByText(labels.notice)).toBeVisible();
     const hours = form.getByRole("spinbutton", { name: labels.hours });
     await hours.fill("3");
-    await expect(page.locator("dl")).toContainText("PrivateTrip");
+    const summary = page.locator("[data-booking-summary-desktop] dl");
+    await expect(summary).toContainText("PrivateTrip");
     await hours.press("Enter");
     await expect(
       page.getByRole("heading", { name: labels.vehicle }),
@@ -45,9 +46,7 @@ for (const [locale, messages] of Object.entries({ ar, en, fr })) {
       .getByRole("button", { name: labels.selectClass })
       .first()
       .click();
-    await expect(page.locator("dl")).toContainText(
-      labels.classes["executive-sedan"],
-    );
+    await expect(summary).toContainText(labels.classes["executive-sedan"]);
     await expect(form).toHaveCount(0);
     await page
       .locator("main")
@@ -76,6 +75,9 @@ test("homepage search bar and package cards transfer valid context without URL l
   await page.goto("/en");
   const hero = page.locator("[data-home-hero]");
   await expect(hero).not.toContainText(bookingBar.requiresJavaScript);
+  await expect(hero).toContainText(bookingBar.previewNotice);
+  await expect(hero).not.toContainText("Interactive preview");
+  await expect(hero).not.toContainText("launch in the next milestone");
   await hero.getByRole("button", { name: bookingBar.submit }).click();
   await expect(page).toHaveURL(/\/en\/booking$/);
   await expect(
@@ -172,6 +174,11 @@ for (const [locale, messages] of Object.entries({ ar, en, fr })) {
         await main.locator("#password").fill("test-only");
         await button(l.register).click();
         await expect(main.locator("#otp")).toBeFocused();
+        const resend = main.getByRole("button", {
+          name: /Resend test code/,
+        });
+        await expect(resend).toBeDisabled();
+        await expect(resend).toContainText(/\d+s/);
         await capture("otp");
         await page
           .context()
@@ -180,6 +187,8 @@ for (const [locale, messages] of Object.entries({ ar, en, fr })) {
         await page.keyboard.press("Control+v");
         await page.keyboard.press("Enter");
       } else await button(locale === "ar" ? l.guest : l.google).click();
+      await expect(main.getByText(l.detailsNotice)).toBeVisible();
+      await expect(main.getByText(l.demo)).toHaveCount(0);
       await expect(main.locator("#email")).toHaveValue(
         locale === "en"
           ? "PrivateExample@example.com"
@@ -192,7 +201,8 @@ for (const [locale, messages] of Object.entries({ ar, en, fr })) {
       await capture("details");
       await button(l.check).click();
       await expect(main.locator("#name")).toBeFocused();
-      await expect(main.locator("dl")).not.toContainText("PrivateExample");
+      const desktopSummary = main.locator("[data-booking-summary-desktop] dl");
+      await expect(desktopSummary).not.toContainText("PrivateExample");
       await main.locator("#name").fill("PrivateExample");
       await main.locator("#phone").fill("+20123456789");
       if (locale === "ar")
@@ -205,7 +215,7 @@ for (const [locale, messages] of Object.entries({ ar, en, fr })) {
       await expect(main.locator("#passengerName")).toHaveValue(
         "PrivateExample",
       );
-      await expect(main.locator("dl")).toContainText(l.quotedAmount);
+      await expect(desktopSummary).toContainText(l.quotedAmount);
       await expect(page).toHaveURL(new RegExp("/" + locale + "/booking$"));
       expect(
         await page.evaluate(() =>
@@ -246,22 +256,33 @@ for (const locale of ["ar", "en", "fr"] as const) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize(
       locale === "ar"
-        ? { width: 390, height: 844 }
+        ? { width: 375, height: 812 }
         : { width: 1280, height: 900 },
     );
+    const expectNoOverflow = async (stage: string) => {
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        `${locale} horizontal overflow at ${stage}`,
+      ).toBe(true);
+    };
     await page.goto(`/${locale}/booking`);
     await expect(page.locator("html")).toHaveAttribute(
       "dir",
       locale === "ar" ? "rtl" : "ltr",
     );
+    await expectNoOverflow("trip");
     await main.locator("#trip-pickup").fill(pickup);
     await main.locator("#trip-destination").fill("Hotel");
     await button(l.onDemand).click();
     await button(l.next).click();
     await expect(main.getByRole("heading", { name: l.vehicle })).toBeFocused();
+    await expectNoOverflow("vehicle");
     await button(l.selectClass).click();
     await button(l.continueNextMilestone).click();
     await expect(main.getByRole("heading", { name: l.gateway })).toBeFocused();
+    await expectNoOverflow("gateway");
 
     if (locale === "en") {
       await button(l.google).click();
@@ -271,12 +292,16 @@ for (const locale of ["ar", "en", "fr"] as const) {
       await button(l.guest).click();
       await expect(main.locator("#name")).toBeVisible();
     }
+    await expectNoOverflow("details");
     await main.locator("#name").fill(contactName);
     await main.locator("#phone").fill(contactPhone);
     await main.locator("#email").fill(contactEmail);
-    await expect(main.locator("dl")).not.toContainText(contactName);
+    await expect(
+      main.locator("[data-booking-summary-desktop] dl"),
+    ).not.toContainText(contactName);
     await button(l.check).click();
     await expect(main.getByRole("heading", { name: l.review })).toBeFocused();
+    await expectNoOverflow("review");
 
     // Price increase requires explicit acceptance before a hold can be created.
     await expect(main.getByText(l.priceIncreasedBody)).toBeVisible();
@@ -301,7 +326,9 @@ for (const locale of ["ar", "en", "fr"] as const) {
     await expect(createHold).toBeEnabled();
     await createHold.click();
     await expect(main.getByRole("heading", { name: l.payment })).toBeFocused();
+    await expectNoOverflow("payment");
     await expect(main.getByText(l.simulationCheckoutNotice)).toBeVisible();
+    await expect(main.getByText(l.simulationControls)).toBeVisible();
     await expect(main.getByRole("timer")).toBeVisible();
     for (const control of [
       l.paymentSuccessOption,
@@ -342,6 +369,7 @@ for (const locale of ["ar", "en", "fr"] as const) {
     await expect(
       main.getByRole("heading", { name: l.confirmation }),
     ).toBeFocused();
+    await expectNoOverflow("confirmation");
 
     // Verified receipt renders from the frozen confirmation snapshot.
     await expect(main.getByText(l.confirmationNoticeTitle)).toBeVisible();
@@ -350,6 +378,9 @@ for (const locale of ["ar", "en", "fr"] as const) {
     ).toBeVisible();
     await expect(main.getByText(l.paid, { exact: true })).toBeVisible();
     await expect(main.getByRole("button", { name: l.back })).toHaveCount(0);
+    await expect(main.locator("[data-booking-receipt]")).toBeVisible();
+    await expect(main.locator("[data-booking-summary-desktop]")).toHaveCount(0);
+    await expect(main.locator("[data-booking-mobile-summary]")).toHaveCount(0);
     const referenceLocator = main
       .locator('p[dir="ltr"]')
       .filter({ hasText: /^MSR-/ });
@@ -357,7 +388,7 @@ for (const locale of ["ar", "en", "fr"] as const) {
     const reference = (await referenceLocator.textContent())?.trim() ?? "";
     expect(reference).toMatch(/^MSR-[A-Z0-9-]+$/);
     await expect(referenceLocator).toHaveAttribute("dir", "ltr");
-    const receipt = main.locator("dl");
+    const receipt = main.locator("[data-booking-receipt] dl");
     for (const expected of [
       contactName,
       contactPhone,
@@ -439,3 +470,170 @@ for (const locale of ["ar", "en", "fr"] as const) {
     }
   });
 }
+
+test("dedicated booking shell, desktop split and collapsible Arabic mobile summary", async ({
+  page,
+}) => {
+  const l = en.deferred.booking.journey;
+  const bookingCopy = en.deferred.booking;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/en/booking");
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+    bookingCopy.title,
+  );
+  await expect(main).toContainText(bookingCopy.badge);
+  await expect(main).toContainText(bookingCopy.description);
+  await expect(main).not.toContainText("Booking preview");
+  await expect(main).not.toContainText(
+    "Explore the steps without making a reservation",
+  );
+  const desktopStepper = main.locator("[data-booking-stepper-desktop]");
+  await expect(desktopStepper).toBeVisible();
+  await expect(desktopStepper.locator("li")).toHaveCount(7);
+  await expect(desktopStepper.locator('li[aria-current="step"]')).toContainText(
+    l.trip,
+  );
+  await expect(main.locator("[data-booking-stepper-mobile]")).toBeHidden();
+  await expect(main.locator("[data-booking-mobile-summary]")).toBeHidden();
+  const sidebar = main.locator("[data-booking-summary-desktop]");
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar).toContainText(l.summary);
+  const card = main.locator("[data-booking-step-card]");
+  const cardBox = await card.boundingBox();
+  const sidebarBox = await sidebar.boundingBox();
+  expect(cardBox).not.toBeNull();
+  expect(sidebarBox).not.toBeNull();
+  expect(sidebarBox!.x).toBeGreaterThan(cardBox!.x);
+  expect(cardBox!.width).toBeGreaterThan(sidebarBox!.width);
+
+  const arLabels = ar.deferred.booking.journey;
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/ar/booking");
+  const arMain = page.locator("main");
+  await expect(arMain.getByRole("heading", { level: 1 })).toHaveText(
+    ar.deferred.booking.title,
+  );
+  await expect(arMain.locator("[data-booking-stepper-desktop]")).toBeHidden();
+  const mobileStepper = arMain.locator("[data-booking-stepper-mobile]");
+  await expect(mobileStepper).toBeVisible();
+  await expect(
+    mobileStepper.locator("[data-booking-step-progress]"),
+  ).toHaveText(
+    `${arLabels.stepOf.replace("{current}", "1").replace("{total}", "7")} — ${arLabels.trip}`,
+  );
+  await expect(mobileStepper.getByRole("progressbar")).toBeVisible();
+  await expect(arMain.locator("[data-booking-summary-desktop]")).toBeHidden();
+  const mobileSummary = arMain.locator("[data-booking-mobile-summary]");
+  await expect(mobileSummary).toBeVisible();
+  const toggle = mobileSummary.locator("[data-booking-summary-toggle]");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(mobileSummary.locator("dl")).toContainText(arLabels.service);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+
+  await arMain.locator("#trip-pickup").fill("Airport");
+  await arMain.locator("#trip-destination").fill("Hotel");
+  await arMain
+    .getByRole("button", { name: arLabels.onDemand, exact: true })
+    .first()
+    .click();
+  await arMain
+    .getByRole("button", { name: arLabels.next, exact: true })
+    .first()
+    .click();
+  await expect(
+    arMain.getByRole("heading", { name: arLabels.vehicle }),
+  ).toBeFocused();
+  await expect(arMain.locator("[data-booking-step-progress]")).toHaveText(
+    `${arLabels.stepOf.replace("{current}", "2").replace("{total}", "7")} — ${arLabels.vehicle}`,
+  );
+  await expect(arMain.locator("[data-booking-summary-toggle]")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("review quick edit links, guest gateway skip and guest sign-in switch", async ({
+  page,
+}) => {
+  const l = en.deferred.booking.journey;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/en/booking");
+  const main = page.locator("main");
+  const button = (name: string) =>
+    main.getByRole("button", { name, exact: true }).first();
+
+  await main.locator("#trip-pickup").fill("Airport");
+  await main.locator("#trip-destination").fill("Hotel");
+  await button(l.onDemand).click();
+  await button(l.next).click();
+  await expect(main.getByRole("heading", { name: l.vehicle })).toBeFocused();
+  await button(l.selectClass).click();
+  await button(l.continueNextMilestone).click();
+  await expect(main.getByRole("heading", { name: l.gateway })).toBeFocused();
+  await button(l.guest).click();
+  await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+  await main.locator("#name").fill("Omar Hassan");
+  await main.locator("#phone").fill("+201001234567");
+  await main.locator("#email").fill("omar@example.com");
+  await button(l.check).click();
+  await expect(main.getByRole("heading", { name: l.review })).toBeFocused();
+  await expect(main.getByText(l.revalidationReadyTitle)).toBeVisible();
+
+  // Quick edit trip preserves values; advancing from vehicle skips the gateway for guests.
+  await main
+    .getByRole("button", { name: `${l.edit} ${l.trip}`, exact: true })
+    .click();
+  await expect(main.getByRole("heading", { name: l.trip })).toBeFocused();
+  await expect(main.locator("#trip-pickup")).toHaveValue("Airport");
+  await button(l.next).click();
+  await expect(main.getByRole("heading", { name: l.vehicle })).toBeFocused();
+  await button(l.selectClass).click();
+  await button(l.continueNextMilestone).click();
+  await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+  await button(l.check).click();
+  await expect(main.getByRole("heading", { name: l.review })).toBeFocused();
+  await expect(main.getByText(l.revalidationReadyTitle)).toBeVisible();
+
+  // Quick edit vehicle keeps guest access.
+  await main
+    .getByRole("button", { name: `${l.edit} ${l.vehicle}`, exact: true })
+    .click();
+  await expect(main.getByRole("heading", { name: l.vehicle })).toBeFocused();
+  await button(l.selectClass).click();
+  await button(l.continueNextMilestone).click();
+  await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+  await expect(main.getByText(l.guestCheckoutActive)).toBeVisible();
+  await button(l.check).click();
+  await expect(main.getByRole("heading", { name: l.review })).toBeFocused();
+  await expect(main.getByText(l.revalidationReadyTitle)).toBeVisible();
+
+  // Quick edit passenger details then switch from guest to simulated Google sign-in.
+  await main
+    .getByRole("button", { name: `${l.edit} ${l.details}`, exact: true })
+    .click();
+  await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+  await button(l.switchToSignIn).click();
+  await expect(main.getByRole("heading", { name: l.gateway })).toBeFocused();
+  await button(l.back).click();
+  await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+  await expect(main.getByText(l.guestCheckoutActive)).toBeVisible();
+  await button(l.switchToSignIn).click();
+  await expect(main.getByRole("heading", { name: l.gateway })).toBeFocused();
+  await button(l.google).click();
+  await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+  await expect(main.locator("#email")).toHaveValue("omar@example.com");
+});

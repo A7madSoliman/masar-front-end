@@ -70,6 +70,8 @@ it.each([
   "locks the submitted %s operation until it completes",
   async (action, email) => {
     const access = setup();
+    expect(screen.getByText(l.signInSection)).toBeVisible();
+    expect(screen.getByText(l.guestSection)).toBeVisible();
     fill("username", "test@example.com");
     fill("password", "test-only");
     click(action);
@@ -85,3 +87,33 @@ it.each([
     expect(document.getElementById("otp")).toBeNull();
   },
 );
+
+it("disables resend during the OTP cooldown, shows remaining seconds, and re-enables at zero", async () => {
+  const access = setup();
+  click(l.register);
+  fill("username", "test@example.com");
+  fill("password", "test-only");
+  click(l.register);
+  await act(() => vi.advanceTimersByTimeAsync(310));
+
+  const resendButton = (seconds: number) =>
+    screen.getByRole("button", {
+      name: l.resendIn.replace("{seconds}", String(seconds)),
+    });
+  expect(resendButton(60)).toBeDisabled();
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(resendButton(55)).toBeDisabled();
+
+  await act(() => vi.advanceTimersByTimeAsync(55000));
+  const enabledResend = screen.getByRole("button", { name: l.resend });
+  expect(enabledResend).toBeEnabled();
+  fireEvent.click(enabledResend);
+  expect(resendButton(60)).toBeDisabled();
+
+  fill("otp", "123456");
+  click(l.verify);
+  expect(access).toHaveBeenCalledExactlyOnceWith({
+    kind: "customer",
+    email: "test@example.com",
+  });
+});

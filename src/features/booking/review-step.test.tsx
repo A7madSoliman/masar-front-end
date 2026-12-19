@@ -13,6 +13,27 @@ const quote: VehicleQuote = {
   currency: "USD",
   pricingKind: "customQuote",
 };
+const trip = {
+  service: "pointToPoint" as const,
+  timing: "scheduled" as const,
+  pickup: "Airport",
+  destination: "Hotel",
+  hours: "",
+  date: "2028-02-29",
+  time: "09:00",
+  passengers: "2",
+  luggage: "1",
+};
+const details = {
+  name: "Omar Hassan",
+  phone: "+201001234567",
+  email: "omar@example.com",
+  other: false,
+  passengerName: "",
+  passengerPhone: "",
+  airport: false,
+  flight: "",
+};
 
 function setup(
   revalidation: React.ComponentProps<typeof ReviewStep>["revalidation"],
@@ -23,10 +44,15 @@ function setup(
     locale: "en" as const,
     revalidation,
     holdCreating: false,
+    trip,
+    quote,
+    details,
     onRetry: vi.fn(),
     onAcceptPriceChange: vi.fn(),
     onCreateHold: vi.fn(),
+    onEditTrip: vi.fn(),
     onChangeVehicle: vi.fn(),
+    onEditDetails: vi.fn(),
     onBack: vi.fn(),
     ...overrides,
   };
@@ -138,5 +164,26 @@ describe("ReviewStep", () => {
     expect(screen.getByRole("button", { name: l.creatingHold })).toBeDisabled();
     expect(screen.getByRole("button", { name: l.back })).toBeDisabled();
     expect(props.onCreateHold).not.toHaveBeenCalled();
+  });
+
+  it("renders grouped trip, vehicle and passenger sections with quick edit actions", () => {
+    const props = setup({ status: "valid", quote });
+    expect(screen.getByText("Airport")).toBeVisible();
+    expect(screen.getByText("Hotel")).toBeVisible();
+    expect(screen.getByText("Omar Hassan")).toBeVisible();
+    expect(screen.getByText("omar@example.com")).toBeVisible();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: `${l.edit} ${l.trip}` }),
+    );
+    expect(props.onEditTrip).toHaveBeenCalledTimes(1);
+    fireEvent.click(
+      screen.getByRole("button", { name: `${l.edit} ${l.vehicle}` }),
+    );
+    expect(props.onChangeVehicle).toHaveBeenCalledTimes(1);
+    fireEvent.click(
+      screen.getByRole("button", { name: `${l.edit} ${l.details}` }),
+    );
+    expect(props.onEditDetails).toHaveBeenCalledTimes(1);
   });
 });

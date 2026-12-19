@@ -41,9 +41,9 @@ const LABELS: HeroBookingBarLabels = {
   timeLabel: "Time",
   submit: "Continue",
   previewNotice:
-    "Interactive preview: live route pricing will launch in the next milestone.",
+    "Continue to the booking journey: simulated availability, fares and checkout. No real reservation or payment is made.",
   requiresJavaScript:
-    "Enable JavaScript to continue to the booking preview. No trip details will be sent.",
+    "Enable JavaScript to continue to the booking journey. No trip details will be sent.",
 };
 
 describe("HeroBookingBar", () => {
