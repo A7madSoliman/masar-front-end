@@ -11,7 +11,7 @@
 7. Marketing website — completed across two delivery milestones:
    - **MASAR-007A**: Homepage and Shared Layout — completed.
    - **MASAR-007B**: Remaining Marketing Pages (About, Services, Corporate, Experience, Contact, Legal) and booking form privacy hardening (`MASAR-007B-01` through `MASAR-007B-07`) — completed. All marketing and legal pages are implemented, visually approved, independently reviewed and merged; production legal approval of Terms and Privacy copy remains a pending pre-launch requirement.
-8. [Booking system](BOOKING.md) — simulated journey complete through **MASAR-008D**; approved Booking UI/UX refinement remains pending before authentication.
+8. [Booking system](BOOKING.md) — simulated journey complete through **MASAR-008D** and Booking UI/UX refinement (final visual sign-off pending human approval) before authentication.
 9. Authentication — separate from the simulated booking gateway.
 10. Corporate dashboard.
 11. Quality and optimization.
@@ -26,7 +26,6 @@ Apply the [engineering standards](CONSTITUTION.md) at every milestone. Testing i
 - **MASAR-008B** — **Implemented** — Connected homepage trip search, package entry and deterministic simulated vehicle selection.
 - **MASAR-008C** — **Implemented** — Simulated conditional authentication, guest access and passenger and booking contact details.
 - **MASAR-008D** — **Implemented** — Review revalidation states, atomic simulated holds with expiry and renewal, simulated payment outcomes, frozen confirmation receipt and new booking reset. Deterministic unit, component and localized E2E coverage exercises the [acceptance criteria](BOOKING.md#acceptance-criteria) across Arabic, English and French.
-
-- **Booking UI/UX refinement** — **Approved** after MASAR-008D. Final visual sign-off remains pending.
+- **Booking UI/UX refinement** — **Implemented** — Dedicated dark Obsidian & Gold checkout shell with responsive stepper, 65/35 desktop sticky summary split, collapsible mobile summary, tokenized step layouts, review quick-edit links, guest gateway skip, OTP resend cooldown and cleaned simulation copy. Final visual sign-off remains pending human approval.
 
 **Open** — Placement of the [personal account and platform admin milestones](PRODUCT.md#approved-future-modules) in the wider sequence.
