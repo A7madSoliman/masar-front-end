@@ -217,12 +217,12 @@ for (const [locale, messages] of Object.entries({ ar, en, fr })) {
   );
 }
 
-for (const locale of ["ar", "en"] as const) {
+for (const locale of ["ar", "en", "fr"] as const) {
   test(`completes review, hold, payment and confirmation edge cases in ${locale}`, async ({
     page,
   }) => {
     test.setTimeout(90_000);
-    const l = { ar, en }[locale].deferred.booking.journey;
+    const l = { ar, en, fr }[locale].deferred.booking.journey;
     const main = page.locator("main");
     const button = (name: string) =>
       main.getByRole("button", { name, exact: true }).first();
@@ -279,13 +279,25 @@ for (const locale of ["ar", "en"] as const) {
     await expect(main.getByRole("heading", { name: l.review })).toBeFocused();
 
     // Price increase requires explicit acceptance before a hold can be created.
-    await expect(main.getByText(l.priceIncreasedTitle)).toBeVisible();
-    const createHold = button(l.createHold);
+    await expect(main.getByText(l.priceIncreasedBody)).toBeVisible();
+    let createHold = button(l.createHold);
+    const acceptPrice = main.getByRole("checkbox", {
+      name: l.acceptPriceChange,
+    });
     await expect(createHold).toBeDisabled();
-    await expect(
-      main.getByRole("checkbox", { name: l.acceptPriceChange }),
-    ).not.toBeChecked();
-    await main.getByRole("checkbox", { name: l.acceptPriceChange }).check();
+    await expect(acceptPrice).not.toBeChecked();
+
+    // Leaving and re-entering review must not bypass explicit acceptance.
+    await button(l.back).click();
+    await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+    await button(l.check).click();
+    await expect(main.getByRole("heading", { name: l.review })).toBeFocused();
+    await expect(main.getByText(l.priceIncreasedBody)).toBeVisible();
+    createHold = button(l.createHold);
+    await expect(createHold).toBeDisabled();
+    await expect(acceptPrice).not.toBeChecked();
+
+    await acceptPrice.check();
     await expect(createHold).toBeEnabled();
     await createHold.click();
     await expect(main.getByRole("heading", { name: l.payment })).toBeFocused();
@@ -309,13 +321,19 @@ for (const locale of ["ar", "en"] as const) {
     await expect(main.getByText(l.holdActiveLabel)).toBeVisible();
     await expect(button(l.payNow)).toBeEnabled();
 
-    // Failure keeps the active hold intact so retry can succeed immediately.
+    // Cancellation and failure both keep the active hold intact for retry.
+    await button(l.paymentCancellationOption).click();
+    await button(l.payNow).click();
+    await expect(main.getByText(l.paymentCancelledBody)).toBeVisible();
+    await expect(main.getByText(l.holdActiveLabel)).toBeVisible();
+    await expect(button(l.retryPayment)).toBeEnabled();
+
     await button(l.paymentFailureOption).click();
     await expect(button(l.paymentFailureOption)).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    await button(l.payNow).click();
+    await button(l.retryPayment).click();
     await expect(main.getByText(l.paymentFailedTitle)).toBeVisible();
     await expect(main.getByText(l.holdActiveLabel)).toBeVisible();
     await expect(button(l.retryPayment)).toBeEnabled();
