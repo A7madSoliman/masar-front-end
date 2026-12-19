@@ -42,7 +42,7 @@ export default async function BookingPage({
 
   setRequestLocale(locale);
 
-  const { deferred, home } = await getMessages({ locale });
+  const { auth, deferred, home } = await getMessages({ locale });
   return (
     <main
       id="main-content"
@@ -76,6 +76,7 @@ export default async function BookingPage({
           </header>
 
           <BookingJourney
+            authLabels={auth}
             locale={locale}
             labels={deferred.booking.journey}
             packageLabels={{

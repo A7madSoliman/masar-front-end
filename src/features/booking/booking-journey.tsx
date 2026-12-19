@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { BookingSummary, MobileSummaryBar } from "./booking-summary";
+import type { AuthLabels } from "@/features/auth/simulation";
 import { Gateway } from "./gateway";
 import { PassengerDetails } from "./passenger-details";
 import { ReviewStep } from "./review-step";
@@ -97,12 +98,14 @@ function nextIdempotencyKey() {
 }
 
 export function BookingJourney({
+  authLabels,
   labels,
   locale = "en",
   packageLabels,
   searchVehicles = searchSimulatedVehicles,
   services = {},
 }: {
+  authLabels: AuthLabels;
   labels: Labels;
   locale?: AppLocale;
   packageLabels?: PackageLabels;
@@ -555,6 +558,7 @@ export function BookingJourney({
     if (step === "gateway") {
       return (
         <Gateway
+          authLabels={authLabels}
           labels={labels}
           onAccess={(nextAccess) =>
             dispatch({ type: "access", access: nextAccess })

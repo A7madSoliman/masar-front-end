@@ -3,22 +3,32 @@ import { Button } from "@/components/ui/button";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import type { AppMessages } from "@/lib/i18n/messages";
+import { GoogleAuthButton, PasswordInput } from "@/features/auth/controls";
+import { OtpVerificationPanel } from "@/features/auth/otp";
+import {
+  simulateAccess,
+  validEmail,
+  validPassword,
+  type AuthLabels,
+  type Customer,
+} from "@/features/auth/simulation";
+import type { Access } from "./identity";
+
 type Labels = AppMessages["deferred"]["booking"]["journey"];
-import { simulateAccess, validEmail, checkCode, type Access } from "./identity";
 
 type Operation = "google" | "login" | "register";
 
 type Props = {
+  authLabels: AuthLabels;
   labels: Labels;
   back: () => void;
   onAccess: (access: Access) => void;
 };
-export function Gateway({ labels: l, back, onAccess }: Props) {
+export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
   const [register, setRegister] = useState(false);
-  const [show, setShow] = useState(false);
   const [email, setEmail] = useState("");
   const [error, setError] = useState<"badEmail" | "badPassword" | "failed">();
-  const [verificationEmail, setVerificationEmail] = useState<string>();
+  const [pendingCustomer, setPendingCustomer] = useState<Customer>();
   const [busy, setBusy] = useState(false);
   const password = useRef<HTMLInputElement>(null);
   const username = useRef<HTMLInputElement>(null);
@@ -26,7 +36,7 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
   useEffect(() => {
     if (error === "failed" || returning.current) username.current?.focus();
     returning.current = false;
-  }, [error, verificationEmail]);
+  }, [error, pendingCustomer]);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -36,21 +46,23 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
   }, []);
   async function authenticate(operation: Operation) {
     if (busy) return;
-    const address = operation === "google" ? "demo@example.com" : email.trim();
     setError(undefined);
     setBusy(true);
-    const ok = await simulateAccess(address);
+    const customer = await simulateAccess(
+      operation,
+      operation === "google" ? undefined : email.trim(),
+    );
     if (!active.current) return;
     setBusy(false);
-    if (!ok) {
+    if (!customer) {
       setError("failed");
       return;
     }
     if (operation === "register") {
-      setVerificationEmail(address);
+      setPendingCustomer(customer);
       return;
     }
-    onAccess({ kind: "customer", email: address });
+    onAccess(customer);
   }
   const emailError = error === "badEmail" ? l.badEmail : undefined;
   const passError = error === "badPassword" ? l.badPassword : undefined;
@@ -59,17 +71,24 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
       <p className="rounded-[var(--radius-sm)] border border-border bg-surface-elevated px-4 py-3 text-sm text-foreground-muted">
         {l.demo}
       </p>
-      {verificationEmail ? (
-        <Verification
-          labels={l}
-          back={() => {
-            returning.current = true;
-            setShow(false);
-            setVerificationEmail(undefined);
-          }}
-          onAccess={onAccess}
-          email={verificationEmail}
-        />
+      {pendingCustomer ? (
+        <div className="space-y-4 text-center">
+          <OtpVerificationPanel
+            labels={authLabels}
+            surface="dark"
+            onVerified={() => onAccess(pendingCustomer)}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              returning.current = true;
+              setPendingCustomer(undefined);
+            }}
+          >
+            {l.back}
+          </Button>
+        </div>
       ) : (
         <div className="space-y-4">
           <form
@@ -84,7 +103,7 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
                 username.current?.focus();
                 return;
               }
-              if ((password.current?.value.trim().length ?? 0) < 8) {
+              if (!validPassword(password.current?.value ?? "")) {
                 setError("badPassword");
                 password.current?.focus();
                 return;
@@ -132,7 +151,8 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
                 error={passError}
                 hint={l.badPassword}
               >
-                <Input
+                <PasswordInput
+                  labels={authLabels}
                   surface="dark"
                   key={String(register)}
                   ref={password}
@@ -142,22 +162,11 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
                   })}
                   required
                   minLength={8}
-                  type={show ? "text" : "password"}
                   autoComplete={register ? "new-password" : "current-password"}
                   onChange={() => setError(undefined)}
                 />
               </FormField>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  aria-controls="password"
-                  onClick={() => setShow(!show)}
-                >
-                  {show ? l.hide : l.show}
-                </Button>
-              </div>
+
               {error === "failed" && (
                 <p role="alert" className="text-sm text-danger-dark-fg">
                   {l.failed}
@@ -173,7 +182,6 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
                 disabled={busy}
                 onClick={() => {
                   setRegister(!register);
-                  setShow(false);
                   setError(undefined);
                   username.current?.focus();
                 }}
@@ -181,15 +189,12 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
                 {register ? l.login : l.register}
               </Button>
               {!register && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  disabled={busy}
+                <GoogleAuthButton
+                  surface="dark"
+                  labels={authLabels}
+                  busy={busy}
                   onClick={() => void authenticate("google")}
-                >
-                  {l.google}
-                </Button>
+                />
               )}
               <Button
                 type="button"
@@ -228,100 +233,5 @@ export function Gateway({ labels: l, back, onAccess }: Props) {
         </div>
       )}
     </div>
-  );
-}
-
-function Verification({
-  labels: l,
-  back,
-  onAccess,
-  email,
-}: Props & { email: string }) {
-  const [deadline, setDeadline] = useState(() => Date.now() + 60000);
-  const [seconds, setSeconds] = useState(60);
-  const [invalid, setInvalid] = useState(false);
-  const [resent, setResent] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    input.current?.focus();
-    const id = setInterval(() => {
-      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      setSeconds(left);
-      if (!left) clearInterval(id);
-    }, 1000);
-    return () => clearInterval(id);
-  }, [deadline]);
-  const error = !seconds ? l.expired : invalid ? l.invalidCode : undefined;
-  const resendLabel =
-    seconds > 0 ? l.resendIn.replace("{seconds}", String(seconds)) : l.resend;
-  return (
-    <form
-      method="dialog"
-      noValidate
-      className="mx-auto max-w-md space-y-4 rounded-[var(--radius-md)] border border-border-gold bg-surface-elevated p-5 text-center shadow-[var(--shadow-gold-glow)] sm:p-6"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const result = checkCode(input.current?.value ?? "", deadline);
-        if (!result) {
-          onAccess({ kind: "customer", email });
-          return;
-        }
-        if (result === "expired") setSeconds(0);
-        else setInvalid(true);
-        input.current?.select();
-      }}
-    >
-      <h3 className="masar-heading-sm text-foreground-strong">
-        {l.verificationTitle}
-      </h3>
-      <FormField
-        id="otp"
-        label={l.code}
-        required
-        error={error}
-        hint={l.testCode + " " + seconds}
-      >
-        <Input
-          surface="dark"
-          ref={input}
-          {...getFieldA11yProps("otp", { error, hint: true })}
-          required
-          dir="ltr"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          className="text-center tracking-[0.45em]"
-          onChange={() => {
-            setInvalid(false);
-            setResent(false);
-          }}
-        />
-      </FormField>
-      <p role="status" className="min-h-5 text-sm">
-        {resent && seconds > 0 ? l.resent : ""}
-      </p>
-      <Button type="submit" className="w-full" disabled={!seconds}>
-        {l.verify}
-      </Button>
-      <div className="flex flex-wrap justify-between gap-2">
-        <Button type="button" variant="outline" onClick={back}>
-          {l.back}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={seconds > 0}
-          onClick={() => {
-            if (seconds > 0) return;
-            if (input.current) input.current.value = "";
-            setInvalid(false);
-            setResent(true);
-            setSeconds(60);
-            setDeadline(Date.now() + 60000);
-          }}
-        >
-          {resendLabel}
-        </Button>
-      </div>
-    </form>
   );
 }

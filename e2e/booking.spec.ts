@@ -173,20 +173,29 @@ for (const [locale, messages] of Object.entries({ ar, en, fr })) {
         await main.locator("#username").fill("PrivateExample@example.com");
         await main.locator("#password").fill("test-only");
         await button(l.register).click();
-        await expect(main.locator("#otp")).toBeFocused();
-        const resend = main.getByRole("button", {
-          name: /Resend test code/,
-        });
-        await expect(resend).toBeDisabled();
-        await expect(resend).toContainText(/\d+s/);
+        const digits = main.locator('input[id^="otp-"]');
+        await expect(digits).toHaveCount(6);
+        await expect(digits.first()).toBeFocused();
+        await expect(button(messages.auth.resend)).toBeDisabled();
+        await expect(main.getByRole("timer")).toHaveText(
+          /^(01:00|00:[0-5]\d)$/,
+        );
         await capture("otp");
-        await page
-          .context()
-          .grantPermissions(["clipboard-read", "clipboard-write"]);
-        await page.evaluate(() => navigator.clipboard.writeText("123456"));
-        await page.keyboard.press("Control+v");
-        await page.keyboard.press("Enter");
-      } else await button(locale === "ar" ? l.guest : l.google).click();
+        await digits.first().evaluate((input) => {
+          const clipboardData = new DataTransfer();
+          clipboardData.setData("text/plain", "123456");
+          input.dispatchEvent(
+            new ClipboardEvent("paste", {
+              clipboardData,
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+        });
+        await expect(digits.last()).toHaveValue("6");
+        await button(messages.auth.verify).click();
+      } else
+        await button(locale === "ar" ? l.guest : messages.auth.google).click();
       await expect(main.getByText(l.detailsNotice)).toBeVisible();
       await expect(main.getByText(l.demo)).toHaveCount(0);
       await expect(main.locator("#email")).toHaveValue(
@@ -285,7 +294,7 @@ for (const locale of ["ar", "en", "fr"] as const) {
     await expectNoOverflow("gateway");
 
     if (locale === "en") {
-      await button(l.google).click();
+      await button(en.auth.google).click();
       await expect(main.locator("#name")).toBeVisible();
       await expect(main.locator("#email")).toHaveValue("demo@example.com");
     } else {
@@ -633,7 +642,7 @@ test("review quick edit links, guest gateway skip and guest sign-in switch", asy
   await expect(main.getByText(l.guestCheckoutActive)).toBeVisible();
   await button(l.switchToSignIn).click();
   await expect(main.getByRole("heading", { name: l.gateway })).toBeFocused();
-  await button(l.google).click();
+  await button(en.auth.google).click();
   await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
   await expect(main.locator("#email")).toHaveValue("omar@example.com");
 });

@@ -1,15 +1,10 @@
+import { validEmail } from "@/features/auth/simulation";
 import type {
   BookingHold as CheckoutHold,
   ConfirmedBooking,
   RevalidationResult,
 } from "./checkout";
-import {
-  validEmail,
-  emptyDetails,
-  issues,
-  type Access,
-  type Details,
-} from "./identity";
+import { emptyDetails, issues, type Access, type Details } from "./identity";
 import type { BookingHandoff, PackageId } from "./handoff";
 import type { PricingKind, VehicleClassId } from "./vehicle-search";
 

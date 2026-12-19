@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { checkCode, issues, emptyDetails } from "./identity";
-it("rejects expired and incorrect codes", () => {
-  expect(checkCode("123456", 0)).toBe("expired");
-  expect(checkCode("123455", Infinity)).toBe("invalidCode");
-  expect(checkCode("123456", Infinity)).toBeNull();
+import { issues, emptyDetails } from "./identity";
+it("validates booking contacts with shared email and phone rules", () => {
+  expect(
+    issues({ ...emptyDetails, email: "invalid", phone: "123" }),
+  ).toMatchObject({ email: "badEmail", phone: "badPhone" });
 });
 it("validates only active passenger fields", () => {
   const contact = {
