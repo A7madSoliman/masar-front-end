@@ -489,14 +489,19 @@ test.describe("MASAR Marketing Website", () => {
   test("Hero Booking Bar toggles mode and Contact form shows validation and honest preview notice", async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/ar");
     const hero = page.locator("[data-home-hero]");
     await expect(hero.locator('button[type="submit"]')).toBeEnabled();
+    const dateInput = hero.getByLabel("التاريخ");
+    const timeInput = hero.getByLabel("الوقت");
+    await expect(dateInput).toBeVisible();
+    await expect(timeInput).toBeVisible();
     await expect(hero.getByText("20 ديسمبر 2026")).toBeVisible();
     await expect(hero.getByText("09:00 صباحاً")).toBeVisible();
-    await hero.getByLabel("التاريخ").fill("2026-09-20");
-    await hero.getByLabel("الوقت").fill("18:00");
+    await dateInput.fill("2026-09-20");
+    await timeInput.fill("18:00");
     await expect(hero.getByText("20 سبتمبر 2026")).toBeVisible();
     await expect(hero.getByText("06:00 مساءً")).toBeVisible();
 
