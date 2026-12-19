@@ -1,3 +1,9 @@
+import {
+  validEmail,
+  emptyDetails,
+  type Access,
+  type Details,
+} from "./identity";
 import type { BookingHandoff, PackageId } from "./handoff";
 import type { PricingKind, VehicleClassId } from "./vehicle-search";
 
@@ -32,12 +38,14 @@ export interface VehicleQuote {
 
 export interface BookingDraft {
   trip: Trip;
+  access?: Access;
+  details?: Details;
   packageId?: PackageId;
   vehicle?: VehicleSelection;
   quote?: VehicleQuote;
 }
 
-export const steps = ["trip", "vehicle"] as const;
+export const steps = ["trip", "vehicle", "gateway", "details"] as const;
 export type Step = (typeof steps)[number];
 export interface Journey {
   step: Step;
@@ -110,6 +118,8 @@ export function validateTrip(trip: Trip) {
 }
 
 export type Action =
+  | { type: "access"; access: Access }
+  | { type: "details"; details: Details }
   | { type: "edit"; changes: Partial<Trip> }
   | {
       type: "hydrate";
@@ -172,6 +182,19 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       };
     case "edit": {
       const trip = { ...draft.trip, ...action.changes };
+      const pickupChanged = trip.pickup.trim() !== draft.trip.pickup.trim();
+      const scheduleChanged =
+        trip.timing !== draft.trip.timing ||
+        (trip.timing === "scheduled" &&
+          (trip.date !== draft.trip.date || trip.time !== draft.trip.time));
+      let details = draft.details;
+      if (details && (pickupChanged || scheduleChanged)) {
+        details = {
+          ...details,
+          airport: !pickupChanged && details.airport,
+          flight: "",
+        };
+      }
       const changed =
         trip.service !== draft.trip.service ||
         trip.timing !== draft.trip.timing ||
@@ -185,6 +208,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         draft: {
           ...draft,
           trip,
+          details,
           packageId,
           vehicle: changed ? undefined : draft.vehicle,
           quote: changed ? undefined : draft.quote,
@@ -209,11 +233,39 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         },
       };
     }
+    case "access": {
+      if (step !== "gateway" || !draft.vehicle || !draft.quote) return state;
+      const details = draft.details ?? emptyDetails;
+      return {
+        step: "details",
+        draft: {
+          ...draft,
+          access: action.access,
+          details:
+            action.access.kind === "customer" && !validEmail(details.email)
+              ? { ...details, email: action.access.email }
+              : details,
+        },
+      };
+    }
+    case "details":
+      return step === "details"
+        ? { ...state, draft: { ...draft, details: action.details } }
+        : state;
     case "next":
+      if (step === "vehicle" && draft.vehicle && draft.quote)
+        return {
+          ...state,
+          step: draft.access?.kind === "customer" ? "details" : "gateway",
+        };
       if (step !== "trip" || Object.keys(validateTrip(draft.trip)).length)
         return state;
       return { ...state, step: "vehicle" };
     case "back":
+      if (step === "details" && draft.access?.kind === "guest")
+        return { ...state, step: "gateway" };
+      if (step === "details" || step === "gateway")
+        return { ...state, step: "vehicle" };
       return { ...state, step: "trip" };
   }
 }
