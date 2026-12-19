@@ -1,6 +1,12 @@
+import type {
+  BookingHold as CheckoutHold,
+  ConfirmedBooking,
+  RevalidationResult,
+} from "./checkout";
 import {
   validEmail,
   emptyDetails,
+  issues,
   type Access,
   type Details,
 } from "./identity";
@@ -45,11 +51,60 @@ export interface BookingDraft {
   quote?: VehicleQuote;
 }
 
-export const steps = ["trip", "vehicle", "gateway", "details"] as const;
+export const steps = [
+  "trip",
+  "vehicle",
+  "gateway",
+  "details",
+  "review",
+  "payment",
+  "confirmation",
+] as const;
 export type Step = (typeof steps)[number];
+
+export type RevalidationState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "valid"; quote: VehicleQuote }
+  | {
+      status: "priceChanged";
+      previousQuote: VehicleQuote;
+      updatedQuote: VehicleQuote;
+      accepted: boolean;
+    }
+  | { status: "unavailable" }
+  | { status: "error" };
+
+export type HoldStatus = "active" | "expired" | "consumed";
+
+export interface JourneyHold {
+  status: HoldStatus;
+  holdId: string;
+  quote: VehicleQuote;
+  expiresAt: number;
+}
+
+export type PaymentStatus = "idle" | "processing" | "failed" | "cancelled";
+
 export interface Journey {
   step: Step;
   draft: BookingDraft;
+  revalidation: RevalidationState;
+  hold: JourneyHold | null;
+  payment: PaymentStatus;
+  confirmation: ConfirmedBooking | null;
+}
+
+function freshCheckout(): Pick<
+  Journey,
+  "revalidation" | "hold" | "payment" | "confirmation"
+> {
+  return {
+    revalidation: { status: "idle" },
+    hold: null,
+    payment: "idle",
+    confirmation: null,
+  };
 }
 
 export const initialJourney: Journey = {
@@ -67,6 +122,7 @@ export const initialJourney: Journey = {
       luggage: "0",
     },
   },
+  ...freshCheckout(),
 };
 
 export type Field = Exclude<keyof Trip, "service" | "timing">;
@@ -134,10 +190,54 @@ export type Action =
       available: boolean;
       eligibleForCapacity: boolean;
     }
+  | { type: "revalidateStart" }
+  | { type: "revalidateResult"; result: RevalidationResult }
+  | { type: "acceptPriceChange"; accepted: boolean }
+  | { type: "holdCreated"; hold: CheckoutHold }
+  | { type: "renewalRejected"; result: RevalidationResult }
+  | { type: "holdExpired" }
+  | { type: "paymentStart" }
+  | { type: "paymentFailed" }
+  | { type: "paymentCancelled" }
+  | { type: "paymentExpired" }
+  | { type: "paymentConfirmed"; confirmation: ConfirmedBooking }
+  | { type: "changeVehicle" }
+  | { type: "newBooking" }
   | { type: "next" }
   | { type: "back" };
 
+function applyRevalidation(
+  state: Journey,
+  result: RevalidationResult,
+): Journey {
+  if (result.status === "valid") {
+    return {
+      ...state,
+      revalidation: { status: "valid", quote: result.quote },
+      draft: { ...state.draft, quote: result.quote },
+    };
+  }
+  if (result.status === "priceChanged") {
+    return {
+      ...state,
+      revalidation: {
+        status: "priceChanged",
+        previousQuote: result.previousQuote,
+        updatedQuote: result.updatedQuote,
+        accepted: result.updatedQuote.amount <= result.previousQuote.amount,
+      },
+      draft: { ...state.draft, quote: result.updatedQuote },
+    };
+  }
+  return { ...state, revalidation: { status: result.status } };
+}
+
 export function journeyReducer(state: Journey, action: Action): Journey {
+  // Confirmation freezes the journey: only starting a new booking may reset it.
+  if (state.confirmation !== null && action.type !== "newBooking") {
+    return state;
+  }
+
   const { draft, step } = state;
   switch (action.type) {
     case "hydrate": {
@@ -155,6 +255,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
             vehicle: undefined,
             quote: undefined,
           },
+          ...freshCheckout(),
         };
       }
       return {
@@ -168,6 +269,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           vehicle: undefined,
           quote: undefined,
         },
+        ...freshCheckout(),
       };
     }
     case "clearPackage":
@@ -179,6 +281,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           vehicle: undefined,
           quote: undefined,
         },
+        ...freshCheckout(),
       };
     case "edit": {
       const trip = { ...draft.trip, ...action.changes };
@@ -204,6 +307,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         trip.destination !== draft.trip.destination;
       const packageId = packageChanged ? undefined : draft.packageId;
       return {
+        ...state,
         step: changed ? "trip" : step,
         draft: {
           ...draft,
@@ -213,6 +317,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           vehicle: changed ? undefined : draft.vehicle,
           quote: changed ? undefined : draft.quote,
         },
+        ...(changed ? freshCheckout() : {}),
       };
     }
     case "selectVehicle": {
@@ -231,6 +336,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           vehicle: action.selection,
           quote: action.quote,
         },
+        ...freshCheckout(),
       };
     }
     case "access": {
@@ -246,26 +352,238 @@ export function journeyReducer(state: Journey, action: Action): Journey {
               ? { ...details, email: action.access.email }
               : details,
         },
+        ...freshCheckout(),
       };
     }
     case "details":
       return step === "details"
-        ? { ...state, draft: { ...draft, details: action.details } }
+        ? {
+            ...state,
+            draft: { ...draft, details: action.details },
+            ...freshCheckout(),
+          }
         : state;
+    case "revalidateStart":
+      return step === "review"
+        ? { ...state, revalidation: { status: "loading" } }
+        : state;
+    case "revalidateResult":
+      return step === "review"
+        ? applyRevalidation(state, action.result)
+        : state;
+    case "acceptPriceChange":
+      if (step !== "review" || state.revalidation.status !== "priceChanged") {
+        return state;
+      }
+      return {
+        ...state,
+        revalidation: {
+          ...state.revalidation,
+          accepted: action.accepted,
+        },
+      };
+    case "holdCreated": {
+      if (step === "review") {
+        const revalidation = state.revalidation;
+        const allowed =
+          revalidation.status === "valid" ||
+          (revalidation.status === "priceChanged" && revalidation.accepted);
+        if (!allowed) return state;
+      } else if (step === "payment") {
+        if (state.hold?.status !== "expired") return state;
+      } else {
+        return state;
+      }
+      return {
+        ...state,
+        step: "payment",
+        draft: { ...draft, quote: action.hold.quote },
+        revalidation:
+          state.revalidation.status === "priceChanged"
+            ? {
+                ...state.revalidation,
+                updatedQuote: action.hold.quote,
+              }
+            : { status: "valid", quote: action.hold.quote },
+        hold: {
+          status: "active",
+          holdId: action.hold.holdId,
+          quote: action.hold.quote,
+          expiresAt: action.hold.expiresAt,
+        },
+        payment: "idle",
+        confirmation: null,
+      };
+    }
+    case "renewalRejected":
+      if (step !== "payment" || state.payment === "processing") return state;
+      return applyRevalidation(
+        {
+          ...state,
+          step: "review",
+          hold: null,
+          payment: "idle",
+        },
+        action.result,
+      );
+    case "holdExpired":
+      if (step !== "payment" || !state.hold) return state;
+      if (state.payment === "processing") return state;
+      if (state.hold.status !== "active") return state;
+      return {
+        ...state,
+        hold: { ...state.hold, status: "expired" },
+        payment: "idle",
+      };
+    case "paymentStart":
+      if (step !== "payment" || state.payment === "processing") return state;
+      if (!state.hold || state.hold.status !== "active") return state;
+      return { ...state, payment: "processing" };
+    case "paymentFailed":
+      return step === "payment" && state.payment === "processing"
+        ? { ...state, payment: "failed" }
+        : state;
+    case "paymentCancelled":
+      return step === "payment" && state.payment === "processing"
+        ? { ...state, payment: "cancelled" }
+        : state;
+    case "paymentExpired":
+      if (step !== "payment" || state.payment !== "processing") return state;
+      return {
+        ...state,
+        hold: state.hold ? { ...state.hold, status: "expired" } : null,
+        payment: "idle",
+      };
+    case "paymentConfirmed":
+      if (step !== "payment") return state;
+      if (state.payment !== "processing") return state;
+      if (!state.hold || state.hold.status !== "active") return state;
+      if (
+        !action.confirmation ||
+        action.confirmation.paymentStatus !== "paid"
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        step: "confirmation",
+        hold: { ...state.hold, status: "consumed" },
+        payment: "idle",
+        confirmation: action.confirmation,
+      };
+    case "changeVehicle":
+      return step === "review"
+        ? {
+            ...state,
+            step: "vehicle",
+            draft: {
+              ...draft,
+              vehicle: undefined,
+              quote: undefined,
+            },
+            ...freshCheckout(),
+          }
+        : state;
+    case "newBooking": {
+      const access =
+        draft.access?.kind === "customer" ? draft.access : undefined;
+      return {
+        step: "trip",
+        draft: {
+          ...initialJourney.draft,
+          access,
+          details: access
+            ? { ...emptyDetails, email: access.email }
+            : undefined,
+        },
+        ...freshCheckout(),
+      };
+    }
     case "next":
-      if (step === "vehicle" && draft.vehicle && draft.quote)
+      if (step === "trip") {
+        return Object.keys(validateTrip(draft.trip)).length
+          ? state
+          : { ...state, step: "vehicle", ...freshCheckout() };
+      }
+      if (step === "vehicle") {
+        if (!draft.vehicle || !draft.quote) return state;
+        if (draft.access?.kind === "customer") {
+          return {
+            ...state,
+            step: "details",
+            draft: {
+              ...draft,
+              details: draft.details ?? {
+                ...emptyDetails,
+                email: draft.access.email,
+              },
+            },
+            ...freshCheckout(),
+          };
+        }
+        return { ...state, step: "gateway", ...freshCheckout() };
+      }
+      if (step === "details") {
+        if (
+          !draft.details ||
+          !draft.vehicle ||
+          !draft.quote ||
+          !draft.access ||
+          Object.values(issues(draft.details)).some(Boolean)
+        ) {
+          return state;
+        }
         return {
           ...state,
-          step: draft.access?.kind === "customer" ? "details" : "gateway",
+          step: "review",
+          revalidation: { status: "loading" },
+          hold: null,
+          payment: "idle",
+          confirmation: null,
         };
-      if (step !== "trip" || Object.keys(validateTrip(draft.trip)).length)
-        return state;
-      return { ...state, step: "vehicle" };
+      }
+      return state;
     case "back":
-      if (step === "details" && draft.access?.kind === "guest")
-        return { ...state, step: "gateway" };
-      if (step === "details" || step === "gateway")
-        return { ...state, step: "vehicle" };
-      return { ...state, step: "trip" };
+      if (step === "confirmation") return state;
+      if (step === "payment") {
+        if (state.payment === "processing") return state;
+        return {
+          ...state,
+          step: "review",
+          revalidation: { status: "loading" },
+          hold: null,
+          payment: "idle",
+          confirmation: null,
+        };
+      }
+      if (step === "review") {
+        return {
+          ...state,
+          step: "details",
+          ...freshCheckout(),
+        };
+      }
+      if (step === "details" && draft.access?.kind === "guest") {
+        return {
+          ...state,
+          step: "gateway",
+          ...freshCheckout(),
+        };
+      }
+      if (step === "details" || step === "gateway") {
+        return {
+          ...state,
+          step: "vehicle",
+          ...freshCheckout(),
+        };
+      }
+      if (step === "vehicle") {
+        return {
+          ...state,
+          step: "trip",
+          ...freshCheckout(),
+        };
+      }
+      return state;
   }
 }

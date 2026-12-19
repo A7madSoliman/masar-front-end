@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import { BookingJourney } from "./booking-journey";
+import type { RevalidateBookingService } from "./checkout";
 import { stageBookingHandoff } from "./handoff";
 import {
   evaluateSimulatedVehicleSearch,
@@ -217,5 +218,66 @@ describe("BookingJourney", () => {
       expect(screen.getByText(labels.customFare)).toBeVisible();
     });
     expect(screen.queryByText(labels.fixedPackageFare)).not.toBeInTheDocument();
+  });
+
+  it("revalidates proactively on review entry and recovers from a service error", async () => {
+    let attempts = 0;
+    const revalidateImpl: RevalidateBookingService = async (input) => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("Simulated network failure");
+      return { status: "valid", quote: input.quote };
+    };
+    const revalidate = vi.fn(revalidateImpl);
+    const createHold = vi.fn();
+    render(
+      <BookingJourney
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+        services={{ revalidate, createHold }}
+      />,
+    );
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+
+    click(labels.onDemand);
+    fill(labels.pickup, "Airport");
+    fill(labels.destination, "Hotel");
+    click(labels.next);
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: labels.selectClass })[0]!,
+    );
+    click(labels.continueNextMilestone);
+    click(labels.guest);
+    fireEvent.change(document.getElementById("name")!, {
+      target: { value: "Omar Hassan" },
+    });
+    fireEvent.change(document.getElementById("phone")!, {
+      target: { value: "+201001234567" },
+    });
+    fireEvent.change(document.getElementById("email")!, {
+      target: { value: "omar@example.com" },
+    });
+    click(labels.check);
+
+    await waitFor(() => {
+      expect(screen.getByText(labels.reviewErrorTitle)).toBeVisible();
+    });
+    expect(revalidate).toHaveBeenCalledTimes(1);
+    expect(createHold).not.toHaveBeenCalled();
+    click(labels.retry);
+    await waitFor(() => {
+      expect(screen.getByText(labels.revalidationReadyTitle)).toBeVisible();
+    });
+    expect(revalidate).toHaveBeenCalledTimes(2);
+    expect(createHold).not.toHaveBeenCalled();
   });
 });

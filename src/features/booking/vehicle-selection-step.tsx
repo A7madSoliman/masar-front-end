@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
+import { formatIllustrativeUsd } from "./format";
 import type { Timing, VehicleQuote, VehicleSelection } from "./journey";
 import type {
   SimulatedVehicleClass,
@@ -14,17 +15,6 @@ import type {
 } from "./vehicle-search";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
-
-export function formatIllustrativeUsd(
-  amount: number,
-  locale: AppLocale,
-): string {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 export function VehicleSelectionStep({
   labels,

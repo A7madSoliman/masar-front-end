@@ -11,11 +11,13 @@ export function PassengerDetails({
   details: d,
   update,
   back,
+  next,
 }: {
   labels: Labels;
   details: Details;
   update: (details: Details) => void;
   back: () => void;
+  next: () => void;
 }) {
   const [checked, setChecked] = useState(false);
   const errors = issues(d);
@@ -62,10 +64,13 @@ export function PassengerDetails({
         e.preventDefault();
         setChecked(true);
         const invalid = Object.entries(errors).find(([, error]) => error);
-        if (invalid)
+        if (invalid) {
           e.currentTarget
             .querySelector<HTMLInputElement>("#" + invalid[0])
             ?.focus();
+          return;
+        }
+        next();
       }}
     >
       <p className="text-sm text-foreground-muted">{l.demo}</p>
@@ -108,9 +113,6 @@ export function PassengerDetails({
         </Button>
         <Button type="submit">{l.check}</Button>
       </div>
-      <p role="status">
-        {checked && !Object.values(errors).some(Boolean) ? l.done : ""}
-      </p>
     </form>
   );
 }

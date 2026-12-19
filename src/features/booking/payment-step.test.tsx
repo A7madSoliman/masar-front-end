@@ -1,0 +1,175 @@
+// @vitest-environment jsdom
+
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import en from "../../../messages/en.json";
+import { PaymentStep } from "./payment-step";
+import type { JourneyHold, PaymentStatus } from "./journey";
+
+const l = en.deferred.booking.journey;
+const start = new Date("2026-12-19T12:00:00.000Z").getTime();
+
+function makeHold(overrides: Partial<JourneyHold> = {}): JourneyHold {
+  return {
+    status: "active",
+    holdId: "HLD-000001",
+    quote: {
+      classId: "executive-sedan",
+      amount: 120,
+      currency: "USD",
+      pricingKind: "customQuote",
+    },
+    expiresAt: start + 120_000,
+    ...overrides,
+  };
+}
+
+function setup({
+  hold = makeHold(),
+  payment = "idle",
+  renewing = false,
+}: {
+  hold?: JourneyHold;
+  payment?: PaymentStatus;
+  renewing?: boolean;
+} = {}) {
+  const props = {
+    labels: l,
+    hold,
+    payment,
+    renewing,
+    onPay: vi.fn(),
+    onExpireNow: vi.fn(),
+    onRenew: vi.fn(),
+    onBack: vi.fn(),
+  };
+  const result = render(<PaymentStep {...props} />);
+  return { ...props, ...result };
+}
+
+describe("PaymentStep", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(start);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("computes remaining time from expiresAt even across timer throttling", () => {
+    setup();
+    expect(screen.getByText(l.simulationCheckoutNotice)).toBeVisible();
+    expect(screen.getByText(l.holdActiveLabel)).toBeVisible();
+    expect(screen.getByRole("timer")).toHaveTextContent("02:00");
+    expect(screen.queryByText(l.lowTimeWarning)).not.toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.getByRole("timer")).toHaveTextContent("01:59");
+
+    // Simulate a throttled background tab: wall time moves without steady ticks.
+    vi.setSystemTime(start + 61_000);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.getByRole("timer")).toHaveTextContent("00:58");
+    expect(screen.getByText(l.lowTimeWarning)).toBeVisible();
+  });
+
+  it("shows the low-time warning inside the final minute", () => {
+    setup({ hold: makeHold({ expiresAt: start + 30_000 }) });
+    expect(screen.getByRole("timer")).toHaveTextContent("00:30");
+    expect(screen.getByText(l.lowTimeWarning)).toBeVisible();
+  });
+
+  it("offers clearly labeled simulation outcomes and passes the chosen outcome", () => {
+    const props = setup();
+    expect(
+      screen.getByRole("button", { name: l.paymentSuccessOption }),
+    ).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(
+      screen.getByRole("button", { name: l.paymentFailureOption }),
+    );
+    expect(
+      screen.getByRole("button", { name: l.paymentFailureOption }),
+    ).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: l.payNow }));
+    expect(props.onPay).toHaveBeenCalledWith("failure");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: l.paymentCancellationOption }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: l.payNow }));
+    expect(props.onPay).toHaveBeenLastCalledWith("cancellation");
+
+    fireEvent.click(screen.getByRole("button", { name: l.expireHoldNow }));
+    expect(props.onExpireNow).toHaveBeenCalledTimes(1);
+  });
+
+  it("locks pay, back, outcome and expiry controls while processing and ignores countdown expiry", () => {
+    const props = setup({
+      hold: makeHold({ expiresAt: start + 1000 }),
+      payment: "processing",
+    });
+    expect(
+      screen.getAllByText(l.paymentProcessingTitle).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText(l.paymentProcessingBody)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: l.paymentProcessingTitle }),
+    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: l.back })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: l.paymentSuccessOption }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: l.expireHoldNow }),
+    ).toBeDisabled();
+
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.getByRole("timer")).toHaveTextContent("00:00");
+    expect(props.onExpireNow).not.toHaveBeenCalled();
+  });
+
+  it("keeps active controls for retry after failure and cancellation", () => {
+    const props = setup({ payment: "failed" });
+    expect(screen.getByText(l.paymentFailedTitle)).toBeVisible();
+    expect(screen.getByText(l.paymentFailedBody)).toBeVisible();
+    expect(screen.getByText(l.holdActiveLabel)).toBeVisible();
+    const retry = screen.getByRole("button", { name: l.retryPayment });
+    expect(retry).toBeEnabled();
+    fireEvent.click(retry);
+    expect(props.onPay).toHaveBeenCalledWith("success");
+
+    props.rerender(<PaymentStep {...props} payment="cancelled" />);
+    expect(screen.getByText(l.paymentCancelledTitle)).toBeVisible();
+    expect(screen.getByText(l.paymentCancelledBody)).toBeVisible();
+    expect(screen.getByRole("button", { name: l.retryPayment })).toBeEnabled();
+    expect(props.onExpireNow).not.toHaveBeenCalled();
+  });
+
+  it("stays on the expired step with pay disabled and renewal available", () => {
+    const props = setup({ hold: makeHold({ status: "expired" }) });
+    expect(screen.getByText(l.holdExpiredBody)).toBeVisible();
+    expect(screen.getByRole("button", { name: l.payNow })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: l.expireHoldNow }),
+    ).toBeDisabled();
+    const renew = screen.getByRole("button", { name: l.renewHold });
+    expect(renew).toBeEnabled();
+    fireEvent.click(renew);
+    expect(props.onRenew).toHaveBeenCalledTimes(1);
+    expect(props.onBack).toHaveBeenCalledTimes(0);
+    fireEvent.click(screen.getByRole("button", { name: l.back }));
+    expect(props.onBack).toHaveBeenCalledTimes(1);
+    expect(props.onExpireNow).not.toHaveBeenCalled();
+  });
+
+  it("locks renewal and payment controls while renewing a hold", () => {
+    const props = setup({
+      hold: makeHold({ status: "expired" }),
+      renewing: true,
+    });
+    expect(screen.getByRole("button", { name: l.renewingHold })).toBeDisabled();
+    expect(screen.getByRole("button", { name: l.payNow })).toBeDisabled();
+    expect(screen.getByRole("button", { name: l.back })).toBeDisabled();
+    expect(props.onRenew).not.toHaveBeenCalled();
+  });
+});

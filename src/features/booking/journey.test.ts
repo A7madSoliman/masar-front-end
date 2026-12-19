@@ -1,12 +1,26 @@
+import type { ConfirmedBooking } from "./checkout";
 import { emptyDetails } from "./identity";
 import { describe, it, expect } from "vitest";
 import {
   initialJourney,
   journeyReducer,
+  steps,
   validateTrip,
   type Journey,
   type VehicleQuote,
 } from "./journey";
+
+function emptyCheckout(): Pick<
+  Journey,
+  "revalidation" | "hold" | "payment" | "confirmation"
+> {
+  return {
+    revalidation: { status: "idle" },
+    hold: null,
+    payment: "idle",
+    confirmation: null,
+  };
+}
 
 const trip = {
   ...initialJourney.draft.trip,
@@ -26,6 +40,7 @@ const sampleQuote: VehicleQuote = {
 };
 
 const ready: Journey = {
+  ...emptyCheckout(),
   step: "trip",
   draft: {
     trip,
@@ -107,6 +122,7 @@ describe("booking journey", () => {
     { service: "hourly" as const },
   ])("invalidates a class and quote on %o", (changes) => {
     const selected: Journey = {
+      ...emptyCheckout(),
       step: "vehicle",
       draft: {
         trip,
@@ -167,6 +183,7 @@ describe("booking journey", () => {
 
     // Editing destination invalidates package context and any fixed-package quote
     const withQuote: Journey = {
+      ...emptyCheckout(),
       step: "vehicle",
       draft: {
         ...fromPackage.draft,
@@ -186,6 +203,7 @@ describe("booking journey", () => {
 
   it("enforces eligibility rules on vehicle selection", () => {
     const onVehicle: Journey = {
+      ...emptyCheckout(),
       step: "vehicle",
       draft: { trip },
     };
@@ -210,6 +228,7 @@ describe("booking journey", () => {
 
     // On-demand rejects specific model selection
     const onDemandVehicle: Journey = {
+      ...emptyCheckout(),
       step: "vehicle",
       draft: { trip: { ...trip, timing: "onDemand" } },
     };
@@ -300,5 +319,390 @@ describe("airport pickup context", () => {
       },
     });
     expect(edited.draft.details).toEqual(details);
+  });
+});
+
+const validDetails = {
+  ...emptyDetails,
+  name: "Omar Hassan",
+  phone: "+201001234567",
+  email: "omar@example.com",
+};
+
+const sampleHold = {
+  holdId: "HLD-000001",
+  quote: sampleQuote,
+  expiresAt: 1_800_000_000_000,
+};
+
+const sampleConfirmation: ConfirmedBooking = {
+  bookingReference: "MSR-20261219-0001",
+  confirmedAt: "2026-12-19T20:00:00.000Z",
+  trip,
+  vehicle: {
+    kind: "model",
+    classId: "executive-sedan",
+    modelId: "mercedes-e-class",
+  },
+  passenger: validDetails,
+  quote: sampleQuote,
+  paymentStatus: "paid",
+};
+
+function atDetails(
+  access: { kind: "guest" } | { kind: "customer"; email: string } = {
+    kind: "guest",
+  },
+) {
+  const gateway: Journey = { ...ready, step: "gateway" };
+  const signed = journeyReducer(gateway, { type: "access", access });
+  return journeyReducer(signed, { type: "details", details: validDetails });
+}
+
+function atReview() {
+  return journeyReducer(atDetails(), { type: "next" });
+}
+
+function atPayment() {
+  const revalidated = journeyReducer(atReview(), {
+    type: "revalidateResult",
+    result: { status: "valid", quote: sampleQuote },
+  });
+  return journeyReducer(revalidated, { type: "holdCreated", hold: sampleHold });
+}
+
+describe("checkout journey state machine", () => {
+  it("exposes all seven steps in order", () => {
+    expect(steps).toEqual([
+      "trip",
+      "vehicle",
+      "gateway",
+      "details",
+      "review",
+      "payment",
+      "confirmation",
+    ]);
+  });
+
+  it("validates details before entering review and never skips checkout states", () => {
+    const invalidDetails = {
+      ...atDetails(),
+      step: "details" as const,
+      draft: {
+        ...atDetails().draft,
+        details: { ...validDetails, email: "invalid" },
+      },
+    };
+    expect(journeyReducer(invalidDetails, { type: "next" })).toEqual(
+      invalidDetails,
+    );
+
+    const review = atReview();
+    expect(review.step).toBe("review");
+    expect(review.revalidation).toEqual({ status: "loading" });
+    expect(review.hold).toBeNull();
+    expect(review.payment).toBe("idle");
+    expect(review.confirmation).toBeNull();
+
+    expect(journeyReducer(review, { type: "next" })).toEqual(review);
+    expect(
+      journeyReducer(review, { type: "holdCreated", hold: sampleHold }),
+    ).toEqual(review);
+  });
+
+  it("requires explicit acceptance for a price increase and auto-accepts a decrease", () => {
+    const review = atReview();
+    const increasedQuote = { ...sampleQuote, amount: sampleQuote.amount + 25 };
+    const increased = journeyReducer(review, {
+      type: "revalidateResult",
+      result: {
+        status: "priceChanged",
+        previousQuote: sampleQuote,
+        updatedQuote: increasedQuote,
+      },
+    });
+    expect(increased.revalidation).toMatchObject({
+      status: "priceChanged",
+      accepted: false,
+    });
+    expect(increased.draft.quote).toEqual(increasedQuote);
+    const rejectedHold = {
+      holdId: sampleHold.holdId,
+      quote: increasedQuote,
+      expiresAt: sampleHold.expiresAt,
+    };
+    expect(
+      journeyReducer(increased, { type: "holdCreated", hold: rejectedHold }),
+    ).toEqual(increased);
+    const accepted = journeyReducer(increased, {
+      type: "acceptPriceChange",
+      accepted: true,
+    });
+    const held = journeyReducer(accepted, {
+      type: "holdCreated",
+      hold: rejectedHold,
+    });
+    expect(held.step).toBe("payment");
+    expect(held.hold).toMatchObject({
+      status: "active",
+      quote: increasedQuote,
+    });
+
+    const decreasedQuote = { ...sampleQuote, amount: sampleQuote.amount - 15 };
+    const decreased = journeyReducer(review, {
+      type: "revalidateResult",
+      result: {
+        status: "priceChanged",
+        previousQuote: sampleQuote,
+        updatedQuote: decreasedQuote,
+      },
+    });
+    expect(decreased.revalidation).toMatchObject({
+      status: "priceChanged",
+      accepted: true,
+    });
+    expect(
+      journeyReducer(decreased, {
+        type: "holdCreated",
+        hold: { ...sampleHold, quote: decreasedQuote },
+      }).step,
+    ).toBe("payment");
+  });
+
+  it("handles unavailable and error revalidation states without creating a hold", () => {
+    const review = atReview();
+    for (const result of [
+      { status: "unavailable" as const },
+      { status: "error" as const },
+    ]) {
+      const next = journeyReducer(review, { type: "revalidateResult", result });
+      expect(next.revalidation).toEqual({ status: result.status });
+      expect(next.hold).toBeNull();
+      expect(
+        journeyReducer(next, { type: "holdCreated", hold: sampleHold }),
+      ).toEqual(next);
+    }
+    const errored = journeyReducer(review, {
+      type: "revalidateResult",
+      result: { status: "error" },
+    });
+    expect(
+      journeyReducer(errored, { type: "revalidateStart" }).revalidation,
+    ).toEqual({ status: "loading" });
+  });
+
+  it("invalidates checkout state when trip, vehicle, or details are edited", () => {
+    const payment = atPayment();
+    const failed = journeyReducer(
+      journeyReducer(payment, { type: "paymentStart" }),
+      { type: "paymentFailed" },
+    );
+    const editedTrip = journeyReducer(failed, {
+      type: "edit",
+      changes: { pickup: "New Pickup" },
+    });
+    expect(editedTrip.step).toBe("trip");
+    expect(editedTrip.revalidation).toEqual({ status: "idle" });
+    expect(editedTrip.hold).toBeNull();
+    expect(editedTrip.payment).toBe("idle");
+    expect(editedTrip.confirmation).toBeNull();
+
+    const staleVehicle = {
+      ...atDetails(),
+      step: "vehicle" as const,
+      revalidation: { status: "valid" as const, quote: sampleQuote },
+      hold: { ...sampleHold, status: "active" as const },
+      payment: "cancelled" as const,
+    };
+    const selected = journeyReducer(staleVehicle, {
+      type: "selectVehicle",
+      selection: { kind: "class", classId: "executive-sedan" },
+      quote: { ...sampleQuote, modelId: undefined, modelName: undefined },
+      available: true,
+      eligibleForCapacity: true,
+    });
+    expect(selected.revalidation).toEqual({ status: "idle" });
+    expect(selected.hold).toBeNull();
+    expect(selected.payment).toBe("idle");
+
+    const staleDetails = {
+      ...atDetails(),
+      revalidation: { status: "valid" as const, quote: sampleQuote },
+      hold: { ...sampleHold, status: "active" as const },
+      payment: "failed" as const,
+    };
+    const editedDetails = journeyReducer(staleDetails, {
+      type: "details",
+      details: { ...validDetails, email: "new@example.com" },
+    });
+    expect(editedDetails.revalidation).toEqual({ status: "idle" });
+    expect(editedDetails.hold).toBeNull();
+    expect(editedDetails.payment).toBe("idle");
+    expect(editedDetails.confirmation).toBeNull();
+  });
+
+  it("tracks hold expiry and keeps failed/cancelled holds intact for retry", () => {
+    const payment = atPayment();
+    const processing = journeyReducer(payment, { type: "paymentStart" });
+    expect(processing.payment).toBe("processing");
+    expect(journeyReducer(processing, { type: "paymentStart" })).toEqual(
+      processing,
+    );
+    expect(journeyReducer(processing, { type: "back" })).toEqual(processing);
+
+    const ignoredExpiry = journeyReducer(processing, { type: "holdExpired" });
+    expect(ignoredExpiry).toEqual(processing);
+
+    const failed = journeyReducer(processing, { type: "paymentFailed" });
+    expect(failed.payment).toBe("failed");
+    expect(failed.hold?.status).toBe("active");
+
+    const cancelled = journeyReducer(
+      journeyReducer(payment, { type: "paymentStart" }),
+      { type: "paymentCancelled" },
+    );
+    expect(cancelled.payment).toBe("cancelled");
+    expect(cancelled.hold?.status).toBe("active");
+
+    const expired = journeyReducer(failed, { type: "holdExpired" });
+    expect(expired.hold?.status).toBe("expired");
+    expect(expired.payment).toBe("idle");
+    expect(journeyReducer(expired, { type: "paymentStart" })).toEqual(expired);
+
+    const renewed = journeyReducer(expired, {
+      type: "holdCreated",
+      hold: {
+        ...sampleHold,
+        holdId: "HLD-000002",
+        expiresAt: 1_900_000_000_000,
+      },
+    });
+    expect(renewed.step).toBe("payment");
+    expect(renewed.hold).toMatchObject({
+      status: "active",
+      holdId: "HLD-000002",
+    });
+    expect(renewed.payment).toBe("idle");
+  });
+
+  it("returns to review without a hold when renewal is rejected", () => {
+    const payment = atPayment();
+    const expired = journeyReducer(payment, { type: "holdExpired" });
+    const priceChanged = {
+      ...sampleQuote,
+      amount: sampleQuote.amount + 25,
+    };
+    const rejected = journeyReducer(expired, {
+      type: "renewalRejected",
+      result: {
+        status: "priceChanged",
+        previousQuote: sampleQuote,
+        updatedQuote: priceChanged,
+      },
+    });
+    expect(rejected.step).toBe("review");
+    expect(rejected.hold).toBeNull();
+    expect(rejected.payment).toBe("idle");
+    expect(rejected.revalidation).toMatchObject({
+      status: "priceChanged",
+      accepted: false,
+      updatedQuote: priceChanged,
+    });
+    expect(rejected.draft.quote).toEqual(priceChanged);
+  });
+
+  it("guards confirmation and locks the journey once confirmed", () => {
+    const payment = atPayment();
+    expect(
+      journeyReducer(payment, {
+        type: "paymentConfirmed",
+        confirmation: sampleConfirmation,
+      }),
+    ).toEqual(payment);
+
+    const processing = journeyReducer(payment, { type: "paymentStart" });
+    const confirmed = journeyReducer(processing, {
+      type: "paymentConfirmed",
+      confirmation: sampleConfirmation,
+    });
+    expect(confirmed.step).toBe("confirmation");
+    expect(confirmed.confirmation).toBe(sampleConfirmation);
+    expect(confirmed.hold?.status).toBe("consumed");
+    expect(confirmed.payment).toBe("idle");
+
+    for (const action of [
+      { type: "back" as const },
+      { type: "next" as const },
+      { type: "edit" as const, changes: { pickup: "Elsewhere" } },
+      { type: "clearPackage" as const },
+    ]) {
+      expect(journeyReducer(confirmed, action)).toEqual(confirmed);
+    }
+
+    const reset = journeyReducer(confirmed, { type: "newBooking" });
+    expect(reset.step).toBe("trip");
+    expect(reset.confirmation).toBeNull();
+    expect(reset.hold).toBeNull();
+    expect(reset.payment).toBe("idle");
+    expect(reset.revalidation).toEqual({ status: "idle" });
+    expect(reset.draft.access).toBeUndefined();
+    expect(reset.draft.details).toBeUndefined();
+  });
+
+  it("preserves a signed-in customer session when starting a new booking", () => {
+    const customerGateway: Journey = { ...ready, step: "gateway" };
+    const signed = journeyReducer(customerGateway, {
+      type: "access",
+      access: { kind: "customer", email: "demo@example.com" },
+    });
+    const signedDetails = journeyReducer(signed, {
+      type: "details",
+      details: { ...validDetails, email: "contact@example.com" },
+    });
+    const review = journeyReducer(signedDetails, { type: "next" });
+    const revalidated = journeyReducer(review, {
+      type: "revalidateResult",
+      result: { status: "valid", quote: { ...sampleQuote, amount: 145 } },
+    });
+    const payment = journeyReducer(revalidated, {
+      type: "holdCreated",
+      hold: { ...sampleHold, quote: { ...sampleQuote, amount: 145 } },
+    });
+    const confirmed = journeyReducer(
+      journeyReducer(payment, { type: "paymentStart" }),
+      { type: "paymentConfirmed", confirmation: sampleConfirmation },
+    );
+    const reset = journeyReducer(confirmed, { type: "newBooking" });
+    expect(reset.step).toBe("trip");
+    expect(reset.draft.access).toEqual({
+      kind: "customer",
+      email: "demo@example.com",
+    });
+    expect(reset.draft.details).toEqual({
+      ...emptyDetails,
+      email: "demo@example.com",
+    });
+    expect(reset.confirmation).toBeNull();
+  });
+
+  it("changes vehicle from review while preserving trip and passenger details", () => {
+    const review = atReview();
+    const changed = journeyReducer(review, { type: "changeVehicle" });
+    expect(changed.step).toBe("vehicle");
+    expect(changed.draft.vehicle).toBeUndefined();
+    expect(changed.draft.quote).toBeUndefined();
+    expect(changed.draft.trip).toEqual(review.draft.trip);
+    expect(changed.draft.details).toEqual(review.draft.details);
+    expect(changed.revalidation).toEqual({ status: "idle" });
+    expect(changed.hold).toBeNull();
+  });
+
+  it("drops the hold and reloads revalidation when backing out of payment", () => {
+    const payment = atPayment();
+    const back = journeyReducer(payment, { type: "back" });
+    expect(back.step).toBe("review");
+    expect(back.hold).toBeNull();
+    expect(back.payment).toBe("idle");
+    expect(back.revalidation).toEqual({ status: "loading" });
   });
 });
