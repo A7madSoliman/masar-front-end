@@ -64,6 +64,9 @@ describe("BookingJourney", () => {
     });
 
     // Specific-model pills appear only inside the selected class card
+    expect(
+      screen.queryByRole("button", { name: /Mercedes-Benz E-Class/ }),
+    ).not.toBeInTheDocument();
     const classBtn = screen.getAllByRole("button", {
       name: labels.selectClass,
     })[0]!;
@@ -71,6 +74,12 @@ describe("BookingJourney", () => {
     const modelBtn = screen.getByRole("button", {
       name: /Mercedes-Benz E-Class/,
     });
+    expect(
+      screen.queryByRole("button", { name: /Mercedes-Benz S-Class/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Mercedes-Benz V-Class/ }),
+    ).not.toBeInTheDocument();
     fireEvent.click(modelBtn);
     expect(modelBtn).toHaveAttribute("aria-pressed", "true");
     expect(summary).toHaveTextContent("Mercedes-Benz E-Class");

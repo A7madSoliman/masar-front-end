@@ -89,6 +89,7 @@ export type PaymentStatus = "idle" | "processing" | "failed" | "cancelled";
 export interface Journey {
   step: Step;
   draft: BookingDraft;
+  gatewayReturnTo?: "details";
   revalidation: RevalidationState;
   hold: JourneyHold | null;
   payment: PaymentStatus;
@@ -105,6 +106,13 @@ function freshCheckout(): Pick<
     payment: "idle",
     confirmation: null,
   };
+}
+
+function withoutGatewayReturn(state: Journey): Journey {
+  if (state.gatewayReturnTo === undefined) return state;
+  const next = { ...state };
+  delete next.gatewayReturnTo;
+  return next;
 }
 
 export const initialJourney: Journey = {
@@ -508,7 +516,12 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         : state;
     case "openGateway":
       return step === "details"
-        ? { ...state, step: "gateway", ...freshCheckout() }
+        ? {
+            ...state,
+            step: "gateway",
+            gatewayReturnTo: "details",
+            ...freshCheckout(),
+          }
         : state;
     case "newBooking": {
       const access =
@@ -596,6 +609,13 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           step: "gateway",
           ...freshCheckout(),
         };
+      }
+      if (step === "gateway" && state.gatewayReturnTo === "details") {
+        return withoutGatewayReturn({
+          ...state,
+          step: "details",
+          ...freshCheckout(),
+        });
       }
       if (step === "details" || step === "gateway") {
         return {

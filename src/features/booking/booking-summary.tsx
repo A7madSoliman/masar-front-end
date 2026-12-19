@@ -124,7 +124,7 @@ export function MobileSummaryBar({
       <button
         type="button"
         aria-expanded={open}
-        aria-controls="booking-mobile-summary-panel"
+        aria-controls={open ? "booking-mobile-summary-panel" : undefined}
         onClick={() => setOpen((value) => !value)}
         className="flex w-full cursor-pointer items-center justify-between gap-3 p-4 text-start"
         data-booking-summary-toggle

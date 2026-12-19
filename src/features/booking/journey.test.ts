@@ -794,9 +794,15 @@ describe("checkout journey state machine", () => {
     expect(detailsState.step).toBe("details");
     const gateway = journeyReducer(detailsState, { type: "openGateway" });
     expect(gateway.step).toBe("gateway");
+    expect(gateway.gatewayReturnTo).toBe("details");
     expect(gateway.draft.access).toEqual({ kind: "guest" });
     expect(gateway.draft.details).toEqual(validDetails);
     expect(gateway.revalidation).toEqual({ status: "idle" });
+    const backToDetails = journeyReducer(gateway, { type: "back" });
+    expect(backToDetails.step).toBe("details");
+    expect(backToDetails.gatewayReturnTo).toBeUndefined();
+    expect(backToDetails.draft.access).toEqual({ kind: "guest" });
+    expect(backToDetails.draft.details).toEqual(validDetails);
     expect(
       journeyReducer({ ...ready, step: "trip" }, { type: "openGateway" }),
     ).toEqual({ ...ready, step: "trip" });

@@ -385,6 +385,8 @@
       "badge": "Simulated booking",
       "title": "Book your MASAR journey",
       "description": "Choose your trip, select a vehicle and complete checkout in a simulated booking experience. No real reservation, payment or account is created.",
+      "primaryCta": "Return to home",
+      "secondaryCta": "Contact team",
       "journey": {
         "trip": "Trip details",
         "vehicle": "Vehicle selection",

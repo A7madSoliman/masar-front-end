@@ -385,6 +385,8 @@
       "badge": "Réservation simulée",
       "title": "Réservez votre trajet MASAR",
       "description": "Choisissez votre trajet, sélectionnez un véhicule et finalisez le paiement dans une expérience de réservation simulée. Aucune réservation, aucun paiement ni aucun compte réel n’est créé.",
+      "primaryCta": "Retour à l’accueil",
+      "secondaryCta": "Contacter l’équipe",
       "journey": {
         "trip": "Détails du trajet",
         "vehicle": "Choix du véhicule",

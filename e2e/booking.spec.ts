@@ -628,6 +628,11 @@ test("review quick edit links, guest gateway skip and guest sign-in switch", asy
   await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
   await button(l.switchToSignIn).click();
   await expect(main.getByRole("heading", { name: l.gateway })).toBeFocused();
+  await button(l.back).click();
+  await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+  await expect(main.getByText(l.guestCheckoutActive)).toBeVisible();
+  await button(l.switchToSignIn).click();
+  await expect(main.getByRole("heading", { name: l.gateway })).toBeFocused();
   await button(l.google).click();
   await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
   await expect(main.locator("#email")).toHaveValue("omar@example.com");
