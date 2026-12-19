@@ -202,6 +202,9 @@ export type Action =
   | { type: "paymentExpired" }
   | { type: "paymentConfirmed"; confirmation: ConfirmedBooking }
   | { type: "changeVehicle" }
+  | { type: "editTrip" }
+  | { type: "editDetails" }
+  | { type: "openGateway" }
   | { type: "newBooking" }
   | { type: "next" }
   | { type: "back" };
@@ -495,6 +498,18 @@ export function journeyReducer(state: Journey, action: Action): Journey {
             ...freshCheckout(),
           }
         : state;
+    case "editTrip":
+      return step === "review"
+        ? { ...state, step: "trip", ...freshCheckout() }
+        : state;
+    case "editDetails":
+      return step === "review"
+        ? { ...state, step: "details", ...freshCheckout() }
+        : state;
+    case "openGateway":
+      return step === "details"
+        ? { ...state, step: "gateway", ...freshCheckout() }
+        : state;
     case "newBooking": {
       const access =
         draft.access?.kind === "customer" ? draft.access : undefined;
@@ -518,16 +533,17 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       }
       if (step === "vehicle") {
         if (!draft.vehicle || !draft.quote) return state;
-        if (draft.access?.kind === "customer") {
+        if (draft.access) {
           return {
             ...state,
             step: "details",
             draft: {
               ...draft,
-              details: draft.details ?? {
-                ...emptyDetails,
-                email: draft.access.email,
-              },
+              details:
+                draft.details ??
+                (draft.access.kind === "customer"
+                  ? { ...emptyDetails, email: draft.access.email }
+                  : emptyDetails),
             },
             ...freshCheckout(),
           };

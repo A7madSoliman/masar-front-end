@@ -130,8 +130,8 @@
       "dateLabel": "Date",
       "timeLabel": "Heure",
       "submit": "Continuer",
-      "previewNotice": "Aperçu interactif : la tarification et la réservation en direct seront activées à la prochaine étape.",
-      "requiresJavaScript": "Activez JavaScript pour accéder à l’aperçu de réservation. Aucune donnée de trajet ne sera envoyée."
+      "previewNotice": "Poursuivez vers le parcours de réservation : disponibilités, tarifs et paiement simulés. Aucune réservation ni aucun paiement réel n’est effectué.",
+      "requiresJavaScript": "Activez JavaScript pour accéder au parcours de réservation. Aucune donnée de trajet ne sera envoyée."
     },
     "packagesTitle": "Forfaits de mobilité exécutive",
     "packagesSubtitle": "Choisissez parmi une sélection de destinations à tarif fixe et profitez d’un voyage raffiné.",
@@ -380,13 +380,11 @@
   },
   "deferred": {
     "booking": {
-      "metaTitle": "Réservation",
-      "metaDescription": "Découvrez les étapes sans réserver. Votre brouillon reste sur cette page uniquement.",
-      "badge": "Aperçu de la réservation",
-      "title": "Planifiez votre trajet",
-      "description": "Découvrez les étapes sans réserver. Votre brouillon reste sur cette page uniquement.",
-      "primaryCta": "Retour à l’accueil",
-      "secondaryCta": "Contacter l’équipe",
+      "metaTitle": "Réserver votre trajet",
+      "metaDescription": "Planifiez votre trajet, choisissez un véhicule et terminez un paiement de réservation simulé. Aucune réservation ni aucun paiement réel n’est effectué.",
+      "badge": "Réservation simulée",
+      "title": "Réservez votre trajet MASAR",
+      "description": "Choisissez votre trajet, sélectionnez un véhicule et finalisez le paiement dans une expérience de réservation simulée. Aucune réservation, aucun paiement ni aucun compte réel n’est créé.",
       "journey": {
         "trip": "Détails du trajet",
         "vehicle": "Choix du véhicule",
@@ -414,7 +412,7 @@
         "positive": "Saisissez un nombre supérieur à zéro.",
         "count": "Saisissez un entier positif ou nul.",
         "invalidSchedule": "Vérifiez la date et l’heure.",
-        "noJs": "Activez JavaScript pour essayer cet aperçu.",
+        "noJs": "Activez JavaScript pour utiliser le parcours de réservation simulé.",
         "passengerCount": "Saisissez un entier supérieur ou égal à un.",
         "packageSelected": "Formule sélectionnée",
         "clearPackage": "Passer à un trajet sur mesure",
@@ -532,7 +530,23 @@
         "confirmedSummary": "Récapitulatif de la réservation confirmée",
         "newBooking": "Démarrer une nouvelle réservation",
         "returnHome": "Retour à l’accueil",
-        "nextStepNote": "En production, MASAR vérifierait la réservation et le paiement auprès de son backend avant d’envoyer la confirmation. Aucun véhicule n’est réservé dans cet aperçu."
+        "nextStepNote": "En production, MASAR vérifierait la réservation et le paiement auprès de son backend avant d’envoyer la confirmation. Aucun véhicule n’est réservé dans cette simulation.",
+        "stepOf": "Étape {current} sur {total}",
+        "pricePending": "Tarif en attente",
+        "routeSection": "Itinéraire",
+        "scheduleSection": "Horaire",
+        "peopleSection": "Passagers et bagages",
+        "signInSection": "Connexion ou création de compte",
+        "guestSection": "Continuer sans compte",
+        "guestSectionBody": "La réservation invité ne nécessite ni compte ni vérification. Vous saisirez ensuite le contact de réservation et les informations du passager.",
+        "verificationTitle": "Vérifiez votre adresse e-mail",
+        "resendIn": "Renvoyer le code de test ({seconds} s)",
+        "detailsNotice": "Simulation uniquement. Utilisez des coordonnées et des informations de passager fictives. Aucun e-mail n’est envoyé et aucune réservation n’est créée.",
+        "riderSection": "Qui voyage ?",
+        "guestCheckoutActive": "Vous finalisez la réservation en tant qu’invité.",
+        "switchToSignIn": "Se connecter à la place",
+        "edit": "Modifier",
+        "simulationControls": "Contrôles de simulation"
       }
     },
     "login": {

@@ -35,5 +35,5 @@ export default async function LoginPreviewPage({
 
   setRequestLocale(locale);
 
-  return <DeferredMilestoneView milestone="login" />;
+  return <DeferredMilestoneView />;
 }

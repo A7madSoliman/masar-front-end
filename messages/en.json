@@ -130,8 +130,8 @@
       "dateLabel": "Date",
       "timeLabel": "Time",
       "submit": "Continue",
-      "previewNotice": "Interactive preview: live route pricing and instant booking will launch in the next milestone.",
-      "requiresJavaScript": "Enable JavaScript to continue to the booking preview. No trip details will be sent."
+      "previewNotice": "Continue to the booking journey: simulated availability, fares and checkout. No real reservation or payment is made.",
+      "requiresJavaScript": "Enable JavaScript to continue to the booking journey. No trip details will be sent."
     },
     "packagesTitle": "Executive Mobility Packages",
     "packagesSubtitle": "Choose from a selection of destinations with fixed fares and enjoy a refined travel experience.",
@@ -380,13 +380,11 @@
   },
   "deferred": {
     "booking": {
-      "metaTitle": "Booking",
-      "metaDescription": "Explore the steps without making a reservation. Your draft stays on this page only.",
-      "badge": "Booking preview",
-      "title": "Plan your trip",
-      "description": "Explore the steps without making a reservation. Your draft stays on this page only.",
-      "primaryCta": "Return to home",
-      "secondaryCta": "Contact team",
+      "metaTitle": "Book your journey",
+      "metaDescription": "Plan your trip, choose a vehicle and complete a simulated booking checkout. No real reservation or payment is made.",
+      "badge": "Simulated booking",
+      "title": "Book your MASAR journey",
+      "description": "Choose your trip, select a vehicle and complete checkout in a simulated booking experience. No real reservation, payment or account is created.",
       "journey": {
         "trip": "Trip details",
         "vehicle": "Vehicle selection",
@@ -416,7 +414,7 @@
         "positive": "Enter a number greater than zero.",
         "count": "Enter a whole number of zero or more.",
         "invalidSchedule": "Enter a valid date and time.",
-        "noJs": "Enable JavaScript to try the booking preview.",
+        "noJs": "Enable JavaScript to use the simulated booking journey.",
         "passengerCount": "Enter a whole number of at least one.",
         "packageSelected": "Selected package",
         "clearPackage": "Switch to custom trip",
@@ -532,7 +530,23 @@
         "confirmedSummary": "Confirmed booking summary",
         "newBooking": "Start a New Booking",
         "returnHome": "Return to Home",
-        "nextStepNote": "In production, MASAR would verify the booking and payment with its backend before sending confirmation. No vehicle is reserved in this preview."
+        "nextStepNote": "In production, MASAR would verify the booking and payment with its backend before sending confirmation. No vehicle is reserved in this simulation.",
+        "stepOf": "Step {current} of {total}",
+        "pricePending": "Price pending",
+        "routeSection": "Route",
+        "scheduleSection": "Schedule",
+        "peopleSection": "Passengers & luggage",
+        "signInSection": "Sign in or create an account",
+        "guestSection": "Continue without an account",
+        "guestSectionBody": "Guest checkout needs no account or verification. You will enter your booking contact and passenger details next.",
+        "verificationTitle": "Verify your email",
+        "resendIn": "Resend test code ({seconds}s)",
+        "detailsNotice": "Simulation only. Use fictional contact and passenger details. No email is sent and no reservation is made.",
+        "riderSection": "Who is travelling?",
+        "guestCheckoutActive": "You are checking out as a guest.",
+        "switchToSignIn": "Sign in instead",
+        "edit": "Edit",
+        "simulationControls": "Simulation Controls"
       }
     },
     "login": {

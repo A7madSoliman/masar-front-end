@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BadgeCheck, Copy } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -71,160 +72,190 @@ export function ConfirmationStep({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="success">{l.simulationBadge}</Badge>
-      </div>
+    <div className="mx-auto w-full max-w-3xl">
+      <div
+        data-booking-receipt
+        className="relative overflow-hidden rounded-[var(--radius-lg)] border border-border-gold bg-surface-elevated p-5 shadow-[var(--shadow-gold-glow)] sm:p-8"
+      >
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-1 [background-image:var(--gradient-brand-metallic)]"
+        />
+        <div className="space-y-6">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <Badge
+              variant="success"
+              icon={<BadgeCheck aria-hidden="true" className="size-3.5" />}
+            >
+              {l.simulationBadge}
+            </Badge>
+          </div>
 
-      <Alert variant="info">
-        <AlertTitle>{l.confirmationNoticeTitle}</AlertTitle>
-        <AlertDescription>{l.confirmationNoticeBody}</AlertDescription>
-      </Alert>
+          <Alert variant="info" className="text-start">
+            <AlertTitle>{l.confirmationNoticeTitle}</AlertTitle>
+            <AlertDescription>{l.confirmationNoticeBody}</AlertDescription>
+          </Alert>
 
-      <div className="space-y-3 rounded-xl border border-border-gold p-4">
-        <p className="text-sm text-foreground-muted">{l.bookingReference}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <p
-            dir="ltr"
-            className="font-mono text-lg font-semibold tracking-wide text-foreground"
-          >
-            {confirmation.bookingReference}
+          <div className="space-y-3 rounded-[var(--radius-md)] border border-border-gold bg-canvas/60 p-4 text-center sm:p-6">
+            <p className="text-sm text-foreground-muted">
+              {l.bookingReference}
+            </p>
+            <p
+              dir="ltr"
+              className="break-all font-mono text-2xl font-semibold tracking-wide text-brand-primary sm:text-3xl"
+            >
+              {confirmation.bookingReference}
+            </p>
+            <div className="flex justify-center">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void copyReference()}
+              >
+                <Copy aria-hidden="true" className="size-4" />
+                {l.copyReference}
+              </Button>
+            </div>
+            <p
+              role="status"
+              aria-live="polite"
+              className="min-h-5 text-sm text-foreground-muted"
+            >
+              {copyState === "copied"
+                ? l.copiedReference
+                : copyState === "failed"
+                  ? l.copyFailed
+                  : ""}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
+            <span className="text-foreground-muted">{l.paymentStatus}</span>
+            <Badge variant="success">{l.paid}</Badge>
+            <span className="text-foreground-muted">
+              {l.confirmedAt}{" "}
+              <bdi className="text-foreground">
+                {formatConfirmedAt(confirmation.confirmedAt, locale)}
+              </bdi>
+            </span>
+          </div>
+
+          <div className="rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5">
+            <h3 className="masar-heading-sm mb-4 text-brand-primary">
+              {l.confirmedSummary}
+            </h3>
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              {packageLabel && (
+                <div className="min-w-0">
+                  <dt className="text-foreground-muted">{l.packageSelected}</dt>
+                  <dd className="wrap-anywhere">
+                    <bdi>{packageLabel}</bdi>
+                  </dd>
+                </div>
+              )}
+              {(["service", "timing", ...fields] as const).map((field) => (
+                <div key={field} className="min-w-0">
+                  <dt className="text-foreground-muted">{l[field]}</dt>
+                  <dd className="wrap-anywhere">
+                    <bdi>
+                      {field === "service" || field === "timing"
+                        ? l[trip[field]]
+                        : field === "date"
+                          ? formatBookingDate(trip[field], locale)
+                          : field === "time"
+                            ? formatBookingTime(trip[field], locale)
+                            : trip[field].trim() || "—"}
+                    </bdi>
+                  </dd>
+                </div>
+              ))}
+              <div className="min-w-0">
+                <dt className="text-foreground-muted">{l.selectedVehicle}</dt>
+                <dd className="wrap-anywhere">
+                  <bdi>{selectedVehicleLabel}</bdi>
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-foreground-muted">{l.quotedAmount}</dt>
+                <dd className="wrap-anywhere font-semibold text-brand-primary">
+                  <bdi>{formatIllustrativeUsd(quote.amount, locale)}</bdi>{" "}
+                  <span className="text-xs font-normal text-foreground-muted">
+                    (
+                    {quote.pricingKind === "fixedPackage"
+                      ? l.fixedPackageFare
+                      : l.customFare}
+                    )
+                  </span>
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-foreground-muted">{l.details}</dt>
+                <dd>{passenger.other ? l.other : l.self}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-foreground-muted">{l.name}</dt>
+                <dd className="wrap-anywhere">
+                  <bdi>{passenger.name}</bdi>
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-foreground-muted">{l.phone}</dt>
+                <dd className="wrap-anywhere">
+                  <bdi>{passenger.phone}</bdi>
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-foreground-muted">{l.email}</dt>
+                <dd className="wrap-anywhere">
+                  <bdi>{passenger.email}</bdi>
+                </dd>
+              </div>
+              {passenger.other && (
+                <>
+                  <div className="min-w-0">
+                    <dt className="text-foreground-muted">{l.passengerName}</dt>
+                    <dd className="wrap-anywhere">
+                      <bdi>{passenger.passengerName}</bdi>
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-foreground-muted">
+                      {l.passengerPhone}
+                    </dt>
+                    <dd className="wrap-anywhere">
+                      <bdi>{passenger.passengerPhone}</bdi>
+                    </dd>
+                  </div>
+                </>
+              )}
+              {passenger.airport && (
+                <div className="min-w-0">
+                  <dt className="text-foreground-muted">{l.airport}</dt>
+                  <dd className="wrap-anywhere">
+                    <bdi>{passenger.flight.trim() || "—"}</bdi>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+
+          <p className="text-center text-sm text-foreground-muted">
+            {l.nextStepNote}
           </p>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => void copyReference()}
-          >
-            {l.copyReference}
-          </Button>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button type="button" size="lg" onClick={onNewBooking}>
+              {l.newBooking}
+            </Button>
+            <Link
+              href="/"
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+            >
+              {l.returnHome}
+            </Link>
+          </div>
         </div>
-        <p role="status" aria-live="polite" className="text-sm">
-          {copyState === "copied"
-            ? l.copiedReference
-            : copyState === "failed"
-              ? l.copyFailed
-              : ""}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="text-foreground-muted">{l.paymentStatus}</span>
-        <Badge variant="success">{l.paid}</Badge>
-        <span className="text-foreground-muted">
-          {l.confirmedAt}{" "}
-          <bdi className="text-foreground">
-            {formatConfirmedAt(confirmation.confirmedAt, locale)}
-          </bdi>
-        </span>
-      </div>
-
-      <div>
-        <h3 className="mb-3 font-semibold text-brand-primary">
-          {l.confirmedSummary}
-        </h3>
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          {packageLabel && (
-            <div className="min-w-0">
-              <dt className="text-foreground-muted">{l.packageSelected}</dt>
-              <dd className="wrap-anywhere">
-                <bdi>{packageLabel}</bdi>
-              </dd>
-            </div>
-          )}
-          {(["service", "timing", ...fields] as const).map((field) => (
-            <div key={field} className="min-w-0">
-              <dt className="text-foreground-muted">{l[field]}</dt>
-              <dd className="wrap-anywhere">
-                <bdi>
-                  {field === "service" || field === "timing"
-                    ? l[trip[field]]
-                    : field === "date"
-                      ? formatBookingDate(trip[field], locale)
-                      : field === "time"
-                        ? formatBookingTime(trip[field], locale)
-                        : trip[field].trim() || "—"}
-                </bdi>
-              </dd>
-            </div>
-          ))}
-          <div className="min-w-0">
-            <dt className="text-foreground-muted">{l.selectedVehicle}</dt>
-            <dd className="wrap-anywhere">
-              <bdi>{selectedVehicleLabel}</bdi>
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-foreground-muted">{l.quotedAmount}</dt>
-            <dd className="font-semibold text-brand-primary wrap-anywhere">
-              <bdi>{formatIllustrativeUsd(quote.amount, locale)}</bdi>{" "}
-              <span className="text-xs font-normal text-foreground-muted">
-                (
-                {quote.pricingKind === "fixedPackage"
-                  ? l.fixedPackageFare
-                  : l.customFare}
-                )
-              </span>
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-foreground-muted">{l.details}</dt>
-            <dd>{passenger.other ? l.other : l.self}</dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-foreground-muted">{l.name}</dt>
-            <dd className="wrap-anywhere">
-              <bdi>{passenger.name}</bdi>
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-foreground-muted">{l.phone}</dt>
-            <dd className="wrap-anywhere">
-              <bdi>{passenger.phone}</bdi>
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-foreground-muted">{l.email}</dt>
-            <dd className="wrap-anywhere">
-              <bdi>{passenger.email}</bdi>
-            </dd>
-          </div>
-          {passenger.other && (
-            <>
-              <div className="min-w-0">
-                <dt className="text-foreground-muted">{l.passengerName}</dt>
-                <dd className="wrap-anywhere">
-                  <bdi>{passenger.passengerName}</bdi>
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-foreground-muted">{l.passengerPhone}</dt>
-                <dd className="wrap-anywhere">
-                  <bdi>{passenger.passengerPhone}</bdi>
-                </dd>
-              </div>
-            </>
-          )}
-          {passenger.airport && (
-            <div className="min-w-0">
-              <dt className="text-foreground-muted">{l.airport}</dt>
-              <dd className="wrap-anywhere">
-                <bdi>{passenger.flight.trim() || "—"}</bdi>
-              </dd>
-            </div>
-          )}
-        </dl>
-      </div>
-
-      <p className="text-sm text-foreground-muted">{l.nextStepNote}</p>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" onClick={onNewBooking}>
-          {l.newBooking}
-        </Button>
-        <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>
-          {l.returnHome}
-        </Link>
       </div>
     </div>
   );

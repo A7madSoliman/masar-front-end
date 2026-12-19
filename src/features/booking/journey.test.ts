@@ -765,6 +765,59 @@ describe("checkout journey state machine", () => {
     expect(changed.hold).toBeNull();
   });
 
+  it("skips the gateway when a guest advances from vehicle selection again", () => {
+    const vehicle: Journey = {
+      ...ready,
+      step: "vehicle",
+      draft: {
+        ...ready.draft,
+        access: { kind: "guest" },
+        details: { ...validDetails, email: "guest@example.com" },
+      },
+    };
+    const advanced = journeyReducer(vehicle, { type: "next" });
+    expect(advanced.step).toBe("details");
+    expect(advanced.draft.details).toEqual(vehicle.draft.details);
+    expect(advanced.revalidation).toEqual({ status: "idle" });
+
+    const withoutDetails: Journey = {
+      ...vehicle,
+      draft: { ...vehicle.draft, details: undefined },
+    };
+    expect(
+      journeyReducer(withoutDetails, { type: "next" }).draft.details,
+    ).toEqual(emptyDetails);
+  });
+
+  it("opens the gateway from guest details and supports review quick edit actions", () => {
+    const detailsState = atDetails();
+    expect(detailsState.step).toBe("details");
+    const gateway = journeyReducer(detailsState, { type: "openGateway" });
+    expect(gateway.step).toBe("gateway");
+    expect(gateway.draft.access).toEqual({ kind: "guest" });
+    expect(gateway.draft.details).toEqual(validDetails);
+    expect(gateway.revalidation).toEqual({ status: "idle" });
+    expect(
+      journeyReducer({ ...ready, step: "trip" }, { type: "openGateway" }),
+    ).toEqual({ ...ready, step: "trip" });
+
+    const review = atReview();
+    const editTrip = journeyReducer(review, { type: "editTrip" });
+    expect(editTrip.step).toBe("trip");
+    expect(editTrip.draft.trip).toEqual(review.draft.trip);
+    expect(editTrip.revalidation).toEqual({ status: "idle" });
+    expect(editTrip.hold).toBeNull();
+
+    const editDetails = journeyReducer(review, { type: "editDetails" });
+    expect(editDetails.step).toBe("details");
+    expect(editDetails.draft.details).toEqual(review.draft.details);
+    expect(editDetails.revalidation).toEqual({ status: "idle" });
+    expect(editDetails.hold).toBeNull();
+    const reentered = journeyReducer(editDetails, { type: "next" });
+    expect(reentered.step).toBe("review");
+    expect(reentered.revalidation).toEqual({ status: "loading" });
+  });
+
   it("drops the hold and reloads revalidation when backing out of payment", () => {
     const payment = atPayment();
     const back = journeyReducer(payment, { type: "back" });

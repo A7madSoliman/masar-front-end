@@ -1,21 +1,29 @@
 import { useState } from "react";
+import { LogIn, Plane } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import type { AppMessages } from "@/lib/i18n/messages";
+import { cn } from "@/lib/utils";
+import { issues, type Access, type Details } from "./identity";
+
 type Labels = AppMessages["deferred"]["booking"]["journey"];
-import { Checkbox } from "@/components/ui/checkbox";
-import { issues, type Details } from "./identity";
+
 export function PassengerDetails({
   labels: l,
   details: d,
+  access,
   update,
+  onSwitchToSignIn,
   back,
   next,
 }: {
   labels: Labels;
   details: Details;
+  access?: Access;
   update: (details: Details) => void;
+  onSwitchToSignIn: () => void;
   back: () => void;
   next: () => void;
 }) {
@@ -73,40 +81,97 @@ export function PassengerDetails({
         next();
       }}
     >
-      <p className="text-sm text-foreground-muted">{l.demo}</p>
-      <div className="flex flex-wrap gap-2">
-        {(["self", "other"] as const).map((key) => (
+      <p className="rounded-[var(--radius-sm)] border border-border bg-surface-elevated px-4 py-3 text-sm text-foreground-muted">
+        {l.detailsNotice}
+      </p>
+
+      {access?.kind === "guest" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-border-gold/70 bg-surface-elevated px-4 py-3 text-sm">
+          <p className="text-foreground-muted">{l.guestCheckoutActive}</p>
           <Button
-            key={key}
             type="button"
-            variant={d.other === (key === "other") ? "primary" : "outline"}
-            aria-pressed={d.other === (key === "other")}
-            onClick={() => change({ other: key === "other" })}
+            variant="link"
+            size="sm"
+            className="gap-1.5"
+            onClick={onSwitchToSignIn}
           >
-            {l[key]}
+            <LogIn aria-hidden="true" className="size-4" />
+            {l.switchToSignIn}
           </Button>
-        ))}
+        </div>
+      )}
+
+      <div className="rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:p-5">
+        <fieldset className="min-w-0">
+          <legend className="mb-2 text-sm font-medium text-foreground-strong">
+            {l.riderSection}
+          </legend>
+          <div className="inline-flex w-full max-w-md rounded-[var(--radius-pill)] border border-border bg-surface p-1">
+            {(["self", "other"] as const).map((key) => {
+              const active = d.other === (key === "other");
+              return (
+                <Button
+                  key={key}
+                  type="button"
+                  size="sm"
+                  shape="pill"
+                  variant={active ? "primary" : "ghost"}
+                  aria-pressed={active}
+                  className={cn(
+                    "min-w-0 flex-1",
+                    !active && "text-foreground-muted hover:text-foreground",
+                  )}
+                  onClick={() => change({ other: key === "other" })}
+                >
+                  {l[key]}
+                </Button>
+              );
+            })}
+          </div>
+        </fieldset>
       </div>
-      <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2">
-        <legend className="mb-3 font-semibold">{l.contact}</legend>
-        {field("name", "text", "section-contact name")}
-        {field("phone", "tel", "section-contact tel")}
-        {field("email", "email", "section-contact email")}
+
+      <fieldset className="min-w-0 rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:p-5">
+        <legend className="mb-3 text-sm font-semibold text-foreground-strong">
+          {l.contact}
+        </legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {field("name", "text", "section-contact name")}
+          {field("phone", "tel", "section-contact tel")}
+          <div className="sm:col-span-2">
+            {field("email", "email", "section-contact email")}
+          </div>
+        </div>
       </fieldset>
+
       {d.other && (
-        <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2">
-          <legend className="mb-3 font-semibold">{l.details}</legend>
-          {field("passengerName", "text", "section-passenger name")}
-          {field("passengerPhone", "tel", "section-passenger tel")}
+        <fieldset className="min-w-0 rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:p-5">
+          <legend className="mb-3 text-sm font-semibold text-foreground-strong">
+            {l.details}
+          </legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {field("passengerName", "text", "section-passenger name")}
+            {field("passengerPhone", "tel", "section-passenger tel")}
+          </div>
         </fieldset>
       )}
-      <Checkbox
-        id="airport"
-        label={l.airport}
-        checked={d.airport}
-        onChange={(e) => change({ airport: e.target.checked })}
-      />
-      {d.airport && field("flight")}
+
+      <div className="space-y-4 rounded-[var(--radius-md)] border border-border-gold/70 bg-surface-elevated p-4">
+        <div className="flex items-start gap-2">
+          <Plane
+            aria-hidden="true"
+            className="mt-3 size-4 shrink-0 text-brand-primary"
+          />
+          <Checkbox
+            id="airport"
+            label={l.airport}
+            checked={d.airport}
+            onChange={(e) => change({ airport: e.target.checked })}
+          />
+        </div>
+        {d.airport && <div className="max-w-sm sm:ms-6">{field("flight")}</div>}
+      </div>
+
       <div className="flex flex-wrap justify-between gap-3">
         <Button variant="outline" type="button" onClick={back}>
           {l.back}

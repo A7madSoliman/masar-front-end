@@ -1,12 +1,14 @@
 "use client";
 
 import Image from "next/image";
+import { Luggage, Users } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
+import { cn } from "@/lib/utils";
 import { formatIllustrativeUsd } from "./format";
 import type { Timing, VehicleQuote, VehicleSelection } from "./journey";
 import type {
@@ -54,14 +56,15 @@ export function VehicleSelectionStep({
           {[0, 1, 2].map((index) => (
             <div
               key={index}
-              className="flex flex-col gap-4 rounded-xl border border-border p-4 sm:flex-row sm:items-center"
+              className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:flex-row sm:items-center"
             >
-              <Skeleton className="h-20 w-28 shrink-0 rounded-lg" />
+              <Skeleton className="h-20 w-28 shrink-0 rounded-[var(--radius-sm)]" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-5 w-40" />
                 <Skeleton className="h-4 w-56" />
+                <Skeleton className="h-4 w-24" />
               </div>
-              <Skeleton className="h-10 w-28" />
+              <Skeleton className="h-10 w-28 rounded-[var(--radius-pill)]" />
             </div>
           ))}
         </div>
@@ -122,15 +125,19 @@ export function VehicleSelectionStep({
     return (
       <article
         key={item.id}
-        className={`rounded-xl border p-4 transition-colors ${
+        data-vehicle-class={item.id}
+        data-selected={isCardActive ? "true" : undefined}
+        className={cn(
+          "rounded-[var(--radius-md)] border bg-surface-elevated p-4 transition-[border-color,box-shadow,background-color] duration-[var(--duration-fast)] sm:p-5",
           isCardActive
-            ? "border-brand-primary bg-surface-elevated"
-            : "border-border"
-        } ${disabled ? "opacity-65" : ""}`}
+            ? "border-brand-primary shadow-[var(--shadow-gold-glow)]"
+            : "border-border hover:border-border-gold",
+          disabled && "opacity-65",
+        )}
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-border sm:h-24 sm:w-36">
+          <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start">
+            <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-[var(--radius-sm)] border border-border-gold/70 bg-surface-subtle sm:h-24 sm:w-36">
               <Image
                 src={item.imageSrc}
                 alt={labels.classes[item.id]}
@@ -139,20 +146,30 @@ export function VehicleSelectionStep({
                 className="object-cover"
               />
             </div>
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-semibold text-foreground">
+                <h3 className="text-base font-semibold text-foreground-strong">
                   {labels.classes[item.id]}
                 </h3>
                 <Badge variant={disabled ? "neutral" : "brand"}>
                   {disabled ? labels.capacityExceeded : labels.available}
                 </Badge>
               </div>
-              <p className="text-sm text-foreground-muted">
-                {labels.maxPassengers}: <bdi>{item.maxPassengers}</bdi> ·{" "}
-                {labels.maxLuggage}: <bdi>{item.maxLuggage}</bdi>
-              </p>
-              <p className="text-lg font-semibold text-brand-primary">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge
+                  variant="neutral"
+                  icon={<Users aria-hidden="true" className="size-3.5" />}
+                >
+                  {labels.maxPassengers}: <bdi>{item.maxPassengers}</bdi>
+                </Badge>
+                <Badge
+                  variant="neutral"
+                  icon={<Luggage aria-hidden="true" className="size-3.5" />}
+                >
+                  {labels.maxLuggage}: <bdi>{item.maxLuggage}</bdi>
+                </Badge>
+              </div>
+              <p className="text-xl font-semibold text-brand-primary">
                 <bdi>{formatIllustrativeUsd(item.amount, locale)}</bdi>
               </p>
             </div>
@@ -162,7 +179,7 @@ export function VehicleSelectionStep({
             <Button
               type="button"
               variant={classSelected ? "primary" : "outline"}
-              aria-pressed={classSelected}
+              aria-pressed={isCardActive}
               disabled={disabled}
               onClick={() =>
                 onSelect({
@@ -178,14 +195,14 @@ export function VehicleSelectionStep({
                 })
               }
             >
-              {classSelected ? labels.selected : labels.selectClass}
+              {isCardActive ? labels.selected : labels.selectClass}
             </Button>
           </div>
         </div>
 
-        {timing === "scheduled" && item.models.length > 0 && !disabled && (
-          <div className="mt-4 border-t border-border pt-3">
-            <p className="mb-2 text-xs text-foreground-muted">
+        {isCardActive && timing === "scheduled" && item.models.length > 0 && (
+          <div className="mt-4 rounded-[var(--radius-sm)] border border-border-gold/60 bg-surface p-3">
+            <p className="mb-2 text-xs font-medium text-foreground-muted">
               {labels.selectModel}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -199,6 +216,7 @@ export function VehicleSelectionStep({
                     key={model.id}
                     type="button"
                     size="sm"
+                    shape="pill"
                     variant={modelSelected ? "primary" : "outline"}
                     aria-pressed={modelSelected}
                     disabled={!model.available}
@@ -235,7 +253,7 @@ export function VehicleSelectionStep({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-foreground-muted">
         <p>{labels.simulationNotice}</p>
         <Badge variant="neutral">
@@ -246,14 +264,14 @@ export function VehicleSelectionStep({
       </div>
 
       {timing === "onDemand" && (
-        <p className="text-sm text-foreground-muted">
+        <p className="rounded-[var(--radius-sm)] border border-border bg-surface-elevated px-4 py-3 text-sm text-foreground-muted">
           {labels.onDemandClassOnly}
         </p>
       )}
 
-      <div className="space-y-3">{result.classes.map(renderClassCard)}</div>
+      <div className="space-y-4">{result.classes.map(renderClassCard)}</div>
 
-      <div className="space-y-2 border-t border-border pt-4">
+      <div className="space-y-2 border-t border-border pt-5">
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" variant="outline" onClick={onBack}>
             {labels.back}

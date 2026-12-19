@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ShieldCheck } from "lucide-react";
 import { hasLocale } from "next-intl";
 import {
   getMessages,
   getTranslations,
   setRequestLocale,
 } from "next-intl/server";
+import { Badge } from "@/components/ui/badge";
+import { Container } from "@/components/ui/container";
 import { BookingJourney } from "@/features/booking/booking-journey";
-import { DeferredMilestoneView } from "@/features/marketing/components/deferred-milestone-view";
 import { getLocaleAlternates } from "@/lib/i18n/metadata";
 import { routing } from "@/lib/i18n/routing";
 
@@ -29,7 +31,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function BookingPreviewPage({
+export default async function BookingPage({
   params,
 }: PageProps<"/[locale]/booking">) {
   const { locale } = await params;
@@ -42,19 +44,51 @@ export default async function BookingPreviewPage({
 
   const { deferred, home } = await getMessages({ locale });
   return (
-    <DeferredMilestoneView milestone="booking">
-      <BookingJourney
-        locale={locale}
-        labels={deferred.booking.journey}
-        packageLabels={{
-          pyramids: home.packages.pyramids,
-          coast: home.packages.coast,
-          settlement: home.packages.settlement,
-          alexandria: home.packages.alexandria,
-          october: home.packages.october,
-          ramses: home.packages.ramses,
-        }}
-      />
-    </DeferredMilestoneView>
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="surface-dark bg-canvas pb-16 pt-8 sm:pb-24 sm:pt-12"
+    >
+      <Container>
+        <div className="space-y-8">
+          <header className="relative overflow-hidden rounded-[var(--radius-lg)] border border-border-gold bg-surface p-5 sm:p-8">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-80"
+              style={{ backgroundImage: "var(--gradient-brand-radial)" }}
+            />
+            <div className="relative space-y-4">
+              <div className="flex">
+                <Badge
+                  variant="brand"
+                  icon={<ShieldCheck aria-hidden="true" className="size-3.5" />}
+                >
+                  {deferred.booking.badge}
+                </Badge>
+              </div>
+              <h1 className="masar-heading-lg text-foreground-strong">
+                {deferred.booking.title}
+              </h1>
+              <p className="masar-body-lg max-w-2xl text-foreground-muted">
+                {deferred.booking.description}
+              </p>
+            </div>
+          </header>
+
+          <BookingJourney
+            locale={locale}
+            labels={deferred.booking.journey}
+            packageLabels={{
+              pyramids: home.packages.pyramids,
+              coast: home.packages.coast,
+              settlement: home.packages.settlement,
+              alexandria: home.packages.alexandria,
+              october: home.packages.october,
+              ramses: home.packages.ramses,
+            }}
+          />
+        </div>
+      </Container>
+    </main>
   );
 }

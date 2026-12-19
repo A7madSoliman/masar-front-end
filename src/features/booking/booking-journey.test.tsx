@@ -63,7 +63,11 @@ describe("BookingJourney", () => {
       expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
     });
 
-    // Scheduled trips allow selecting a specific model
+    // Specific-model pills appear only inside the selected class card
+    const classBtn = screen.getAllByRole("button", {
+      name: labels.selectClass,
+    })[0]!;
+    fireEvent.click(classBtn);
     const modelBtn = screen.getByRole("button", {
       name: /Mercedes-Benz E-Class/,
     });
@@ -279,5 +283,97 @@ describe("BookingJourney", () => {
     });
     expect(revalidate).toHaveBeenCalledTimes(2);
     expect(createHold).not.toHaveBeenCalled();
+  });
+
+  it("renders the stepper, collapsible mobile summary and quick edit links, skips gateway for guests, and uses details-specific copy", async () => {
+    const revalidate: RevalidateBookingService = async (input) => ({
+      status: "valid",
+      quote: input.quote,
+    });
+    const { container } = render(
+      <BookingJourney
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+        services={{ revalidate }}
+      />,
+    );
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+
+    expect(
+      container.querySelectorAll("[data-booking-stepper-desktop] li"),
+    ).toHaveLength(7);
+    expect(
+      container.querySelector("[data-booking-step-progress]"),
+    ).toHaveTextContent("Step 1 of 7 — Trip details");
+    const summaryToggle = container.querySelector<HTMLButtonElement>(
+      "[data-booking-summary-toggle]",
+    )!;
+    expect(summaryToggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(summaryToggle);
+    expect(summaryToggle).toHaveAttribute("aria-expanded", "true");
+    expect(
+      container.querySelector("[data-booking-mobile-summary] dl"),
+    ).toHaveTextContent(labels.service);
+
+    fill(labels.pickup, "Airport");
+    fill(labels.destination, "Hotel");
+    fill(labels.date, "2028-02-29");
+    fill(labels.time, "12:00");
+    click(labels.next);
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: labels.selectClass })[0]!,
+    );
+    click(labels.continueNextMilestone);
+    click(labels.guest);
+    expect(screen.getByText(labels.detailsNotice)).toBeVisible();
+    expect(screen.queryByText(labels.demo)).not.toBeInTheDocument();
+    expect(screen.getByText(labels.guestCheckoutActive)).toBeVisible();
+
+    fireEvent.change(document.getElementById("name")!, {
+      target: { value: "Omar Hassan" },
+    });
+    fireEvent.change(document.getElementById("phone")!, {
+      target: { value: "+201001234567" },
+    });
+    fireEvent.change(document.getElementById("email")!, {
+      target: { value: "omar@example.com" },
+    });
+    click(labels.check);
+    await waitFor(() => {
+      expect(screen.getByText(labels.revalidationReadyTitle)).toBeVisible();
+    });
+    expect(screen.getByText("omar@example.com")).toBeVisible();
+    click(`${labels.edit} ${labels.vehicle}`);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: labels.vehicle }),
+    );
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: labels.selectClass })[0]!,
+    );
+    click(labels.continueNextMilestone);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: labels.details }),
+    );
+    click(labels.check);
+    await waitFor(() => {
+      expect(screen.getByText(labels.revalidationReadyTitle)).toBeVisible();
+    });
+    click(`${labels.edit} ${labels.trip}`);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: labels.trip }),
+    );
   });
 });
