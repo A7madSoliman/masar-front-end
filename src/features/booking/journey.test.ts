@@ -425,7 +425,7 @@ describe("checkout journey state machine", () => {
       status: "priceChanged",
       accepted: false,
     });
-    expect(increased.draft.quote).toEqual(increasedQuote);
+    expect(increased.draft.quote).toEqual(sampleQuote);
     const rejectedHold = {
       holdId: sampleHold.holdId,
       quote: increasedQuote,
@@ -438,6 +438,7 @@ describe("checkout journey state machine", () => {
       type: "acceptPriceChange",
       accepted: true,
     });
+    expect(accepted.draft.quote).toEqual(increasedQuote);
     const held = journeyReducer(accepted, {
       type: "holdCreated",
       hold: rejectedHold,
@@ -447,6 +448,14 @@ describe("checkout journey state machine", () => {
       status: "active",
       quote: increasedQuote,
     });
+    expect(held.draft.quote).toEqual(increasedQuote);
+
+    const declined = journeyReducer(accepted, {
+      type: "acceptPriceChange",
+      accepted: false,
+    });
+    expect(declined.revalidation).toMatchObject({ accepted: false });
+    expect(declined.draft.quote).toEqual(sampleQuote);
 
     const decreasedQuote = { ...sampleQuote, amount: sampleQuote.amount - 15 };
     const decreased = journeyReducer(review, {
@@ -467,6 +476,57 @@ describe("checkout journey state machine", () => {
         hold: { ...sampleHold, quote: decreasedQuote },
       }).step,
     ).toBe("payment");
+  });
+
+  it("re-prompts for acceptance after leaving and re-entering review", () => {
+    const review = atReview();
+    const increasedQuote = {
+      ...sampleQuote,
+      amount: sampleQuote.amount + 25,
+    };
+    const increased = journeyReducer(review, {
+      type: "revalidateResult",
+      result: {
+        status: "priceChanged",
+        previousQuote: sampleQuote,
+        updatedQuote: increasedQuote,
+      },
+    });
+    expect(increased.revalidation).toMatchObject({
+      status: "priceChanged",
+      accepted: false,
+    });
+    expect(increased.draft.quote).toEqual(sampleQuote);
+
+    const details = journeyReducer(increased, { type: "back" });
+    expect(details.step).toBe("details");
+    expect(details.draft.quote).toEqual(sampleQuote);
+    const reentered = journeyReducer(details, { type: "next" });
+    expect(reentered.step).toBe("review");
+    expect(reentered.revalidation).toEqual({ status: "loading" });
+    expect(reentered.draft.quote).toEqual(sampleQuote);
+
+    const revalidated = journeyReducer(reentered, {
+      type: "revalidateResult",
+      result: {
+        status: "priceChanged",
+        previousQuote: sampleQuote,
+        updatedQuote: increasedQuote,
+      },
+    });
+    expect(revalidated.revalidation).toMatchObject({
+      status: "priceChanged",
+      accepted: false,
+    });
+    expect(revalidated.draft.quote).toEqual(sampleQuote);
+    const hold = {
+      holdId: sampleHold.holdId,
+      quote: increasedQuote,
+      expiresAt: sampleHold.expiresAt,
+    };
+    expect(journeyReducer(revalidated, { type: "holdCreated", hold })).toEqual(
+      revalidated,
+    );
   });
 
   it("handles unavailable and error revalidation states without creating a hold", () => {
@@ -549,6 +609,9 @@ describe("checkout journey state machine", () => {
       processing,
     );
     expect(journeyReducer(processing, { type: "back" })).toEqual(processing);
+    expect(journeyReducer(processing, { type: "clearPackage" })).toEqual(
+      processing,
+    );
 
     const ignoredExpiry = journeyReducer(processing, { type: "holdExpired" });
     expect(ignoredExpiry).toEqual(processing);
@@ -608,7 +671,12 @@ describe("checkout journey state machine", () => {
       accepted: false,
       updatedQuote: priceChanged,
     });
-    expect(rejected.draft.quote).toEqual(priceChanged);
+    expect(rejected.draft.quote).toEqual(sampleQuote);
+    const accepted = journeyReducer(rejected, {
+      type: "acceptPriceChange",
+      accepted: true,
+    });
+    expect(accepted.draft.quote).toEqual(priceChanged);
   });
 
   it("guards confirmation and locks the journey once confirmed", () => {

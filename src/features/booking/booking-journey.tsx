@@ -120,6 +120,12 @@ export function BookingJourney({
 
   const dispatch = useCallback(
     (action: Action) => {
+      if (
+        action.type === "clearPackage" &&
+        (holdCreating || renewingHold || payment === "processing")
+      ) {
+        return;
+      }
       if (activeHoldIdRef.current) {
         const shouldRelease =
           action.type === "edit" ||
@@ -136,7 +142,7 @@ export function BookingJourney({
       }
       dispatchState(action);
     },
-    [payment, releaseActiveHold],
+    [holdCreating, payment, releaseActiveHold, renewingHold],
   );
 
   useEffect(() => {
@@ -565,6 +571,7 @@ export function BookingJourney({
             type="button"
             size="sm"
             variant="outline"
+            disabled={holdCreating || renewingHold || payment === "processing"}
             onClick={() => dispatch({ type: "clearPackage" })}
           >
             {labels.clearPackage}

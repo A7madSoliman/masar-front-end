@@ -218,15 +218,19 @@ function applyRevalidation(
     };
   }
   if (result.status === "priceChanged") {
+    const accepted = result.updatedQuote.amount <= result.previousQuote.amount;
     return {
       ...state,
       revalidation: {
         status: "priceChanged",
         previousQuote: result.previousQuote,
         updatedQuote: result.updatedQuote,
-        accepted: result.updatedQuote.amount <= result.previousQuote.amount,
+        accepted,
       },
-      draft: { ...state.draft, quote: result.updatedQuote },
+      draft: {
+        ...state.draft,
+        quote: accepted ? result.updatedQuote : result.previousQuote,
+      },
     };
   }
   return { ...state, revalidation: { status: result.status } };
@@ -273,6 +277,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       };
     }
     case "clearPackage":
+      if (state.payment === "processing") return state;
       return {
         step: "trip",
         draft: {
@@ -380,6 +385,12 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         revalidation: {
           ...state.revalidation,
           accepted: action.accepted,
+        },
+        draft: {
+          ...state.draft,
+          quote: action.accepted
+            ? state.revalidation.updatedQuote
+            : state.revalidation.previousQuote,
         },
       };
     case "holdCreated": {
