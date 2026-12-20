@@ -557,7 +557,6 @@
   },
   "auth": {
     "brand": "MASAR",
-    "notice": "Simulation only. Use fictional details and a test password. No email is sent and no account is created.",
     "email": "Email address",
     "phone": "Phone number",
     "show": "Show password",
@@ -576,8 +575,8 @@
     "password": "Password",
     "confirmPassword": "Confirm password",
     "emailPlaceholder": "name@example.com",
-    "phonePlaceholder": "Local number",
-    "passwordPlaceholder": "Enter a test password",
+    "phonePlaceholder": "Phone number",
+    "passwordPlaceholder": "Enter your password",
     "confirmPlaceholder": "Repeat your password",
     "country": "Country calling code",
     "mismatch": "Passwords do not match.",

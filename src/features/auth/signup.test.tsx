@@ -48,15 +48,21 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 
-it("renders the Figma-aligned header and keeps the simulation notice outside the card", () => {
+it("renders the Figma-aligned header and updated field copy without a caption", () => {
   render(<Signup labels={labels} />);
   const heading = screen.getByRole("heading", { level: 1 });
   expect(heading).toHaveTextContent(labels.welcome);
   expect(heading).toHaveTextContent(labels.welcomeLead);
   expect(screen.getByText(labels.description)).toBeVisible();
-  const card = document.querySelector("[data-auth-card]")!;
-  expect(card).not.toHaveTextContent(labels.notice);
-  expect(screen.getByText(labels.notice)).toBeVisible();
+  expect(document.getElementById("phone")).toHaveAttribute(
+    "placeholder",
+    labels.phonePlaceholder,
+  );
+  expect(document.getElementById("password")).toHaveAttribute(
+    "placeholder",
+    labels.passwordPlaceholder,
+  );
+  expect(screen.queryByText(/Simulation only/i)).toBeNull();
   const email = document.getElementById("email")!;
   expect(email).toHaveAttribute("aria-required", "true");
   expect(document.querySelector('label[for="email"]')).toHaveTextContent(

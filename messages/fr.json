@@ -557,7 +557,6 @@
   },
   "auth": {
     "brand": "MASAR",
-    "notice": "Simulation uniquement. Utilisez des données fictives et un mot de passe de test. Aucun e-mail envoyé ni compte créé.",
     "email": "Adresse e-mail",
     "phone": "Téléphone",
     "show": "Afficher le mot de passe",
@@ -576,8 +575,8 @@
     "password": "Mot de passe",
     "confirmPassword": "Confirmer le mot de passe",
     "emailPlaceholder": "nom@example.com",
-    "phonePlaceholder": "Numéro local",
-    "passwordPlaceholder": "Mot de passe fictif",
+    "phonePlaceholder": "Numéro de téléphone",
+    "passwordPlaceholder": "Entrez votre mot de passe",
     "confirmPlaceholder": "Répétez le mot de passe",
     "country": "Indicatif du pays",
     "mismatch": "Les mots de passe ne correspondent pas.",

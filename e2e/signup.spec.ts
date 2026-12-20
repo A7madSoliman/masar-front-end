@@ -40,10 +40,14 @@ for (const [locale, labels] of Object.entries({ en: en.auth, ar: ar.auth })) {
     const heading = main.getByRole("heading", { level: 1 });
     await expect(heading).toContainText(labels.welcome);
     await expect(heading).toContainText(labels.welcomeLead);
-    await expect(main.getByText(labels.notice)).toBeVisible();
-    await expect(
-      main.locator("[data-auth-card]").getByText(labels.notice),
-    ).toHaveCount(0);
+    await expect(main.locator("#phone")).toHaveAttribute(
+      "placeholder",
+      labels.phonePlaceholder,
+    );
+    await expect(main.locator("#password")).toHaveAttribute(
+      "placeholder",
+      labels.passwordPlaceholder,
+    );
     const country = main.getByRole("combobox", { name: labels.country });
     await expect(country).toBeVisible();
     await expect(country).toHaveValue("+20");

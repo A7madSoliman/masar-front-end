@@ -557,7 +557,6 @@
   },
   "auth": {
     "brand": "مَسَار",
-    "notice": "محاكاة فقط. استخدم بيانات وهمية وكلمة مرور تجريبية. لن نرسل بريدًا أو ننشئ حسابًا.",
     "email": "البريد الإلكتروني",
     "phone": "رقم الهاتف",
     "show": "إظهار كلمة المرور",
@@ -576,8 +575,8 @@
     "password": "كلمة المرور",
     "confirmPassword": "تأكيد كلمة المرور",
     "emailPlaceholder": "name@example.com",
-    "phonePlaceholder": "رقم الهاتف المحلي",
-    "passwordPlaceholder": "أدخل كلمة مرور تجريبية",
+    "phonePlaceholder": "رقم الهاتف",
+    "passwordPlaceholder": "أدخل كلمة المرور",
     "confirmPlaceholder": "أعد إدخال كلمة المرور",
     "country": "رمز الدولة",
     "mismatch": "كلمتا المرور غير متطابقتين.",

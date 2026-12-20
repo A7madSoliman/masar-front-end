@@ -278,9 +278,6 @@ export function Signup({ labels }: { labels: AuthLabels }) {
           </>
         )}
       </div>
-      <p className="mt-4 max-w-[540px] px-2 text-center text-xs leading-5 text-white/55 sm:text-sm">
-        {labels.notice}
-      </p>
       <dialog
         ref={dialog}
         role="dialog"
