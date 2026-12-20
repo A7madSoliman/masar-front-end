@@ -32,8 +32,16 @@ export default async function SignupPage({
     <main
       id="main-content"
       tabIndex={-1}
-      className="bg-canvas bg-[radial-gradient(ellipse_at_center,#ffdeac40,transparent_70%)] px-4 py-10 sm:pt-16 sm:pb-[118px]"
+      className="relative isolate overflow-hidden bg-black px-4 pt-10 pb-10 sm:pt-16 sm:pb-[118px]"
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-[77px] -z-10 h-[1295px] w-[1112px] -translate-x-1/2 sm:top-[-400px] sm:h-[1794px] sm:w-[2096px]"
+        style={{
+          background:
+            "radial-gradient(ellipse at center, rgba(255,222,172,0.26) 0%, rgba(255,222,172,0.12) 30%, rgba(255,222,172,0.03) 56%, transparent 72%)",
+        }}
+      />
       <Signup labels={auth} />
     </main>
   );

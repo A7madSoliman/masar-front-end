@@ -30,6 +30,6 @@ Apply the [engineering standards](CONSTITUTION.md) at every milestone. Testing i
 
 ## Authentication
 
-- **MASAR-009A** — **Implemented** — Localized `/signup` with email, phone, password confirmation, a simulated email verification dialog and a simulated Google shortcut. [Shared auth controls](../src/features/auth/) also power the inline booking gateway. No real accounts or persistent sessions. Human visual and functional acceptance is pending.
+- **MASAR-009A** — **Implemented** — Localized `/signup` with email, phone, password confirmation, a simulated email verification dialog and a simulated Google shortcut, aligned to the Figma signup desktop/mobile and OTP modal references. [Shared auth controls](../src/features/auth/) also power the inline booking gateway. No real accounts or persistent sessions. Human visual and functional acceptance is pending.
 
 **Open** — Placement of the [personal account and platform admin milestones](PRODUCT.md#approved-future-modules) in the wider sequence.

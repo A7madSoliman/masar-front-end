@@ -48,6 +48,25 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 
+it("renders the Figma-aligned header and keeps the simulation notice outside the card", () => {
+  render(<Signup labels={labels} />);
+  const heading = screen.getByRole("heading", { level: 1 });
+  expect(heading).toHaveTextContent(labels.welcome);
+  expect(heading).toHaveTextContent(labels.welcomeLead);
+  expect(screen.getByText(labels.description)).toBeVisible();
+  const card = document.querySelector("[data-auth-card]")!;
+  expect(card).not.toHaveTextContent(labels.notice);
+  expect(screen.getByText(labels.notice)).toBeVisible();
+  const email = document.getElementById("email")!;
+  expect(email).toHaveAttribute("aria-required", "true");
+  expect(document.querySelector('label[for="email"]')).toHaveTextContent(
+    labels.email,
+  );
+  expect(document.querySelector('label[for="email"]')).not.toHaveTextContent(
+    "*",
+  );
+});
+
 it("blocks mismatched passwords and lets the user inspect the password", async () => {
   render(<Signup labels={labels} />);
   register("different");
@@ -115,6 +134,7 @@ it("advances through six labeled LTR inputs and supports keyboard navigation and
   const group = screen.getByRole("group", { name: labels.code });
   expect(group).toHaveAttribute("dir", "ltr");
   expect(group.querySelectorAll("input")).toHaveLength(6);
+  expect(screen.getByText(labels.subtitle)).toBeVisible();
   for (let i = 1; i <= 6; i++) {
     expect(digit(i)).toHaveAccessibleName(
       labels.digit.replace("{index}", String(i)),

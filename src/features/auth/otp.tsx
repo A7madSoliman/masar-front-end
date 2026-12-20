@@ -37,7 +37,7 @@ export function OtpCodeInput({
       dir="ltr"
       role="group"
       aria-label={labels.code}
-      className="mx-auto flex max-w-[488px] justify-between gap-1"
+      className="mx-auto flex w-full max-w-[506px] items-center justify-center gap-2 sm:gap-10"
     >
       {Array.from({ length: 6 }, (_, i) => (
         <input
@@ -55,8 +55,10 @@ export function OtpCodeInput({
           autoComplete={i === 0 ? "one-time-code" : "off"}
           maxLength={1}
           className={cn(
-            "aspect-square w-full min-w-0 max-w-12 rounded-full border bg-transparent text-center text-xl font-medium tabular-nums",
-            surface === "dark" ? "border-brand-primary" : "border-brand-link",
+            "size-10 shrink-0 rounded-full border bg-transparent p-0 text-center font-display text-xl leading-normal font-semibold tabular-nums focus:outline-none focus-visible:outline-none sm:size-12 sm:text-[24px] sm:leading-[29px]",
+            surface === "dark"
+              ? "border-brand-primary text-foreground-strong focus-visible:border-brand-primary focus-visible:shadow-[0_0_0_2px_rgba(219,184,130,0.28)]"
+              : "border-[#c8952a] text-[#090909] focus-visible:border-[#c8952a] focus-visible:shadow-[0_0_0_2px_rgba(200,149,42,0.28)]",
           )}
           onFocus={(e) => e.currentTarget.select()}
           onPaste={(e) => {
@@ -124,14 +126,15 @@ export function OtpVerificationPanel({
       : feedback === "invalidCode"
         ? l.invalidCode
         : null;
+  const dark = surface === "dark";
   return (
     <form
       method="dialog"
       className={cn(
-        "text-center text-foreground-strong",
-        surface === "dark"
-          ? "surface-dark mx-auto max-w-xl rounded-[var(--radius-md)] border border-border-gold bg-surface-elevated p-4 shadow-[var(--shadow-gold-glow)] sm:p-6"
-          : "surface-light",
+        "text-center",
+        dark
+          ? "surface-dark mx-auto max-w-xl rounded-[var(--radius-md)] border border-border-gold bg-surface-elevated p-4 text-foreground-strong shadow-[var(--shadow-gold-glow)] sm:p-6"
+          : "surface-light text-[#08040b]",
       )}
       onSubmit={(e) => {
         e.preventDefault();
@@ -150,74 +153,115 @@ export function OtpVerificationPanel({
         } else onVerified();
       }}
     >
-      <div className="space-y-6">
-        {showBrandMark && (
-          <BrandMark
-            brand={l.brand}
-            className="justify-center sm:h-[78px] [&>span]:text-brand-link"
-          />
-        )}
-        <h2
-          id="otp-title"
-          className="text-2xl font-semibold sm:text-[2rem] sm:leading-10"
-        >
-          {l.verificationTitle}
-        </h2>
-        <p className="text-foreground-muted sm:text-lg">{l.subtitle}</p>
-      </div>
-      <div className="mt-8 sm:mt-12">
-        <OtpCodeInput
-          labels={l}
-          surface={surface}
-          inputs={inputs}
-          invalid={!!error}
-          onEdit={() => setFeedback(null)}
-        />
-        <p role="timer" dir="ltr" className="mt-6 tabular-nums">
-          {String(Math.floor(seconds / 60)).padStart(2, "0")}:
-          {String(seconds % 60).padStart(2, "0")}
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-x-2 text-foreground-muted">
-          {l.resendPrompt}
-          <Button
-            variant="link"
-            className="min-h-11"
-            disabled={busy || seconds > 0}
-            onClick={() => {
-              inputs.current.forEach((input) => {
-                if (input) input.value = "";
-              });
-              setFeedback("resent");
-              setSeconds(OTP_SECONDS);
-              setDeadline(newDeadline());
-            }}
+      <div className="flex w-full flex-col items-center gap-4">
+        <div className="flex flex-col items-center gap-4 sm:gap-6">
+          {showBrandMark && <BrandMark variant="emblem" brand={l.brand} />}
+          <h2
+            id="otp-title"
+            className={cn(
+              "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-2xl leading-[1.3] font-bold sm:text-[32px] sm:leading-normal",
+              dark ? "text-foreground-strong" : "text-[#08040b]",
+            )}
           >
-            {l.resend}
+            {l.verificationTitle}
+          </h2>
+          <p
+            className={cn(
+              "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] max-w-[504px] text-base leading-6 sm:text-xl sm:leading-8",
+              dark ? "text-foreground-muted" : "text-[#5a5a5abf]",
+            )}
+          >
+            {l.subtitle}
+          </p>
+        </div>
+        <div className="flex w-full flex-col items-center gap-6 sm:gap-10 sm:pt-8">
+          <div className="flex w-full max-w-[506px] flex-col items-center gap-4 sm:gap-6">
+            <OtpCodeInput
+              labels={l}
+              surface={surface}
+              inputs={inputs}
+              invalid={!!error}
+              onEdit={() => setFeedback(null)}
+            />
+            <div className="flex flex-col items-center gap-2">
+              <p
+                role="timer"
+                dir="ltr"
+                className={cn(
+                  "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-base leading-normal font-medium tabular-nums",
+                  dark ? "text-foreground-muted" : "text-[#86868a]",
+                )}
+              >
+                {String(Math.floor(seconds / 60)).padStart(2, "0")}:
+                {String(seconds % 60).padStart(2, "0")}
+              </p>
+              <div
+                className={cn(
+                  "flex flex-wrap items-center justify-center gap-x-1 rounded-lg p-2 text-sm leading-4",
+                  dark ? "text-foreground-muted" : "text-[#86868a]",
+                )}
+              >
+                <span className="block [text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-4">
+                  {l.resendPrompt}
+                </span>
+                <Button
+                  variant="link"
+                  className={cn(
+                    "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] block h-auto min-h-0 rounded-none p-0 text-base leading-6 font-bold",
+                    dark
+                      ? "text-brand-link"
+                      : "text-[#86868a] hover:text-brand-secondary",
+                  )}
+                  disabled={busy || seconds > 0}
+                  onClick={() => {
+                    inputs.current.forEach((input) => {
+                      if (input) input.value = "";
+                    });
+                    setFeedback("resent");
+                    setSeconds(OTP_SECONDS);
+                    setDeadline(newDeadline());
+                  }}
+                >
+                  {l.resend}
+                </Button>
+              </div>
+            </div>
+            {error ? (
+              <p
+                id="otp-error"
+                role="alert"
+                className={cn(
+                  "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5",
+                  dark ? "text-danger-dark-fg" : "text-danger-fg",
+                )}
+              >
+                {error}
+              </p>
+            ) : (
+              feedback === "resent" && (
+                <p
+                  role="status"
+                  className={cn(
+                    "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5",
+                    dark ? "text-foreground-muted" : "text-[#868b89]",
+                  )}
+                >
+                  {l.resent}
+                </p>
+              )
+            )}
+          </div>
+          <Button
+            type="submit"
+            variant="secondary"
+            size="lg"
+            className="h-12 min-h-12 w-full rounded-[24px] px-5 text-lg font-semibold text-white hover:text-white active:text-white"
+            disabled={busy || seconds === 0}
+          >
+            {l.verify}
           </Button>
         </div>
-        {error ? (
-          <p
-            id="otp-error"
-            role="alert"
-            className={
-              surface === "dark" ? "text-danger-dark-fg" : "text-danger-fg"
-            }
-          >
-            {error}
-          </p>
-        ) : (
-          feedback === "resent" && <p role="status">{l.resent}</p>
-        )}
       </div>
-      <Button
-        type="submit"
-        variant="secondary"
-        size="lg"
-        className="mt-6 w-full text-lg sm:mt-10"
-        disabled={busy || seconds === 0}
-      >
-        {l.verify}
-      </Button>
     </form>
   );
 }

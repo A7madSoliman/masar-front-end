@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { ChevronDown, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, type InputProps } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ export function PasswordInput({
   ...props
 }: FieldProps) {
   const [visible, setVisible] = useState(false);
-  const Icon = visible ? EyeOff : Eye;
+  const Icon = visible ? Eye : EyeOff;
   return (
     <Input
       shape="pill"
@@ -29,10 +29,10 @@ export function PasswordInput({
           disabled={disabled}
           aria-controls={props.id}
           aria-label={visible ? labels.hide : labels.show}
-          className="-me-2 grid size-11 cursor-pointer place-items-center rounded-full"
+          className="-me-1 grid size-8 cursor-pointer place-items-center rounded-full sm:size-9"
           onClick={() => setVisible(!visible)}
         >
-          <Icon size={19} aria-hidden />
+          <Icon className="size-[18px] sm:size-6" aria-hidden />
         </button>
       }
     />
@@ -46,31 +46,50 @@ export function PhoneInput({
   ...props
 }: FieldProps) {
   return (
-    <div className="relative">
+    <div className="relative w-full">
       <Input
         shape="pill"
         {...props}
         type="tel"
         dir="ltr"
         surface={surface}
-        className={cn("ps-24", className)}
-      />
-      <select
-        id={props.id ? props.id + "-country" : undefined}
-        dir="ltr"
-        aria-label={labels.country}
-        defaultValue="+20"
-        disabled={props.disabled}
         className={cn(
-          "absolute top-1/2 left-3 min-h-11 w-[4.5rem] -translate-y-1/2 rounded-full px-1 text-base",
+          className,
           surface === "dark"
-            ? "bg-surface-elevated text-foreground"
-            : "bg-surface-field text-[#191c1d]",
+            ? "ps-24"
+            : "pl-[74px] pr-3.5 text-left rtl:pl-3.5 rtl:pr-[74px] rtl:text-right",
+        )}
+      />
+      <div
+        className={cn(
+          "pointer-events-none absolute top-1/2 flex -translate-y-1/2 items-center",
+          surface === "dark" ? "left-3" : "start-3.5",
         )}
       >
-        <option>+20</option>
-        <option>+33</option>
-      </select>
+        <span dir="ltr" className="relative flex items-center">
+          <select
+            id={props.id ? props.id + "-country" : undefined}
+            dir="ltr"
+            aria-label={labels.country}
+            defaultValue="+20"
+            disabled={props.disabled}
+            className={cn(
+              "pointer-events-auto h-8 cursor-pointer appearance-none rounded-full bg-transparent pe-5 ps-1 text-sm leading-[22px] outline-none",
+              surface === "dark" ? "text-foreground" : "text-[#101010]",
+            )}
+          >
+            <option>+20</option>
+            <option>+33</option>
+          </select>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute end-0 size-4",
+              surface === "dark" ? "text-foreground" : "text-[#101010]",
+            )}
+          />
+        </span>
+      </div>
     </div>
   );
 }
@@ -80,11 +99,13 @@ export function GoogleAuthButton({
   surface = "light",
   busy,
   onClick,
+  className,
 }: {
   labels: AuthLabels;
   surface?: "light" | "dark";
   busy: boolean;
   onClick: () => void;
+  className?: string;
 }) {
   return (
     <Button
@@ -95,8 +116,9 @@ export function GoogleAuthButton({
       className={cn(
         "w-full whitespace-normal",
         surface === "light"
-          ? "border-[#d5d8de] bg-white text-[#191c1d] hover:bg-surface-field"
+          ? "border-[#d5d8de] bg-white text-[#191c1d] hover:border-[#d5d8de] hover:bg-[#f4f6fa]"
           : "border-border-gold bg-surface-elevated text-foreground-strong hover:bg-surface-subtle",
+        className,
       )}
     >
       <svg aria-hidden="true" viewBox="0 0 18 18" className="size-5 shrink-0">

@@ -37,7 +37,13 @@ for (const [locale, labels] of Object.entries({ en: en.auth, ar: ar.auth })) {
     });
     await page.goto("/" + locale + "/signup");
     const main = page.getByRole("main");
+    const heading = main.getByRole("heading", { level: 1 });
+    await expect(heading).toContainText(labels.welcome);
+    await expect(heading).toContainText(labels.welcomeLead);
     await expect(main.getByText(labels.notice)).toBeVisible();
+    await expect(
+      main.locator("[data-auth-card]").getByText(labels.notice),
+    ).toHaveCount(0);
     const country = main.getByRole("combobox", { name: labels.country });
     await expect(country).toBeVisible();
     await expect(country).toHaveValue("+20");
@@ -52,6 +58,7 @@ for (const [locale, labels] of Object.entries({ en: en.auth, ar: ar.auth })) {
     const modal = page.getByRole("dialog", { name: labels.verificationTitle });
     await expect(modal).toBeVisible();
     await expect(modal.getByText(labels.brand, { exact: true })).toBeVisible();
+    await expect(modal.getByText(labels.subtitle)).toBeVisible();
     await expect(modal.locator("#otp-1")).toBeFocused();
     await checkWidth(page);
     expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
