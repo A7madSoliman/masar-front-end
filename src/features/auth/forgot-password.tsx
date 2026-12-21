@@ -43,16 +43,17 @@ type Phase =
   | "success";
 
 const stepOneHeading =
-  "text-[24px] leading-[1.5] font-medium tracking-[-0.03em] text-black sm:text-[32px] sm:leading-10 sm:font-bold sm:tracking-normal";
+  "text-[22px] leading-[30px] font-semibold tracking-[-0.02em] text-black sm:text-[26px] sm:leading-[34px] sm:font-bold sm:tracking-normal";
 const otpHeading =
-  "text-2xl leading-[1.3] font-bold text-[#08040b] sm:text-[32px] sm:leading-normal";
+  "text-[22px] leading-[30px] font-semibold text-[#08040b] sm:text-[26px] sm:leading-[34px] sm:font-bold";
 const resetHeading =
-  "text-[24px] leading-[1.5] font-medium tracking-[-0.03em] text-black sm:text-[32px] sm:leading-normal sm:font-bold sm:tracking-normal sm:text-[#08040b]";
+  "text-[22px] leading-[30px] font-semibold tracking-[-0.02em] text-black sm:text-[26px] sm:leading-[34px] sm:font-bold sm:tracking-normal sm:text-[#08040b]";
 const successHeading =
-  "text-[20px] leading-8 font-medium text-[#090909] sm:text-2xl sm:leading-8 sm:font-medium";
+  "text-xl leading-7 font-semibold text-[#090909] sm:text-2xl sm:leading-8 sm:font-semibold";
 const recoverySubtitle =
-  "text-[#86868a] sm:text-xl sm:leading-8 sm:text-[#5a5a5abf]";
-const otpSubtitle = "text-[#5a5a5abf] sm:text-xl sm:leading-8";
+  "text-sm leading-5 text-[#86868a] sm:text-[15px] sm:leading-[22px] sm:text-[#5a5a5abf]";
+const otpSubtitle =
+  "text-sm leading-5 text-[#5a5a5abf] sm:text-[15px] sm:leading-[22px]";
 
 // 10-lobe smooth scalloped rosette centered at (120, 120).
 const SEAL_PATH = (() => {
@@ -106,7 +107,7 @@ function RecoverySuccessBadge() {
       fill="none"
       aria-hidden="true"
       focusable="false"
-      className="size-[240px] shrink-0"
+      className="size-36 shrink-0 sm:size-44"
     >
       <defs>
         <linearGradient
@@ -250,13 +251,13 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
           method="dialog"
           noValidate
           onSubmit={(event) => void submitPassword(event)}
-          className="w-full sm:pt-8"
+          className="w-full sm:pt-4"
         >
           <fieldset
             disabled={!hydrated || busy}
-            className="flex min-w-0 w-full flex-col items-center gap-6 sm:gap-10"
+            className="flex min-w-0 w-full flex-col items-center gap-4 sm:gap-5"
           >
-            <div className="w-full space-y-4 sm:space-y-10">
+            <div className="w-full space-y-3 sm:space-y-4">
               <FormField
                 {...authFieldProps(
                   "password",
@@ -298,7 +299,7 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
               type="submit"
               variant="secondary"
               size="lg"
-              className="h-12 min-h-12 w-full rounded-[24px] px-5 text-lg font-medium text-white hover:text-white active:text-white sm:font-semibold"
+              className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white sm:font-semibold"
               loading={phase === "resetting"}
               loadingLabel={labels.busy}
             >
@@ -319,9 +320,9 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
         headingRef={heading}
         variant="status"
         headingClassName={successHeading}
-        cardClassName="rounded-[16px] border-[0.5px] border-solid border-[#d9d9d9] p-6 shadow-[0_2px_7.5px_rgba(0,0,0,0.05)] sm:min-h-[540px] sm:justify-center sm:px-6 sm:py-10"
-        contentClassName="gap-8 sm:gap-10 sm:px-6 sm:pt-8"
-        headerClassName="gap-6 sm:gap-10"
+        cardClassName="sm:justify-center"
+        contentClassName="sm:gap-6"
+        headerClassName="sm:gap-5"
       >
         <Link
           href="/login"
@@ -329,7 +330,7 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
             variant: "secondary",
             size: "lg",
             className:
-              "h-12 min-h-12 w-full rounded-[24px] px-5 text-lg font-semibold text-white hover:text-white active:text-white",
+              "h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-semibold text-white hover:text-white active:text-white",
           })}
         >
           {labels.recovery.backToLogin}
@@ -351,11 +352,11 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
         method="dialog"
         noValidate
         onSubmit={(event) => void submitEmail(event)}
-        className="w-full sm:pt-8"
+        className="w-full sm:pt-4"
       >
         <fieldset
           disabled={!hydrated || busy}
-          className="flex min-w-0 w-full flex-col items-center gap-6 sm:gap-10"
+          className="flex min-w-0 w-full flex-col items-center gap-4 sm:gap-5"
         >
           <div className="w-full">
             <FormField
@@ -382,7 +383,7 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
             type="submit"
             variant="secondary"
             size="lg"
-            className="h-12 min-h-12 w-full rounded-[24px] px-5 text-lg font-medium text-white hover:text-white active:text-white sm:font-semibold"
+            className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white sm:font-semibold"
             loading={phase === "requesting"}
             loadingLabel={labels.busy}
           >

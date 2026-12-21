@@ -14,7 +14,8 @@
   position: relative;
   isolation: isolate;
   margin: auto;
-  max-width: 1376px;
+  width: 100%;
+  max-width: var(--site-container-max);
   min-height: clamp(229px, 57vw, 430px);
   padding: 20px 12px;
   display: flex;
@@ -105,7 +106,7 @@
 @media (min-width: 64rem) {
   .section {
     margin-top: -79px;
-    padding: 81px 32px 225px;
+    padding: 81px 0 225px;
     mask-image: linear-gradient(
       transparent,
       black 79px,
@@ -115,6 +116,7 @@
   }
   .panel {
     min-height: clamp(440px, 37.22vw, 536px);
+    padding-inline: 32px;
   }
   .panel::before {
     inset: -67% -24.7% -72% -26%;

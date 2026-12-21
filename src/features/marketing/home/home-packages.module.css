@@ -150,7 +150,7 @@
 
 @media (min-width: 960px) {
   .packages {
-    padding: 65px 32px;
+    padding: 65px 0;
   }
 }
 @container (min-width:56rem) {
@@ -164,7 +164,8 @@
     font-weight: 500;
   }
   .grid {
-    max-width: 1376px;
+    max-width: var(--site-container-max);
+    padding-inline: 32px;
     grid-template-columns: 536fr 812fr;
     align-items: center;
     gap: min(2vw, 28px);

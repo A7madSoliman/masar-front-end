@@ -1,6 +1,10 @@
 @import "tailwindcss" source("../");
 
 :root {
+  /* Shared page alignment and header rhythm */
+  --site-container-max: 80rem;
+  --site-header-height: 4rem;
+
   /* Locale-aware font resolution (overridden for Latin locales below) */
   --masar-font-sans: var(--font-arabic), system-ui, -apple-system, sans-serif;
   --masar-font-display:
@@ -41,6 +45,12 @@
   --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
   --ease-luxury: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 80rem) {
+  :root {
+    --site-header-height: 4.75rem;
+  }
 }
 
 html[lang="en"],

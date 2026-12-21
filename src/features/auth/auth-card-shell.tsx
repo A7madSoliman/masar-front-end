@@ -7,14 +7,14 @@ import { cn } from "@/lib/utils";
 import type { AuthLabels } from "./simulation";
 
 const formHeading =
-  "text-[clamp(21.5px,5.9vw,24px)] leading-[1.5] font-medium tracking-[-0.03em] text-black min-[400px]:text-[24px] sm:text-[32px] sm:leading-10 sm:font-bold sm:tracking-normal";
+  "text-[22px] leading-[30px] font-semibold tracking-[-0.02em] text-black sm:text-[26px] sm:leading-[34px] sm:font-bold sm:tracking-normal";
 const statusHeading =
-  "text-2xl leading-9 font-medium text-black sm:text-[32px] sm:leading-10 sm:font-bold";
+  "text-[22px] leading-[30px] font-semibold text-black sm:text-[26px] sm:leading-[34px] sm:font-bold";
 
 const authLabelLayout =
-  "[&>label]:inline-flex [&>label]:items-center [&>label]:font-normal [&>label]:text-base [&>label]:leading-8 [&>label]:text-black sm:[&>label]:font-medium sm:[&>label]:text-xl sm:[&>label]:leading-8 [&>label>span]:block [&>label>span]:[text-box-trim:trim-both] [&>label>span]:[text-box-edge:cap_alphabetic]";
+  "[&>label]:inline-flex [&>label]:items-center [&>label]:text-sm [&>label]:leading-5 [&>label]:font-medium [&>label]:text-black sm:[&>label]:text-[15px] sm:[&>label]:leading-[22px] [&>label>span]:block [&>label>span]:[text-box-trim:trim-both] [&>label>span]:[text-box-edge:cap_alphabetic]";
 const authControlLayout =
-  "h-10 min-h-0 rounded-[100px] border-transparent bg-[#f4f6fa] px-3.5 py-0 text-base leading-5 text-[#191c1d] placeholder:text-[#868b89] hover:border-transparent focus:border-transparent rtl:text-right sm:h-[54px]";
+  "h-10 min-h-0 rounded-[100px] border-transparent bg-[#f4f6fa] px-3.5 py-0 text-base leading-5 text-[#191c1d] placeholder:text-[#868b89] hover:border-transparent focus:border-transparent rtl:text-right sm:h-11";
 
 export function authFieldProps(id: string, label: string, error?: string) {
   return {
@@ -22,7 +22,7 @@ export function authFieldProps(id: string, label: string, error?: string) {
     label,
     surface: "light" as const,
     error,
-    className: cn("gap-4", authLabelLayout),
+    className: cn("gap-1.5", authLabelLayout),
   };
 }
 
@@ -53,7 +53,7 @@ export function AuthPageShell({ children }: { children: ReactNode }) {
     <main
       id="main-content"
       tabIndex={-1}
-      className="relative isolate overflow-hidden bg-black px-4 pt-10 pb-10 sm:pt-16 sm:pb-[118px]"
+      className="relative isolate overflow-hidden bg-black px-4 pt-6 pb-8 sm:px-6 sm:pt-6 sm:pb-12"
     >
       <div
         aria-hidden="true"
@@ -104,24 +104,24 @@ export function AuthCardShell({
 }: AuthCardShellProps) {
   const status = variant === "status";
   return (
-    <section className="mx-auto flex w-full max-w-[368px] flex-col items-center sm:max-w-[700px]">
+    <section className="mx-auto flex w-full max-w-[368px] flex-col items-center sm:max-w-[520px]">
       <div
         data-auth-card
         className={cn(
-          "surface-light flex w-full flex-col items-center gap-2 rounded-[20px] bg-white px-4 py-6 text-center text-[#191c1d] sm:gap-8 sm:rounded-[16px] sm:border-[0.5px] sm:border-solid sm:border-[#d9d9d9] sm:px-6 sm:py-10 sm:shadow-[0_2px_7.5px_rgba(0,0,0,0.05)]",
+          "surface-light flex w-full flex-col items-center gap-3 rounded-[20px] bg-white px-4 py-5 text-center text-[#191c1d] sm:gap-5 sm:rounded-[16px] sm:border-[0.5px] sm:border-solid sm:border-[#d9d9d9] sm:px-8 sm:py-7 sm:shadow-[0_2px_7.5px_rgba(0,0,0,0.05)]",
           cardClassName,
         )}
       >
         <div
           className={cn(
             "flex w-full flex-col items-center",
-            status ? "gap-4 sm:gap-6" : "gap-6 sm:gap-4",
+            status ? "gap-4 sm:gap-5" : "gap-4 sm:gap-5",
             contentClassName,
           )}
         >
           <header
             className={cn(
-              "flex flex-col items-center gap-4 sm:gap-6",
+              "flex flex-col items-center gap-3 sm:gap-4",
               headerClassName,
             )}
           >
@@ -129,7 +129,7 @@ export function AuthCardShell({
             <div
               className={cn(
                 "flex flex-col items-center",
-                status ? "gap-3 sm:gap-4" : "gap-5 sm:gap-6",
+                status ? "gap-2 sm:gap-2.5" : "gap-2 sm:gap-2.5",
               )}
             >
               <h1
@@ -145,7 +145,7 @@ export function AuthCardShell({
               {subtitle ? (
                 <p
                   className={cn(
-                    "max-w-[308px] text-base leading-6 text-[#868b89] sm:max-w-[504px] sm:text-lg sm:leading-7",
+                    "max-w-[300px] text-sm leading-5 text-[#868b89] sm:max-w-[440px] sm:text-[15px] sm:leading-[22px]",
                     !status &&
                       "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic]",
                     subtitleClassName,
@@ -166,7 +166,7 @@ export function AuthCardShell({
 
 export function AuthCardPrompt({ children }: { children: ReactNode }) {
   return (
-    <p className="[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-base leading-[25px] tracking-[0.005em] text-[#868b89]">
+    <p className="[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5 tracking-[0.005em] text-[#868b89] sm:text-[15px] sm:leading-[22px]">
       {children}
     </p>
   );
@@ -178,21 +178,21 @@ export function AuthSuccessActions({
   labels: Pick<AuthLabels, "booking" | "home">;
 }) {
   return (
-    <div className="flex w-full flex-col items-center gap-3">
+    <div className="flex w-full flex-col items-center gap-2.5">
       <Link
         href="/booking"
         className={buttonVariants({
           variant: "secondary",
           size: "lg",
           className:
-            "h-12 min-h-12 w-full rounded-[24px] px-5 text-lg font-medium text-white hover:text-white active:text-white",
+            "h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white",
         })}
       >
         {labels.booking}
       </Link>
       <Link
         href="/"
-        className="text-base font-bold text-brand-secondary hover:underline"
+        className="text-sm font-bold text-brand-secondary hover:underline sm:text-[15px]"
       >
         {labels.home}
       </Link>

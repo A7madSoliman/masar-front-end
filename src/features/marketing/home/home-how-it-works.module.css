@@ -307,7 +307,8 @@
   }
 
   .stage {
-    max-width: 1440px;
+    max-width: var(--site-container-max);
+    padding-inline: 32px;
     min-height: 584px;
     display: block;
     gap: 0;

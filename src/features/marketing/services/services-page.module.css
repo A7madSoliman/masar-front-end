@@ -60,7 +60,7 @@
 .catalog,
 .details {
   margin: 48px auto 0;
-  width: min(100% - 32px, 1376px);
+  width: min(100% - 32px, var(--site-container-max));
   scroll-margin-top: 100px;
 }
 .catalog h2 {
@@ -190,7 +190,7 @@
     min-height: clamp(480px, 41.875vw, 603px);
     display: flex;
     align-items: center;
-    padding: 48px max(32px, 50% - 688px);
+    padding: 48px max(32px, calc((100% - var(--site-container-max)) / 2 + 32px));
     /* The 603px frame centers a 601px photo against its right edge. */
     background:
       url(/images/marketing/services/hero.webp) right center / auto
@@ -249,7 +249,8 @@
   }
   .catalog,
   .details {
-    width: min(100% - 64px, 1376px);
+    width: min(100% - 64px, var(--site-container-max));
+    padding-inline: 32px;
   }
   .catalog {
     margin-top: 54px;

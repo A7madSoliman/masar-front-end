@@ -7,8 +7,8 @@ export const containerVariants = cva("mx-auto w-full px-4 sm:px-6 lg:px-8", {
   variants: {
     size: {
       narrow: "max-w-3xl",
-      default: "max-w-[86rem]",
-      wide: "max-w-[96rem]",
+      default: "max-w-[var(--site-container-max)]",
+      wide: "max-w-[90rem]",
     },
   },
   defaultVariants: {

@@ -38,7 +38,7 @@ export function OtpCodeInput({
       dir="ltr"
       role="group"
       aria-label={labels.code}
-      className="mx-auto flex w-full max-w-[506px] items-center justify-center gap-2 sm:gap-10"
+      className="mx-auto flex w-full max-w-[420px] items-center justify-center gap-2 sm:gap-4"
     >
       {Array.from({ length: 6 }, (_, i) => (
         <input
@@ -56,7 +56,7 @@ export function OtpCodeInput({
           autoComplete={i === 0 ? "one-time-code" : "off"}
           maxLength={1}
           className={cn(
-            "size-10 shrink-0 rounded-full border bg-transparent p-0 text-center font-display text-xl leading-normal font-semibold tabular-nums focus:outline-none focus-visible:outline-none sm:size-12 sm:text-[24px] sm:leading-[29px]",
+            "size-10 shrink-0 rounded-full border bg-transparent p-0 text-center font-display text-lg leading-normal font-semibold tabular-nums focus:outline-none focus-visible:outline-none sm:size-11 sm:text-xl",
             surface === "dark"
               ? "border-brand-primary text-foreground-strong focus-visible:border-brand-primary focus-visible:shadow-[0_0_0_2px_rgba(219,184,130,0.28)]"
               : "border-[#c8952a] text-[#090909] focus-visible:border-[#c8952a] focus-visible:shadow-[0_0_0_2px_rgba(200,149,42,0.28)]",
@@ -157,12 +157,12 @@ export function OtpVerificationPanel({
     >
       <div className="flex w-full flex-col items-center gap-4">
         {showHeader && (
-          <div className="flex flex-col items-center gap-4 sm:gap-6">
+          <div className="flex flex-col items-center gap-3 sm:gap-4">
             {showBrandMark && <BrandMark variant="emblem" brand={l.brand} />}
             <h2
               id="otp-title"
               className={cn(
-                "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-2xl leading-[1.3] font-bold sm:text-[32px] sm:leading-normal",
+                "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-[22px] leading-[30px] font-bold sm:text-[26px] sm:leading-[34px]",
                 dark ? "text-foreground-strong" : "text-[#08040b]",
               )}
             >
@@ -170,7 +170,7 @@ export function OtpVerificationPanel({
             </h2>
             <p
               className={cn(
-                "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] max-w-[504px] text-base leading-6 sm:text-xl sm:leading-8",
+                "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] max-w-[440px] text-sm leading-5 sm:text-[15px] sm:leading-[22px]",
                 dark ? "text-foreground-muted" : "text-[#5a5a5abf]",
               )}
             >
@@ -178,8 +178,8 @@ export function OtpVerificationPanel({
             </p>
           </div>
         )}
-        <div className="flex w-full flex-col items-center gap-6 sm:gap-10 sm:pt-8">
-          <div className="flex w-full max-w-[506px] flex-col items-center gap-4 sm:gap-6">
+        <div className="flex w-full flex-col items-center gap-4 sm:gap-5 sm:pt-4">
+          <div className="flex w-full max-w-[420px] flex-col items-center gap-3 sm:gap-4">
             <OtpCodeInput
               labels={l}
               surface={surface}
@@ -259,7 +259,7 @@ export function OtpVerificationPanel({
             type="submit"
             variant="secondary"
             size="lg"
-            className="h-12 min-h-12 w-full rounded-[24px] px-5 text-lg font-semibold text-white hover:text-white active:text-white"
+            className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-semibold text-white hover:text-white active:text-white"
             disabled={busy || seconds === 0}
           >
             {l.verify}

@@ -34,7 +34,7 @@ type Errors = Partial<Record<Field, string>>;
 type Phase = "editing" | "login" | "google" | "failed" | "success";
 
 const loginHeading =
-  "text-[24px] leading-[1.5] font-medium tracking-[-0.03em] sm:text-[32px] sm:leading-10 sm:font-bold sm:tracking-normal";
+  "text-[22px] leading-[30px] font-semibold tracking-[-0.02em] sm:text-[26px] sm:leading-[34px] sm:font-bold sm:tracking-normal";
 
 export function Login({ labels }: { labels: AuthLabels }) {
   const hydrated = useSyncExternalStore(
@@ -90,7 +90,7 @@ export function Login({ labels }: { labels: AuthLabels }) {
       headingRef={heading}
       variant={success ? "status" : "form"}
       headingClassName={success ? undefined : loginHeading}
-      cardClassName="gap-6 sm:gap-8"
+      cardClassName="gap-4 sm:gap-5"
       footer={
         success ? undefined : (
           <AuthCardPrompt>
@@ -112,13 +112,13 @@ export function Login({ labels }: { labels: AuthLabels }) {
           method="dialog"
           noValidate
           onSubmit={submit}
-          className="w-full sm:pt-8"
+          className="w-full sm:pt-4"
         >
           <fieldset
             disabled={!hydrated || busy}
-            className="flex min-w-0 w-full flex-col items-center gap-6 sm:gap-10"
+            className="flex min-w-0 w-full flex-col items-center gap-4 sm:gap-5"
           >
-            <div className="w-full space-y-4 sm:space-y-8">
+            <div className="w-full space-y-3 sm:space-y-4">
               <FormField
                 {...authFieldProps("email", labels.email, errors.email)}
               >
@@ -148,13 +148,13 @@ export function Login({ labels }: { labels: AuthLabels }) {
                 />
               </FormField>
               <div className="flex w-full items-center justify-between gap-3">
-                <div className="-my-3 [&_label]:gap-2">
+                <div className="-my-2 [&_label]:gap-2">
                   <Checkbox
                     id="remember"
                     checked={remember}
                     onChange={(event) => setRemember(event.target.checked)}
                     label={
-                      <span className="[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] block text-base leading-7 font-normal text-black sm:text-lg sm:font-medium sm:leading-7">
+                      <span className="[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] block text-sm leading-5 font-normal text-black sm:text-[15px] sm:leading-[22px] sm:font-medium">
                         {labels.login.remember}
                       </span>
                     }
@@ -162,7 +162,7 @@ export function Login({ labels }: { labels: AuthLabels }) {
                 </div>
                 <Link
                   href="/forgot-password"
-                  className="rounded-sm text-start [text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-base leading-6 font-bold text-[#c39754] hover:underline sm:text-lg sm:leading-5"
+                  className="rounded-sm text-start [text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5 font-semibold text-[#c39754] hover:underline sm:text-[15px] sm:leading-[22px]"
                 >
                   {labels.login.forgot}
                 </Link>
@@ -173,12 +173,12 @@ export function Login({ labels }: { labels: AuthLabels }) {
                 {labels.failed}
               </Alert>
             )}
-            <div className="flex w-full flex-col items-center gap-1.5 sm:gap-3">
+            <div className="flex w-full flex-col items-center gap-1.5 sm:gap-2">
               <Button
                 type="submit"
                 variant="secondary"
                 size="lg"
-                className="h-12 min-h-12 w-full rounded-[24px] px-5 text-lg font-medium text-white hover:text-white active:text-white"
+                className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white"
                 loading={phase === "login"}
                 loadingLabel={labels.busy}
               >
@@ -191,7 +191,7 @@ export function Login({ labels }: { labels: AuthLabels }) {
                 labels={labels}
                 surface="light"
                 busy={busy}
-                className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-11 sm:min-h-11 sm:text-base"
+                className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
                 onClick={() => void start("google")}
               />
             </div>
