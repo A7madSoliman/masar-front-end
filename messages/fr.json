@@ -538,15 +538,6 @@
         "edit": "Modifier",
         "simulationControls": "Contrôles de simulation"
       }
-    },
-    "login": {
-      "metaTitle": "Connexion",
-      "metaDescription": "Aperçu du portail client et entreprise prévu aux prochains jalons.",
-      "badge": "Disponible au prochain jalon",
-      "title": "Portail client et entreprise en cours de développement",
-      "description": "L’authentification, l’historique des trajets et le tableau de bord entreprise seront activés lors des prochains jalons.",
-      "primaryCta": "Retour à l’accueil",
-      "secondaryCta": "Découvrir l’offre entreprises"
     }
   },
   "notFound": {
@@ -584,7 +575,7 @@
     "or": "ou",
     "google": "Continuer avec Google",
     "existing": "Vous avez déjà un compte ?",
-    "login": "Se connecter",
+    "loginLink": "Se connecter",
     "close": "Fermer et modifier les informations",
     "verificationTitle": "Vérifiez votre adresse e-mail",
     "subtitle": "Saisissez le code de vérification envoyé à votre adresse e-mail pour terminer cette étape.",
@@ -597,6 +588,20 @@
     "successBody": "Vous pouvez essayer la réservation. Aucun compte ni aucune session n’ont été créés.",
     "booking": "Accéder à la réservation",
     "home": "Retour à l’accueil",
-    "failed": "Échec de la simulation. Essayez une autre adresse."
+    "failed": "Échec de la simulation. Essayez une autre adresse.",
+    "login": {
+      "metaTitle": "Connexion",
+      "metaDescription": "Connectez-vous à MASAR pour gérer vos réservations et les détails de vos trajets.",
+      "title": "Bon retour",
+      "subtitle": "Connectez-vous pour accéder à vos réservations et gérer les détails de votre trajet en toute simplicité.",
+      "remember": "Se souvenir de moi",
+      "forgot": "Mot de passe oublié ?",
+      "forgotNote": "La récupération du mot de passe sera disponible lors d’un prochain jalon. Aucun e-mail de récupération n’a été envoyé.",
+      "submit": "Se connecter",
+      "noAccount": "Vous n’avez pas de compte ?",
+      "createAccount": "Créer un compte",
+      "success": "Simulation de connexion terminée",
+      "successBody": "Vous pouvez maintenant essayer la réservation. Aucun compte ni aucune session de connexion n’ont été créés."
+    }
   }
 }

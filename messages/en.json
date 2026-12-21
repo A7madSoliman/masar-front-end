@@ -538,15 +538,6 @@
         "edit": "Edit",
         "simulationControls": "Simulation Controls"
       }
-    },
-    "login": {
-      "metaTitle": "Sign In",
-      "metaDescription": "Preview of the upcoming MASAR client and corporate sign-in portal.",
-      "badge": "Coming in next milestone",
-      "title": "Client & Corporate Portal In Progress",
-      "description": "Account authentication, trip history, and corporate dashboard access will launch in upcoming milestones.",
-      "primaryCta": "Return to home",
-      "secondaryCta": "Explore corporate"
     }
   },
   "notFound": {
@@ -584,7 +575,7 @@
     "or": "or",
     "google": "Continue with Google",
     "existing": "Already have an account?",
-    "login": "Sign in",
+    "loginLink": "Sign in",
     "close": "Close and edit details",
     "verificationTitle": "Verify your email",
     "subtitle": "Enter the verification code sent to your email to complete the step.",
@@ -597,6 +588,20 @@
     "successBody": "You can now try booking. No account or signed-in session was created.",
     "booking": "Go to booking",
     "home": "Return home",
-    "failed": "Simulation failed. Try a different email."
+    "failed": "Simulation failed. Try a different email.",
+    "login": {
+      "metaTitle": "Sign in",
+      "metaDescription": "Sign in to MASAR to manage your bookings and trip details.",
+      "title": "Welcome back",
+      "subtitle": "Sign in to access your bookings and manage your trip details with ease.",
+      "remember": "Remember me",
+      "forgot": "Forgot password?",
+      "forgotNote": "Password recovery will be available in an upcoming milestone. No recovery email was sent.",
+      "submit": "Sign in",
+      "noAccount": "Don’t have an account?",
+      "createAccount": "Create account",
+      "success": "Sign-in simulation complete",
+      "successBody": "You can now try booking. No account or signed-in session was created."
+    }
   }
 }

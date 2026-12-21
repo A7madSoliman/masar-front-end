@@ -124,13 +124,11 @@ test("French Google simulation skips verification", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
-test("existing customers reach the localized login preview", async ({
-  page,
-}) => {
+test("existing customers reach the localized login page", async ({ page }) => {
   await page.goto("/en/signup");
   await page
     .getByRole("main")
-    .getByRole("link", { name: en.auth.login })
+    .getByRole("link", { name: en.auth.loginLink })
     .click();
   await expect(page).toHaveURL(/\/en\/login$/);
 });
