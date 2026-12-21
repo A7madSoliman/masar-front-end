@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ServicesPageView } from "@/features/marketing/components/services-page-view";
+import { ServicesPageView } from "@/features/marketing/services/services-page-view";
 import { getLocaleAlternates } from "@/lib/i18n/metadata";
 import { routing } from "@/lib/i18n/routing";
 

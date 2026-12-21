@@ -1,0 +1,395 @@
+// @vitest-environment jsdom
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import en from "../../../../messages/en.json";
+import { BookingJourney } from "./booking-journey";
+import type { RevalidateBookingService } from "../model/checkout";
+import { stageBookingHandoff } from "../model/handoff";
+import {
+  evaluateSimulatedVehicleSearch,
+  type VehicleSearchService,
+} from "../model/vehicle-search";
+
+const instantSearch: VehicleSearchService = async (query) =>
+  evaluateSimulatedVehicleSearch(query);
+
+const packageLabels = {
+  pyramids: en.home.packages.pyramids,
+  coast: en.home.packages.coast,
+  settlement: en.home.packages.settlement,
+  alexandria: en.home.packages.alexandria,
+  october: en.home.packages.october,
+  ramses: en.home.packages.ramses,
+};
+
+describe("BookingJourney", () => {
+  const labels = en.deferred.booking.journey;
+
+  it("summarizes only active fields, loads vehicles, selects a model, and invalidates stale quotes on edit", async () => {
+    const { container } = render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+      />,
+    );
+    const edit = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+
+    edit(labels.pickup, "Airport");
+    edit(labels.destination, "Hotel");
+    edit(labels.date, "2028-02-29");
+    edit(labels.time, "12:00");
+    click(labels.hourly);
+    click(labels.onDemand);
+    const summary = container.querySelector("dl");
+    expect(summary).not.toHaveTextContent("Hotel");
+    expect(summary).not.toHaveTextContent("12:00");
+
+    click(labels.pointToPoint);
+    click(labels.scheduled);
+    expect(summary).toHaveTextContent("Hotel");
+    expect(summary).toHaveTextContent("12:00");
+
+    click(labels.next);
+
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+
+    // Specific-model pills appear only inside the selected class card
+    expect(
+      screen.queryByRole("button", { name: /Mercedes-Benz E-Class/ }),
+    ).not.toBeInTheDocument();
+    const classBtn = screen.getAllByRole("button", {
+      name: labels.selectClass,
+    })[0]!;
+    fireEvent.click(classBtn);
+    const modelBtn = screen.getByRole("button", {
+      name: /Mercedes-Benz E-Class/,
+    });
+    expect(
+      screen.queryByRole("button", { name: /Mercedes-Benz S-Class/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Mercedes-Benz V-Class/ }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(modelBtn);
+    expect(modelBtn).toHaveAttribute("aria-pressed", "true");
+    expect(summary).toHaveTextContent("Mercedes-Benz E-Class");
+    expect(summary).toHaveTextContent(labels.customFare);
+
+    // Going back and editing trip invalidates the stale selection and quote
+    click(labels.back);
+    expect(screen.getByDisplayValue("Hotel")).toBeVisible();
+    edit(labels.destination, "New Cairo");
+    expect(summary).not.toHaveTextContent("Mercedes-Benz E-Class");
+  });
+
+  it("consumes staged package handoff and displays fixed package fare", async () => {
+    stageBookingHandoff({ kind: "package", packageId: "pyramids" });
+    render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+      />,
+    );
+
+    expect(screen.getByDisplayValue(en.home.packages.pyramids)).toBeVisible();
+    fireEvent.change(screen.getByLabelText(labels.pickup, { exact: false }), {
+      target: { value: "Downtown Cairo" },
+    });
+    fireEvent.change(screen.getByLabelText(labels.date, { exact: false }), {
+      target: { value: "2026-12-22" },
+    });
+    fireEvent.change(screen.getByLabelText(labels.time, { exact: false }), {
+      target: { value: "10:00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: labels.next }));
+
+    await waitFor(() => {
+      expect(screen.getByText(labels.fixedPackageFare)).toBeVisible();
+    });
+  });
+
+  it("renders class-only options for on-demand trips and handles recoverable errors", async () => {
+    render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: labels.onDemand }));
+    fireEvent.change(screen.getByLabelText(labels.pickup, { exact: false }), {
+      target: { value: "SIMULATE_ERROR" },
+    });
+    fireEvent.change(
+      screen.getByLabelText(labels.destination, { exact: false }),
+      { target: { value: "Hotel" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: labels.next }));
+
+    await waitFor(() => {
+      expect(screen.getByText(labels.errorTitle)).toBeVisible();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: labels.editTrip }));
+    fireEvent.change(screen.getByLabelText(labels.pickup, { exact: false }), {
+      target: { value: "Maadi" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: labels.next }));
+
+    await waitFor(() => {
+      expect(screen.getByText(labels.onDemandClassOnly)).toBeVisible();
+    });
+    expect(
+      screen.queryByRole("button", { name: /Mercedes-Benz E-Class/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("recovers from a rejected vehicle-search promise without getting stuck loading", async () => {
+    let attempts = 0;
+    const flakySearch: VehicleSearchService = async (query) => {
+      attempts += 1;
+      if (attempts === 1) {
+        throw new Error("Simulated network failure");
+      }
+      return evaluateSimulatedVehicleSearch(query);
+    };
+
+    render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={flakySearch}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: labels.onDemand }));
+    fireEvent.change(screen.getByLabelText(labels.pickup, { exact: false }), {
+      target: { value: "Zamalek" },
+    });
+    fireEvent.change(
+      screen.getByLabelText(labels.destination, { exact: false }),
+      { target: { value: "Cairo Airport" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: labels.next }));
+
+    await waitFor(() => {
+      expect(screen.getByText(labels.errorTitle)).toBeVisible();
+    });
+    expect(screen.queryByText(labels.loadingVehicles)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: labels.retry }));
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+  });
+
+  it("invalidates package context and switches to custom fare when destination is edited", async () => {
+    stageBookingHandoff({ kind: "package", packageId: "pyramids" });
+    render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+      />,
+    );
+
+    expect(screen.getAllByText(labels.packageSelected)).toHaveLength(2);
+    fireEvent.change(
+      screen.getByLabelText(labels.destination, { exact: false }),
+      { target: { value: "New Administrative Capital" } },
+    );
+    expect(screen.queryByText(labels.packageSelected)).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(labels.pickup, { exact: false }), {
+      target: { value: "Downtown Cairo" },
+    });
+    fireEvent.change(screen.getByLabelText(labels.date, { exact: false }), {
+      target: { value: "2026-12-22" },
+    });
+    fireEvent.change(screen.getByLabelText(labels.time, { exact: false }), {
+      target: { value: "10:00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: labels.next }));
+
+    await waitFor(() => {
+      expect(screen.getByText(labels.customFare)).toBeVisible();
+    });
+    expect(screen.queryByText(labels.fixedPackageFare)).not.toBeInTheDocument();
+  });
+
+  it("revalidates proactively on review entry and recovers from a service error", async () => {
+    let attempts = 0;
+    const revalidateImpl: RevalidateBookingService = async (input) => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("Simulated network failure");
+      return { status: "valid", quote: input.quote };
+    };
+    const revalidate = vi.fn(revalidateImpl);
+    const createHold = vi.fn();
+    render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+        services={{ revalidate, createHold }}
+      />,
+    );
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+
+    click(labels.onDemand);
+    fill(labels.pickup, "Airport");
+    fill(labels.destination, "Hotel");
+    click(labels.next);
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: labels.selectClass })[0]!,
+    );
+    click(labels.continueNextMilestone);
+    click(labels.guest);
+    fireEvent.change(document.getElementById("name")!, {
+      target: { value: "Omar Hassan" },
+    });
+    fireEvent.change(document.getElementById("phone")!, {
+      target: { value: "+201001234567" },
+    });
+    fireEvent.change(document.getElementById("email")!, {
+      target: { value: "omar@example.com" },
+    });
+    click(labels.check);
+
+    await waitFor(() => {
+      expect(screen.getByText(labels.reviewErrorTitle)).toBeVisible();
+    });
+    expect(revalidate).toHaveBeenCalledTimes(1);
+    expect(createHold).not.toHaveBeenCalled();
+    click(labels.retry);
+    await waitFor(() => {
+      expect(screen.getByText(labels.revalidationReadyTitle)).toBeVisible();
+    });
+    expect(revalidate).toHaveBeenCalledTimes(2);
+    expect(createHold).not.toHaveBeenCalled();
+  });
+
+  it("renders the stepper, collapsible mobile summary and quick edit links, skips gateway for guests, and uses details-specific copy", async () => {
+    const revalidate: RevalidateBookingService = async (input) => ({
+      status: "valid",
+      quote: input.quote,
+    });
+    const { container } = render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+        services={{ revalidate }}
+      />,
+    );
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+
+    expect(
+      container.querySelectorAll("[data-booking-stepper-desktop] li"),
+    ).toHaveLength(7);
+    expect(
+      container.querySelector("[data-booking-step-progress]"),
+    ).toHaveTextContent("Step 1 of 7 — Trip details");
+    const summaryToggle = container.querySelector<HTMLButtonElement>(
+      "[data-booking-summary-toggle]",
+    )!;
+    expect(summaryToggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(summaryToggle);
+    expect(summaryToggle).toHaveAttribute("aria-expanded", "true");
+    expect(
+      container.querySelector("[data-booking-mobile-summary] dl"),
+    ).toHaveTextContent(labels.service);
+
+    fill(labels.pickup, "Airport");
+    fill(labels.destination, "Hotel");
+    fill(labels.date, "2028-02-29");
+    fill(labels.time, "12:00");
+    click(labels.next);
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: labels.selectClass })[0]!,
+    );
+    click(labels.continueNextMilestone);
+    click(labels.guest);
+    expect(screen.getByText(labels.detailsNotice)).toBeVisible();
+    expect(screen.queryByText(labels.demo)).not.toBeInTheDocument();
+    expect(screen.getByText(labels.guestCheckoutActive)).toBeVisible();
+
+    fireEvent.change(document.getElementById("name")!, {
+      target: { value: "Omar Hassan" },
+    });
+    fireEvent.change(document.getElementById("phone")!, {
+      target: { value: "+201001234567" },
+    });
+    fireEvent.change(document.getElementById("email")!, {
+      target: { value: "omar@example.com" },
+    });
+    click(labels.check);
+    await waitFor(() => {
+      expect(screen.getByText(labels.revalidationReadyTitle)).toBeVisible();
+    });
+    expect(screen.getByText("omar@example.com")).toBeVisible();
+    click(`${labels.edit} ${labels.vehicle}`);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: labels.vehicle }),
+    );
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: labels.selectClass })[0]!,
+    );
+    click(labels.continueNextMilestone);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: labels.details }),
+    );
+    click(labels.check);
+    await waitFor(() => {
+      expect(screen.getByText(labels.revalidationReadyTitle)).toBeVisible();
+    });
+    click(`${labels.edit} ${labels.trip}`);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: labels.trip }),
+    );
+  });
+});
