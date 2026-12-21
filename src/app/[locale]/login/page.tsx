@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
-import { DeferredMilestoneView } from "@/features/marketing/components/deferred-milestone-view";
+import { getMessages, setRequestLocale } from "next-intl/server";
+import { AuthPageShell } from "@/features/auth/auth-card-shell";
+import { Login } from "@/features/auth/login";
 import { getLocaleAlternates } from "@/lib/i18n/metadata";
 import { routing } from "@/lib/i18n/routing";
 
@@ -15,16 +16,16 @@ export async function generateMetadata({
     return {};
   }
 
-  const t = await getTranslations({ locale, namespace: "deferred.login" });
+  const { auth } = await getMessages({ locale });
 
   return {
-    title: t("metaTitle"),
-    description: t("metaDescription"),
+    title: auth.login.metaTitle,
+    description: auth.login.metaDescription,
     alternates: getLocaleAlternates(locale, "/login"),
   };
 }
 
-export default async function LoginPreviewPage({
+export default async function LoginPage({
   params,
 }: PageProps<"/[locale]/login">) {
   const { locale } = await params;
@@ -35,5 +36,11 @@ export default async function LoginPreviewPage({
 
   setRequestLocale(locale);
 
-  return <DeferredMilestoneView milestone="login" />;
+  const { auth } = await getMessages({ locale });
+
+  return (
+    <AuthPageShell>
+      <Login labels={auth} />
+    </AuthPageShell>
+  );
 }

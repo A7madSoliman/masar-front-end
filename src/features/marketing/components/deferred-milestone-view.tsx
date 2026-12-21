@@ -16,18 +16,14 @@ import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 /**
- * Honest pre-launch milestone preview page for deferred booking and auth destinations.
+ * Honest pre-launch milestone preview page for the deferred booking view.
  */
 export async function DeferredMilestoneView({
-  milestone,
   children,
 }: {
-  milestone: "booking" | "login";
   children?: ReactNode;
 }) {
-  const t = await getTranslations(`deferred.${milestone}`);
-
-  const secondaryHref = milestone === "booking" ? "/contact" : "/corporate";
+  const t = await getTranslations("deferred.booking");
 
   return (
     <main id="main-content" tabIndex={-1} className="py-16 sm:py-24">
@@ -57,7 +53,7 @@ export async function DeferredMilestoneView({
               <span>{t("primaryCta")}</span>
             </Link>
             <Link
-              href={secondaryHref}
+              href="/contact"
               className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
             >
               {t("secondaryCta")}

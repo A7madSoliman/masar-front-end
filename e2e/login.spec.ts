@@ -1,0 +1,173 @@
+import { expect, test, type Page } from "@playwright/test";
+import ar from "../messages/ar.json";
+import en from "../messages/en.json";
+import fr from "../messages/fr.json";
+
+const email = "private-login@example.com";
+const password = "login-demo-only";
+
+async function fillLogin(page: Page, address = email) {
+  await page.locator("#email").fill(address);
+  await page.locator("#password").fill(password);
+}
+
+async function checkWidth(page: Page) {
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+}
+
+test("email login succeeds without OTP, leaks no credentials and shows success actions", async ({
+  page,
+}) => {
+  const leaks: string[] = [];
+  page.on("request", (request) => {
+    const content = request.url() + " " + (request.postData() ?? "");
+    if (
+      [email, encodeURIComponent(email), password].some((value) =>
+        content.includes(value),
+      )
+    )
+      leaks.push(request.method());
+  });
+  await page.goto("/en/login");
+  const labels = en.auth;
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(
+    labels.login.title,
+  );
+  await expect(main.getByText(labels.login.subtitle)).toBeVisible();
+  await expect(
+    main.getByRole("checkbox", { name: labels.login.remember }),
+  ).toBeChecked();
+  await expect(main.locator("#email")).toHaveAttribute(
+    "placeholder",
+    labels.emailPlaceholder,
+  );
+  await expect(main.locator("#password")).toHaveAttribute(
+    "placeholder",
+    labels.passwordPlaceholder,
+  );
+  await expect(main.locator("#email")).toHaveAttribute("autocomplete", "email");
+  await expect(main.locator("#password")).toHaveAttribute(
+    "autocomplete",
+    "current-password",
+  );
+
+  await fillLogin(page);
+  await main
+    .getByRole("button", { name: labels.login.submit, exact: true })
+    .click();
+  await expect(
+    main.getByText(labels.login.success, { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(
+    main.getByRole("link", { name: labels.booking }),
+  ).toHaveAttribute("href", "/en/booking");
+  await expect(main.getByRole("link", { name: labels.home })).toHaveAttribute(
+    "href",
+    /\/en\/?$/,
+  );
+  const finalUrl = new URL(page.url());
+  expect(finalUrl.pathname).toBe("/en/login");
+  expect(finalUrl.search).toBe("");
+  expect(leaks).toEqual([]);
+  const stored = await page.evaluate(() =>
+    JSON.stringify([localStorage, sessionStorage]),
+  );
+  for (const value of [email, encodeURIComponent(email), password])
+    expect(stored).not.toContain(value);
+});
+
+test("Google login succeeds without OTP in French", async ({ page }) => {
+  const labels = fr.auth;
+  await page.goto("/fr/login");
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: labels.google }).click();
+  await expect(
+    main.getByText(labels.login.success, { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(
+    main.getByRole("link", { name: labels.booking }),
+  ).toHaveAttribute("href", "/fr/booking");
+});
+
+test("error@example.com shows inline failure feedback and can retry", async ({
+  page,
+}) => {
+  const labels = en.auth;
+  await page.goto("/en/login");
+  const main = page.getByRole("main");
+  await fillLogin(page, "error@example.com");
+  await main
+    .getByRole("button", { name: labels.login.submit, exact: true })
+    .click();
+  await expect(main.getByRole("alert")).toContainText(labels.failed);
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(
+    labels.login.title,
+  );
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page).toHaveURL(/\/en\/login$/);
+
+  await page.locator("#email").fill(email);
+  await main
+    .getByRole("button", { name: labels.login.submit, exact: true })
+    .click();
+  await expect(
+    main.getByText(labels.login.success, { exact: true }),
+  ).toBeVisible();
+});
+
+test("login cross-link reaches localized signup and forgot password stays inline", async ({
+  page,
+}) => {
+  const labels = en.auth;
+  await page.goto("/en/login");
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: labels.login.forgot }).click();
+  await expect(main.getByRole("status")).toContainText(labels.login.forgotNote);
+  await expect(page).toHaveURL(/\/en\/login$/);
+  const signup = main.getByRole("link", { name: labels.login.createAccount });
+  await expect(signup).toHaveAttribute("href", "/en/signup");
+  await signup.click();
+  await expect(page).toHaveURL(/\/en\/signup$/);
+});
+
+test("Arabic login at 375px has zero horizontal overflow across states", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const labels = ar.auth;
+  await page.goto("/ar/login");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(
+    labels.login.title,
+  );
+  await expect(
+    main.getByRole("checkbox", { name: labels.login.remember }),
+  ).toBeVisible();
+  await checkWidth(page);
+
+  await main.getByRole("button", { name: labels.login.forgot }).click();
+  await expect(main.getByRole("status")).toContainText(labels.login.forgotNote);
+  await checkWidth(page);
+
+  await main
+    .getByRole("button", { name: labels.login.submit, exact: true })
+    .click();
+  await expect(main.getByText(labels.badEmail)).toBeVisible();
+  await checkWidth(page);
+
+  await fillLogin(page);
+  await main
+    .getByRole("button", { name: labels.login.submit, exact: true })
+    .click();
+  await expect(
+    main.getByText(labels.login.success, { exact: true }),
+  ).toBeVisible();
+  await checkWidth(page);
+});
