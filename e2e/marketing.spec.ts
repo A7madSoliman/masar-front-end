@@ -293,7 +293,7 @@ test.describe("MASAR Marketing Website", () => {
     }
   });
 
-  test("all localized marketing, legal, and deferred preview routes load cleanly with loaded images", async ({
+  test("all localized marketing, legal, and authentication routes load cleanly with loaded images", async ({
     page,
   }) => {
     test.setTimeout(90_000);
