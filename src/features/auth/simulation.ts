@@ -1,0 +1,38 @@
+import type { AppMessages } from "@/lib/i18n/messages";
+
+export type AuthLabels = AppMessages["auth"];
+export type Customer = { kind: "customer"; email: string };
+export const OTP_SECONDS = 60;
+
+export function validEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+export function validPhone(value: string) {
+  return (
+    /^\+?[0-9 ()-]+$/.test(value.trim()) &&
+    /^\d{6,15}$/.test(value.replace(/\D/g, ""))
+  );
+}
+export function validPassword(value: string) {
+  return value.trim().length >= 8;
+}
+export function passwordsMatch(password: string, confirmation: string) {
+  return password === confirmation;
+}
+
+// Only an illustrative identity crosses this boundary. Never pass credentials.
+export async function simulateAccess(
+  operation: "google" | "register" | "login",
+  email = "",
+): Promise<Customer | null> {
+  const address = operation === "google" ? "demo@example.com" : email.trim();
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  if (!validEmail(address) || address.toLowerCase() === "error@example.com")
+    return null;
+  return { kind: "customer", email: address };
+}
+
+export function checkCode(code: string, deadline: number) {
+  if (Date.now() >= deadline) return "expired";
+  return code === "123456" ? null : "invalidCode";
+}

@@ -3,21 +3,36 @@ import { cn } from "@/lib/utils";
 export interface BrandMarkProps {
   brand: string;
   className?: string;
+  variant?: "inline" | "emblem";
 }
 
 /**
  * Minimal geometric monogram paired with the localized MASAR typographic wordmark.
+ * The emblem variant matches the centered auth card / verification emblem lockup.
  */
-export function BrandMark({ brand, className }: BrandMarkProps) {
+export function BrandMark({
+  brand,
+  className,
+  variant = "inline",
+}: BrandMarkProps) {
+  const emblem = variant === "emblem";
   return (
-    <span className={cn("inline-flex items-center gap-3", className)}>
+    <span
+      data-auth-logo={emblem ? "" : undefined}
+      className={cn(
+        emblem
+          ? "inline-flex h-10 w-[71px] shrink-0 items-center justify-center gap-0.5 sm:h-[78px] sm:w-[140px] sm:gap-2"
+          : "inline-flex items-center gap-3",
+        className,
+      )}
+    >
       <svg
         width="36"
         height="36"
         viewBox="0 0 64 64"
         fill="none"
         aria-hidden="true"
-        className="size-9 shrink-0"
+        className={cn("shrink-0", emblem ? "size-6 sm:size-11" : "size-9")}
       >
         <rect width="64" height="64" rx="16" fill="#0E0E0E" />
         <rect
@@ -49,7 +64,14 @@ export function BrandMark({ brand, className }: BrandMarkProps) {
           </linearGradient>
         </defs>
       </svg>
-      <span className="font-display text-lg font-semibold tracking-wide text-brand-primary sm:text-xl">
+      <span
+        className={cn(
+          "font-display font-semibold",
+          emblem
+            ? "text-brand-gradient text-xs leading-none tracking-normal sm:text-[22px] sm:tracking-[0.04em]"
+            : "text-lg tracking-wide text-brand-primary sm:text-xl",
+        )}
+      >
         {brand}
       </span>
     </span>

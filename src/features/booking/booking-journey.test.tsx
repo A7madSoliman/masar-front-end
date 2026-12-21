@@ -29,6 +29,7 @@ describe("BookingJourney", () => {
   it("summarizes only active fields, loads vehicles, selects a model, and invalidates stale quotes on edit", async () => {
     const { container } = render(
       <BookingJourney
+        authLabels={en.auth}
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
@@ -96,6 +97,7 @@ describe("BookingJourney", () => {
     stageBookingHandoff({ kind: "package", packageId: "pyramids" });
     render(
       <BookingJourney
+        authLabels={en.auth}
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
@@ -123,6 +125,7 @@ describe("BookingJourney", () => {
   it("renders class-only options for on-demand trips and handles recoverable errors", async () => {
     render(
       <BookingJourney
+        authLabels={en.auth}
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
@@ -170,6 +173,7 @@ describe("BookingJourney", () => {
 
     render(
       <BookingJourney
+        authLabels={en.auth}
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
@@ -202,6 +206,7 @@ describe("BookingJourney", () => {
     stageBookingHandoff({ kind: "package", packageId: "pyramids" });
     render(
       <BookingJourney
+        authLabels={en.auth}
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
@@ -244,6 +249,7 @@ describe("BookingJourney", () => {
     const createHold = vi.fn();
     render(
       <BookingJourney
+        authLabels={en.auth}
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
@@ -301,6 +307,7 @@ describe("BookingJourney", () => {
     });
     const { container } = render(
       <BookingJourney
+        authLabels={en.auth}
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
