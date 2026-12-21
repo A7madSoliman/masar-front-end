@@ -96,6 +96,26 @@ for (const [locale, labels] of Object.entries({ en: en.auth, ar: ar.auth })) {
   });
 }
 
+test("signup card fits above the fold at 1440x900 across all locales", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [locale, labels] of Object.entries({
+    ar: ar.auth,
+    en: en.auth,
+    fr: fr.auth,
+  })) {
+    await page.goto(`/${locale}/signup`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      labels.welcome,
+    );
+    const box = await page.locator("[data-auth-card]").boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(900);
+  }
+});
+
 test("failed signup can be retried and Escape returns to the editable form", async ({
   page,
 }) => {
