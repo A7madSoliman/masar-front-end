@@ -32,6 +32,17 @@ export async function simulateAccess(
   return { kind: "customer", email: address };
 }
 
+export async function simulateRecoveryRequest(email: string): Promise<boolean> {
+  const address = email.trim();
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  return validEmail(address) && address.toLowerCase() !== "error@example.com";
+}
+
+export async function simulatePasswordReset(): Promise<boolean> {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  return true;
+}
+
 export function checkCode(code: string, deadline: number) {
   if (Date.now() >= deadline) return "expired";
   return code === "123456" ? null : "invalidCode";

@@ -70,12 +70,16 @@ export function AuthPageShell({ children }: { children: ReactNode }) {
 
 export interface AuthCardShellProps {
   brand: string;
+  emblem?: ReactNode;
   title: ReactNode;
   subtitle?: ReactNode;
   headingRef?: Ref<HTMLHeadingElement>;
   variant?: "form" | "status";
   headingClassName?: string;
+  subtitleClassName?: string;
   cardClassName?: string;
+  contentClassName?: string;
+  headerClassName?: string;
   footer?: ReactNode;
   children?: ReactNode;
 }
@@ -85,12 +89,16 @@ export interface AuthCardShellProps {
  */
 export function AuthCardShell({
   brand,
+  emblem,
   title,
   subtitle,
   headingRef,
   variant = "form",
   headingClassName,
+  subtitleClassName,
   cardClassName,
+  contentClassName,
+  headerClassName,
   footer,
   children,
 }: AuthCardShellProps) {
@@ -108,10 +116,16 @@ export function AuthCardShell({
           className={cn(
             "flex w-full flex-col items-center",
             status ? "gap-4 sm:gap-6" : "gap-6 sm:gap-4",
+            contentClassName,
           )}
         >
-          <header className="flex flex-col items-center gap-4 sm:gap-6">
-            <BrandMark variant="emblem" brand={brand} />
+          <header
+            className={cn(
+              "flex flex-col items-center gap-4 sm:gap-6",
+              headerClassName,
+            )}
+          >
+            {emblem ?? <BrandMark variant="emblem" brand={brand} />}
             <div
               className={cn(
                 "flex flex-col items-center",
@@ -123,7 +137,7 @@ export function AuthCardShell({
                 tabIndex={-1}
                 className={cn(
                   "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic]",
-                  status ? statusHeading : (headingClassName ?? formHeading),
+                  headingClassName ?? (status ? statusHeading : formHeading),
                 )}
               >
                 {title}
@@ -134,6 +148,7 @@ export function AuthCardShell({
                     "max-w-[308px] text-base leading-6 text-[#868b89] sm:max-w-[504px] sm:text-lg sm:leading-7",
                     !status &&
                       "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic]",
+                    subtitleClassName,
                   )}
                 >
                   {subtitle}

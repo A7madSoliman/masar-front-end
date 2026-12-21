@@ -596,12 +596,22 @@
       "subtitle": "Connectez-vous pour accéder à vos réservations et gérer les détails de votre trajet en toute simplicité.",
       "remember": "Se souvenir de moi",
       "forgot": "Mot de passe oublié ?",
-      "forgotNote": "La récupération du mot de passe sera disponible lors d’un prochain jalon. Aucun e-mail de récupération n’a été envoyé.",
       "submit": "Se connecter",
       "noAccount": "Vous n’avez pas de compte ?",
       "createAccount": "Créer un compte",
       "success": "Simulation de connexion terminée",
       "successBody": "Vous pouvez maintenant essayer la réservation. Aucun compte ni aucune session de connexion n’ont été créés."
+    },
+    "recovery": {
+      "metaTitle": "Réinitialiser le mot de passe",
+      "metaDescription": "Vérifiez votre adresse e-mail et définissez un nouveau mot de passe pour votre compte MASAR.",
+      "title": "Mot de passe oublié ?",
+      "subtitle": "Saisissez votre adresse e-mail pour recevoir un code de vérification.",
+      "sendCode": "Envoyer le code",
+      "resetTitle": "Réinitialiser le mot de passe",
+      "resetSubtitle": "Saisissez votre nouveau mot de passe et confirmez-le pour mettre à jour votre compte.",
+      "successTitle": "Mot de passe réinitialisé avec succès",
+      "backToLogin": "Se connecter"
     }
   }
 }

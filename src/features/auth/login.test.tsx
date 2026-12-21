@@ -55,8 +55,8 @@ it("renders the Figma-aligned header, fields, options row and signup link withou
     screen.getByRole("checkbox", { name: labels.login.remember }),
   ).toBeChecked();
   expect(
-    screen.getByRole("button", { name: labels.login.forgot }),
-  ).toHaveAttribute("aria-expanded", "false");
+    screen.getByRole("link", { name: labels.login.forgot }),
+  ).toHaveAttribute("href", "/forgot-password");
   expect(
     screen.getByRole("link", { name: labels.login.createAccount }),
   ).toHaveAttribute("href", "/signup");
@@ -168,16 +168,12 @@ it("keeps the remember-me preference in React state only", () => {
   expect(remember).toBeChecked();
 });
 
-it("shows a calm inline recovery note instead of navigating to a missing route", () => {
+it("links forgot password directly to the standalone recovery route", () => {
   render(<Login labels={labels} />);
-  const forgot = screen.getByRole("button", { name: labels.login.forgot });
-  expect(screen.queryByRole("link", { name: labels.login.forgot })).toBeNull();
-  fireEvent.click(forgot);
-  const note = screen.getByRole("status");
-  expect(note).toHaveTextContent(labels.login.forgotNote);
-  expect(forgot).toHaveAttribute("aria-expanded", "true");
-  expect(forgot).toHaveAttribute("aria-controls", note.id);
-  fireEvent.click(forgot);
+  const forgot = screen.getByRole("link", { name: labels.login.forgot });
+  expect(forgot).toHaveAttribute("href", "/forgot-password");
+  expect(
+    screen.queryByRole("button", { name: labels.login.forgot }),
+  ).toBeNull();
   expect(screen.queryByRole("status")).toBeNull();
-  expect(forgot).toHaveAttribute("aria-expanded", "false");
 });

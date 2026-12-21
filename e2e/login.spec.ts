@@ -122,15 +122,21 @@ test("error@example.com shows inline failure feedback and can retry", async ({
   ).toBeVisible();
 });
 
-test("login cross-link reaches localized signup and forgot password stays inline", async ({
+test("login cross-links reach localized forgot password and signup", async ({
   page,
 }) => {
   const labels = en.auth;
   await page.goto("/en/login");
   const main = page.getByRole("main");
-  await main.getByRole("button", { name: labels.login.forgot }).click();
-  await expect(main.getByRole("status")).toContainText(labels.login.forgotNote);
-  await expect(page).toHaveURL(/\/en\/login$/);
+  const forgot = main.getByRole("link", { name: labels.login.forgot });
+  await expect(forgot).toHaveAttribute("href", "/en/forgot-password");
+  await forgot.click();
+  await expect(page).toHaveURL(/\/en\/forgot-password$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    labels.recovery.title,
+  );
+
+  await page.goto("/en/login");
   const signup = main.getByRole("link", { name: labels.login.createAccount });
   await expect(signup).toHaveAttribute("href", "/en/signup");
   await signup.click();
@@ -152,8 +158,9 @@ test("Arabic login at 375px has zero horizontal overflow across states", async (
   ).toBeVisible();
   await checkWidth(page);
 
-  await main.getByRole("button", { name: labels.login.forgot }).click();
-  await expect(main.getByRole("status")).toContainText(labels.login.forgotNote);
+  await expect(
+    main.getByRole("link", { name: labels.login.forgot }),
+  ).toHaveAttribute("href", "/ar/forgot-password");
   await checkWidth(page);
 
   await main

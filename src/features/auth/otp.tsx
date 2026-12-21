@@ -9,6 +9,7 @@ type PanelProps = {
   labels: AuthLabels;
   surface?: "light" | "dark";
   showBrandMark?: boolean;
+  showHeader?: boolean;
   busy?: boolean;
   onVerified: () => void;
 };
@@ -102,6 +103,7 @@ export function OtpVerificationPanel({
   labels: l,
   surface = "light",
   showBrandMark = false,
+  showHeader = true,
   onVerified,
   busy = false,
 }: PanelProps) {
@@ -131,7 +133,7 @@ export function OtpVerificationPanel({
     <form
       method="dialog"
       className={cn(
-        "text-center",
+        "w-full text-center",
         dark
           ? "surface-dark mx-auto max-w-xl rounded-[var(--radius-md)] border border-border-gold bg-surface-elevated p-4 text-foreground-strong shadow-[var(--shadow-gold-glow)] sm:p-6"
           : "surface-light text-[#08040b]",
@@ -154,26 +156,28 @@ export function OtpVerificationPanel({
       }}
     >
       <div className="flex w-full flex-col items-center gap-4">
-        <div className="flex flex-col items-center gap-4 sm:gap-6">
-          {showBrandMark && <BrandMark variant="emblem" brand={l.brand} />}
-          <h2
-            id="otp-title"
-            className={cn(
-              "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-2xl leading-[1.3] font-bold sm:text-[32px] sm:leading-normal",
-              dark ? "text-foreground-strong" : "text-[#08040b]",
-            )}
-          >
-            {l.verificationTitle}
-          </h2>
-          <p
-            className={cn(
-              "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] max-w-[504px] text-base leading-6 sm:text-xl sm:leading-8",
-              dark ? "text-foreground-muted" : "text-[#5a5a5abf]",
-            )}
-          >
-            {l.subtitle}
-          </p>
-        </div>
+        {showHeader && (
+          <div className="flex flex-col items-center gap-4 sm:gap-6">
+            {showBrandMark && <BrandMark variant="emblem" brand={l.brand} />}
+            <h2
+              id="otp-title"
+              className={cn(
+                "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-2xl leading-[1.3] font-bold sm:text-[32px] sm:leading-normal",
+                dark ? "text-foreground-strong" : "text-[#08040b]",
+              )}
+            >
+              {l.verificationTitle}
+            </h2>
+            <p
+              className={cn(
+                "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] max-w-[504px] text-base leading-6 sm:text-xl sm:leading-8",
+                dark ? "text-foreground-muted" : "text-[#5a5a5abf]",
+              )}
+            >
+              {l.subtitle}
+            </p>
+          </div>
+        )}
         <div className="flex w-full flex-col items-center gap-6 sm:gap-10 sm:pt-8">
           <div className="flex w-full max-w-[506px] flex-col items-center gap-4 sm:gap-6">
             <OtpCodeInput
