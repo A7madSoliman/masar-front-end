@@ -7,4 +7,4 @@ export {
   type PackageHandoff,
   type PackageId,
   type SearchHandoff,
-} from "./handoff";
+} from "./model/handoff";

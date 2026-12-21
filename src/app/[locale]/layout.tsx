@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import "@/app/globals.css";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { MarketingMotionProvider } from "@/features/marketing/components/motion-primitives";
+import { MarketingMotionProvider } from "@/components/ui/motion-primitives";
 import { fontVariablesClassName } from "@/lib/fonts";
 import { getLocaleDirection, routing } from "@/lib/i18n/routing";
 

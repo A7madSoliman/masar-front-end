@@ -9,7 +9,7 @@ import {
 } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Container } from "@/components/ui/container";
-import { BookingJourney } from "@/features/booking/booking-journey";
+import { BookingJourney } from "@/features/booking/components/booking-journey";
 import { getLocaleAlternates } from "@/lib/i18n/metadata";
 import { routing } from "@/lib/i18n/routing";
 
