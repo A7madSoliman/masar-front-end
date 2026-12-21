@@ -441,8 +441,12 @@ test.describe("MASAR Marketing Website", () => {
     await page.goto("/ar");
     const header = page.getByRole("banner");
     const links = header.getByRole("navigation").getByRole("list");
-    await expect(links).toHaveCSS("gap", "32px");
-    await expect(links).toHaveCSS("width", "743px");
+    await expect(links).toHaveCSS("gap", "24px");
+    const navBox = await links.boundingBox();
+    expect(navBox).not.toBeNull();
+    expect(Math.round(navBox!.width)).toBe(553);
+    const headerContainer = await header.locator(":scope > div").boundingBox();
+    expect(headerContainer?.width).toBe(1280);
     await expect(header.locator('a[href="/ar/login"]')).toHaveCSS(
       "background-color",
       "rgb(195, 151, 84)",
@@ -465,7 +469,7 @@ test.describe("MASAR Marketing Website", () => {
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const [width, header, hero, bar] of [
-      [1440, 100, 606, 72],
+      [1440, 76, 606, 72],
       [400, 64, 724, 356],
     ] as const) {
       await page.setViewportSize({ width, height: 900 });
@@ -684,7 +688,7 @@ test.describe("MASAR Marketing Website", () => {
       await expect(header).toHaveCSS("background-color", "rgb(0, 0, 0)");
       const headerBox = await header.boundingBox();
       expect(headerBox).not.toBeNull();
-      expect(Math.round(headerBox!.height)).toBe(100);
+      expect(Math.round(headerBox!.height)).toBe(76);
       await expect(header.locator("details > summary")).toBeVisible();
       await expect(
         header.getByRole("link", { name: activeName }),

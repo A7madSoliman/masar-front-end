@@ -143,6 +143,37 @@ test("login cross-links reach localized forgot password and signup", async ({
   await expect(page).toHaveURL(/\/en\/signup$/);
 });
 
+test("login card fits above the fold on laptop viewports across all locales", async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [1366, 768],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const [locale, labels] of Object.entries({
+      ar: ar.auth,
+      en: en.auth,
+      fr: fr.auth,
+    })) {
+      await page.goto(`/${locale}/login`);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(
+        labels.login.title,
+      );
+      const card = page.locator("[data-auth-card]");
+      const box = await card.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(height);
+      await expect(
+        card.getByRole("button", { name: labels.login.submit, exact: true }),
+      ).toBeVisible();
+      await expect(card.getByText(labels.login.noAccount)).toBeVisible();
+      await checkWidth(page);
+    }
+  }
+});
+
 test("Arabic login at 375px has zero horizontal overflow across states", async ({
   page,
 }) => {
