@@ -4,6 +4,8 @@ import {
   OTP_SECONDS,
   passwordsMatch,
   simulateAccess,
+  simulatePasswordReset,
+  simulateRecoveryRequest,
   validEmail,
   validPassword,
   validPhone,
@@ -66,4 +68,21 @@ it("rejects even the correct code at the exact expiry boundary", () => {
   expect(checkCode("123456", deadline)).toBeNull();
   vi.advanceTimersByTime(1);
   expect(checkCode("123456", deadline)).toBe("expired");
+});
+
+it("delays password recovery request and reset simulations by 300 ms", async () => {
+  vi.useFakeTimers();
+  const settled = vi.fn();
+  const requests = [
+    simulateRecoveryRequest("user@example.com"),
+    simulateRecoveryRequest("error@example.com"),
+    simulateRecoveryRequest("not-an-email"),
+    simulatePasswordReset(),
+  ];
+  for (const request of requests) void request.then(settled);
+  await vi.advanceTimersByTimeAsync(299);
+  expect(settled).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(settled).toHaveBeenCalledTimes(requests.length);
+  expect(await Promise.all(requests)).toEqual([true, false, false, true]);
 });
