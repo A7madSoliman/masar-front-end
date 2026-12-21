@@ -12,7 +12,7 @@
    - **MASAR-007A**: Homepage and Shared Layout — completed.
    - **MASAR-007B**: Remaining Marketing Pages (About, Services, Corporate, Experience, Contact, Legal) and booking form privacy hardening (`MASAR-007B-01` through `MASAR-007B-07`) — completed. All marketing and legal pages are implemented, visually approved, independently reviewed and merged; production legal approval of Terms and Privacy copy remains a pending pre-launch requirement.
 8. [Booking system](BOOKING.md) — simulated journey complete through **MASAR-008D** and Booking UI/UX refinement (**Approved** human visual sign-off) before authentication.
-9. Authentication — **MASAR-009A** implements simulated standalone registration and **MASAR-009B** implements the shared authentication card shell and simulated standalone login.
+9. Authentication — **MASAR-009A** implements simulated standalone registration, **MASAR-009B** implements the shared authentication card shell and simulated standalone login, and **MASAR-009C** implements the 4-step standalone password recovery flow and wires `/login` to `/forgot-password`.
 10. Corporate dashboard.
 11. Quality and optimization.
 12. Portfolio and delivery.
@@ -31,6 +31,7 @@ Apply the [engineering standards](CONSTITUTION.md) at every milestone. Testing i
 ## Authentication
 
 - **MASAR-009A** — **Implemented** — Localized `/signup` with email, phone, password confirmation, a simulated email verification dialog and a simulated Google shortcut, aligned to the Figma signup desktop/mobile and OTP modal references. [Shared auth controls](../src/features/auth/) also power the inline booking gateway. No real accounts or persistent sessions. Human visual and functional acceptance is pending.
-- **MASAR-009B** — **Implemented** — Shared `AuthCardShell` and standalone localized `/login` with simulated email and Google sign-in (no OTP), React-state-only remember-me, an inline forgot-password note, accessible inline errors and a simulated signed-in success state. Password recovery remains upcoming. Human visual and functional acceptance is pending.
+- **MASAR-009B** — **Implemented** (**Approved** human visual and functional acceptance) — Shared `AuthCardShell` and standalone localized `/login` with simulated email and Google sign-in (no OTP), React-state-only remember-me, accessible inline errors and a simulated signed-in success state.
+- **MASAR-009C** — **Implemented** — Standalone localized 4-step `/forgot-password` recovery flow (email request, inline 6-digit OTP verification, new password + confirmation, and gold-seal success state returning to `/login`) reusing `AuthCardShell`, `OtpVerificationPanel` and `PasswordInput`, with `/login`'s `"Forgot password?"` control wired directly to `/forgot-password`. No real emails, password updates, or URL/storage writes. Human visual and functional acceptance is pending.
 
 **Open** — Placement of the [personal account and platform admin milestones](PRODUCT.md#approved-future-modules) in the wider sequence.
