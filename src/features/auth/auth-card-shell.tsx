@@ -100,7 +100,7 @@ export function AuthCardShell({
       <div
         data-auth-card
         className={cn(
-          "flex w-full flex-col items-center gap-2 rounded-[20px] bg-white px-4 py-6 text-center text-[#191c1d] sm:gap-8 sm:rounded-[16px] sm:border-[0.5px] sm:border-solid sm:border-[#d9d9d9] sm:px-6 sm:py-10 sm:shadow-[0_2px_7.5px_rgba(0,0,0,0.05)]",
+          "surface-light flex w-full flex-col items-center gap-2 rounded-[20px] bg-white px-4 py-6 text-center text-[#191c1d] sm:gap-8 sm:rounded-[16px] sm:border-[0.5px] sm:border-solid sm:border-[#d9d9d9] sm:px-6 sm:py-10 sm:shadow-[0_2px_7.5px_rgba(0,0,0,0.05)]",
           cardClassName,
         )}
       >
