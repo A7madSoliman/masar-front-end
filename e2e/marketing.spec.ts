@@ -458,7 +458,7 @@ test.describe("MASAR Marketing Website", () => {
     await expect(selector).toBeFocused();
     await page.setViewportSize({ width: 1024, height: 900 });
     const logoBox = await header.locator('a[href="/ar"]').first().boundingBox();
-    expect(Math.round(logoBox!.x)).toBe(32);
+    expect(Math.round(logoBox!.x + logoBox!.width)).toBe(1024 - 32);
     await page.setViewportSize({ width: 400, height: 900 });
     await expect(selector).toBeHidden();
     const menu = header.getByRole("button");
@@ -620,7 +620,7 @@ test.describe("MASAR Marketing Website", () => {
       expect(laptopBox).not.toBeNull();
       expect(Math.round(laptopBox!.width)).toBe(expectedLaptopWidth);
       if (width === 1440) {
-        const headingBox = await section.getByRole("heading").boundingBox();
+        const headingBox = await section.locator("h2").boundingBox();
         expect(headingBox).not.toBeNull();
         expect(laptopBox!.x + laptopBox!.width).toBeLessThan(headingBox!.x);
       }
