@@ -311,9 +311,15 @@
  * Tablet (768px - 1023px)
  * ========================================================================== */
 
+@media (min-width: 640px) {
+  .inner {
+    padding-inline: 24px;
+  }
+}
+
 @media (min-width: 768px) and (max-width: 1023px) {
   .inner {
-    padding: 40px 32px;
+    padding: 40px 24px;
   }
 
   .main,

@@ -5,7 +5,7 @@
   .row {
     height: var(--site-header-height);
     min-height: var(--site-header-height);
-    padding: 8px 16px;
+    padding-block: 8px;
     flex-wrap: nowrap;
   }
   .actions {
@@ -16,7 +16,7 @@
   }
   @media (min-width: 80rem) {
     .row {
-      padding: 8px 32px;
+      padding-block: 8px;
       gap: clamp(16px, 2.25vw, 32px);
     }
     .row > a {

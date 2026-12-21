@@ -131,8 +131,12 @@
   }
   .solutions,
   .section {
-    width: min(100% - 64px, var(--site-container-max));
+    width: min(100%, var(--site-container-max));
     margin-top: 80px;
+  }
+
+  .section {
+    padding-inline: 32px;
   }
   .solutions {
     padding: 40px 32px;

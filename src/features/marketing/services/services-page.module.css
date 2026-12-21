@@ -249,7 +249,7 @@
   }
   .catalog,
   .details {
-    width: min(100% - 64px, var(--site-container-max));
+    width: min(100%, var(--site-container-max));
     padding-inline: 32px;
   }
   .catalog {
