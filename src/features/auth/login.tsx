@@ -45,7 +45,6 @@ export function Login({ labels }: { labels: AuthLabels }) {
   const [phase, setPhase] = useState<Phase>("editing");
   const [errors, setErrors] = useState<Errors>({});
   const [remember, setRemember] = useState(true);
-  const [recoveryNote, setRecoveryNote] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const busy = phase === "login" || phase === "google";
   const success = phase === "success";
@@ -90,7 +89,7 @@ export function Login({ labels }: { labels: AuthLabels }) {
       subtitle={success ? labels.login.successBody : labels.login.subtitle}
       headingRef={heading}
       variant={success ? "status" : "form"}
-      headingClassName={loginHeading}
+      headingClassName={success ? undefined : loginHeading}
       cardClassName="gap-6 sm:gap-8"
       footer={
         success ? undefined : (
@@ -148,41 +147,25 @@ export function Login({ labels }: { labels: AuthLabels }) {
                   placeholder={labels.passwordPlaceholder}
                 />
               </FormField>
-              <div className="w-full space-y-3">
-                <div className="flex w-full items-center justify-between gap-3">
-                  <div className="-my-3 [&_label]:gap-2">
-                    <Checkbox
-                      id="remember"
-                      checked={remember}
-                      onChange={(event) => setRemember(event.target.checked)}
-                      label={
-                        <span className="[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] block text-base leading-7 font-normal text-black sm:text-lg sm:font-medium sm:leading-7">
-                          {labels.login.remember}
-                        </span>
-                      }
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    aria-expanded={recoveryNote}
-                    aria-controls={
-                      recoveryNote ? "login-recovery-note" : undefined
+              <div className="flex w-full items-center justify-between gap-3">
+                <div className="-my-3 [&_label]:gap-2">
+                  <Checkbox
+                    id="remember"
+                    checked={remember}
+                    onChange={(event) => setRemember(event.target.checked)}
+                    label={
+                      <span className="[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] block text-base leading-7 font-normal text-black sm:text-lg sm:font-medium sm:leading-7">
+                        {labels.login.remember}
+                      </span>
                     }
-                    onClick={() => setRecoveryNote((visible) => !visible)}
-                    className="cursor-pointer rounded-sm text-start [text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-base leading-6 font-bold text-[#c39754] hover:underline sm:text-lg sm:leading-5"
-                  >
-                    {labels.login.forgot}
-                  </button>
+                  />
                 </div>
-                {recoveryNote && (
-                  <p
-                    id="login-recovery-note"
-                    role="status"
-                    className="w-full rounded-[var(--radius-sm)] border border-[#e5e7eb] bg-[#f8f9fb] px-4 py-3 text-start text-sm leading-5 text-[#5b5f62]"
-                  >
-                    {labels.login.forgotNote}
-                  </p>
-                )}
+                <Link
+                  href="/forgot-password"
+                  className="rounded-sm text-start [text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-base leading-6 font-bold text-[#c39754] hover:underline sm:text-lg sm:leading-5"
+                >
+                  {labels.login.forgot}
+                </Link>
               </div>
             </div>
             {phase === "failed" && (

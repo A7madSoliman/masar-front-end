@@ -596,12 +596,22 @@
       "subtitle": "Sign in to access your bookings and manage your trip details with ease.",
       "remember": "Remember me",
       "forgot": "Forgot password?",
-      "forgotNote": "Password recovery will be available in an upcoming milestone. No recovery email was sent.",
       "submit": "Sign in",
       "noAccount": "Don’t have an account?",
       "createAccount": "Create account",
       "success": "Sign-in simulation complete",
       "successBody": "You can now try booking. No account or signed-in session was created."
+    },
+    "recovery": {
+      "metaTitle": "Reset password",
+      "metaDescription": "Verify your email address and set a new password for your MASAR account.",
+      "title": "Forgot password?",
+      "subtitle": "Enter your email address to receive a verification code.",
+      "sendCode": "Send code",
+      "resetTitle": "Reset password",
+      "resetSubtitle": "Enter your new password and confirm it to update your account.",
+      "successTitle": "Password reset successfully",
+      "backToLogin": "Sign in"
     }
   }
 }
