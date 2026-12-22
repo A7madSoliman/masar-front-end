@@ -18,6 +18,8 @@ export type CorporateRole = "admin" | "employee";
 export interface Organization {
   id: string;
   name: string;
+  /** Simulated tax identifier shown on corporate statements only. */
+  taxId: string;
 }
 
 export interface CorporateMember {
@@ -62,4 +64,31 @@ export interface CorporateTrip {
   /** Whole illustrative US dollars, formatted with `formatIllustrativeUsd`. */
   fareUsd: number;
   bookedAt: string;
+}
+
+/** Monthly corporate expense statement cycle derived from the statement month. */
+export type ExpenseStatementCycle = "current" | "closed";
+
+/** `STM-YYYY-MM` prepaid monthly statement identifier. */
+export type ExpenseStatementId = `STM-${string}`;
+
+/**
+ * A prepaid monthly expense statement aggregated purely from the
+ * organization's trips booked in the statement month. Every trip is paid
+ * online at booking, so no postpaid balance exists.
+ */
+export interface ExpenseStatement {
+  id: ExpenseStatementId;
+  month: string;
+  organizationId: Organization["id"];
+  periodStart: string;
+  periodEnd: string;
+  issuedAt: string;
+  cycle: ExpenseStatementCycle;
+  paymentStatus: PaymentStatus;
+  tripCount: number;
+  completedCount: number;
+  cancelledCount: number;
+  totalPaidUsd: number;
+  trips: CorporateTrip[];
 }

@@ -11,6 +11,7 @@ export const STATEMENT_MONTH = "2026-12";
 export const ORGANIZATION: Organization = {
   id: "org_nukhba_01",
   name: "Nukhba Executive Group",
+  taxId: "123-456-789",
 };
 
 export const MEMBERS: readonly CorporateMember[] = [

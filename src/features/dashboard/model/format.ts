@@ -33,6 +33,50 @@ export function fillTemplate(
   );
 }
 
+/** Formats a UTC ISO instant as a calendar date for statement metadata. */
+export function formatStatementDate(locale: AppLocale, iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+
+  return new Intl.DateTimeFormat(INTL_LOCALE_BY_APP_LOCALE[locale], {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+/**
+ * Formats the inclusive UTC date range covered by a statement month, such as
+ * "December 1 – 31, 2026". Uses UTC so the range never shifts across timezones.
+ */
+export function formatStatementPeriodRange(
+  locale: AppLocale,
+  month: string = STATEMENT_MONTH,
+): string {
+  const [year, monthNumber] = month.split("-").map(Number);
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(monthNumber) ||
+    monthNumber! < 1 ||
+    monthNumber! > 12
+  ) {
+    return month;
+  }
+
+  const start = new Date(Date.UTC(year!, monthNumber! - 1, 1));
+  const end = new Date(Date.UTC(year!, monthNumber!, 0));
+
+  return new Intl.DateTimeFormat(INTL_LOCALE_BY_APP_LOCALE[locale], {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).formatRange(start, end);
+}
+
 /** Locale-aware count without currency. */
 export function formatCount(value: number, locale: AppLocale): string {
   return new Intl.NumberFormat(locale).format(value);
