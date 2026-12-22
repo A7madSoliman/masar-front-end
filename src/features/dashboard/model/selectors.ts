@@ -1,7 +1,8 @@
-import type {
-  CorporateRole,
-  CorporateTrip,
-  TripLifecycleStatus,
+import {
+  TRIP_LIFECYCLE_STATUSES,
+  type CorporateRole,
+  type CorporateTrip,
+  type TripLifecycleStatus,
 } from "./types";
 import {
   MEMBERS,
@@ -16,6 +17,54 @@ export interface TripSummary {
   activeTrips: number;
   completedTrips: number;
   monthlyPaidSpendUsd: number;
+}
+
+export const BOOKING_MONTHS = [STATEMENT_MONTH, "2026-11"] as const;
+
+export type BookingMonth = (typeof BOOKING_MONTHS)[number];
+
+export const TRIP_STATUS_FILTERS = ["all", ...TRIP_LIFECYCLE_STATUSES] as const;
+
+export type TripStatusFilter = (typeof TRIP_STATUS_FILTERS)[number];
+
+export interface TripFilters {
+  month: BookingMonth | "all";
+  status: TripStatusFilter;
+  query: string;
+}
+
+export const DEFAULT_TRIP_FILTERS: TripFilters = {
+  month: STATEMENT_MONTH,
+  status: "all",
+  query: "",
+};
+
+export function hasActiveTripFilters(filters: TripFilters): boolean {
+  return (
+    filters.month !== DEFAULT_TRIP_FILTERS.month ||
+    filters.status !== DEFAULT_TRIP_FILTERS.status ||
+    filters.query.trim() !== ""
+  );
+}
+
+function sortNewestFirst(trips: readonly CorporateTrip[]): CorporateTrip[] {
+  return [...trips].sort(
+    (a, b) =>
+      b.bookedAt.localeCompare(a.bookedAt) ||
+      b.reference.localeCompare(a.reference),
+  );
+}
+
+function tenantScopedTrips(
+  role: CorporateRole,
+  trips: readonly CorporateTrip[],
+): CorporateTrip[] {
+  const memberId = ROLE_MEMBER_ID[role];
+  return trips.filter(
+    (trip) =>
+      trip.organizationId === ORGANIZATION.id &&
+      (role === "admin" || trip.requesterId === memberId),
+  );
 }
 
 /** Booked and in-progress trips are active; completed and cancelled are not. */
@@ -36,13 +85,9 @@ export function statementTrips(
   trips: readonly CorporateTrip[] = TRIPS,
   month: string = STATEMENT_MONTH,
 ): CorporateTrip[] {
-  return trips
-    .filter((trip) => trip.bookedAt.startsWith(month))
-    .sort(
-      (a, b) =>
-        b.bookedAt.localeCompare(a.bookedAt) ||
-        b.reference.localeCompare(a.reference),
-    );
+  return sortNewestFirst(
+    trips.filter((trip) => trip.bookedAt.startsWith(month)),
+  );
 }
 
 /**
@@ -54,9 +99,61 @@ export function scopedTrips(
   trips: readonly CorporateTrip[] = TRIPS,
   month: string = STATEMENT_MONTH,
 ): CorporateTrip[] {
+  return sortNewestFirst(
+    tenantScopedTrips(role, trips).filter((trip) =>
+      trip.bookedAt.startsWith(month),
+    ),
+  );
+}
+
+/** Every trip visible to the active role across all booking months. */
+export function roleScopedTrips(
+  role: CorporateRole,
+  trips: readonly CorporateTrip[] = TRIPS,
+): CorporateTrip[] {
+  return sortNewestFirst(tenantScopedTrips(role, trips));
+}
+
+/**
+ * Applies the role boundary before any in-memory booking-month, lifecycle
+ * status or text filter. Search text is never serialized into URLs or storage.
+ */
+export function filterTrips(
+  role: CorporateRole,
+  filters: TripFilters = DEFAULT_TRIP_FILTERS,
+  trips: readonly CorporateTrip[] = TRIPS,
+): CorporateTrip[] {
+  const query = filters.query.trim().toLowerCase();
+  return roleScopedTrips(role, trips).filter((trip) => {
+    if (filters.month !== "all" && !trip.bookedAt.startsWith(filters.month)) {
+      return false;
+    }
+    if (filters.status !== "all" && trip.status !== filters.status) {
+      return false;
+    }
+    if (!query) {
+      return true;
+    }
+    return [
+      trip.reference,
+      trip.passengerName,
+      trip.requesterName,
+      trip.from,
+      trip.to,
+    ].some((value) => value.toLowerCase().includes(query));
+  });
+}
+
+/** Finds a trip only when it is authorized for the simulated role. */
+export function findAuthorizedTrip(
+  role: CorporateRole,
+  tripId: string,
+  trips: readonly CorporateTrip[] = TRIPS,
+): CorporateTrip | undefined {
   const memberId = ROLE_MEMBER_ID[role];
-  return statementTrips(trips, month).filter(
+  return trips.find(
     (trip) =>
+      trip.id === tripId &&
       trip.organizationId === ORGANIZATION.id &&
       (role === "admin" || trip.requesterId === memberId),
   );

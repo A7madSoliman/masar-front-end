@@ -1,3 +1,5 @@
+import type { Service, VehicleClassId } from "@/features/booking";
+
 /** Trip lifecycle shown in the corporate workspace. Payment is a separate concern. */
 export const TRIP_LIFECYCLE_STATUSES = [
   "booked",
@@ -49,6 +51,14 @@ export interface CorporateTrip {
   to: string;
   status: TripLifecycleStatus;
   paymentStatus: PaymentStatus;
+  /** Scheduled pickup instant in UTC; display it in the Africa/Cairo timezone. */
+  scheduledAt: string;
+  service: Service;
+  vehicleClassId: VehicleClassId;
+  /** Only present when the scheduled trip was confirmed with a specific model. */
+  vehicleModel?: string;
+  /** Unique individual prepaid receipt reference for the trip. */
+  receiptReference: string;
   /** Whole illustrative US dollars, formatted with `formatIllustrativeUsd`. */
   fareUsd: number;
   bookedAt: string;

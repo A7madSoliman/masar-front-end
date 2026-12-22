@@ -1,6 +1,12 @@
 import type { AppLocale } from "@/lib/i18n/routing";
 import { STATEMENT_MONTH } from "./fixtures";
 
+const INTL_LOCALE_BY_APP_LOCALE: Record<AppLocale, string> = {
+  ar: "ar-u-nu-latn",
+  en: "en-US-u-nu-latn",
+  fr: "fr-FR-u-nu-latn",
+};
+
 /**
  * Formats the statement month with the active locale. Uses UTC so the label is
  * identical on every machine and in every timezone.
@@ -30,4 +36,22 @@ export function fillTemplate(
 /** Locale-aware count without currency. */
 export function formatCount(value: number, locale: AppLocale): string {
   return new Intl.NumberFormat(locale).format(value);
+}
+
+/** Formats a UTC ISO instant for display in the Cairo (Africa/Cairo) timezone. */
+export function formatTripDateTime(iso: string, locale: AppLocale): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+
+  return new Intl.DateTimeFormat(INTL_LOCALE_BY_APP_LOCALE[locale], {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Africa/Cairo",
+  }).format(date);
 }

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { fillTemplate, formatCount, formatStatementMonth } from "./format";
+import {
+  fillTemplate,
+  formatCount,
+  formatStatementMonth,
+  formatTripDateTime,
+} from "./format";
 
 describe("dashboard formatting", () => {
   it("formats the statement month in UTC for each locale", () => {
@@ -30,5 +35,22 @@ describe("dashboard formatting", () => {
   it("formats counts with grouping", () => {
     expect(formatCount(1234, "en")).toBe("1,234");
     expect(formatCount(0, "en")).toBe("0");
+  });
+
+  it("formats trip instants in the Africa/Cairo timezone with Latin digits", () => {
+    expect(formatTripDateTime("2026-12-18T06:00:00Z", "en")).toContain(
+      "Dec 18, 2026",
+    );
+    expect(formatTripDateTime("2026-12-18T06:00:00Z", "en")).toContain("08:00");
+
+    const french = formatTripDateTime("2026-12-18T06:00:00Z", "fr");
+    expect(french).toContain("déc.");
+    expect(french).toContain("08:00");
+
+    const arabic = formatTripDateTime("2026-12-18T06:00:00Z", "ar");
+    expect(arabic).toContain("2026");
+    expect(arabic).toContain("08:00");
+
+    expect(formatTripDateTime("not-a-date", "en")).toBe("not-a-date");
   });
 });
