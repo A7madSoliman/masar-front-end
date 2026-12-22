@@ -629,6 +629,7 @@
       "soon": "Soon",
       "greeting": "Welcome, {organization}",
       "subtitle": "Monthly overview · {month}",
+      "tripsSubtitle": "Trips · Prepaid bookings",
       "createTrip": "Create new trip",
       "openMenu": "Open workspace menu",
       "closeMenu": "Close workspace menu",
@@ -638,6 +639,88 @@
       "roleAdmin": "Corporate admin",
       "roleEmployee": "Corporate employee",
       "roleNote": "Frontend preview only. Backend authorization enforces tenant and role boundaries."
+    },
+    "trips": {
+      "metaTitle": "Corporate trips",
+      "metaDescription": "Browse and filter your organization's MASAR trips and open prepaid trip details in a simulated corporate workspace.",
+      "title": "All trips",
+      "employeeTitle": "My trips",
+      "resultCount": "Showing {count} trips",
+      "filters": {
+        "label": "Filter trips",
+        "month": "Booking month",
+        "allMonths": "All months",
+        "status": "Trip status",
+        "allStatuses": "All statuses",
+        "search": "Search trips",
+        "searchPlaceholder": "Ref, name or route",
+        "reset": "Reset filters"
+      },
+      "table": {
+        "caption": "Corporate trips",
+        "reference": "Trip reference",
+        "passenger": "Passenger",
+        "from": "From",
+        "to": "To",
+        "status": "Trip status",
+        "fare": "Paid fare",
+        "details": "Details",
+        "detailsFor": "View details for {reference}",
+        "bookedBy": "Booked by {name}"
+      },
+      "card": {
+        "viewDetails": "View details",
+        "viewDetailsFor": "View details for {reference}"
+      },
+      "status": {
+        "booked": "Booked",
+        "inProgress": "In progress",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "paymentStatus": {
+        "paid": "Paid online"
+      },
+      "service": {
+        "pointToPoint": "Point to point",
+        "hourly": "Hourly"
+      },
+      "vehicleClasses": {
+        "executive-sedan": "Executive Sedan",
+        "luxury-sedan": "First-Class Sedan",
+        "executive-suv": "Executive SUV & MPV"
+      },
+      "loading": "Loading corporate trips…",
+      "emptyTitle": "No trips yet",
+      "emptyDescription": "Your organization's trips will appear here after the first booking.",
+      "noMatchesTitle": "No matching trips",
+      "noMatchesDescription": "Try another month, status or search term, or reset the filters.",
+      "errorTitle": "We couldn't load your trips",
+      "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR account manager.",
+      "simulationNote": "Simulated corporate data. No real bookings, payments or personal data are shown.",
+      "detail": {
+        "title": "Trip details",
+        "close": "Close trip details",
+        "reference": "Trip reference",
+        "receiptReference": "Receipt reference",
+        "tripStatus": "Trip status",
+        "paymentStatus": "Payment status",
+        "fare": "Paid fare",
+        "route": "Route",
+        "from": "From",
+        "to": "To",
+        "schedule": "Schedule",
+        "scheduledAt": "Scheduled pickup",
+        "bookedAt": "Booked on",
+        "cairoTime": "Cairo time",
+        "service": "Service",
+        "vehicle": "Vehicle",
+        "people": "People",
+        "passenger": "Passenger",
+        "requester": "Booking contact / requester",
+        "bookedForSomeoneElse": "Booked for someone else",
+        "policyNote": "Schedule changes or cancellations are handled through your MASAR concierge."
+      }
     },
     "overview": {
       "title": "Overview",
@@ -654,7 +737,6 @@
       },
       "recentTrips": "Recent trips",
       "viewAllTrips": "View all trips",
-      "comingSoon": "Soon",
       "table": {
         "caption": "Recent corporate trips",
         "reference": "Trip reference",

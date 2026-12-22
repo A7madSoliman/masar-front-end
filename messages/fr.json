@@ -629,6 +629,7 @@
       "soon": "Bientôt",
       "greeting": "Bienvenue, {organization}",
       "subtitle": "Aperçu mensuel · {month}",
+      "tripsSubtitle": "Trajets · Réservations prépayées",
       "createTrip": "Créer un trajet",
       "openMenu": "Ouvrir le menu de l’espace de travail",
       "closeMenu": "Fermer le menu de l’espace de travail",
@@ -638,6 +639,88 @@
       "roleAdmin": "Administrateur entreprise",
       "roleEmployee": "Employé entreprise",
       "roleNote": "Aperçu frontend uniquement. L’autorisation côté serveur applique les limites de l’entreprise et du rôle."
+    },
+    "trips": {
+      "metaTitle": "Trajets entreprise",
+      "metaDescription": "Parcourez et filtrez les trajets MASAR de votre entreprise et ouvrez les détails des trajets prépayés dans un espace de travail simulé.",
+      "title": "Tous les trajets",
+      "employeeTitle": "Mes trajets",
+      "resultCount": "Affichage de {count} trajets",
+      "filters": {
+        "label": "Filtrer les trajets",
+        "month": "Mois de réservation",
+        "allMonths": "Tous les mois",
+        "status": "Statut du trajet",
+        "allStatuses": "Tous les statuts",
+        "search": "Rechercher des trajets",
+        "searchPlaceholder": "Réf, nom ou trajet",
+        "reset": "Réinitialiser"
+      },
+      "table": {
+        "caption": "Trajets de l’entreprise",
+        "reference": "Référence",
+        "passenger": "Passager",
+        "from": "De",
+        "to": "Vers",
+        "status": "Statut",
+        "fare": "Tarif payé",
+        "details": "Détails",
+        "detailsFor": "Afficher les détails de {reference}",
+        "bookedBy": "Réservé par {name}"
+      },
+      "card": {
+        "viewDetails": "Voir les détails",
+        "viewDetailsFor": "Voir les détails de {reference}"
+      },
+      "status": {
+        "booked": "Réservé",
+        "inProgress": "En cours",
+        "completed": "Terminé",
+        "cancelled": "Annulé"
+      },
+      "paymentStatus": {
+        "paid": "Payé en ligne"
+      },
+      "service": {
+        "pointToPoint": "Point à point",
+        "hourly": "À l’heure"
+      },
+      "vehicleClasses": {
+        "executive-sedan": "Berline exécutive",
+        "luxury-sedan": "Berline de prestige",
+        "executive-suv": "SUV & Van exécutif"
+      },
+      "loading": "Chargement des trajets de l’entreprise…",
+      "emptyTitle": "Aucun trajet pour le moment",
+      "emptyDescription": "Les trajets de votre entreprise apparaîtront ici après la première réservation.",
+      "noMatchesTitle": "Aucun trajet correspondant",
+      "noMatchesDescription": "Essayez un autre mois, statut ou terme de recherche, ou réinitialisez les filtres.",
+      "errorTitle": "Impossible de charger vos trajets",
+      "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
+      "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée.",
+      "detail": {
+        "title": "Détails du trajet",
+        "close": "Fermer les détails du trajet",
+        "reference": "Référence",
+        "receiptReference": "Référence du reçu",
+        "tripStatus": "Statut du trajet",
+        "paymentStatus": "Statut du paiement",
+        "fare": "Tarif payé",
+        "route": "Itinéraire",
+        "from": "De",
+        "to": "Vers",
+        "schedule": "Horaire",
+        "scheduledAt": "Prise en charge prévue",
+        "bookedAt": "Réservé le",
+        "cairoTime": "Heure du Caire",
+        "service": "Service",
+        "vehicle": "Véhicule",
+        "people": "Personnes",
+        "passenger": "Passager",
+        "requester": "Contact de réservation / demandeur",
+        "bookedForSomeoneElse": "Réservé pour une autre personne",
+        "policyNote": "Les modifications d’horaire ou les annulations passent par votre service conciergerie MASAR."
+      }
     },
     "overview": {
       "title": "Vue d’ensemble",
@@ -654,7 +737,6 @@
       },
       "recentTrips": "Trajets récents",
       "viewAllTrips": "Voir tous les trajets",
-      "comingSoon": "Bientôt",
       "table": {
         "caption": "Trajets récents de l’entreprise",
         "reference": "Référence",

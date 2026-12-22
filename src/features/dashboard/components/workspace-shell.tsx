@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { Link } from "@/lib/i18n/navigation";
+import { Link, usePathname } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { stageBookingHandoff } from "@/features/booking";
 import { fillTemplate, formatStatementMonth } from "../model/format";
@@ -36,6 +36,7 @@ function WorkspaceFrame({
   locale,
 }: WorkspaceShellProps) {
   const { role, setRole } = useWorkspaceRole();
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const drawerId = useId();
 
@@ -53,9 +54,12 @@ function WorkspaceFrame({
   const greeting = fillTemplate(labels.greeting, {
     organization: ORGANIZATION.name,
   });
-  const subtitle = fillTemplate(labels.subtitle, {
-    month: formatStatementMonth(locale),
-  });
+  const subtitle =
+    pathname === "/dashboard/trips"
+      ? labels.tripsSubtitle
+      : fillTemplate(labels.subtitle, {
+          month: formatStatementMonth(locale),
+        });
 
   return (
     <div className="surface-ivory flex min-h-dvh bg-surface-ivory text-foreground">

@@ -1,11 +1,27 @@
 // @vitest-environment jsdom
 
+import type { ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { CorporateOverview, type OverviewData } from "./corporate-overview";
 import { WorkspaceRoleProvider } from "./workspace-role-context";
 import type { CorporateRole } from "../model/types";
+
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 
 function renderOverview(role: CorporateRole = "admin", data?: OverviewData) {
   return render(
@@ -75,5 +91,15 @@ describe("CorporateOverview", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       en.dashboard.overview.errorDescription,
     );
+  });
+
+  it("links recent trips to the live corporate trips page", () => {
+    renderOverview("admin");
+
+    const viewAll = screen.getByRole("link", {
+      name: en.dashboard.overview.viewAllTrips,
+    });
+    expect(viewAll).toHaveAttribute("href", "/dashboard/trips");
+    expect(viewAll).not.toHaveAttribute("aria-disabled");
   });
 });

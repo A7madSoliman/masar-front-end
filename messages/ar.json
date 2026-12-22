@@ -629,6 +629,7 @@
       "soon": "قريباً",
       "greeting": "مرحباً، {organization}",
       "subtitle": "نظرة شهرية · {month}",
+      "tripsSubtitle": "الرحلات · حجوزات مدفوعة مسبقاً",
       "createTrip": "إنشاء رحلة جديدة",
       "openMenu": "فتح قائمة مساحة العمل",
       "closeMenu": "إغلاق قائمة مساحة العمل",
@@ -638,6 +639,88 @@
       "roleAdmin": "مدير مؤسسي",
       "roleEmployee": "موظف مؤسسي",
       "roleNote": "معاينة للواجهة فقط. تفرض صلاحيات الخادم حدود المؤسسة والدور."
+    },
+    "trips": {
+      "metaTitle": "رحلات الشركة",
+      "metaDescription": "استعرض رحلات مؤسستك وصفِّها وافتح تفاصيل الرحلات المؤسسية المدفوعة مسبقاً داخل مساحة عمل محاكاة.",
+      "title": "جميع الرحلات",
+      "employeeTitle": "رحلاتي",
+      "resultCount": "عدد الرحلات المعروضة: {count}",
+      "filters": {
+        "label": "تصفية الرحلات",
+        "month": "شهر الحجز",
+        "allMonths": "جميع الأشهر",
+        "status": "حالة الرحلة",
+        "allStatuses": "جميع الحالات",
+        "search": "البحث في الرحلات",
+        "searchPlaceholder": "الرقم أو الاسم أو المسار",
+        "reset": "إعادة التصفية"
+      },
+      "table": {
+        "caption": "رحلات الشركة",
+        "reference": "رقم الرحلة",
+        "passenger": "المسافر",
+        "from": "من",
+        "to": "إلى",
+        "status": "حالة الرحلة",
+        "fare": "الأجرة المدفوعة",
+        "details": "التفاصيل",
+        "detailsFor": "عرض تفاصيل الرحلة {reference}",
+        "bookedBy": "حجزها {name}"
+      },
+      "card": {
+        "viewDetails": "عرض التفاصيل",
+        "viewDetailsFor": "عرض تفاصيل الرحلة {reference}"
+      },
+      "status": {
+        "booked": "محجوزة",
+        "inProgress": "جارية",
+        "completed": "مكتملة",
+        "cancelled": "ملغاة"
+      },
+      "paymentStatus": {
+        "paid": "مدفوع إلكترونياً"
+      },
+      "service": {
+        "pointToPoint": "من نقطة إلى أخرى",
+        "hourly": "بالساعة"
+      },
+      "vehicleClasses": {
+        "executive-sedan": "سيدان تنفيذية",
+        "luxury-sedan": "سيدان فاخرة",
+        "executive-suv": "دفع رباعي وفان تنفيذي"
+      },
+      "loading": "جارٍ تحميل الرحلات المؤسسية…",
+      "emptyTitle": "لا توجد رحلات بعد",
+      "emptyDescription": "ستظهر رحلات مؤسستك هنا بعد أول حجز.",
+      "noMatchesTitle": "لا توجد رحلات مطابقة",
+      "noMatchesDescription": "جرّب شهراً أو حالة أو عبارة بحث أخرى، أو أعد تعيين عوامل التصفية.",
+      "errorTitle": "تعذر تحميل الرحلات",
+      "errorDescription": "حاول مجدداً بعد قليل. إذا استمرت المشكلة، تواصل مع مدير حسابك في مسار.",
+      "simulationNote": "بيانات مؤسسية محاكاة. لا تُعرض حجوزات أو مدفوعات أو بيانات شخصية حقيقية.",
+      "detail": {
+        "title": "تفاصيل الرحلة",
+        "close": "إغلاق تفاصيل الرحلة",
+        "reference": "رقم الرحلة",
+        "receiptReference": "رقم الإيصال",
+        "tripStatus": "حالة الرحلة",
+        "paymentStatus": "حالة الدفع",
+        "fare": "الأجرة المدفوعة",
+        "route": "المسار",
+        "from": "من",
+        "to": "إلى",
+        "schedule": "الموعد",
+        "scheduledAt": "موعد الانطلاق المجدول",
+        "bookedAt": "تاريخ الحجز",
+        "cairoTime": "بتوقيت القاهرة",
+        "service": "نوع الخدمة",
+        "vehicle": "المركبة",
+        "people": "الأشخاص",
+        "passenger": "المسافر",
+        "requester": "جهة الحجز / الطالب",
+        "bookedForSomeoneElse": "تم الحجز لشخص آخر",
+        "policyNote": "تُعالج تعديلات الموعد أو الإلغاء عبر خدمة عملاء مسار."
+      }
     },
     "overview": {
       "title": "نظرة عامة",
@@ -654,7 +737,6 @@
       },
       "recentTrips": "الرحلات الأخيرة",
       "viewAllTrips": "عرض جميع الرحلات",
-      "comingSoon": "قريباً",
       "table": {
         "caption": "الرحلات المؤسسية الأخيرة",
         "reference": "رقم الرحلة",
