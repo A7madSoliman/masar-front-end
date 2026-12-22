@@ -384,9 +384,9 @@ describe("member status and Last Active Admin guardrail", () => {
       result.members.find((member) => member.id === "usr_nukhba_ops"),
     ).toMatchObject({ role: "employee", status: "active" });
     expect(getMemberSummary(result.members).activeAdmins).toBe(1);
-    expect(
-      changeMemberRole(MEMBERS, "usr_nukhba_ops", "employee"),
-    ).not.toBeUndefined();
+    expect(MEMBERS.find((member) => member.id === "usr_nukhba_ops")?.role).toBe(
+      "admin",
+    );
   });
 
   it("promotes an active employee to corporate admin", () => {
