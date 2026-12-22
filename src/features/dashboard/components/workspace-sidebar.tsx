@@ -18,14 +18,6 @@ import type { CorporateRole } from "../model/types";
 
 type ShellLabels = AppMessages["dashboard"]["shell"];
 
-function SoonBadge({ label }: { label: string }) {
-  return (
-    <span className="ms-auto rounded-[var(--radius-pill)] border border-white/15 px-2 py-0.5 text-[10px] font-medium text-white/65">
-      {label}
-    </span>
-  );
-}
-
 function RoleSwitcher({
   labels,
   role,
@@ -113,6 +105,7 @@ export function WorkspaceSidebarContent({
     pathname === "/dashboard/expenses" ||
     pathname.startsWith("/dashboard/expenses/");
   const expensesListActive = pathname === "/dashboard/expenses";
+  const membersActive = pathname === "/dashboard/members";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -190,14 +183,21 @@ export function WorkspaceSidebarContent({
               </li>
 
               <li data-workspace-nav-item="members">
-                <span
-                  aria-disabled="true"
-                  className="flex min-h-11 cursor-not-allowed items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm text-white/60"
+                <Link
+                  href="/dashboard/members"
+                  onClick={onNavigate}
+                  data-active={membersActive ? "true" : undefined}
+                  aria-current={membersActive ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-11 items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm font-medium transition-colors",
+                    membersActive
+                      ? "bg-brand-secondary text-brand-ink"
+                      : "text-white/75 hover:bg-white/10 hover:text-white",
+                  )}
                 >
                   <Users aria-hidden="true" className="size-4.5 shrink-0" />
                   <span>{labels.members}</span>
-                  <SoonBadge label={labels.soon} />
-                </span>
+                </Link>
               </li>
             </>
           ) : null}

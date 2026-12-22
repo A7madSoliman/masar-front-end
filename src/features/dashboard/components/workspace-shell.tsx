@@ -58,13 +58,16 @@ function WorkspaceFrame({
   const expensesActive =
     pathname === "/dashboard/expenses" ||
     pathname.startsWith("/dashboard/expenses/");
+  const membersActive = pathname === "/dashboard/members";
   const subtitle = tripsActive
     ? labels.tripsSubtitle
     : expensesActive
       ? labels.expensesSubtitle
-      : fillTemplate(labels.subtitle, {
-          month: formatStatementMonth(locale),
-        });
+      : membersActive
+        ? labels.membersSubtitle
+        : fillTemplate(labels.subtitle, {
+            month: formatStatementMonth(locale),
+          });
 
   return (
     <div className="surface-ivory flex min-h-dvh bg-surface-ivory text-foreground print:bg-white">

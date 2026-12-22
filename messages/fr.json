@@ -626,7 +626,6 @@
       "trips": "Trajets",
       "expenses": "Dépenses",
       "members": "Membres",
-      "soon": "Bientôt",
       "greeting": "Bienvenue, {organization}",
       "subtitle": "Aperçu mensuel · {month}",
       "tripsSubtitle": "Trajets · Réservations prépayées",
@@ -639,7 +638,8 @@
       "roleAdmin": "Administrateur entreprise",
       "roleEmployee": "Employé entreprise",
       "roleNote": "Aperçu frontend uniquement. L’autorisation côté serveur applique les limites de l’entreprise et du rôle.",
-      "expensesSubtitle": "Dépenses · Relevés mensuels prépayés"
+      "expensesSubtitle": "Dépenses · Relevés mensuels prépayés",
+      "membersSubtitle": "Membres · Accès de l’équipe et invitations"
     },
     "trips": {
       "metaTitle": "Trajets entreprise",
@@ -896,6 +896,104 @@
         "title": "Relevé introuvable",
         "description": "Nous n’avons pas trouvé ce relevé de dépenses. Choisissez un relevé dans la liste pour continuer.",
         "back": "Retour à tous les relevés"
+      }
+    },
+    "members": {
+      "metaTitle": "Membres de l’entreprise",
+      "metaDescription": "Gérez les membres, rôles, invitations et statuts de compte de votre organisation dans un espace de travail simulé.",
+      "title": "Membres",
+      "description": "Gérez l’accès de l’équipe, les rôles et les invitations de votre organisation.",
+      "invite": "Inviter un membre",
+      "loading": "Chargement des membres de l’entreprise…",
+      "resultCount": "Affichage de {count} membres",
+      "simulationNote": "Données d’entreprise simulées. Aucune invitation, aucun e-mail ni modification de compte réels ne sont envoyés.",
+      "kpi": {
+        "label": "Résumé des membres",
+        "total": "Membres totaux",
+        "active": "Actifs",
+        "pending": "En attente",
+        "disabled": "Désactivés"
+      },
+      "status": {
+        "active": "Actif",
+        "pending": "En attente",
+        "disabled": "Désactivé"
+      },
+      "roles": {
+        "admin": "Administrateur entreprise",
+        "employee": "Employé"
+      },
+      "filters": {
+        "label": "Filtrer les membres",
+        "status": "Statut",
+        "allStatuses": "Tous les statuts",
+        "search": "Rechercher des membres",
+        "searchPlaceholder": "Nom ou e-mail",
+        "reset": "Réinitialiser les filtres"
+      },
+      "table": {
+        "title": "Répertoire de l’équipe",
+        "caption": "Membres de l’entreprise",
+        "member": "Membre",
+        "role": "Rôle",
+        "trips": "Trajets",
+        "status": "Statut du compte",
+        "action": "Action",
+        "openActions": "Ouvrir les actions pour {name}"
+      },
+      "actions": {
+        "resend": "Renvoyer l’invitation",
+        "cancel": "Annuler l’invitation",
+        "makeAdmin": "Nommer administrateur entreprise",
+        "makeEmployee": "Passer au rôle Employé",
+        "disable": "Désactiver le compte",
+        "reactivate": "Réactiver le compte",
+        "lastAdminNote": "Au moins un administrateur d’entreprise actif est requis."
+      },
+      "announcements": {
+        "invited": "Invitation envoyée à {name}",
+        "resent": "Invitation renvoyée à {name}",
+        "cancelled": "Invitation de {name} annulée",
+        "madeAdmin": "Rôle de {name} modifié en Administrateur entreprise",
+        "madeEmployee": "Rôle de {name} modifié en Employé",
+        "disabled": "Compte de {name} désactivé",
+        "reactivated": "Compte de {name} réactivé"
+      },
+      "inviteDialog": {
+        "title": "Inviter un membre",
+        "close": "Fermer l’invitation",
+        "description": "Invitez un collègue dans votre espace de travail simulé. Aucun e-mail réel n’est envoyé et les comptes MASAR existants sont liés via Single Identity, sans mot de passe défini par l’administrateur.",
+        "fullName": "Nom complet",
+        "optional": "Facultatif",
+        "fullNameHint": "S’il est laissé vide, l’e-mail professionnel normalisé est affiché comme libellé du membre jusqu’à l’acceptation.",
+        "email": "E-mail professionnel",
+        "emailHint": "Nous normalisons cette adresse et la vérifions parmi les membres actifs, en attente et désactivés.",
+        "emailPlaceholder": "name@company.com",
+        "role": "Rôle",
+        "roleHint": "Les administrateurs d’entreprise gèrent les trajets, les dépenses et les membres. Les employés ne voient que leurs propres trajets.",
+        "cancel": "Annuler",
+        "submit": "Envoyer l’invitation",
+        "errors": {
+          "invalidEmail": "Saisissez une adresse e-mail professionnelle valide.",
+          "duplicateActive": "Cette adresse appartient déjà à un membre actif.",
+          "duplicatePending": "Cette adresse possède déjà une invitation en attente.",
+          "duplicateDisabled": "Cette adresse appartient à un membre désactivé. Réactivez ce compte à la place.",
+          "invalidRole": "Choisissez un rôle valide.",
+          "generic": "Impossible d’envoyer cette invitation. Vérifiez les informations et réessayez."
+        }
+      },
+      "emptyTitle": "Aucun membre pour le moment",
+      "emptyDescription": "Invitez votre premier collègue pour commencer.",
+      "noMatchesTitle": "Aucun membre correspondant",
+      "noMatchesDescription": "Essayez un autre statut ou terme de recherche, ou réinitialisez les filtres.",
+      "errorTitle": "Impossible de charger les membres",
+      "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
+      "restricted": {
+        "title": "Membres restreints",
+        "description": "Le répertoire des membres de l’entreprise est réservé aux administrateurs d’entreprise. Passez au rôle d’aperçu Administrateur entreprise pour le gérer.",
+        "note": "Le filtrage des rôles côté client est un aperçu uniquement. Le backend applique les limites d’entreprise et de rôle.",
+        "backToOverview": "Retour à la vue d’ensemble",
+        "viewTrips": "Voir les trajets"
       }
     }
   }

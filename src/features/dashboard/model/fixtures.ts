@@ -15,10 +15,55 @@ export const ORGANIZATION: Organization = {
 };
 
 export const MEMBERS: readonly CorporateMember[] = [
-  { id: "usr_nukhba_admin", name: "Layla Mansour", role: "admin" },
-  { id: "usr_nukhba_employee", name: "Omar Farouk", role: "employee" },
-  { id: "usr_nukhba_ops", name: "Hana Youssef", role: "employee" },
-  { id: "usr_nukhba_sales", name: "Karim Haddad", role: "employee" },
+  {
+    id: "usr_nukhba_admin",
+    organizationId: ORGANIZATION.id,
+    name: "Layla Mansour",
+    email: "layla.mansour@nukhba.example",
+    role: "admin",
+    status: "active",
+  },
+  {
+    id: "usr_nukhba_ops",
+    organizationId: ORGANIZATION.id,
+    name: "Hana Youssef",
+    email: "hana.youssef@nukhba.example",
+    role: "admin",
+    status: "active",
+  },
+  {
+    id: "usr_nukhba_employee",
+    organizationId: ORGANIZATION.id,
+    name: "Omar Farouk",
+    email: "omar.farouk@nukhba.example",
+    role: "employee",
+    status: "active",
+  },
+  {
+    id: "usr_nukhba_sales",
+    organizationId: ORGANIZATION.id,
+    name: "Karim Haddad",
+    email: "karim.haddad@nukhba.example",
+    role: "employee",
+    status: "active",
+  },
+  {
+    id: "usr_nukhba_pending_01",
+    organizationId: ORGANIZATION.id,
+    name: "Salma El-Sayed",
+    email: "salma.elsayed@nukhba.example",
+    role: "employee",
+    status: "pending",
+    invitedAt: "2026-12-15T09:00:00Z",
+  },
+  {
+    id: "usr_nukhba_disabled_01",
+    organizationId: ORGANIZATION.id,
+    name: "Rami Nabil",
+    email: "rami.nabil@nukhba.example",
+    role: "employee",
+    status: "disabled",
+  },
 ];
 
 /** Simulated signed-in member for each switchable role. */

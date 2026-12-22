@@ -4,7 +4,7 @@ import type * as NextNavigationModule from "next/navigation";
 import type { ReactNode } from "react";
 import type * as BookingModule from "@/features/booking";
 import type * as NavigationModule from "@/lib/i18n/navigation";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
@@ -97,11 +97,14 @@ describe("WorkspaceShell", () => {
     expect(trips).toHaveAttribute("href", "/dashboard/trips");
     expect(trips).not.toHaveAttribute("aria-disabled");
     expect(
-      container.querySelector("[data-workspace-nav-item='expenses']"),
-    ).not.toBeNull();
-    expect(
-      container.querySelector("[data-workspace-nav-item='members']"),
-    ).not.toBeNull();
+      container.querySelector("[data-workspace-nav-item='expenses'] a"),
+    ).toHaveAttribute("href", "/dashboard/expenses");
+    const members = container.querySelector(
+      "[data-workspace-nav-item='members'] a",
+    );
+    expect(members).not.toBeNull();
+    expect(members).toHaveAttribute("href", "/dashboard/members");
+    expect(members).not.toHaveAttribute("aria-disabled");
   });
 
   it("marks the live Trips route active and shows its neutral topbar subtitle", () => {
@@ -118,6 +121,26 @@ describe("WorkspaceShell", () => {
     expect(
       container.querySelectorAll("[data-workspace-nav-item]"),
     ).toHaveLength(4);
+  });
+
+  it("marks the live Members link active with a neutral topbar subtitle", () => {
+    mockState.pathname = "/dashboard/members";
+    const { container } = renderShell();
+
+    const members = screen.getByRole("link", {
+      name: en.dashboard.shell.members,
+    });
+    expect(members).toHaveAttribute("href", "/dashboard/members");
+    expect(members).toHaveAttribute("aria-current", "page");
+    expect(members).toHaveAttribute("data-active", "true");
+    expect(members.className).toContain("bg-brand-secondary");
+    expect(screen.getByText(en.dashboard.shell.membersSubtitle)).toBeVisible();
+    expect(screen.queryByText(/Monthly overview/)).not.toBeInTheDocument();
+    expect(
+      container.querySelector("[data-workspace-nav-item='expenses'] a"),
+    ).not.toHaveAttribute("aria-current");
+    expect(screen.queryByText("Soon")).not.toBeInTheDocument();
+    expect(container.querySelector("[aria-disabled='true']")).toBeNull();
   });
 
   it("marks the live Expenses link on the list and nested detail with a neutral topbar subtitle", () => {
@@ -137,13 +160,12 @@ describe("WorkspaceShell", () => {
     expect(listView.queryByText(/Monthly overview/)).not.toBeInTheDocument();
 
     const members = listView.container.querySelector(
-      "[data-workspace-nav-item='members']",
-    ) as HTMLElement | null;
+      "[data-workspace-nav-item='members'] a",
+    );
     expect(members).not.toBeNull();
-    expect(members?.querySelector("[aria-disabled='true']")).not.toBeNull();
-    expect(
-      within(members as HTMLElement).getByText(en.dashboard.shell.soon),
-    ).toBeVisible();
+    expect(members).toHaveAttribute("href", "/dashboard/members");
+    expect(members).not.toHaveAttribute("aria-disabled");
+    expect(members).not.toHaveAttribute("aria-current");
     listView.unmount();
 
     mockState.pathname = "/dashboard/expenses/STM-2026-12";
@@ -190,12 +212,6 @@ describe("WorkspaceShell", () => {
     expect(
       screen.getByRole("link", { name: en.dashboard.shell.trips }),
     ).not.toHaveAttribute("aria-disabled");
-    expect(
-      container.querySelector("[data-workspace-nav-item='expenses']"),
-    ).toBeNull();
-    expect(
-      container.querySelector("[data-workspace-nav-item='members']"),
-    ).toBeNull();
   });
 
   it("signs out to the localized login route and clears corporate context", () => {
