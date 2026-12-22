@@ -1,9 +1,9 @@
 import { useId } from "react";
 import { CarFront, Eye } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
+import { Link } from "@/lib/i18n/navigation";
 import { formatIllustrativeUsd } from "@/features/booking";
 import { fillTemplate } from "../model/format";
 import type { CorporateTrip } from "../model/types";
@@ -195,16 +195,13 @@ export function RecentTripsCard({
         <h2 className="masar-heading-sm text-foreground-strong">
           {labels.recentTrips}
         </h2>
-        <span
-          aria-disabled="true"
-          className="inline-flex items-center gap-2 text-sm text-foreground-muted"
+        <Link
+          href="/dashboard/trips"
+          className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] px-2 text-sm font-medium text-brand-link transition-colors hover:bg-brand-primary/12"
         >
           <Eye aria-hidden="true" className="size-4" />
           <span>{labels.viewAllTrips}</span>
-          <Badge variant="neutral" surface="light">
-            {labels.comingSoon}
-          </Badge>
-        </span>
+        </Link>
       </div>
 
       {trips.length === 0 ? (

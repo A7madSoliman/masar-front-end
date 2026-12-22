@@ -1,8 +1,7 @@
 import { Badge } from "@/components/ui/badge";
-import type { AppMessages } from "@/lib/i18n/messages";
 import type { TripLifecycleStatus } from "../model/types";
 
-type StatusLabels = AppMessages["dashboard"]["overview"]["status"];
+type StatusLabels = Record<TripLifecycleStatus, string>;
 
 const STATUS_VARIANTS = {
   booked: "info",

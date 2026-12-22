@@ -10,8 +10,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { WorkspaceShell } from "./workspace-shell";
 
-const { mockClearBookingHandoff } = vi.hoisted(() => ({
+const { mockClearBookingHandoff, mockState } = vi.hoisted(() => ({
   mockClearBookingHandoff: vi.fn(),
+  mockState: { pathname: "/dashboard" },
 }));
 
 vi.mock("@/features/booking", async (importOriginal) => {
@@ -31,7 +32,7 @@ vi.mock("@/lib/i18n/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof NavigationModule>();
   return {
     ...actual,
-    usePathname: () => "/dashboard",
+    usePathname: () => mockState.pathname,
     Link: ({
       href,
       children,
@@ -48,6 +49,8 @@ vi.mock("@/lib/i18n/navigation", async (importOriginal) => {
 });
 
 beforeEach(() => {
+  mockState.pathname = "/dashboard";
+  mockClearBookingHandoff.mockClear();
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: (query: string) => ({
@@ -90,6 +93,31 @@ describe("WorkspaceShell", () => {
     expect(
       screen.getByRole("link", { name: en.dashboard.shell.overview }),
     ).toHaveAttribute("aria-current", "page");
+    const trips = screen.getByRole("link", { name: en.dashboard.shell.trips });
+    expect(trips).toHaveAttribute("href", "/dashboard/trips");
+    expect(trips).not.toHaveAttribute("aria-disabled");
+    expect(
+      container.querySelector("[data-workspace-nav-item='expenses']"),
+    ).not.toBeNull();
+    expect(
+      container.querySelector("[data-workspace-nav-item='members']"),
+    ).not.toBeNull();
+  });
+
+  it("marks the live Trips route active and shows its neutral topbar subtitle", () => {
+    mockState.pathname = "/dashboard/trips";
+    const { container } = renderShell();
+
+    const trips = screen.getByRole("link", { name: en.dashboard.shell.trips });
+    expect(trips).toHaveAttribute("aria-current", "page");
+    expect(
+      screen.getByRole("link", { name: en.dashboard.shell.overview }),
+    ).not.toHaveAttribute("aria-current");
+    expect(screen.getByText(en.dashboard.shell.tripsSubtitle)).toBeVisible();
+    expect(screen.queryByText(/Monthly overview/)).not.toBeInTheDocument();
+    expect(
+      container.querySelectorAll("[data-workspace-nav-item]"),
+    ).toHaveLength(4);
   });
 
   it("narrows navigation to the employee scope when the simulated role changes", () => {
@@ -112,8 +140,17 @@ describe("WorkspaceShell", () => {
       container.querySelector("[data-workspace-nav-item='members']"),
     ).toBeNull();
     expect(
-      container.querySelector("[data-workspace-nav-item='trips']"),
-    ).not.toBeNull();
+      container.querySelector("[data-workspace-nav-item='trips'] a"),
+    ).toHaveAttribute("href", "/dashboard/trips");
+    expect(
+      screen.getByRole("link", { name: en.dashboard.shell.trips }),
+    ).not.toHaveAttribute("aria-disabled");
+    expect(
+      container.querySelector("[data-workspace-nav-item='expenses']"),
+    ).toBeNull();
+    expect(
+      container.querySelector("[data-workspace-nav-item='members']"),
+    ).toBeNull();
   });
 
   it("signs out to the localized login route and clears corporate context", () => {
