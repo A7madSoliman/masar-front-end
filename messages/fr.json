@@ -616,5 +616,68 @@
       "successTitle": "Mot de passe réinitialisé avec succès",
       "backToLogin": "Se connecter"
     }
+  },
+  "dashboard": {
+    "metaTitle": "Tableau de bord entreprise",
+    "metaDescription": "Gérez les trajets, dépenses et équipes de votre entreprise dans un espace de travail simulé.",
+    "shell": {
+      "navLabel": "Navigation de l’espace de travail",
+      "overview": "Vue d’ensemble",
+      "trips": "Trajets",
+      "expenses": "Dépenses",
+      "members": "Membres",
+      "soon": "Bientôt",
+      "greeting": "Bienvenue, {organization}",
+      "subtitle": "Aperçu mensuel · {month}",
+      "createTrip": "Créer un trajet",
+      "openMenu": "Ouvrir le menu de l’espace de travail",
+      "closeMenu": "Fermer le menu de l’espace de travail",
+      "menuTitle": "Menu de l’espace de travail",
+      "signOut": "Se déconnecter",
+      "roleLabel": "Rôle simulé",
+      "roleAdmin": "Administrateur entreprise",
+      "roleEmployee": "Employé entreprise",
+      "roleNote": "Aperçu frontend uniquement. L’autorisation côté serveur applique les limites de l’entreprise et du rôle."
+    },
+    "overview": {
+      "title": "Vue d’ensemble",
+      "description": "Gérez les trajets et dépenses de votre entreprise en un coup d’œil.",
+      "kpi": {
+        "label": "Indicateurs clés",
+        "totalTrips": "Trajets au total",
+        "activeTrips": "Trajets actifs",
+        "completedTrips": "Trajets terminés",
+        "monthlySpend": "Dépenses mensuelles",
+        "thisMonth": "Ce mois-ci",
+        "personal": "Vos trajets ce mois-ci",
+        "paidOnline": "Payé en ligne ce mois-ci"
+      },
+      "recentTrips": "Trajets récents",
+      "viewAllTrips": "Voir tous les trajets",
+      "comingSoon": "Bientôt",
+      "table": {
+        "caption": "Trajets récents de l’entreprise",
+        "reference": "Référence",
+        "passenger": "Passager",
+        "route": "Trajet",
+        "status": "Statut",
+        "fare": "Tarif payé",
+        "from": "De",
+        "to": "À",
+        "bookedBy": "Réservé par {name}"
+      },
+      "status": {
+        "booked": "Réservé",
+        "inProgress": "En cours",
+        "completed": "Terminé",
+        "cancelled": "Annulé"
+      },
+      "loading": "Chargement de votre aperçu…",
+      "emptyTitle": "Aucun trajet pour le moment",
+      "emptyDescription": "Les trajets de votre entreprise apparaîtront ici après la première réservation.",
+      "errorTitle": "Impossible de charger vos trajets",
+      "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
+      "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée."
+    }
   }
 }

@@ -1,0 +1,189 @@
+"use client";
+
+import { useId } from "react";
+import {
+  CarFront,
+  LayoutDashboard,
+  LogOut,
+  ReceiptText,
+  Users,
+} from "lucide-react";
+import { BrandMark } from "@/components/layout/brand-mark";
+import type { AppMessages } from "@/lib/i18n/messages";
+import { Link, usePathname } from "@/lib/i18n/navigation";
+import { cn } from "@/lib/utils";
+import { clearBookingHandoff } from "@/features/booking";
+import { getMemberForRole } from "../model/selectors";
+import type { CorporateRole } from "../model/types";
+
+type ShellLabels = AppMessages["dashboard"]["shell"];
+
+function SoonBadge({ label }: { label: string }) {
+  return (
+    <span className="ms-auto rounded-[var(--radius-pill)] border border-white/15 px-2 py-0.5 text-[10px] font-medium text-white/55">
+      {label}
+    </span>
+  );
+}
+
+function RoleSwitcher({
+  labels,
+  role,
+  onRoleChange,
+}: {
+  labels: ShellLabels;
+  role: CorporateRole;
+  onRoleChange: (role: CorporateRole) => void;
+}) {
+  const labelId = useId();
+  const member = getMemberForRole(role);
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span
+          id={labelId}
+          className="text-[11px] font-medium tracking-wide text-white/50 uppercase"
+        >
+          {labels.roleLabel}
+        </span>
+        <span className="truncate text-[11px] text-brand-primary">
+          {member.name}
+        </span>
+      </div>
+      <div
+        role="group"
+        aria-labelledby={labelId}
+        className="grid grid-cols-2 gap-1 rounded-[var(--radius-xs)] border border-white/15 bg-white/5 p-1"
+      >
+        {(
+          [
+            ["admin", labels.roleAdmin],
+            ["employee", labels.roleEmployee],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            data-role-option={value}
+            aria-pressed={role === value}
+            onClick={() => onRoleChange(value)}
+            className={cn(
+              "min-h-9 rounded-[calc(var(--radius-xs)-2px)] px-1 text-[11px] font-medium transition-colors",
+              role === value
+                ? "bg-brand-primary text-brand-ink"
+                : "text-white/65 hover:bg-white/10 hover:text-white",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="text-[10px] leading-relaxed text-white/45">
+        {labels.roleNote}
+      </p>
+    </div>
+  );
+}
+
+export interface WorkspaceSidebarProps {
+  brand: string;
+  labels: ShellLabels;
+  role: CorporateRole;
+  onRoleChange: (role: CorporateRole) => void;
+  onNavigate?: () => void;
+  showBrand?: boolean;
+}
+
+/**
+ * Obsidian workspace navigation shared by the desktop rail and the mobile drawer.
+ */
+export function WorkspaceSidebarContent({
+  brand,
+  labels,
+  role,
+  onRoleChange,
+  onNavigate,
+  showBrand = true,
+}: WorkspaceSidebarProps) {
+  const pathname = usePathname();
+  const overviewActive = pathname === "/dashboard";
+
+  const upcoming = [
+    { key: "trips", label: labels.trips, icon: CarFront, roles: "all" },
+    {
+      key: "expenses",
+      label: labels.expenses,
+      icon: ReceiptText,
+      roles: "admin",
+    },
+    { key: "members", label: labels.members, icon: Users, roles: "admin" },
+  ] as const;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {showBrand ? (
+        <div className="flex h-16 shrink-0 items-center px-5 lg:h-[76px]">
+          <BrandMark brand={brand} variant="header" />
+        </div>
+      ) : null}
+
+      <nav aria-label={labels.navLabel} className="min-h-0 flex-1 px-3 py-3">
+        <ul className="space-y-1">
+          <li data-workspace-nav-item="overview">
+            <Link
+              href="/dashboard"
+              onClick={onNavigate}
+              aria-current={overviewActive ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm font-medium transition-colors",
+                overviewActive
+                  ? "bg-brand-secondary text-brand-ink"
+                  : "text-white/75 hover:bg-white/10 hover:text-white",
+              )}
+            >
+              <LayoutDashboard
+                aria-hidden="true"
+                className="size-4.5 shrink-0"
+              />
+              <span>{labels.overview}</span>
+            </Link>
+          </li>
+
+          {upcoming
+            .filter((item) => item.roles === "all" || role === "admin")
+            .map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.key} data-workspace-nav-item={item.key}>
+                  <span
+                    aria-disabled="true"
+                    className="flex min-h-11 cursor-not-allowed items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm text-white/45"
+                  >
+                    <Icon aria-hidden="true" className="size-4.5 shrink-0" />
+                    <span>{item.label}</span>
+                    <SoonBadge label={labels.soon} />
+                  </span>
+                </li>
+              );
+            })}
+        </ul>
+      </nav>
+
+      <div className="shrink-0 space-y-4 border-t border-white/10 p-4">
+        <RoleSwitcher labels={labels} role={role} onRoleChange={onRoleChange} />
+        <Link
+          href="/login"
+          onClick={() => {
+            clearBookingHandoff();
+            onNavigate?.();
+          }}
+          className="flex min-h-11 items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          <LogOut aria-hidden="true" className="size-4.5 shrink-0" />
+          <span>{labels.signOut}</span>
+        </Link>
+      </div>
+    </div>
+  );
+}

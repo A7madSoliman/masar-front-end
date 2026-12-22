@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
+import {
+  getMessages,
+  getTranslations,
+  setRequestLocale,
+} from "next-intl/server";
+import { WorkspaceShell } from "@/features/dashboard";
+import type { AppMessages } from "@/lib/i18n/messages";
 import { routing } from "@/lib/i18n/routing";
 
 export default async function WorkspaceLayout({
@@ -14,11 +20,21 @@ export default async function WorkspaceLayout({
   }
   setRequestLocale(locale);
 
+  const [messages, tMetadata, tLanguage] = await Promise.all([
+    getMessages({ locale }),
+    getTranslations({ locale, namespace: "metadata" }),
+    getTranslations({ locale, namespace: "languageSwitcher" }),
+  ]);
+  const dashboard = (messages as AppMessages).dashboard;
+
   return (
-    <div className="surface-ivory flex min-h-dvh flex-col bg-surface-ivory text-foreground">
-      <main id="main-content" tabIndex={-1} className="flex-1">
-        {children}
-      </main>
-    </div>
+    <WorkspaceShell
+      brand={tMetadata("brand")}
+      labels={dashboard.shell}
+      languageLabel={tLanguage("label")}
+      locale={locale}
+    >
+      {children}
+    </WorkspaceShell>
   );
 }
