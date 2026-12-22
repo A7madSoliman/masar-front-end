@@ -109,15 +109,10 @@ export function WorkspaceSidebarContent({
   const pathname = usePathname();
   const overviewActive = pathname === "/dashboard";
   const tripsActive = pathname === "/dashboard/trips";
-
-  const upcoming = [
-    {
-      key: "expenses",
-      label: labels.expenses,
-      icon: ReceiptText,
-    },
-    { key: "members", label: labels.members, icon: Users },
-  ] as const;
+  const expensesActive =
+    pathname === "/dashboard/expenses" ||
+    pathname.startsWith("/dashboard/expenses/");
+  const expensesListActive = pathname === "/dashboard/expenses";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -136,6 +131,7 @@ export function WorkspaceSidebarContent({
             <Link
               href="/dashboard"
               onClick={onNavigate}
+              data-active={overviewActive ? "true" : undefined}
               aria-current={overviewActive ? "page" : undefined}
               className={cn(
                 "flex min-h-11 items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm font-medium transition-colors",
@@ -156,6 +152,7 @@ export function WorkspaceSidebarContent({
             <Link
               href="/dashboard/trips"
               onClick={onNavigate}
+              data-active={tripsActive ? "true" : undefined}
               aria-current={tripsActive ? "page" : undefined}
               className={cn(
                 "flex min-h-11 items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm font-medium transition-colors",
@@ -169,23 +166,41 @@ export function WorkspaceSidebarContent({
             </Link>
           </li>
 
-          {role === "admin"
-            ? upcoming.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <li key={item.key} data-workspace-nav-item={item.key}>
-                    <span
-                      aria-disabled="true"
-                      className="flex min-h-11 cursor-not-allowed items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm text-white/60"
-                    >
-                      <Icon aria-hidden="true" className="size-4.5 shrink-0" />
-                      <span>{item.label}</span>
-                      <SoonBadge label={labels.soon} />
-                    </span>
-                  </li>
-                );
-              })
-            : null}
+          {role === "admin" ? (
+            <>
+              <li data-workspace-nav-item="expenses">
+                <Link
+                  href="/dashboard/expenses"
+                  onClick={onNavigate}
+                  data-active={expensesActive ? "true" : undefined}
+                  aria-current={expensesListActive ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-11 items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm font-medium transition-colors",
+                    expensesActive
+                      ? "bg-brand-secondary text-brand-ink"
+                      : "text-white/75 hover:bg-white/10 hover:text-white",
+                  )}
+                >
+                  <ReceiptText
+                    aria-hidden="true"
+                    className="size-4.5 shrink-0"
+                  />
+                  <span>{labels.expenses}</span>
+                </Link>
+              </li>
+
+              <li data-workspace-nav-item="members">
+                <span
+                  aria-disabled="true"
+                  className="flex min-h-11 cursor-not-allowed items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm text-white/60"
+                >
+                  <Users aria-hidden="true" className="size-4.5 shrink-0" />
+                  <span>{labels.members}</span>
+                  <SoonBadge label={labels.soon} />
+                </span>
+              </li>
+            </>
+          ) : null}
         </ul>
       </nav>
 

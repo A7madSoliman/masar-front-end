@@ -638,7 +638,8 @@
       "roleLabel": "Rôle simulé",
       "roleAdmin": "Administrateur entreprise",
       "roleEmployee": "Employé entreprise",
-      "roleNote": "Aperçu frontend uniquement. L’autorisation côté serveur applique les limites de l’entreprise et du rôle."
+      "roleNote": "Aperçu frontend uniquement. L’autorisation côté serveur applique les limites de l’entreprise et du rôle.",
+      "expensesSubtitle": "Dépenses · Relevés mensuels prépayés"
     },
     "trips": {
       "metaTitle": "Trajets entreprise",
@@ -760,6 +761,142 @@
       "errorTitle": "Impossible de charger vos trajets",
       "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
       "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée."
+    },
+    "expenses": {
+      "metaTitle": "Dépenses entreprise",
+      "metaDescription": "Consultez les relevés mensuels prépayés MASAR de votre entreprise, les montants payés en ligne et les trajets inclus dans un espace de travail simulé.",
+      "title": "Dépenses",
+      "description": "Relevés mensuels prépayés des trajets de votre entreprise.",
+      "statementsTitle": "Relevés",
+      "loading": "Chargement des dépenses de l’entreprise…",
+      "resultCount": "Affichage de {count} relevés",
+      "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée.",
+      "hero": {
+        "latest": "Dernier relevé",
+        "paidSpend": "Montant payé",
+        "statementId": "Numéro de relevé",
+        "period": "Période du relevé",
+        "prepaidNote": "Tous les trajets sont payés en ligne à la réservation. Aucun solde postpayé n’est reporté.",
+        "grossNote": "Les paiements en ligne bruts incluent {amount} pour des trajets prépayés annulés ({count}) ; les remboursements sont hors de cette simulation.",
+        "viewStatement": "Voir le relevé",
+        "viewAllTrips": "Voir tous les trajets"
+      },
+      "filters": {
+        "label": "Filtrer les relevés de dépenses",
+        "period": "Période du relevé",
+        "allPeriods": "Toutes les périodes",
+        "search": "Rechercher un relevé",
+        "searchPlaceholder": "Numéro ou période",
+        "reset": "Réinitialiser les filtres"
+      },
+      "table": {
+        "caption": "Relevés de dépenses de l’entreprise",
+        "id": "Numéro de relevé",
+        "period": "Période",
+        "trips": "Trajets",
+        "totalPaid": "Total payé",
+        "status": "Statut",
+        "action": "Action",
+        "viewStatement": "Voir le relevé",
+        "viewStatementFor": "Voir le relevé {id}",
+        "cancelledIncluded": "dont {count} annulé"
+      },
+      "cycle": {
+        "current": "Mois en cours",
+        "closed": "Relevé clôturé"
+      },
+      "paymentStatus": {
+        "paid": "Payé en ligne"
+      },
+      "emptyTitle": "Aucun relevé pour le moment",
+      "emptyDescription": "Les relevés mensuels prépayés apparaîtront ici après la première réservation entreprise.",
+      "noMatchesTitle": "Aucun relevé correspondant",
+      "noMatchesDescription": "Essayez une autre période ou un autre terme de recherche, ou réinitialisez les filtres.",
+      "errorTitle": "Impossible de charger vos dépenses",
+      "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
+      "restricted": {
+        "title": "Dépenses restreintes",
+        "description": "Les relevés d’entreprise prépayés sont réservés aux administrateurs d’entreprise. Passez au rôle d’aperçu Administrateur entreprise pour les consulter.",
+        "note": "Le filtrage des rôles côté client est un aperçu uniquement. Le backend applique les limites d’entreprise et de rôle.",
+        "backToOverview": "Retour à la vue d’ensemble",
+        "viewTrips": "Voir les trajets"
+      },
+      "detail": {
+        "metaTitle": "Détail du relevé",
+        "metaDescription": "Consultez un relevé mensuel prépayé, son statut de règlement et les trajets inclus dans un espace de travail simulé.",
+        "breadcrumbLabel": "Fil d’Ariane",
+        "breadcrumbCurrent": "Détail du relevé",
+        "title": "Détail du relevé",
+        "print": "Imprimer / Télécharger en PDF",
+        "printHint": "Ouvre la boîte de dialogue d’impression pour enregistrer en PDF ; l’export PDF automatisé est prévu avec l’intégration backend.",
+        "loading": "Chargement du détail du relevé…",
+        "errorTitle": "Impossible de charger ce relevé",
+        "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
+        "emptyTitle": "Relevé indisponible",
+        "emptyDescription": "Ce relevé est introuvable. Revenez à tous les relevés pour choisir une autre période.",
+        "backToStatements": "Retour à tous les relevés",
+        "letterhead": {
+          "brand": "MASAR",
+          "title": "Relevé d’entreprise prépayé",
+          "notice": "Aperçu simulé"
+        },
+        "organization": {
+          "heading": "Organisation",
+          "name": "Organisation",
+          "market": "Marché",
+          "marketValue": "Le Caire, Égypte",
+          "taxId": "Numéro fiscal (simulé)"
+        },
+        "statement": {
+          "heading": "Relevé",
+          "id": "Numéro de relevé",
+          "period": "Période"
+        },
+        "settlement": {
+          "heading": "Règlement",
+          "status": "Statut",
+          "issuedAt": "Émis le",
+          "note": "Payé en ligne à la réservation. Aucun solde postpayé n’est dû."
+        },
+        "trips": {
+          "heading": "Trajets inclus",
+          "caption": "Trajets inclus dans le relevé {id}",
+          "receiptNote": "Chaque référence de reçu couvre un trajet prépayé unique ; le relevé mensuel regroupe tous les trajets réservés sur la période.",
+          "reference": "Référence du trajet",
+          "receiptReference": "Référence du reçu",
+          "passenger": "Passager",
+          "requesterCue": "Demandé par {name}",
+          "route": "Itinéraire",
+          "from": "De",
+          "to": "Vers",
+          "status": "Statut du trajet",
+          "fare": "Tarif payé",
+          "emptyTitle": "Aucun trajet dans ce relevé",
+          "emptyDescription": "Cette période ne contient aucun trajet enregistré."
+        },
+        "totals": {
+          "heading": "Totaux rapprochés",
+          "tripCount": "Trajets inclus",
+          "completed": "Terminés",
+          "cancelled": "Annulés",
+          "settlement": "Statut du règlement",
+          "settlementValue": "Payé en ligne à la réservation",
+          "totalPaid": "Total payé",
+          "cancelledNote": "Les paiements en ligne bruts incluent {amount} pour des trajets prépayés annulés ({count}) ; les remboursements sont hors de cette simulation."
+        },
+        "status": {
+          "booked": "Réservé",
+          "inProgress": "En cours",
+          "completed": "Terminé",
+          "cancelled": "Annulé"
+        }
+      },
+      "notFound": {
+        "code": "404",
+        "title": "Relevé introuvable",
+        "description": "Nous n’avons pas trouvé ce relevé de dépenses. Choisissez un relevé dans la liste pour continuer.",
+        "back": "Retour à tous les relevés"
+      }
     }
   }
 }

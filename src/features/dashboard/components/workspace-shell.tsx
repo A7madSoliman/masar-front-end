@@ -54,16 +54,21 @@ function WorkspaceFrame({
   const greeting = fillTemplate(labels.greeting, {
     organization: ORGANIZATION.name,
   });
-  const subtitle =
-    pathname === "/dashboard/trips"
-      ? labels.tripsSubtitle
+  const tripsActive = pathname === "/dashboard/trips";
+  const expensesActive =
+    pathname === "/dashboard/expenses" ||
+    pathname.startsWith("/dashboard/expenses/");
+  const subtitle = tripsActive
+    ? labels.tripsSubtitle
+    : expensesActive
+      ? labels.expensesSubtitle
       : fillTemplate(labels.subtitle, {
           month: formatStatementMonth(locale),
         });
 
   return (
-    <div className="surface-ivory flex min-h-dvh bg-surface-ivory text-foreground">
-      <aside className="hidden w-64 shrink-0 border-e border-workspace-gold bg-black lg:sticky lg:top-0 lg:block lg:h-dvh">
+    <div className="surface-ivory flex min-h-dvh bg-surface-ivory text-foreground print:bg-white">
+      <aside className="hidden w-64 shrink-0 border-e border-workspace-gold bg-black lg:sticky lg:top-0 lg:block lg:h-dvh print:hidden">
         <WorkspaceSidebarContent
           brand={brand}
           labels={labels}
@@ -73,7 +78,7 @@ function WorkspaceFrame({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-workspace-gold/40 bg-black px-4 text-white sm:gap-3 lg:h-[76px] lg:px-6">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-workspace-gold/40 bg-black px-4 text-white sm:gap-3 lg:h-[76px] lg:px-6 print:hidden">
           <button
             type="button"
             data-workspace-menu-trigger
@@ -123,7 +128,7 @@ function WorkspaceFrame({
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+          className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:p-0"
         >
           {children}
         </main>
