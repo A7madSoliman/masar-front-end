@@ -28,16 +28,13 @@ for (const locale of ["ar", "en", "fr"]) {
       ).toBe(0);
       if (locale === "ar" && width !== 320) {
         const box = await section.locator(":scope > div").boundingBox();
-        expect(box?.width).toBe(width === 1440 ? 1376 : 368);
+        expect(box?.width).toBe(width === 1440 ? 1280 : 368);
         // Cap-height trimming varies slightly across Chromium platforms.
         expect(
           Math.abs(box!.height - (width === 1440 ? 609 : 941)),
         ).toBeLessThanOrEqual(4);
-        const band = section.locator("div:has(> dl)");
-        await expect(band).toHaveCSS(
-          "height",
-          width === 1440 ? "240px" : "166px",
-        );
+        const bandBox = await section.locator("div:has(> dl)").boundingBox();
+        expect(Math.round(bandBox!.height)).toBe(width === 1440 ? 240 : 166);
       }
       for (const scale of [200, 100]) {
         await page.evaluate(

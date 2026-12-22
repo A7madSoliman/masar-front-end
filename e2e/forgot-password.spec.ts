@@ -129,6 +129,66 @@ for (const [locale, labels] of Object.entries({
   });
 }
 
+async function expectCardAboveFold(page: Page, height: number) {
+  const box = await page.locator("[data-auth-card]").boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(height);
+}
+
+for (const [width, height] of [
+  [1366, 768],
+  [1440, 900],
+] as const) {
+  for (const [locale, labels] of Object.entries({
+    ar: ar.auth,
+    en: en.auth,
+    fr: fr.auth,
+  })) {
+    test(`all recovery steps fit above the fold at ${width}x${height} in ${locale}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/${locale}/forgot-password`);
+      const main = page.getByRole("main");
+
+      await expect(main.getByRole("heading", { level: 1 })).toContainText(
+        labels.recovery.title,
+      );
+      await expectCardAboveFold(page, height);
+
+      await main.locator("#email").fill(email);
+      await main
+        .getByRole("button", { name: labels.recovery.sendCode, exact: true })
+        .click();
+      await expect(main.getByRole("heading", { level: 1 })).toContainText(
+        labels.verificationTitle,
+      );
+      await expectCardAboveFold(page, height);
+
+      await page.keyboard.type("123456");
+      await main
+        .getByRole("button", { name: labels.verify, exact: true })
+        .click();
+      await expect(main.getByRole("heading", { level: 1 })).toContainText(
+        labels.recovery.resetTitle,
+      );
+      await expectCardAboveFold(page, height);
+
+      await main.locator("#password").fill(newPassword);
+      await main.locator("#confirmPassword").fill(newPassword);
+      await main
+        .getByRole("button", { name: labels.verify, exact: true })
+        .click();
+      await expect(main.getByRole("heading", { level: 1 })).toContainText(
+        labels.recovery.successTitle,
+      );
+      await expectCardAboveFold(page, height);
+      await checkWidth(page);
+    });
+  }
+}
+
 test("error@example.com shows inline failure feedback and retries cleanly", async ({
   page,
 }) => {

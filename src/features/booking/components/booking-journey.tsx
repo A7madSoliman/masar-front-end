@@ -797,7 +797,7 @@ export function BookingJourney({
           </div>
 
           <aside
-            className="hidden lg:sticky lg:top-28 lg:block"
+            className="hidden lg:sticky lg:top-[calc(var(--site-header-height)+1rem)] lg:block"
             aria-label={labels.summary}
             data-booking-summary-desktop
           >

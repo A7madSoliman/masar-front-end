@@ -131,7 +131,8 @@
 }
 
 .introInner {
-  max-width: 1280px;
+  width: 100%;
+  max-width: var(--site-container-max);
   margin-inline: auto;
   position: relative;
 }
@@ -296,7 +297,8 @@
 }
 
 .founderInner {
-  max-width: 1376px;
+  width: 100%;
+  max-width: var(--site-container-max);
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -421,8 +423,16 @@
     font-size: 20px;
   }
 
+  .hero {
+    padding-inline: 32px;
+  }
+
   .introSection {
-    padding: 56px 32px 40px;
+    padding: 56px 0 40px;
+  }
+
+  .introInner {
+    padding-inline: 32px;
   }
 
   .introGlow {
@@ -473,7 +483,11 @@
   }
 
   .founderSection {
-    padding: 72px 32px 56px;
+    padding: 72px 0 56px;
+  }
+
+  .founderInner {
+    padding-inline: 32px;
   }
 
   .founderGlowPrimary {

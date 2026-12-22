@@ -149,14 +149,21 @@
 .container {
   position: relative;
   z-index: 1;
-  width: min(1376px, calc(100% - 64px));
+  width: 100%;
+  max-width: var(--site-container-max);
   margin: 0 auto;
+  padding-inline: 16px;
+}
+
+@media (min-width: 640px) {
+  .container {
+    padding-inline: 24px;
+  }
 }
 
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 700px) minmax(0, 582px);
-  justify-content: space-between;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   align-items: start;
   gap: 40px;
 }
@@ -672,6 +679,12 @@
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 
+@media (min-width: 1024px) {
+  .container {
+    padding-inline: 32px;
+  }
+}
+
 @media (max-width: 1023px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
@@ -698,7 +711,7 @@
   }
 
   .container {
-    width: calc(100% - 32px);
+    width: 100%;
   }
 
   .formCard {

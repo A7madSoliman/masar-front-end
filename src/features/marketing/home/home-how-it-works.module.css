@@ -298,7 +298,7 @@
 }
 
 /* ============================================================================
- * Desktop Reference (>= 1280px, exact 1440 x 584 composition)
+ * Desktop layout (>= 1280px) inside the shared 1280px site container
  * ========================================================================== */
 
 @media (min-width: 1280px) {
@@ -307,7 +307,8 @@
   }
 
   .stage {
-    max-width: 1440px;
+    max-width: var(--site-container-max);
+    padding-inline: 32px;
     min-height: 584px;
     display: block;
     gap: 0;
@@ -319,6 +320,8 @@
     width: auto;
     aspect-ratio: auto;
     pointer-events: none;
+    transform: scale(0.85);
+    transform-origin: 0 0;
   }
 
   /* Golden glow: 420x420 centered vertically inside 584px (top = 82px) */
@@ -370,24 +373,16 @@
     object-fit: cover;
   }
 
-  /* Timeline content frame: 495px wide, top 32px, left 847px on 1440px */
+  /* Timeline content frame aligned to the container's trailing content edge. */
   .content {
     position: relative;
     margin-left: auto;
-    margin-right: clamp(32px, 6.8056vw, 98px);
+    margin-right: 0;
     padding-top: 32px;
     padding-bottom: 32px;
-    width: clamp(430px, 34.375vw, 495px);
+    width: clamp(360px, 30vw, 420px);
     gap: 64px;
     align-items: flex-start;
-  }
-
-  /* In LTR locales the circular timeline markers sit on the left edge of the
-   * content column; shift the column slightly right so markers stay cleanly
-   * separated from the angled laptop corner. */
-  .content[dir="ltr"] {
-    margin-right: clamp(24px, 3.5vw, 52px);
-    width: clamp(400px, 30.5vw, 440px);
   }
 
   .heading {
@@ -423,12 +418,5 @@
   .stepBody {
     font-size: 16px;
     line-height: 26px;
-  }
-}
-
-/* Fine-tune laptop/glow shift on 1280px-1400px laptops so devices never collide with timeline */
-@media (min-width: 1280px) and (max-width: 1419px) {
-  .devices {
-    transform: translateX(-48px);
   }
 }

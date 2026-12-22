@@ -3,9 +3,9 @@
   background: black;
   border: 0;
   .row {
-    max-width: 100%;
-    min-height: 64px;
-    padding: 8px 16px;
+    height: var(--site-header-height);
+    min-height: var(--site-header-height);
+    padding-block: 8px;
     flex-wrap: nowrap;
   }
   .actions {
@@ -16,65 +16,71 @@
   }
   @media (min-width: 80rem) {
     .row {
-      min-height: 100px;
-      padding: 16px 32px 14px;
-      gap: clamp(24px, 3.75vw, 54px);
+      padding-block: 8px;
+      gap: clamp(16px, 2.25vw, 32px);
     }
     .row > a {
-      min-width: 126px;
-      min-height: 70px;
+      min-width: 0;
+      min-height: 44px;
       justify-content: center;
     }
     .row > a svg {
-      width: 48px;
-      height: 48px;
+      width: 38px;
+      height: 38px;
     }
     .primary ul {
-      gap: 32px;
-      min-width: 743px;
+      gap: 24px;
+      min-width: 0;
     }
     .primary li {
-      flex: 1 0 auto;
+      flex: 0 0 auto;
     }
     .primary a {
-      width: 100%;
+      width: auto;
       justify-content: center;
-      min-height: 70px;
-      padding-block: 0;
-      font-size: 20px;
+      min-height: 44px;
+      padding-block: 4px;
+      font-size: 16px;
       font-weight: 400;
+      line-height: 1.4;
       color: white;
     }
     .primary a:hover {
       color: var(--color-brand-primary);
     }
     .primary a[aria-current] {
-      font-size: 24px;
+      font-size: 16px;
+      font-weight: 700;
       color: var(--color-brand-secondary);
       border-color: currentColor;
     }
     .actions {
-      gap: 24px;
+      gap: 16px;
       flex-wrap: nowrap;
     }
     .actions > a {
       display: inline-flex;
-      min-width: 120px;
-      min-height: 32px;
-      padding-inline: 10px;
-      font-weight: 400;
+      min-width: 96px;
+      min-height: 34px;
+      padding-inline: 12px;
+      font-weight: 500;
       --cta-fill: none;
       box-shadow: none;
-      font-size: 16px;
+      font-size: 15px;
     }
   }
   @media (min-width: 80rem) and (max-width: 89.99rem) {
+    .row {
+      gap: 16px;
+    }
     .primary ul {
-      min-width: 0;
-      gap: 18px;
+      gap: 14px;
     }
     .primary a {
-      font-size: 17px;
+      font-size: 15px;
+    }
+    .primary a[aria-current] {
+      font-size: 16px;
     }
   }
 }

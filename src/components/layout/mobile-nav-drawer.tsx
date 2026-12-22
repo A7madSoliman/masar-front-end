@@ -82,9 +82,9 @@ export function MobileNavDrawer({
       {open ? (
         <div
           id={drawerId}
-          className="surface-dark absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-border-gold bg-surface px-4 py-5 shadow-[var(--shadow-gold-glow)] sm:px-6"
+          className="surface-dark absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-var(--site-header-height))] overflow-y-auto border-b border-border-gold bg-surface px-4 py-5 shadow-[var(--shadow-gold-glow)] sm:px-6 lg:px-8"
         >
-          <div className="mx-auto max-w-[86rem] space-y-4">
+          <div className="mx-auto max-w-[var(--site-container-max)] space-y-4">
             <LanguageSwitcher label={languageLabel} />
             <SiteNavLinks
               items={items}

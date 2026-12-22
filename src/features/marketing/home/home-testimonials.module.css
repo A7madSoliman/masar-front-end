@@ -204,10 +204,12 @@
 }
 @media (min-width: 64rem) {
   .section {
-    padding: 79px 40px;
+    padding: 79px 0;
   }
   .stage {
-    max-width: 1102px;
+    width: 100%;
+    max-width: var(--site-container-max);
+    padding-inline: 32px;
     grid-template-columns: minmax(0, 537px) minmax(0, 390px);
     grid-template-areas: "heading visual" "card visual";
     align-content: center;

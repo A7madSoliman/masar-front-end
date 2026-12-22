@@ -36,6 +36,7 @@
   position: relative;
   z-index: 2;
   width: 100%;
+  max-width: var(--site-container-max);
   margin: auto auto 0;
   text-shadow: 0 1px 4px rgb(0 0 0 / 55%);
 }
@@ -257,6 +258,9 @@
 @media (min-width: 70rem) {
   .hero {
     --pace: 1;
+    padding-inline: 0;
+  }
+  .content {
     padding-inline: 32px;
   }
   .copy {

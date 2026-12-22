@@ -152,13 +152,13 @@ export function Signup({ labels }: { labels: AuthLabels }) {
             method="dialog"
             noValidate
             onSubmit={submit}
-            className="w-full sm:pt-8"
+            className="w-full sm:pt-4"
           >
             <fieldset
               disabled={!hydrated || busy}
-              className="flex min-w-0 w-full flex-col items-center gap-6 sm:gap-10"
+              className="flex min-w-0 w-full flex-col items-center gap-4 sm:gap-5"
             >
-              <div className="w-full space-y-4 sm:space-y-8">
+              <div className="w-full space-y-2.5 sm:space-y-3">
                 <FormField {...field("email")}>
                   <Input
                     {...control("email")}
@@ -199,12 +199,12 @@ export function Signup({ labels }: { labels: AuthLabels }) {
                   {labels.failed}
                 </Alert>
               )}
-              <div className="flex w-full flex-col items-center gap-1.5 sm:gap-3">
+              <div className="flex w-full flex-col items-center gap-1.5 sm:gap-2">
                 <Button
                   type="submit"
                   variant="secondary"
                   size="lg"
-                  className="h-12 min-h-12 w-full rounded-[24px] px-5 text-lg font-medium text-white hover:text-white active:text-white"
+                  className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white"
                   loading={phase === "register"}
                   loadingLabel={labels.busy}
                 >
@@ -217,7 +217,7 @@ export function Signup({ labels }: { labels: AuthLabels }) {
                   labels={labels}
                   surface="light"
                   busy={busy}
-                  className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-11 sm:min-h-11 sm:text-base"
+                  className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
                   onClick={() => void start("google")}
                 />
               </div>
@@ -230,7 +230,7 @@ export function Signup({ labels }: { labels: AuthLabels }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="otp-title"
-        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[700px] overflow-y-auto overscroll-contain rounded-[20px] border-0 bg-white p-0 text-[#191c1d] shadow-[0_2px_7.5px_rgba(0,0,0,0.05)] backdrop:bg-black/75 sm:rounded-[16px] sm:border-[0.5px] sm:border-solid sm:border-[#d9d9d9] sm:px-6 sm:py-10"
+        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[520px] overflow-y-auto overscroll-contain rounded-[20px] border-0 bg-white p-0 text-[#191c1d] shadow-[0_2px_7.5px_rgba(0,0,0,0.05)] backdrop:bg-black/75 sm:rounded-[16px] sm:border-[0.5px] sm:border-solid sm:border-[#d9d9d9] sm:px-8 sm:py-7"
         onClose={() => {
           if (phase === "verification") {
             setPhase("editing");

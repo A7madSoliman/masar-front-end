@@ -441,8 +441,48 @@ test.describe("MASAR Marketing Website", () => {
     await page.goto("/ar");
     const header = page.getByRole("banner");
     const links = header.getByRole("navigation").getByRole("list");
-    await expect(links).toHaveCSS("gap", "32px");
-    await expect(links).toHaveCSS("width", "743px");
+    await expect(links).toHaveCSS("gap", "24px");
+    const navBox = await links.boundingBox();
+    expect(navBox).not.toBeNull();
+    // Text metrics differ between Windows (DirectWrite) and Linux (FreeType),
+    // so the text-driven nav width is locked to a tolerance band, not a pixel.
+    expect(navBox!.width).toBeGreaterThanOrEqual(540);
+    expect(navBox!.width).toBeLessThanOrEqual(570);
+    const itemBoxes = await links.getByRole("listitem").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return { y: rect.y, height: rect.height };
+      }),
+    );
+    expect(itemBoxes.length).toBeGreaterThan(0);
+    for (const box of itemBoxes) {
+      expect(Math.abs(box.y - itemBoxes[0]!.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.height - itemBoxes[0]!.height)).toBeLessThanOrEqual(
+        1,
+      );
+    }
+    const headerContainer = await header.locator(":scope > div").boundingBox();
+    expect(headerContainer?.width).toBe(1280);
+    expect(navBox!.x).toBeGreaterThanOrEqual(headerContainer!.x);
+    expect(navBox!.x + navBox!.width).toBeLessThanOrEqual(
+      headerContainer!.x + headerContainer!.width,
+    );
+    const brandBox = await header
+      .locator('a[href="/ar"]')
+      .first()
+      .boundingBox();
+    const actionsBox = await header
+      .locator(":scope > div > div")
+      .last()
+      .boundingBox();
+    for (const sibling of [brandBox, actionsBox]) {
+      const overlaps =
+        navBox!.x < sibling!.x + sibling!.width &&
+        sibling!.x < navBox!.x + navBox!.width &&
+        navBox!.y < sibling!.y + sibling!.height &&
+        sibling!.y < navBox!.y + navBox!.height;
+      expect(overlaps).toBe(false);
+    }
     await expect(header.locator('a[href="/ar/login"]')).toHaveCSS(
       "background-color",
       "rgb(195, 151, 84)",
@@ -452,6 +492,9 @@ test.describe("MASAR Marketing Website", () => {
     await expect(header.getByRole("link", { name: "English" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(selector).toBeFocused();
+    await page.setViewportSize({ width: 1024, height: 900 });
+    const logoBox = await header.locator('a[href="/ar"]').first().boundingBox();
+    expect(Math.round(logoBox!.x + logoBox!.width)).toBe(1024 - 32);
     await page.setViewportSize({ width: 400, height: 900 });
     await expect(selector).toBeHidden();
     const menu = header.getByRole("button");
@@ -465,7 +508,7 @@ test.describe("MASAR Marketing Website", () => {
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const [width, header, hero, bar] of [
-      [1440, 100, 606, 72],
+      [1440, 76, 606, 72],
       [400, 64, 724, 356],
     ] as const) {
       await page.setViewportSize({ width, height: 900 });
@@ -584,7 +627,7 @@ test.describe("MASAR Marketing Website", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     for (const [width, expectedLaptopWidth] of [
-      [1440, 747],
+      [1440, 635],
       [400, 307],
     ] as const) {
       await page.setViewportSize({ width, height: 900 });
@@ -612,6 +655,11 @@ test.describe("MASAR Marketing Website", () => {
         .boundingBox();
       expect(laptopBox).not.toBeNull();
       expect(Math.round(laptopBox!.width)).toBe(expectedLaptopWidth);
+      if (width === 1440) {
+        const headingBox = await section.locator("h2").boundingBox();
+        expect(headingBox).not.toBeNull();
+        expect(laptopBox!.x + laptopBox!.width).toBeLessThan(headingBox!.x);
+      }
 
       const hasOverflow = await page.evaluate(
         () =>
@@ -684,7 +732,7 @@ test.describe("MASAR Marketing Website", () => {
       await expect(header).toHaveCSS("background-color", "rgb(0, 0, 0)");
       const headerBox = await header.boundingBox();
       expect(headerBox).not.toBeNull();
-      expect(Math.round(headerBox!.height)).toBe(100);
+      expect(Math.round(headerBox!.height)).toBe(76);
       await expect(header.locator("details > summary")).toBeVisible();
       await expect(
         header.getByRole("link", { name: activeName }),

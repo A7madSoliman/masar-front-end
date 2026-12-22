@@ -14,7 +14,7 @@ export async function LegalPageView({
       tabIndex={-1}
       className="bg-canvas bg-[url('/images/marketing/legal/glow.svg')] bg-size-[167%_165%] bg-center bg-no-repeat py-10 sm:py-16 xl:pt-32 xl:pb-30"
     >
-      <Container className="max-w-[81.875rem]">
+      <Container>
         <article className="surface-light rounded-md bg-surface-light px-4 py-7 text-start text-foreground shadow-[0_2px_15px_#0000000d] [overflow-wrap:anywhere] sm:px-6 sm:py-12">
           <header className="space-y-3 bg-[url('/images/marketing/legal/divider.svg')] bg-size-[100%_1px] bg-bottom bg-no-repeat pb-6 sm:space-y-5 sm:pb-10">
             <h1 className="text-2xl leading-tight font-bold text-foreground-strong sm:text-[2rem]">

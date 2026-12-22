@@ -43,7 +43,7 @@ export async function SiteHeader() {
           href="/"
           className="inline-flex min-h-11 items-center rounded-[var(--radius-xs)] py-1 transition-opacity duration-[var(--duration-fast)] hover:opacity-90"
         >
-          <BrandMark brand={tMeta("brand")} />
+          <BrandMark variant="header" brand={tMeta("brand")} />
         </Link>
 
         <div className={cn(styles.primary, "hidden xl:block")}>

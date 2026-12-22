@@ -56,7 +56,7 @@
 }
 .solutions,
 .section {
-  width: min(100% - 32px, 1376px);
+  width: min(100% - 32px, var(--site-container-max));
   margin: 48px auto 0;
   position: relative;
   isolation: isolate;
@@ -131,8 +131,12 @@
   }
   .solutions,
   .section {
-    width: min(100% - 64px, 1376px);
+    width: min(100%, var(--site-container-max));
     margin-top: 80px;
+  }
+
+  .section {
+    padding-inline: 32px;
   }
   .solutions {
     padding: 40px 32px;
