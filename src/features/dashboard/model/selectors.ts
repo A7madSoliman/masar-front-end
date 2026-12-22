@@ -16,6 +16,30 @@ import {
   TRIPS,
 } from "./fixtures";
 
+export {
+  cancelInvitation,
+  changeMemberRole,
+  DEFAULT_MEMBER_FILTERS,
+  disableMember,
+  filterMembers,
+  getMemberSummary,
+  getMemberTripCount,
+  hasActiveMemberFilters,
+  inviteMember,
+  isLastActiveAdmin,
+  MEMBER_STATUS_FILTERS,
+  reactivateMember,
+  resendInvitation,
+} from "./members";
+export type {
+  InviteMemberInput,
+  MemberFilters,
+  MemberMutationError,
+  MemberMutationResult,
+  MemberStatusFilter,
+  MemberSummary,
+} from "./members";
+
 export interface TripSummary {
   totalTrips: number;
   activeTrips: number;

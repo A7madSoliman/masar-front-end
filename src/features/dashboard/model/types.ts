@@ -15,6 +15,10 @@ export type PaymentStatus = "paid";
 
 export type CorporateRole = "admin" | "employee";
 
+export const MEMBER_STATUSES = ["active", "pending", "disabled"] as const;
+
+export type MemberStatus = (typeof MEMBER_STATUSES)[number];
+
 export interface Organization {
   id: string;
   name: string;
@@ -24,8 +28,14 @@ export interface Organization {
 
 export interface CorporateMember {
   id: string;
+  organizationId: Organization["id"];
   name: string;
+  /** Normalized lowercase work email. */
+  email: string;
   role: CorporateRole;
+  status: MemberStatus;
+  /** ISO instant when the current pending invitation was sent. */
+  invitedAt?: string;
 }
 
 /** `MSR-YYYYMMDD-NNNN` booking reference. */
