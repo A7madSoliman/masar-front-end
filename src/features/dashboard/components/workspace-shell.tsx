@@ -9,9 +9,9 @@ import type { AppLocale } from "@/lib/i18n/routing";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { stageBookingHandoff } from "@/features/booking";
+import { WorkspaceDrawer } from "@/components/layout/workspace-drawer";
 import { fillTemplate, formatStatementMonth } from "../model/format";
 import { ORGANIZATION } from "../model/fixtures";
-import { WorkspaceDrawer } from "./workspace-drawer";
 import {
   WorkspaceRoleProvider,
   useWorkspaceRole,

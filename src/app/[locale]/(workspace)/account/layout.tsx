@@ -6,14 +6,18 @@ import {
   getTranslations,
   setRequestLocale,
 } from "next-intl/server";
-import { WorkspaceShell } from "@/features/dashboard";
+import { AccountShell } from "@/features/account";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { routing } from "@/lib/i18n/routing";
 
-export default async function WorkspaceLayout({
+/**
+ * Personal account chrome shared by `/account` and `/account/bookings`.
+ * It stays isolated from the corporate dashboard shell and role controls.
+ */
+export default async function AccountLayout({
   children,
   params,
-}: LayoutProps<"/[locale]"> & { children: ReactNode }) {
+}: LayoutProps<"/[locale]/account"> & { children: ReactNode }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) {
     notFound();
@@ -25,16 +29,14 @@ export default async function WorkspaceLayout({
     getTranslations({ locale, namespace: "metadata" }),
     getTranslations({ locale, namespace: "languageSwitcher" }),
   ]);
-  const dashboard = (messages as AppMessages).dashboard;
 
   return (
-    <WorkspaceShell
+    <AccountShell
       brand={tMetadata("brand")}
-      labels={dashboard.shell}
+      labels={(messages as AppMessages).account.shell}
       languageLabel={tLanguage("label")}
-      locale={locale}
     >
       {children}
-    </WorkspaceShell>
+    </AccountShell>
   );
 }
