@@ -93,7 +93,7 @@ export function BookingReceiptDialog({
                 <bdi
                   dir="ltr"
                   data-receipt-dialog-reference
-                  className="font-semibold tracking-wide text-foreground"
+                  className="font-semibold tracking-wide whitespace-nowrap text-foreground"
                 >
                   {booking.reference}
                 </bdi>
@@ -141,7 +141,7 @@ export function BookingReceiptDialog({
                     <bdi
                       dir="ltr"
                       data-receipt-dialog-receipt
-                      className="text-sm font-semibold tracking-wide text-foreground"
+                      className="text-sm font-semibold tracking-wide whitespace-nowrap text-foreground"
                     >
                       {booking.receiptReference}
                     </bdi>
@@ -314,7 +314,7 @@ export function BookingReceiptDialog({
               variant="primary"
               size="md"
               shape="pill"
-              data-receipt-print
+              data-receipt-print-trigger
               onClick={() => window.print()}
               className="min-h-12 w-full"
             >

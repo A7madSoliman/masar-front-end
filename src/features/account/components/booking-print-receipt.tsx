@@ -36,7 +36,7 @@ export function BookingPrintReceipt({
       data-print-reference={booking.reference}
       className="hidden text-black print:block"
     >
-      <header className="flex items-start justify-between gap-6 border-b-2 border-black/80 pb-4">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-black/80 pb-4 sm:gap-6">
         <div className="flex min-w-0 items-start gap-4">
           <BrandMark
             brand={copy.brand}
@@ -49,7 +49,10 @@ export function BookingPrintReceipt({
             </h1>
             <p className="text-sm text-foreground">
               <span>{copy.receiptReference}: </span>
-              <bdi dir="ltr" className="font-semibold tracking-wide">
+              <bdi
+                dir="ltr"
+                className="font-semibold tracking-wide whitespace-nowrap"
+              >
                 {booking.receiptReference}
               </bdi>
             </p>
@@ -102,7 +105,7 @@ export function BookingPrintReceipt({
               <dt className="text-xs text-foreground-muted">
                 {copy.tripReference}
               </dt>
-              <dd className="font-semibold tracking-wide text-foreground">
+              <dd className="font-semibold tracking-wide whitespace-nowrap text-foreground">
                 <bdi dir="ltr">{booking.reference}</bdi>
               </dd>
             </div>

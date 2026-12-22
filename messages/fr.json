@@ -1045,7 +1045,7 @@
       "eyebrow": "Compte personnel",
       "title": "Vue d’ensemble",
       "description": "Vos réservations personnelles, prochains trajets et reçus individuels en un coup d’œil.",
-      "identityNote": "Connecté en tant que {name} ({email}) avec l’aperçu simulé Single Identity.",
+      "identityNote": "Connecté en tant que {name} ({email}) avec l’aperçu simulé Single Identity.",
       "simulationNote": "Aperçu simulé. Aucune réservation, aucun e-mail, paiement ou donnée personnelle réelle n’est affiché.",
       "loading": "Chargement de votre compte personnel…",
       "errorTitle": "Impossible de charger votre compte",
@@ -1113,7 +1113,7 @@
         "status": "Statut",
         "allStatuses": "Tous les statuts",
         "search": "Rechercher des réservations",
-        "searchPlaceholder": "Référence, reçu, passager ou itinéraire",
+        "searchPlaceholder": "Réf., reçu, passager, trajet",
         "reset": "Réinitialiser les filtres"
       },
       "table": {

@@ -1045,7 +1045,7 @@
       "eyebrow": "Personal account",
       "title": "Overview",
       "description": "Your personal bookings, upcoming trips and individual receipts at a glance.",
-      "identityNote": "Signed in as {name} ({email}) with the simulated Single Identity preview.",
+      "identityNote": "Signed in as {name} ({email}) with the simulated Single Identity preview.",
       "simulationNote": "Simulated preview. No real bookings, emails, payments or personal data are shown.",
       "loading": "Loading your personal account…",
       "errorTitle": "We couldn't load your account",
@@ -1113,7 +1113,7 @@
         "status": "Status",
         "allStatuses": "All statuses",
         "search": "Search bookings",
-        "searchPlaceholder": "Reference, receipt, passenger or route",
+        "searchPlaceholder": "Ref, receipt, passenger, route",
         "reset": "Reset filters"
       },
       "table": {
