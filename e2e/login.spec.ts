@@ -209,3 +209,48 @@ test("Arabic login at 375px has zero horizontal overflow across states", async (
   ).toBeVisible();
   await checkWidth(page);
 });
+
+for (const [locale, labels] of Object.entries({
+  ar: ar.auth,
+  en: en.auth,
+  fr: fr.auth,
+})) {
+  test(`sign-in success cross-links into the personal account in ${locale}`, async ({
+    page,
+  }) => {
+    for (const viewport of [
+      { width: 1366, height: 768 },
+      { width: 375, height: 812 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto(`/${locale}/login`);
+      const main = page.getByRole("main");
+      await fillLogin(page);
+      await main
+        .getByRole("button", { name: labels.login.submit, exact: true })
+        .click();
+      await expect(
+        main.getByText(labels.login.success, { exact: true }),
+      ).toBeVisible();
+      const accountLink = main.getByRole("link", { name: labels.account });
+      await expect(accountLink).toHaveAttribute("href", `/${locale}/account`);
+      await expect(accountLink).toBeVisible();
+      await checkWidth(page);
+      await accountLink.click();
+      await expect(page).toHaveURL(new RegExp(`/${locale}/account$`));
+      await expect(page.locator("[data-account-shell]")).toBeVisible();
+      await expect(
+        page.locator("[data-account-nav-item='profile'] a"),
+      ).toHaveAttribute("href", `/${locale}/account/profile`);
+      await checkWidth(page);
+      const finalUrl = new URL(page.url());
+      expect(finalUrl.search).toBe("");
+      expect(finalUrl.hash).toBe("");
+      const storage = await page.evaluate(() => ({
+        local: window.localStorage.length,
+        session: window.sessionStorage.length,
+      }));
+      expect(storage).toEqual({ local: 0, session: 0 });
+    }
+  });
+}

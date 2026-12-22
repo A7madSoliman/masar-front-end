@@ -18,7 +18,10 @@ import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { clearBookingHandoff } from "@/features/booking";
 import { fillTemplate } from "@/lib/format-workspace";
-import { PERSONAL_ACCOUNT } from "../model/fixtures";
+import {
+  AccountProfileProvider,
+  useAccountProfile,
+} from "./account-profile-context";
 
 type ShellLabels = AppMessages["account"]["shell"];
 
@@ -44,6 +47,7 @@ function AccountSidebarContent({
   const router = useRouter();
   const overviewActive = pathname === "/account";
   const bookingsActive = pathname === "/account/bookings";
+  const profileActive = pathname === "/account/profile";
 
   const signOut = () => {
     clearBookingHandoff();
@@ -102,17 +106,16 @@ function AccountSidebarContent({
           </li>
 
           <li data-account-nav-item="profile">
-            <span
-              aria-disabled="true"
-              data-account-profile-disabled
-              className="flex min-h-11 items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm font-medium text-white/45"
+            <Link
+              href="/account/profile"
+              onClick={onNavigate}
+              data-active={profileActive ? "true" : undefined}
+              aria-current={profileActive ? "page" : undefined}
+              className={linkClassName(profileActive)}
             >
               <ShieldCheck aria-hidden="true" className="size-4.5 shrink-0" />
-              <span className="min-w-0 flex-1">{labels.profile}</span>
-              <span className="inline-flex shrink-0 items-center rounded-[var(--radius-pill)] border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium tracking-wide text-white/60 uppercase">
-                {labels.soon}
-              </span>
-            </span>
+              <span>{labels.profile}</span>
+            </Link>
           </li>
         </ul>
       </nav>
@@ -137,15 +140,25 @@ function AccountSidebarContent({
 
 /**
  * Personal account shell with an obsidian rail, topbar and ivory canvas.
- * It renders zero corporate role controls or organization context and clears
- * any staged booking handoff before navigating into a fresh personal booking.
+ * It provides the in-memory profile context, renders zero corporate role
+ * controls or organization context and clears any staged booking handoff
+ * before navigating into a fresh personal booking.
  */
-export function AccountShell({
+export function AccountShell(props: AccountShellProps) {
+  return (
+    <AccountProfileProvider>
+      <AccountShellFrame {...props} />
+    </AccountProfileProvider>
+  );
+}
+
+function AccountShellFrame({
   brand,
   children,
   labels,
   languageLabel,
 }: AccountShellProps) {
+  const { profile } = useAccountProfile();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const drawerId = useId();
@@ -162,12 +175,14 @@ export function AccountShell({
   }, []);
 
   const greeting = fillTemplate(labels.greeting, {
-    name: PERSONAL_ACCOUNT.name,
+    name: profile.fullName,
   });
   const subtitle =
     pathname === "/account/bookings"
       ? labels.bookingsSubtitle
-      : labels.overviewSubtitle;
+      : pathname === "/account/profile"
+        ? labels.profileSubtitle
+        : labels.overviewSubtitle;
 
   return (
     <div
@@ -193,7 +208,10 @@ export function AccountShell({
           </button>
 
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-white sm:text-base">
+            <p
+              data-account-greeting
+              className="truncate text-sm font-semibold text-white sm:text-base"
+            >
               {greeting}
             </p>
             <p className="hidden truncate text-xs text-white/60 sm:block">

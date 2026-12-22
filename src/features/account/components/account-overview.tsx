@@ -26,7 +26,7 @@ import {
   formatCount,
   formatTripDateTime,
 } from "@/lib/format-workspace";
-import { PERSONAL_ACCOUNT, PERSONAL_BOOKINGS } from "../model/fixtures";
+import { PERSONAL_BOOKINGS } from "../model/fixtures";
 import {
   getNextUpcomingBooking,
   getPersonalBookingSummary,
@@ -39,6 +39,7 @@ import {
   AccountBookingStatusBadge,
   AccountPaidOnlineBadge,
 } from "./account-status-badge";
+import { useAccountProfile } from "./account-profile-context";
 
 type AccountLabels = AppMessages["account"];
 type OverviewLabels = AccountLabels["overview"];
@@ -90,6 +91,8 @@ const KPI_CONFIG: ReadonlyArray<{
 ];
 
 function OverviewHeader({ labels }: { labels: OverviewLabels }) {
+  const { profile } = useAccountProfile();
+
   return (
     <header data-account-overview-header className="space-y-2">
       <p className="text-xs font-semibold tracking-[0.14em] text-brand-link uppercase">
@@ -106,8 +109,8 @@ function OverviewHeader({ labels }: { labels: OverviewLabels }) {
         className="text-xs leading-relaxed text-foreground-muted"
       >
         {fillTemplate(labels.identityNote, {
-          name: PERSONAL_ACCOUNT.name,
-          email: PERSONAL_ACCOUNT.email,
+          name: profile.fullName,
+          email: profile.email,
         })}
       </p>
       <p
@@ -551,34 +554,30 @@ function QuickLinks({ labels }: { labels: OverviewLabels["quickLinks"] }) {
           </span>
         </Link>
 
-        <div
-          data-account-profile-soon
-          aria-disabled="true"
-          className="flex min-w-0 items-start gap-3 rounded-[12px] border border-border/70 bg-surface-light/70 p-4"
+        <Link
+          href="/account/profile"
+          data-account-profile-link
+          className="group flex min-w-0 items-start gap-3 rounded-[12px] border border-border bg-surface-light p-4 shadow-[var(--shadow-card)] transition-colors hover:border-border-gold"
         >
           <span
             aria-hidden="true"
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-field text-foreground-muted"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-link"
           >
             <ShieldCheck className="size-5" />
           </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-semibold text-foreground-strong">
-                {labels.profile}
-              </h3>
-              <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-border bg-surface-field px-2 py-0.5 text-[10px] font-semibold tracking-wide text-foreground-muted uppercase">
-                {labels.soon}
-              </span>
-            </div>
-            <p className="mt-1 text-xs leading-relaxed text-foreground-muted">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-foreground-strong">
+              {labels.profile}
+            </span>
+            <span className="mt-1 block text-xs leading-relaxed text-foreground-muted">
               {labels.profileDescription}
-            </p>
-            <p className="mt-2 text-xs font-medium text-foreground-subtle">
-              {labels.upcomingNote}
-            </p>
-          </div>
-        </div>
+            </span>
+            <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-link">
+              <span>{labels.profileAction}</span>
+              <DirectionalIcon icon={ArrowRight} className="size-3.5" />
+            </span>
+          </span>
+        </Link>
       </div>
     </section>
   );

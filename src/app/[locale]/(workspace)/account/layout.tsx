@@ -11,8 +11,9 @@ import type { AppMessages } from "@/lib/i18n/messages";
 import { routing } from "@/lib/i18n/routing";
 
 /**
- * Personal account chrome shared by `/account` and `/account/bookings`.
- * It stays isolated from the corporate dashboard shell and role controls.
+ * Personal account chrome shared by `/account`, `/account/bookings` and
+ * `/account/profile`. It stays isolated from the corporate dashboard shell
+ * and role controls.
  */
 export default async function AccountLayout({
   children,

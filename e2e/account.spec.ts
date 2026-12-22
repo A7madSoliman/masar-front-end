@@ -131,13 +131,14 @@ for (const locale of LOCALES) {
       `/${locale}/account/bookings`,
     );
     await expect(bookingsLink).not.toHaveAttribute("aria-current", "page");
-    const profile = page.locator(
-      "[data-account-nav-item='profile'] [aria-disabled='true']",
-    );
+    const profile = page.locator("[data-account-nav-item='profile'] a");
     await expect(profile).toBeVisible();
+    await expect(profile).toHaveAttribute("href", `/${locale}/account/profile`);
     await expect(profile).toContainText(labels.shell.profile);
-    await expect(profile).toContainText(labels.shell.soon);
-    await expect(page.locator("a[href*='/account/profile']")).toHaveCount(0);
+    await expect(profile).not.toHaveAttribute("aria-current", "page");
+    await expect(
+      page.locator("[data-account-nav-item='profile'] [aria-disabled='true']"),
+    ).toHaveCount(0);
     await expect(
       page.getByText(labels.shell.greeting.replace("{name}", "Tarek El-Masry")),
     ).toBeVisible();
@@ -440,3 +441,281 @@ test("opens the receipt dialog, prints the formal receipt sheet and restores foc
   await expect(page.locator("[data-receipt-print]")).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
+
+for (const locale of LOCALES) {
+  test(`navigates to Profile & security from the overview quick link and sidebar in ${locale}`, async ({
+    page,
+  }) => {
+    const labels = MESSAGES[locale].account;
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto(`/${locale}/account`);
+    await expectNoHorizontalOverflow(page);
+    await expectCleanAccountUrl(page, locale, "/account");
+
+    const quickLink = page.locator("[data-account-profile-link]");
+    await expect(quickLink).toHaveAttribute(
+      "href",
+      `/${locale}/account/profile`,
+    );
+    await quickLink.click();
+
+    await expect(page).toHaveURL(new RegExp(`/${locale}/account/profile$`));
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: labels.profile.title,
+      }),
+    ).toBeVisible();
+    const profileLink = page.locator("[data-account-nav-item='profile'] a");
+    await expect(profileLink).toHaveAttribute(
+      "href",
+      `/${locale}/account/profile`,
+    );
+    await expect(profileLink).toHaveAttribute("aria-current", "page");
+    await expect(profileLink).toHaveAttribute("data-active", "true");
+    await expect(page.getByText(labels.shell.profileSubtitle)).toBeVisible();
+    await expect(page.getByText(labels.shell.overviewSubtitle)).toHaveCount(0);
+    await expect(
+      page.locator("[data-profile-card='information']"),
+    ).toBeVisible();
+    await expect(page.locator("[data-profile-card='security']")).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await expectCleanAccountUrl(page, locale, "/account/profile");
+
+    await page.locator("[data-account-nav-item='overview'] a").click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/account$`));
+    await expect(
+      page.getByRole("heading", { level: 1, name: labels.overview.title }),
+    ).toBeVisible();
+    await expect(
+      page.locator("[data-account-nav-item='profile'] a"),
+    ).not.toHaveAttribute("aria-current", "page");
+
+    await page.locator("[data-account-nav-item='profile'] a").click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/account/profile$`));
+    await expect(
+      page.locator("[data-account-nav-item='profile'] a"),
+    ).toHaveAttribute("aria-current", "page");
+    await expectCleanAccountUrl(page, locale, "/account/profile");
+  });
+
+  test(`edits profile details and keeps the updated greeting across account routes in ${locale}`, async ({
+    page,
+  }) => {
+    const labels = MESSAGES[locale].account;
+    const copy = labels.profile;
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto(`/${locale}/account/profile`);
+    await expectCleanAccountUrl(page, locale, "/account/profile");
+
+    const fullName = page.locator("[data-profile-full-name]");
+    const phone = page.locator("[data-profile-phone]");
+    await expect(fullName).toHaveValue("Tarek El-Masry");
+    await expect(phone).toHaveValue("+20 100 123 4567");
+    await expect(page.locator("[data-profile-email]")).toHaveAttribute(
+      "readonly",
+      "",
+    );
+    await expect(page.locator("[data-profile-email]")).toHaveValue(
+      "tarek.elmasry@example.com",
+    );
+    await expect(
+      page.locator("[data-profile-single-identity-note]"),
+    ).toContainText("Single Identity");
+    await expect(
+      page.locator("[data-profile-method='email-password']"),
+    ).toContainText(copy.securityCard.methods.emailPassword);
+    await expect(page.locator("[data-profile-method='google']")).toContainText(
+      copy.securityCard.methods.googleStatus,
+    );
+
+    await fullName.fill("");
+    await phone.fill("abc");
+    await page.getByRole("button", { name: copy.profileCard.save }).click();
+    await expect(
+      page.getByText(copy.profileCard.errors.fullNameRequired),
+    ).toBeVisible();
+    await expect(
+      page.getByText(copy.profileCard.errors.phoneInvalid),
+    ).toBeVisible();
+    await expect(fullName).toBeFocused();
+    await expect(page.locator("[data-profile-save-status]")).toHaveCount(0);
+
+    await fullName.fill("Nour Hassan");
+    await phone.fill("1001234567");
+    await page.getByRole("button", { name: copy.profileCard.save }).click();
+    const saved = page.locator("[data-profile-save-status]");
+    await expect(saved).toBeVisible();
+    await expect(saved).toContainText(copy.profileCard.saved);
+    const updatedGreeting = labels.shell.greeting.replace(
+      "{name}",
+      "Nour Hassan",
+    );
+    const defaultGreeting = labels.shell.greeting.replace(
+      "{name}",
+      "Tarek El-Masry",
+    );
+    await expect(page.locator("[data-account-greeting]")).toHaveText(
+      updatedGreeting,
+    );
+    await expectNoHorizontalOverflow(page);
+    await expectCleanAccountUrl(page, locale, "/account/profile");
+
+    await page.locator("[data-account-nav-item='bookings'] a").click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/account/bookings$`));
+    await expect(page.locator("[data-account-greeting]")).toHaveText(
+      updatedGreeting,
+    );
+    await expectCleanAccountUrl(page, locale, "/account/bookings");
+
+    await page.locator("[data-account-nav-item='overview'] a").click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/account$`));
+    await expect(page.locator("[data-account-greeting]")).toHaveText(
+      updatedGreeting,
+    );
+    await expect(page.locator("[data-account-identity-note]")).toContainText(
+      "Nour Hassan",
+    );
+    await expect(page.locator("[data-account-identity-note]")).toContainText(
+      "tarek.elmasry@example.com",
+    );
+    await expectCleanAccountUrl(page, locale, "/account");
+
+    await page.reload();
+    await expect(page.locator("[data-account-greeting]")).toHaveText(
+      defaultGreeting,
+    );
+    await page.locator("[data-account-nav-item='profile'] a").click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/account/profile$`));
+    await expect(page.locator("[data-profile-full-name]")).toHaveValue(
+      "Tarek El-Masry",
+    );
+    await expect(page.locator("[data-profile-phone]")).toHaveValue(
+      "+20 100 123 4567",
+    );
+    await expectCleanAccountUrl(page, locale, "/account/profile");
+  });
+
+  test(`validates and clears the simulated password change and signs out from the profile in ${locale}`, async ({
+    page,
+  }) => {
+    const labels = MESSAGES[locale].account;
+    const copy = labels.profile;
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto(`/${locale}/account/profile`);
+
+    const current = page.locator("[data-profile-current-password]");
+    const next = page.locator("[data-profile-new-password]");
+    const confirm = page.locator("[data-profile-confirm-password]");
+    const submit = page.getByRole("button", { name: copy.password.submit });
+    await expect(current).toHaveAttribute("type", "password");
+
+    await submit.click();
+    await expect(
+      page.getByText(copy.password.errors.currentRequired),
+    ).toBeVisible();
+    await expect(
+      page.getByText(copy.password.errors.newRequired),
+    ).toBeVisible();
+    await expect(current).toBeFocused();
+
+    await current.fill("current-demo-only");
+    await next.fill("short");
+    await confirm.fill("short");
+    await submit.click();
+    await expect(
+      page.getByText(copy.password.errors.newTooShort),
+    ).toBeVisible();
+    await expect(next).toBeFocused();
+
+    await next.fill("current-demo-only");
+    await confirm.fill("current-demo-only");
+    await submit.click();
+    await expect(
+      page.getByText(copy.password.errors.newSameAsCurrent),
+    ).toBeVisible();
+    await expect(next).toBeFocused();
+
+    await next.fill("new-demo-only");
+    await confirm.fill("different-demo-only");
+    await submit.click();
+    await expect(
+      page.getByText(copy.password.errors.confirmMismatch),
+    ).toBeVisible();
+    await expect(confirm).toBeFocused();
+    await expect(page.locator("[data-profile-password-status]")).toHaveCount(0);
+
+    await confirm.fill("new-demo-only");
+    await submit.click();
+    await expect(current).toHaveValue("");
+    await expect(next).toHaveValue("");
+    await expect(confirm).toHaveValue("");
+    const status = page.locator("[data-profile-password-status]");
+    await expect(status).toBeVisible();
+    await expect(status).toContainText(copy.password.saved);
+    await expect(
+      page.getByRole("link", { name: copy.actions.resetPassword }),
+    ).toHaveAttribute("href", `/${locale}/forgot-password`);
+    await expect(page.locator("[data-profile-method='google']")).toContainText(
+      copy.securityCard.methods.googleStatus,
+    );
+    await expectNoHorizontalOverflow(page);
+    await expectCleanAccountUrl(page, locale, "/account/profile");
+
+    await page.locator("[data-profile-sign-out]").click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/login$`));
+    await expect(page.locator('input[type="email"]')).toBeVisible();
+    await expectCleanAccountUrl(page, locale, "/login");
+  });
+
+  test(`keeps profile and security usable without horizontal overflow on mobile in ${locale}`, async ({
+    page,
+  }) => {
+    const labels = MESSAGES[locale].account;
+    const copy = labels.profile;
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/${locale}/account`);
+    await expectNoHorizontalOverflow(page);
+
+    const trigger = page.locator("[data-account-menu-trigger]");
+    await trigger.click();
+    const drawer = page.locator("dialog[open]");
+    await expect(drawer).toBeVisible();
+    await drawer.locator("[data-account-nav-item='profile'] a").click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/account/profile$`));
+    await expect(drawer).toBeHidden();
+    await expect(
+      page.getByRole("heading", { level: 1, name: copy.title }),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    await page.locator("[data-profile-full-name]").fill("Nour Hassan");
+    await page.locator("[data-profile-phone]").fill("1001234567");
+    await page.getByRole("button", { name: copy.profileCard.save }).click();
+    await expect(page.locator("[data-profile-save-status]")).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    await page
+      .locator("[data-profile-current-password]")
+      .fill("current-demo-only");
+    await page.locator("[data-profile-new-password]").fill("new-demo-only");
+    await page.locator("[data-profile-confirm-password]").fill("new-demo-only");
+    await page.getByRole("button", { name: copy.password.submit }).click();
+    await expect(page.locator("[data-profile-password-status]")).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    for (const selector of [
+      "[data-profile-save]",
+      "[data-profile-password-submit]",
+      "[data-profile-reset-link]",
+      "[data-profile-sign-out]",
+    ]) {
+      const box = await page.locator(selector).boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+    }
+    await expectCleanAccountUrl(page, locale, "/account/profile");
+  });
+}

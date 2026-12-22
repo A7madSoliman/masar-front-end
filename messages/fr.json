@@ -615,7 +615,8 @@
       "resetSubtitle": "Saisissez votre nouveau mot de passe et confirmez-le pour mettre à jour votre compte.",
       "successTitle": "Mot de passe réinitialisé avec succès",
       "backToLogin": "Se connecter"
-    }
+    },
+    "account": "Accéder à mon compte"
   },
   "dashboard": {
     "metaTitle": "Tableau de bord entreprise",
@@ -1002,14 +1003,15 @@
       "overviewTitle": "Compte personnel",
       "overviewDescription": "Consultez vos réservations personnelles MASAR, vos prochains trajets et vos reçus prépayés individuels dans un aperçu simulé.",
       "bookingsTitle": "Mes réservations et reçus",
-      "bookingsDescription": "Parcourez vos trajets personnels prépayés et ouvrez chaque reçu individuel dans un aperçu simulé."
+      "bookingsDescription": "Parcourez vos trajets personnels prépayés et ouvrez chaque reçu individuel dans un aperçu simulé.",
+      "profileTitle": "Profil et sécurité",
+      "profileDescription": "Mettez à jour vos informations personnelles et consultez la sécurité simulée du compte et les méthodes de connexion."
     },
     "shell": {
       "navLabel": "Navigation du compte",
       "overview": "Vue d’ensemble",
       "bookings": "Mes réservations",
       "profile": "Profil et sécurité",
-      "soon": "Bientôt",
       "greeting": "Bienvenue, {name}",
       "overviewSubtitle": "Vue d’ensemble · Réservations et reçus personnels",
       "bookingsSubtitle": "Mes réservations · Trajets et reçus prépayés",
@@ -1017,7 +1019,8 @@
       "openMenu": "Ouvrir le menu du compte",
       "closeMenu": "Fermer le menu du compte",
       "menuTitle": "Menu du compte",
-      "signOut": "Se déconnecter"
+      "signOut": "Se déconnecter",
+      "profileSubtitle": "Profil et sécurité · Informations personnelles et connexion"
     },
     "status": {
       "booked": "Réservé",
@@ -1095,9 +1098,8 @@
         "bookTripDescription": "Démarrez une nouvelle réservation personnelle ; tout contexte entreprise en attente est effacé.",
         "bookTripAction": "Ouvrir la réservation",
         "profile": "Profil et sécurité",
-        "profileDescription": "Les détails du profil et la sécurité du compte arrivent à la prochaine étape.",
-        "soon": "Bientôt",
-        "upcomingNote": "Prévu pour MASAR-011B"
+        "profileDescription": "Consultez vos informations personnelles, vos méthodes de connexion et la sécurité du compte.",
+        "profileAction": "Ouvrir le profil et la sécurité"
       }
     },
     "bookings": {
@@ -1194,6 +1196,70 @@
         "paidFare": "Tarif payé",
         "passengerDiffers": "Le passager diffère du contact de réservation",
         "footerNote": "Aperçu simulé — ne constitue pas une confirmation de paiement ni un reçu fiscal réel."
+      }
+    },
+    "profile": {
+      "eyebrow": "Compte personnel",
+      "title": "Profil et sécurité",
+      "description": "Mettez à jour vos informations personnelles et consultez les méthodes de connexion et la sécurité du compte.",
+      "simulationNote": "Aperçu simulé. Les modifications restent en mémoire pour cette session uniquement et aucune donnée personnelle réelle n’est enregistrée.",
+      "loading": "Chargement du profil et de la sécurité…",
+      "errorTitle": "Impossible de charger le profil et la sécurité",
+      "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre concierge MASAR.",
+      "profileCard": {
+        "title": "Informations du profil",
+        "description": "Mettez à jour les coordonnées personnelles associées à votre compte.",
+        "fullName": "Nom complet",
+        "phone": "Numéro de téléphone",
+        "email": "Adresse e-mail",
+        "verified": "Vérifié",
+        "singleIdentityNotice": "Votre identité vérifiée (Single Identity) couvre vos réservations personnelles et toute adhésion entreprise. La modification de l’adresse e-mail nécessite une vérification côté serveur.",
+        "save": "Enregistrer les modifications",
+        "saved": "Informations du profil mises à jour pour cette session d’aperçu. Les modifications restent en mémoire et sont réinitialisées au rechargement de la page.",
+        "errors": {
+          "fullNameRequired": "Le nom complet est requis.",
+          "fullNameTooShort": "Saisissez au moins 2 caractères pour le nom complet.",
+          "phoneRequired": "Le numéro de téléphone est requis.",
+          "phoneInvalid": "Saisissez un numéro de téléphone valide de 6 à 15 chiffres."
+        }
+      },
+      "securityCard": {
+        "title": "Sécurité du compte",
+        "description": "Consultez les méthodes de connexion et modifiez votre mot de passe dans un aperçu simulé.",
+        "methodsTitle": "Méthodes de connexion connectées",
+        "methodsPreviewNote": "Aperçu simulé — ces méthodes de connexion sont fournies à titre indicatif uniquement.",
+        "methods": {
+          "emailPassword": "E-mail et mot de passe",
+          "emailPasswordDescription": "Connectez-vous à votre compte personnel avec votre adresse e-mail vérifiée.",
+          "emailPasswordStatus": "Actif",
+          "google": "Google",
+          "googleDescription": "État d’aperçu Single Identity ; aucun compte Google réel n’est connecté.",
+          "googleStatus": "Aperçu Single Identity"
+        }
+      },
+      "password": {
+        "title": "Changer le mot de passe",
+        "description": "Simulation de changement de mot de passe. Rien n’est enregistré ni envoyé.",
+        "currentPassword": "Mot de passe actuel",
+        "newPassword": "Nouveau mot de passe",
+        "newPasswordHint": "Utilisez au moins 8 caractères et choisissez un mot de passe différent de l’actuel.",
+        "confirmPassword": "Confirmer le nouveau mot de passe",
+        "currentPlaceholder": "Votre mot de passe actuel",
+        "newPlaceholder": "Votre nouveau mot de passe",
+        "confirmPlaceholder": "Répétez le nouveau mot de passe",
+        "submit": "Mettre à jour le mot de passe",
+        "saved": "Changement de mot de passe simulé. Aucun mot de passe n’a été enregistré ni envoyé ; les mises à jour réelles relèvent de l’authentification backend.",
+        "errors": {
+          "currentRequired": "Le mot de passe actuel est requis.",
+          "newRequired": "Le nouveau mot de passe est requis.",
+          "newTooShort": "Utilisez au moins 8 caractères pour le nouveau mot de passe.",
+          "newSameAsCurrent": "Choisissez un nouveau mot de passe différent du mot de passe actuel.",
+          "confirmMismatch": "Les mots de passe ne correspondent pas."
+        }
+      },
+      "actions": {
+        "resetPassword": "Réinitialiser le mot de passe par e-mail",
+        "signOut": "Se déconnecter"
       }
     }
   }

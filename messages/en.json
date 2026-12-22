@@ -615,7 +615,8 @@
       "resetSubtitle": "Enter your new password and confirm it to update your account.",
       "successTitle": "Password reset successfully",
       "backToLogin": "Sign in"
-    }
+    },
+    "account": "Go to my account"
   },
   "dashboard": {
     "metaTitle": "Corporate dashboard",
@@ -1002,14 +1003,15 @@
       "overviewTitle": "Personal account",
       "overviewDescription": "Review your personal MASAR bookings, upcoming trips and individual prepaid receipts in a simulated preview.",
       "bookingsTitle": "My bookings & receipts",
-      "bookingsDescription": "Browse your personal prepaid trips and open each individual receipt in a simulated preview."
+      "bookingsDescription": "Browse your personal prepaid trips and open each individual receipt in a simulated preview.",
+      "profileTitle": "Profile & security",
+      "profileDescription": "Update your personal details and review simulated account security and connected sign-in methods."
     },
     "shell": {
       "navLabel": "Account navigation",
       "overview": "Overview",
       "bookings": "My bookings",
       "profile": "Profile & security",
-      "soon": "Soon",
       "greeting": "Welcome, {name}",
       "overviewSubtitle": "Overview · Personal bookings & receipts",
       "bookingsSubtitle": "My bookings · Prepaid trips & receipts",
@@ -1017,7 +1019,8 @@
       "openMenu": "Open account menu",
       "closeMenu": "Close account menu",
       "menuTitle": "Account menu",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "profileSubtitle": "Profile & security · Personal details & sign-in"
     },
     "status": {
       "booked": "Booked",
@@ -1095,9 +1098,8 @@
         "bookTripDescription": "Start a new personal booking; any staged corporate handoff is cleared.",
         "bookTripAction": "Open booking",
         "profile": "Profile & security",
-        "profileDescription": "Profile details and account security are coming in the next milestone.",
-        "soon": "Soon",
-        "upcomingNote": "Planned for MASAR-011B"
+        "profileDescription": "Review your personal details, connected sign-in methods and account security.",
+        "profileAction": "Open profile & security"
       }
     },
     "bookings": {
@@ -1194,6 +1196,70 @@
         "paidFare": "Paid fare",
         "passengerDiffers": "Passenger differs from booking contact",
         "footerNote": "Simulated preview — not a real payment confirmation or tax receipt."
+      }
+    },
+    "profile": {
+      "eyebrow": "Personal account",
+      "title": "Profile & security",
+      "description": "Update your personal details and review connected sign-in methods and account security.",
+      "simulationNote": "Simulated preview. Changes stay in memory for this session only and no real personal data is saved.",
+      "loading": "Loading your profile and security…",
+      "errorTitle": "We couldn't load your profile and security",
+      "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR concierge.",
+      "profileCard": {
+        "title": "Profile information",
+        "description": "Update the personal contact details linked to your account.",
+        "fullName": "Full name",
+        "phone": "Phone number",
+        "email": "Email address",
+        "verified": "Verified",
+        "singleIdentityNotice": "Your verified Single Identity covers personal bookings and any corporate membership. Changing your email requires backend verification.",
+        "save": "Save changes",
+        "saved": "Profile details updated in this preview session. Changes stay in memory and reset on reload.",
+        "errors": {
+          "fullNameRequired": "Full name is required.",
+          "fullNameTooShort": "Enter at least 2 characters for your full name.",
+          "phoneRequired": "Phone number is required.",
+          "phoneInvalid": "Enter a valid phone number with 6 to 15 digits."
+        }
+      },
+      "securityCard": {
+        "title": "Account security",
+        "description": "Review connected sign-in methods and change your password in a simulated preview.",
+        "methodsTitle": "Connected sign-in methods",
+        "methodsPreviewNote": "Simulated preview — these sign-in methods are illustrative only.",
+        "methods": {
+          "emailPassword": "Email & password",
+          "emailPasswordDescription": "Sign in to your personal account with your verified email.",
+          "emailPasswordStatus": "Active",
+          "google": "Google",
+          "googleDescription": "Single Identity preview state; no real Google account is connected.",
+          "googleStatus": "Single Identity preview"
+        }
+      },
+      "password": {
+        "title": "Change password",
+        "description": "Simulated password change. Nothing is stored or sent anywhere.",
+        "currentPassword": "Current password",
+        "newPassword": "New password",
+        "newPasswordHint": "Use at least 8 characters and choose a password different from your current one.",
+        "confirmPassword": "Confirm new password",
+        "currentPlaceholder": "Enter your current password",
+        "newPlaceholder": "Enter a new password",
+        "confirmPlaceholder": "Repeat your new password",
+        "submit": "Update password",
+        "saved": "Password change simulated. No password was stored or sent; real password updates belong to backend authentication.",
+        "errors": {
+          "currentRequired": "Current password is required.",
+          "newRequired": "New password is required.",
+          "newTooShort": "Use at least 8 characters for your new password.",
+          "newSameAsCurrent": "Choose a new password that differs from your current password.",
+          "confirmMismatch": "Passwords do not match."
+        }
+      },
+      "actions": {
+        "resetPassword": "Reset password via email",
+        "signOut": "Sign out"
       }
     }
   }

@@ -175,7 +175,7 @@ export function AuthCardPrompt({ children }: { children: ReactNode }) {
 export function AuthSuccessActions({
   labels,
 }: {
-  labels: Pick<AuthLabels, "booking" | "home">;
+  labels: Pick<AuthLabels, "booking" | "home" | "account">;
 }) {
   return (
     <div className="flex w-full flex-col items-center gap-2.5">
@@ -189,6 +189,17 @@ export function AuthSuccessActions({
         })}
       >
         {labels.booking}
+      </Link>
+      <Link
+        href="/account"
+        className={buttonVariants({
+          variant: "outline",
+          size: "lg",
+          className:
+            "h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-semibold",
+        })}
+      >
+        {labels.account}
       </Link>
       <Link
         href="/"

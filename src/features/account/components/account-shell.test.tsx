@@ -9,6 +9,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { AccountShell } from "./account-shell";
+import { useAccountProfile } from "./account-profile-context";
 
 const { mockClearBookingHandoff, mockPush, mockState } = vi.hoisted(() => ({
   mockClearBookingHandoff: vi.fn(),
@@ -83,8 +84,23 @@ function renderShell() {
   );
 }
 
+function ProfileNameUpdater() {
+  const { updateProfile } = useAccountProfile();
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        updateProfile({ fullName: "Nour Hassan", phone: "+20 100 123 4567" })
+      }
+    >
+      Update profile
+    </button>
+  );
+}
+
 describe("AccountShell", () => {
-  it("renders the personal shell with three account nav items and zero corporate role controls", () => {
+  it("renders the personal shell with three live account nav items and zero corporate role controls", () => {
+    mockState.pathname = "/account";
     const { container } = renderShell();
 
     expect(
@@ -112,14 +128,18 @@ describe("AccountShell", () => {
     expect(bookings).toHaveAttribute("href", "/account/bookings");
     expect(bookings).not.toHaveAttribute("aria-current");
 
-    const profile = container.querySelector(
-      "[data-account-nav-item='profile'] [aria-disabled='true']",
-    );
-    expect(profile).not.toBeNull();
-    expect(profile).toHaveTextContent(en.account.shell.profile);
-    expect(profile).toHaveTextContent(en.account.shell.soon);
-    expect(profile?.querySelector("a")).toBeNull();
-    expect(container.querySelector("a[href*='/account/profile']")).toBeNull();
+    const profile = screen.getByRole("link", {
+      name: en.account.shell.profile,
+    });
+    expect(profile).toHaveAttribute("href", "/account/profile");
+    expect(profile).not.toHaveAttribute("aria-current");
+    expect(profile).not.toHaveAttribute("aria-disabled");
+    expect(
+      container.querySelector(
+        "[data-account-nav-item='profile'] [aria-disabled='true']",
+      ),
+    ).toBeNull();
+    expect(screen.queryByText(/Soon/i)).toBeNull();
 
     expect(screen.getByText("Welcome, Tarek El-Masry")).toBeVisible();
     expect(screen.getByText(en.account.shell.overviewSubtitle)).toBeVisible();
@@ -150,6 +170,52 @@ describe("AccountShell", () => {
     expect(container.querySelectorAll("[data-account-nav-item]")).toHaveLength(
       3,
     );
+  });
+
+  it("marks Profile & security active with its own neutral subtitle", () => {
+    mockState.pathname = "/account/profile";
+    const { container } = renderShell();
+
+    const profile = screen.getByRole("link", {
+      name: en.account.shell.profile,
+    });
+    expect(profile).toHaveAttribute("href", "/account/profile");
+    expect(profile).toHaveAttribute("aria-current", "page");
+    expect(profile).toHaveAttribute("data-active", "true");
+    expect(
+      screen.getByRole("link", { name: en.account.shell.overview }),
+    ).not.toHaveAttribute("aria-current");
+    expect(screen.getByText(en.account.shell.profileSubtitle)).toBeVisible();
+    expect(
+      screen.queryByText(en.account.shell.overviewSubtitle),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(en.account.shell.bookingsSubtitle),
+    ).not.toBeInTheDocument();
+    expect(container.querySelectorAll("[data-account-nav-item]")).toHaveLength(
+      3,
+    );
+  });
+
+  it("updates the topbar greeting from the in-memory profile context", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={{}}>
+        <AccountShell
+          brand="MASAR"
+          labels={en.account.shell}
+          languageLabel={en.languageSwitcher.label}
+        >
+          <ProfileNameUpdater />
+        </AccountShell>
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.getByText("Welcome, Tarek El-Masry")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Update profile" }));
+    expect(screen.getByText("Welcome, Nour Hassan")).toBeVisible();
+    expect(screen.queryByText("Welcome, Tarek El-Masry")).toBeNull();
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
   });
 
   it("clears any booking handoff before booking a new trip and signing out", () => {
