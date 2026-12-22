@@ -10,10 +10,15 @@ import { WorkspaceShell } from "@/features/dashboard";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { routing } from "@/lib/i18n/routing";
 
-export default async function WorkspaceLayout({
+/**
+ * Corporate dashboard chrome. Mounted at the dashboard segment so personal
+ * account routes can use their own AccountShell inside the shared workspace
+ * route group.
+ */
+export default async function DashboardLayout({
   children,
   params,
-}: LayoutProps<"/[locale]"> & { children: ReactNode }) {
+}: LayoutProps<"/[locale]/dashboard"> & { children: ReactNode }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) {
     notFound();
