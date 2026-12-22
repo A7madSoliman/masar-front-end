@@ -626,7 +626,6 @@
       "trips": "Trips",
       "expenses": "Expenses",
       "members": "Members",
-      "soon": "Soon",
       "greeting": "Welcome, {organization}",
       "subtitle": "Monthly overview · {month}",
       "tripsSubtitle": "Trips · Prepaid bookings",
@@ -639,7 +638,8 @@
       "roleAdmin": "Corporate admin",
       "roleEmployee": "Corporate employee",
       "roleNote": "Frontend preview only. Backend authorization enforces tenant and role boundaries.",
-      "expensesSubtitle": "Expenses · Prepaid monthly statements"
+      "expensesSubtitle": "Expenses · Prepaid monthly statements",
+      "membersSubtitle": "Members · Team access and invitations"
     },
     "trips": {
       "metaTitle": "Corporate trips",
@@ -896,6 +896,104 @@
         "title": "Statement not found",
         "description": "We couldn't find that expense statement. Choose a statement from the list to continue.",
         "back": "Back to all statements"
+      }
+    },
+    "members": {
+      "metaTitle": "Corporate members",
+      "metaDescription": "Manage your organization's corporate members, roles, invitations and account status in a simulated corporate workspace.",
+      "title": "Members",
+      "description": "Manage team access, roles and invitations for your organization.",
+      "invite": "Invite member",
+      "loading": "Loading corporate members…",
+      "resultCount": "Showing {count} members",
+      "simulationNote": "Simulated corporate data. No real invitations, emails or account changes are made.",
+      "kpi": {
+        "label": "Member summary",
+        "total": "Total members",
+        "active": "Active",
+        "pending": "Pending",
+        "disabled": "Disabled"
+      },
+      "status": {
+        "active": "Active",
+        "pending": "Pending",
+        "disabled": "Disabled"
+      },
+      "roles": {
+        "admin": "Corporate admin",
+        "employee": "Employee"
+      },
+      "filters": {
+        "label": "Filter members",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "search": "Search members",
+        "searchPlaceholder": "Name or email",
+        "reset": "Reset filters"
+      },
+      "table": {
+        "title": "Team roster",
+        "caption": "Corporate members",
+        "member": "Member",
+        "role": "Role",
+        "trips": "Trips",
+        "status": "Account status",
+        "action": "Action",
+        "openActions": "Open actions for {name}"
+      },
+      "actions": {
+        "resend": "Resend invitation",
+        "cancel": "Cancel invitation",
+        "makeAdmin": "Make corporate admin",
+        "makeEmployee": "Change to employee",
+        "disable": "Disable account",
+        "reactivate": "Reactivate account",
+        "lastAdminNote": "At least one active corporate admin is required."
+      },
+      "announcements": {
+        "invited": "Invitation sent to {name}",
+        "resent": "Invitation resent to {name}",
+        "cancelled": "Invitation cancelled for {name}",
+        "madeAdmin": "{name} is now a corporate admin",
+        "madeEmployee": "{name} is now an employee",
+        "disabled": "{name} was disabled",
+        "reactivated": "{name} was reactivated"
+      },
+      "inviteDialog": {
+        "title": "Invite member",
+        "close": "Close invite member",
+        "description": "Invite a teammate to your simulated workspace. No real email is sent, and existing MASAR accounts link through Single Identity without admin-set passwords.",
+        "fullName": "Full name",
+        "optional": "Optional",
+        "fullNameHint": "If left blank, the normalized work email is shown as the member label until they accept.",
+        "email": "Work email",
+        "emailHint": "We normalize this address and check it across active, pending and disabled members.",
+        "emailPlaceholder": "name@company.com",
+        "role": "Role",
+        "roleHint": "Corporate admins manage trips, expenses and members. Employees only see their own trips.",
+        "cancel": "Cancel",
+        "submit": "Send invitation",
+        "errors": {
+          "invalidEmail": "Enter a valid work email address.",
+          "duplicateActive": "This email already belongs to an active member.",
+          "duplicatePending": "This email already has a pending invitation.",
+          "duplicateDisabled": "This email belongs to a disabled member. Reactivate that account instead.",
+          "invalidRole": "Choose a valid role.",
+          "generic": "We couldn't send this invitation. Check the details and try again."
+        }
+      },
+      "emptyTitle": "No members yet",
+      "emptyDescription": "Invite your first team member to get started.",
+      "noMatchesTitle": "No matching members",
+      "noMatchesDescription": "Try another status or search term, or reset the filters.",
+      "errorTitle": "We couldn't load your members",
+      "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR account manager.",
+      "restricted": {
+        "title": "Members are restricted",
+        "description": "The corporate member roster is available to corporate admins only. Switch to the Corporate admin preview role to manage it.",
+        "note": "Client-side role gating is a frontend preview only. Backend authorization enforces tenant and role boundaries.",
+        "backToOverview": "Back to overview",
+        "viewTrips": "View trips"
       }
     }
   }
