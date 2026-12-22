@@ -18,6 +18,55 @@ async function expectCleanTripsUrl(page: Page, locale: string) {
   expect(storage).toEqual({ local: 0, session: 0 });
 }
 
+async function expectFilterSelectLabelsToFit(page: Page) {
+  for (const attr of ["data-trip-month", "data-trip-status-filter"] as const) {
+    const select = page.locator(`[${attr}]`);
+    const values = await select
+      .locator("option")
+      .evaluateAll((options) =>
+        options.map((option) => (option as HTMLOptionElement).value),
+      );
+
+    for (const value of values) {
+      await select.selectOption(value);
+      const fit = await select.evaluate((element) => {
+        const control = element as HTMLSelectElement;
+        const style = getComputedStyle(control);
+        const context = document.createElement("canvas").getContext("2d");
+        if (!context) {
+          throw new Error("Canvas 2D context is unavailable");
+        }
+        context.font = style.font;
+        const text = control.options[control.selectedIndex]?.text ?? "";
+        const rect = control.getBoundingClientRect();
+        return {
+          text,
+          textWidth: context.measureText(text).width,
+          contentWidth:
+            control.clientWidth -
+            parseFloat(style.paddingLeft) -
+            parseFloat(style.paddingRight),
+          paddingInlineEnd: parseFloat(style.paddingInlineEnd),
+          left: rect.left,
+          right: rect.right,
+          viewportWidth: window.innerWidth,
+        };
+      });
+
+      expect(
+        fit.textWidth,
+        `${attr} option "${fit.text}" overflows its label area`,
+      ).toBeLessThanOrEqual(fit.contentWidth + 0.5);
+      expect(
+        fit.paddingInlineEnd,
+        `${attr} option "${fit.text}" lacks trailing chevron clearance`,
+      ).toBeGreaterThanOrEqual(40);
+      expect(fit.left).toBeGreaterThanOrEqual(0);
+      expect(fit.right).toBeLessThanOrEqual(fit.viewportWidth);
+    }
+  }
+}
+
 test.describe("corporate trips and trip detail", () => {
   test("preserves the simulated employee role between Overview and Trips", async ({
     page,
@@ -200,6 +249,30 @@ test.describe("corporate trips and trip detail", () => {
     await expect(dialog).toBeHidden();
     await expectCleanTripsUrl(page, "en");
   });
+
+  for (const locale of LOCALES) {
+    test(`keeps every month and status filter label unclipped in ${locale}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+
+      for (const viewport of [
+        { width: 1366, height: 768 },
+        { width: 375, height: 812 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await page.goto(`/${locale}/dashboard/trips`);
+
+        await expectFilterSelectLabelsToFit(page);
+        const widths = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        }));
+        expect(widths.scrollWidth).toBeLessThanOrEqual(widths.clientWidth);
+        await expectCleanTripsUrl(page, locale);
+      }
+    });
+  }
 
   for (const locale of LOCALES) {
     test(`keeps the trips card and full-width detail sheet within 375px in ${locale}`, async ({

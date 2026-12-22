@@ -189,7 +189,7 @@ export function CorporateTrips({
               aria-label={labels.filters.label}
               className="flex min-w-0 flex-1 flex-wrap items-end gap-3 xl:justify-end"
             >
-              <div className="w-full space-y-1 sm:w-44">
+              <div className="w-full space-y-1 sm:w-auto">
                 <label
                   htmlFor={monthId}
                   className="block text-xs font-medium text-foreground-muted"
@@ -211,7 +211,7 @@ export function CorporateTrips({
                         surface: "light",
                         shape: "pill",
                       }),
-                      "h-12 min-h-12 appearance-none px-4 pe-10 text-base",
+                      "h-12 min-h-12 w-full appearance-none ps-4 pe-10 text-base sm:w-auto",
                     )}
                   >
                     {BOOKING_MONTHS.map((month) => (
@@ -228,7 +228,7 @@ export function CorporateTrips({
                 </div>
               </div>
 
-              <div className="w-full space-y-1 sm:w-44">
+              <div className="w-full space-y-1 sm:w-auto">
                 <label
                   htmlFor={statusId}
                   className="block text-xs font-medium text-foreground-muted"
@@ -250,7 +250,7 @@ export function CorporateTrips({
                         surface: "light",
                         shape: "pill",
                       }),
-                      "h-12 min-h-12 appearance-none px-4 pe-10 text-base",
+                      "h-12 min-h-12 w-full appearance-none ps-4 pe-10 text-base sm:w-auto",
                     )}
                   >
                     {TRIP_STATUS_FILTERS.map((status) => (
