@@ -1,0 +1,55 @@
+/** Trip lifecycle shown in the corporate workspace. Payment is a separate concern. */
+export const TRIP_LIFECYCLE_STATUSES = [
+  "booked",
+  "inProgress",
+  "completed",
+  "cancelled",
+] as const;
+
+export type TripLifecycleStatus = (typeof TRIP_LIFECYCLE_STATUSES)[number];
+
+/** Every corporate trip is paid online at booking time; no postpaid credit exists. */
+export type PaymentStatus = "paid";
+
+export type CorporateRole = "admin" | "employee";
+
+export interface Organization {
+  id: string;
+  name: string;
+}
+
+export interface CorporateMember {
+  id: string;
+  name: string;
+  role: CorporateRole;
+}
+
+/** `MSR-YYYYMMDD-NNNN` booking reference. */
+export type TripReference = `MSR-${string}-${string}`;
+
+export const TRIP_REFERENCE_PATTERN = /^MSR-\d{8}-\d{4}$/;
+
+export function isTripReference(value: string): value is TripReference {
+  return TRIP_REFERENCE_PATTERN.test(value);
+}
+
+/**
+ * A tenant-scoped corporate trip. `requesterName` is the member who booked it,
+ * which may differ from `passengerName` when booking for an executive.
+ */
+export interface CorporateTrip {
+  id: string;
+  organizationId: Organization["id"];
+  reference: TripReference;
+  requesterId: CorporateMember["id"];
+  requesterName: string;
+  passengerId: string;
+  passengerName: string;
+  from: string;
+  to: string;
+  status: TripLifecycleStatus;
+  paymentStatus: PaymentStatus;
+  /** Whole illustrative US dollars, formatted with `formatIllustrativeUsd`. */
+  fareUsd: number;
+  bookedAt: string;
+}

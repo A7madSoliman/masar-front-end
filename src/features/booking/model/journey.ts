@@ -56,6 +56,12 @@ export interface JourneyHold {
 
 export type PaymentStatus = "idle" | "processing" | "failed" | "cancelled";
 
+/** In-memory corporate entry context. Never persisted outside the journey. */
+export interface CorporateContext {
+  organizationId: string;
+  organizationName: string;
+}
+
 export interface Journey {
   step: Step;
   draft: BookingDraft;
@@ -64,6 +70,7 @@ export interface Journey {
   hold: JourneyHold | null;
   payment: PaymentStatus;
   confirmation: ConfirmedBooking | null;
+  corporate: CorporateContext | null;
 }
 
 function freshCheckout(): Pick<
@@ -101,6 +108,7 @@ export const initialJourney: Journey = {
     },
   },
   ...freshCheckout(),
+  corporate: null,
 };
 
 export type Field = Exclude<keyof Trip, "service" | "timing">;
@@ -241,6 +249,23 @@ export function journeyReducer(state: Journey, action: Action): Journey {
             quote: undefined,
           },
           ...freshCheckout(),
+          corporate: null,
+        };
+      }
+      if (action.handoff.kind === "corporate") {
+        return {
+          step: "trip",
+          draft: {
+            trip: { ...initialJourney.draft.trip },
+            packageId: undefined,
+            vehicle: undefined,
+            quote: undefined,
+          },
+          ...freshCheckout(),
+          corporate: {
+            organizationId: action.handoff.organizationId,
+            organizationName: action.handoff.organizationName,
+          },
         };
       }
       return {
@@ -255,6 +280,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           quote: undefined,
         },
         ...freshCheckout(),
+        corporate: null,
       };
     }
     case "clearPackage":
@@ -268,6 +294,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           quote: undefined,
         },
         ...freshCheckout(),
+        corporate: state.corporate,
       };
     case "edit": {
       const trip = { ...draft.trip, ...action.changes };
@@ -339,6 +366,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
               : details,
         },
         ...freshCheckout(),
+        corporate: state.corporate,
       };
     }
     case "details":
@@ -506,6 +534,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
             : undefined,
         },
         ...freshCheckout(),
+        corporate: state.corporate,
       };
     }
     case "next":

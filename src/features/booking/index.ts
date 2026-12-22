@@ -1,10 +1,15 @@
 export {
   buildSearchHandoff,
+  clearBookingHandoff,
   PACKAGE_IDS,
   parseValidHours,
   stageBookingHandoff,
   type BookingHandoff,
+  type CorporateHandoff,
   type PackageHandoff,
   type PackageId,
   type SearchHandoff,
 } from "./model/handoff";
+export { formatIllustrativeUsd } from "./model/format";
+export type { Service, Timing } from "./model/trip";
+export type { VehicleClassId } from "./model/vehicle-search";

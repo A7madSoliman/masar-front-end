@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  Building2,
   CalendarDays,
   Check,
   Clock,
@@ -117,7 +118,7 @@ export function BookingJourney({
   };
 }) {
   const [
-    { step, draft, revalidation, hold, payment, confirmation },
+    { step, draft, revalidation, hold, payment, confirmation, corporate },
     dispatchState,
   ] = useReducer(journeyReducer, initialJourney);
   const { trip, packageId, vehicle, quote, details, access } = draft;
@@ -736,6 +737,32 @@ export function BookingJourney({
           })}
         </ol>
       </div>
+
+      {corporate && step !== "confirmation" && (
+        <div
+          data-corporate-context
+          className="flex flex-wrap items-start gap-3 rounded-[var(--radius-md)] border border-brand-primary/30 bg-brand-primary/10 p-3 text-sm"
+        >
+          <Building2
+            aria-hidden="true"
+            className="mt-0.5 size-5 shrink-0 text-brand-primary"
+          />
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="brand">{labels.corporateBadge}</Badge>
+              <span className="font-medium text-foreground">
+                {labels.corporateTitle}
+              </span>
+            </div>
+            <p className="text-foreground-muted">
+              {labels.corporateNotice.replace(
+                "{organization}",
+                corporate.organizationName,
+              )}
+            </p>
+          </div>
+        </div>
+      )}
 
       {packageId && step !== "confirmation" && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border-gold bg-surface-elevated p-3 text-sm shadow-[var(--shadow-sm)]">

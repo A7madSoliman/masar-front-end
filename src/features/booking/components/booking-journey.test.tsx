@@ -392,4 +392,34 @@ describe("BookingJourney", () => {
       screen.getByRole("heading", { name: labels.trip }),
     );
   });
+
+  it("shows the corporate prepaid context from the in-memory handoff without writing Web Storage", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    stageBookingHandoff({
+      kind: "corporate",
+      organizationId: "org_nukhba_01",
+      organizationName: "Nukhba Executive Group",
+    });
+
+    render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+      />,
+    );
+
+    expect(screen.getByText(labels.corporateTitle)).toBeVisible();
+    expect(
+      screen.getByText(
+        labels.corporateNotice.replace(
+          "{organization}",
+          "Nukhba Executive Group",
+        ),
+      ),
+    ).toBeVisible();
+    expect(setItem).not.toHaveBeenCalled();
+  });
 });
