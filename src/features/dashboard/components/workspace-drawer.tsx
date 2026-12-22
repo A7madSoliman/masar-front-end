@@ -49,7 +49,7 @@ export function WorkspaceDrawer({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-0 h-dvh max-h-none w-full max-w-none overscroll-contain bg-transparent p-0 text-white backdrop:bg-black/60 backdrop:overscroll-contain lg:hidden"
+      className="m-0 h-dvh max-h-none w-full max-w-none overscroll-contain bg-transparent p-0 text-white backdrop:bg-black/60 backdrop:overscroll-contain lg:hidden print:hidden"
     >
       {open ? (
         <div className="flex h-full w-[min(18rem,85vw)] flex-col border-e border-workspace-gold bg-black">

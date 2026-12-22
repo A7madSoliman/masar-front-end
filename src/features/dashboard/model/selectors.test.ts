@@ -6,9 +6,15 @@ import {
   TRIPS,
 } from "./fixtures";
 import {
+  DEFAULT_EXPENSE_STATEMENT_FILTERS,
   DEFAULT_TRIP_FILTERS,
+  filterExpenseStatements,
   filterTrips,
   findAuthorizedTrip,
+  findExpenseStatementById,
+  getExpenseStatementIds,
+  getExpenseStatements,
+  hasActiveExpenseStatementFilters,
   hasActiveTripFilters,
   roleScopedTrips,
   scopedTrips,
@@ -21,6 +27,7 @@ import { isTripReference } from "./types";
 describe("corporate workspace model", () => {
   it("keeps every fixture tenant-scoped, paid and reference-valid", () => {
     expect(TRIPS.length).toBeGreaterThan(0);
+    expect(ORGANIZATION.taxId).toBe("123-456-789");
     for (const trip of TRIPS) {
       expect(trip.organizationId).toBe(ORGANIZATION.id);
       expect(trip.paymentStatus).toBe("paid");
@@ -250,6 +257,183 @@ describe("corporate trip filtering", () => {
     ).toBe(true);
     expect(
       hasActiveTripFilters({ ...DEFAULT_TRIP_FILTERS, query: "nadia" }),
+    ).toBe(true);
+  });
+});
+
+describe("corporate expense statements", () => {
+  it("derives two reconciled monthly statements from TRIPS without changing trips", () => {
+    const statements = getExpenseStatements();
+
+    expect(statements.map((statement) => statement.id)).toEqual([
+      "STM-2026-12",
+      "STM-2026-11",
+    ]);
+    expect(getExpenseStatementIds()).toEqual(["STM-2026-12", "STM-2026-11"]);
+    expect(statements.map((statement) => statement.month)).toEqual([
+      "2026-12",
+      "2026-11",
+    ]);
+    expect(TRIPS).toHaveLength(11);
+
+    const [december, november] = statements;
+    expect(december).toMatchObject({
+      id: "STM-2026-12",
+      month: "2026-12",
+      organizationId: ORGANIZATION.id,
+      periodStart: "2026-12-01T00:00:00Z",
+      periodEnd: "2026-12-31T23:59:59Z",
+      issuedAt: "2026-12-01T00:00:00Z",
+      cycle: "current",
+      paymentStatus: "paid",
+      tripCount: 10,
+      completedCount: 5,
+      cancelledCount: 1,
+      totalPaidUsd: 2050,
+    });
+    expect(november).toMatchObject({
+      id: "STM-2026-11",
+      month: "2026-11",
+      organizationId: ORGANIZATION.id,
+      periodStart: "2026-11-01T00:00:00Z",
+      periodEnd: "2026-11-30T23:59:59Z",
+      issuedAt: "2026-12-01T00:00:00Z",
+      cycle: "closed",
+      paymentStatus: "paid",
+      tripCount: 1,
+      completedCount: 1,
+      cancelledCount: 0,
+      totalPaidUsd: 140,
+    });
+    expect(december!.trips.map((trip) => trip.reference)).toEqual(
+      statementTrips().map((trip) => trip.reference),
+    );
+    expect(november!.trips.map((trip) => trip.reference)).toEqual([
+      "MSR-20261125-0011",
+    ]);
+    expect(december!.trips.some((trip) => trip.id === "trip_0003")).toBe(true);
+  });
+
+  it("reconciles 1:1 with workspaceSummary and filterTrips for each month", () => {
+    const statements = getExpenseStatements();
+    const december = statements.find(
+      (statement) => statement.id === "STM-2026-12",
+    )!;
+    const november = statements.find(
+      (statement) => statement.id === "STM-2026-11",
+    )!;
+
+    const adminSummary = workspaceSummary("admin");
+    expect(adminSummary.monthlyPaidSpendUsd).toBe(december.totalPaidUsd);
+    expect(adminSummary.totalTrips).toBe(december.tripCount);
+
+    for (const [month, statement] of [
+      ["2026-12", december],
+      ["2026-11", november],
+    ] as const) {
+      const trips = filterTrips("admin", {
+        ...DEFAULT_TRIP_FILTERS,
+        month,
+      });
+      expect(trips).toHaveLength(statement.tripCount);
+      expect(trips.reduce((sum, trip) => sum + trip.fareUsd, 0)).toBe(
+        statement.totalPaidUsd,
+      );
+      expect(trips.filter((trip) => trip.status === "completed")).toHaveLength(
+        statement.completedCount,
+      );
+      expect(trips.filter((trip) => trip.status === "cancelled")).toHaveLength(
+        statement.cancelledCount,
+      );
+    }
+
+    const allTrips = filterTrips("admin", {
+      ...DEFAULT_TRIP_FILTERS,
+      month: "all",
+    });
+    expect(allTrips).toHaveLength(
+      statements.reduce((sum, statement) => sum + statement.tripCount, 0),
+    );
+    expect(allTrips.reduce((sum, trip) => sum + trip.fareUsd, 0)).toBe(
+      statements.reduce((sum, statement) => sum + statement.totalPaidUsd, 0),
+    );
+  });
+
+  it("finds statements by ID and ignores unknown identifiers", () => {
+    expect(findExpenseStatementById("STM-2026-12")?.totalPaidUsd).toBe(2050);
+    expect(findExpenseStatementById("STM-2026-11")?.cycle).toBe("closed");
+    expect(findExpenseStatementById("STM-9999-99")).toBeUndefined();
+  });
+
+  it("filters statements in memory by period and localized period labels", () => {
+    const statements = getExpenseStatements();
+
+    expect(
+      filterExpenseStatements(DEFAULT_EXPENSE_STATEMENT_FILTERS, statements),
+    ).toHaveLength(2);
+    expect(
+      filterExpenseStatements(
+        { ...DEFAULT_EXPENSE_STATEMENT_FILTERS, period: "2026-11" },
+        statements,
+      ).map((statement) => statement.id),
+    ).toEqual(["STM-2026-11"]);
+    expect(
+      filterExpenseStatements(
+        { ...DEFAULT_EXPENSE_STATEMENT_FILTERS, query: "stm-2026-12" },
+        statements,
+      ).map((statement) => statement.id),
+    ).toEqual(["STM-2026-12"]);
+    expect(
+      filterExpenseStatements(
+        { ...DEFAULT_EXPENSE_STATEMENT_FILTERS, query: "novembre" },
+        statements,
+        "fr",
+      ).map((statement) => statement.id),
+    ).toEqual(["STM-2026-11"]);
+    expect(
+      filterExpenseStatements(
+        { ...DEFAULT_EXPENSE_STATEMENT_FILTERS, query: "ديسمبر" },
+        statements,
+        "ar",
+      ).map((statement) => statement.id),
+    ).toEqual(["STM-2026-12"]);
+    expect(
+      filterExpenseStatements(
+        {
+          period: "2026-12",
+          query: "novembre",
+        },
+        statements,
+        "fr",
+      ),
+    ).toEqual([]);
+    expect(
+      filterExpenseStatements(
+        { ...DEFAULT_EXPENSE_STATEMENT_FILTERS, query: "no-such" },
+        statements,
+      ),
+    ).toEqual([]);
+
+    expect(
+      hasActiveExpenseStatementFilters(DEFAULT_EXPENSE_STATEMENT_FILTERS),
+    ).toBe(false);
+    expect(
+      hasActiveExpenseStatementFilters({
+        ...DEFAULT_EXPENSE_STATEMENT_FILTERS,
+        query: "   ",
+      }),
+    ).toBe(false);
+    expect(
+      hasActiveExpenseStatementFilters({
+        ...DEFAULT_EXPENSE_STATEMENT_FILTERS,
+        period: "2026-11",
+      }),
+    ).toBe(true);
+    expect(
+      hasActiveExpenseStatementFilters({
+        ...DEFAULT_EXPENSE_STATEMENT_FILTERS,
+        query: "stm",
+      }),
     ).toBe(true);
   });
 });

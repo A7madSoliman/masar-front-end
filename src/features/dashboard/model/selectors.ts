@@ -1,7 +1,11 @@
+import type { AppLocale } from "@/lib/i18n/routing";
+import { formatStatementMonth, formatStatementPeriodRange } from "./format";
 import {
   TRIP_LIFECYCLE_STATUSES,
   type CorporateRole,
   type CorporateTrip,
+  type ExpenseStatement,
+  type ExpenseStatementId,
   type TripLifecycleStatus,
 } from "./types";
 import {
@@ -187,4 +191,134 @@ export function workspaceSummary(
   trips: readonly CorporateTrip[] = TRIPS,
 ): TripSummary {
   return summarizeTrips(scopedTrips(role, trips));
+}
+
+export interface ExpenseStatementFilters {
+  /** "all" or a statement month such as "2026-11". */
+  period: string;
+  query: string;
+}
+
+export const DEFAULT_EXPENSE_STATEMENT_FILTERS: ExpenseStatementFilters = {
+  period: "all",
+  query: "",
+};
+
+export function hasActiveExpenseStatementFilters(
+  filters: ExpenseStatementFilters,
+): boolean {
+  return (
+    filters.period !== DEFAULT_EXPENSE_STATEMENT_FILTERS.period ||
+    filters.query.trim() !== ""
+  );
+}
+
+function statementPeriodBounds(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year!, monthNumber!, 0)).getUTCDate();
+  const issuedAt =
+    month === STATEMENT_MONTH
+      ? `${month}-01T00:00:00Z`
+      : new Date(Date.UTC(year!, monthNumber!, 1))
+          .toISOString()
+          .replace(".000Z", "Z");
+
+  return {
+    periodStart: `${month}-01T00:00:00Z`,
+    periodEnd: `${month}-${String(lastDay).padStart(2, "0")}T23:59:59Z`,
+    issuedAt,
+  };
+}
+
+function buildExpenseStatement(
+  month: string,
+  monthTrips: readonly CorporateTrip[],
+): ExpenseStatement {
+  const trips = sortNewestFirst(monthTrips);
+  const bounds = statementPeriodBounds(month);
+
+  return {
+    id: `STM-${month}` as ExpenseStatementId,
+    month,
+    organizationId: ORGANIZATION.id,
+    ...bounds,
+    cycle: month === STATEMENT_MONTH ? "current" : "closed",
+    paymentStatus: "paid",
+    tripCount: trips.length,
+    completedCount: trips.filter((trip) => trip.status === "completed").length,
+    cancelledCount: trips.filter((trip) => trip.status === "cancelled").length,
+    totalPaidUsd: trips.reduce(
+      (sum, trip) => sum + (trip.paymentStatus === "paid" ? trip.fareUsd : 0),
+      0,
+    ),
+    trips,
+  };
+}
+
+/**
+ * Derives prepaid monthly statements purely from the tenant's trips grouped by
+ * UTC booking month, newest first. No separate statement fixture exists, so
+ * statement totals always reconcile with `summarizeTrips` and `filterTrips`.
+ */
+export function getExpenseStatements(
+  trips: readonly CorporateTrip[] = TRIPS,
+): ExpenseStatement[] {
+  const byMonth = new Map<string, CorporateTrip[]>();
+
+  for (const trip of trips) {
+    if (trip.organizationId !== ORGANIZATION.id) {
+      continue;
+    }
+    const month = trip.bookedAt.slice(0, 7);
+    const bucket = byMonth.get(month);
+    if (bucket) {
+      bucket.push(trip);
+    } else {
+      byMonth.set(month, [trip]);
+    }
+  }
+
+  return [...byMonth.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([month, monthTrips]) => buildExpenseStatement(month, monthTrips));
+}
+
+export function getExpenseStatementIds(
+  trips: readonly CorporateTrip[] = TRIPS,
+): ExpenseStatementId[] {
+  return getExpenseStatements(trips).map((statement) => statement.id);
+}
+
+export function findExpenseStatementById(
+  id: string,
+  trips: readonly CorporateTrip[] = TRIPS,
+): ExpenseStatement | undefined {
+  return getExpenseStatements(trips).find((statement) => statement.id === id);
+}
+
+/**
+ * Applies in-memory period and case-insensitive search filters across statement
+ * IDs and localized period labels. Filter text is never serialized.
+ */
+export function filterExpenseStatements(
+  filters: ExpenseStatementFilters = DEFAULT_EXPENSE_STATEMENT_FILTERS,
+  statements: readonly ExpenseStatement[] = getExpenseStatements(),
+  locale: AppLocale = "en",
+): ExpenseStatement[] {
+  const query = filters.query.trim().toLowerCase();
+
+  return statements.filter((statement) => {
+    if (filters.period !== "all" && statement.month !== filters.period) {
+      return false;
+    }
+    if (!query) {
+      return true;
+    }
+    return [
+      statement.id,
+      statement.month,
+      formatStatementMonth(locale, statement.month),
+      formatStatementPeriodRange(locale, statement.month),
+    ].some((value) => value.toLowerCase().includes(query));
+  });
 }

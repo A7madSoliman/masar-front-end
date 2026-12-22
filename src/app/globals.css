@@ -337,6 +337,38 @@ html[lang="fr"] {
   }
 }
 
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  body {
+    min-height: auto;
+  }
+
+  .surface-ivory,
+  .surface-light {
+    color-scheme: light;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}
+
 @media (forced-colors: active) {
   :where(
     a,
