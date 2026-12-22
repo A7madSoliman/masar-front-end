@@ -2,6 +2,12 @@ import { expect, test } from "@playwright/test";
 
 const LOCALES = ["ar", "en", "fr"] as const;
 
+const PRIMARY_NAV = {
+  ar: "التنقل الرئيسي",
+  en: "Primary navigation",
+  fr: "Navigation principale",
+} as const;
+
 test.describe("corporate workspace", () => {
   for (const locale of LOCALES) {
     test(`renders the ${locale} workspace without public chrome`, async ({
@@ -13,10 +19,22 @@ test.describe("corporate workspace", () => {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.getByRole("contentinfo")).toHaveCount(0);
       await expect(
+        page.getByRole("navigation", { name: PRIMARY_NAV[locale] }),
+      ).toHaveCount(0);
+      await expect(
         page.locator("[data-workspace-nav-item='overview']"),
       ).toBeVisible();
     });
   }
+
+  test("signs out to the localized login page", async ({ page }) => {
+    await page.goto("/en/dashboard");
+    await page.getByRole("link", { name: "Sign out" }).click();
+
+    await expect(page).toHaveURL(/\/en\/login$/);
+    await expect(page.locator('input[type="email"]')).toBeVisible();
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+  });
 
   test("scopes admin and employee views", async ({ page }) => {
     await page.goto("/en/dashboard");
@@ -77,6 +95,10 @@ test.describe("corporate workspace", () => {
       const dialog = page.getByRole("dialog");
       await expect(dialog).toBeVisible();
       await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      await expect(page.locator("html")).toHaveAttribute(
+        "dir",
+        locale === "ar" ? "rtl" : "ltr",
+      );
       expect(
         await page.evaluate(() => {
           const openDialog = document.querySelector("dialog[open]");
@@ -85,6 +107,18 @@ test.describe("corporate workspace", () => {
           );
         }),
       ).toBe(true);
+
+      const panelBox = await page
+        .locator("dialog[open] > div")
+        .first()
+        .boundingBox();
+      expect(panelBox).not.toBeNull();
+      if (locale === "ar") {
+        // The drawer starts on the inline-start edge, which is the right in RTL.
+        expect(panelBox!.x + panelBox!.width).toBeGreaterThan(370);
+      } else {
+        expect(panelBox!.x).toBeLessThan(5);
+      }
 
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
@@ -106,6 +140,9 @@ test.describe("corporate workspace", () => {
       const response = await page.goto(`/${locale}/missing-workspace-route`);
       expect(response?.status()).toBe(404);
       await expect(page.getByRole("contentinfo")).toBeVisible();
+      await expect(
+        page.getByRole("navigation", { name: PRIMARY_NAV[locale] }),
+      ).toBeVisible();
       await expect(page.locator("main#main-content")).toBeVisible();
     });
   }
