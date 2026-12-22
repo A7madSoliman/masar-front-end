@@ -20,7 +20,7 @@ type ShellLabels = AppMessages["dashboard"]["shell"];
 
 function SoonBadge({ label }: { label: string }) {
   return (
-    <span className="ms-auto rounded-[var(--radius-pill)] border border-white/15 px-2 py-0.5 text-[10px] font-medium text-white/55">
+    <span className="ms-auto rounded-[var(--radius-pill)] border border-white/15 px-2 py-0.5 text-[10px] font-medium text-white/65">
       {label}
     </span>
   );
@@ -69,7 +69,7 @@ function RoleSwitcher({
             aria-pressed={role === value}
             onClick={() => onRoleChange(value)}
             className={cn(
-              "min-h-9 rounded-[calc(var(--radius-xs)-2px)] px-1 text-[11px] font-medium transition-colors",
+              "min-h-11 rounded-[calc(var(--radius-xs)-2px)] px-1 text-[11px] font-medium transition-colors",
               role === value
                 ? "bg-brand-primary text-brand-ink"
                 : "text-white/65 hover:bg-white/10 hover:text-white",
@@ -79,7 +79,7 @@ function RoleSwitcher({
           </button>
         ))}
       </div>
-      <p className="text-[10px] leading-relaxed text-white/45">
+      <p className="text-[11px] leading-relaxed text-white/65">
         {labels.roleNote}
       </p>
     </div>
@@ -128,7 +128,10 @@ export function WorkspaceSidebarContent({
         </div>
       ) : null}
 
-      <nav aria-label={labels.navLabel} className="min-h-0 flex-1 px-3 py-3">
+      <nav
+        aria-label={labels.navLabel}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3"
+      >
         <ul className="space-y-1">
           <li data-workspace-nav-item="overview">
             <Link
@@ -158,7 +161,7 @@ export function WorkspaceSidebarContent({
                 <li key={item.key} data-workspace-nav-item={item.key}>
                   <span
                     aria-disabled="true"
-                    className="flex min-h-11 cursor-not-allowed items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm text-white/45"
+                    className="flex min-h-11 cursor-not-allowed items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm text-white/60"
                   >
                     <Icon aria-hidden="true" className="size-4.5 shrink-0" />
                     <span>{item.label}</span>
@@ -180,7 +183,10 @@ export function WorkspaceSidebarContent({
           }}
           className="flex min-h-11 items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
         >
-          <LogOut aria-hidden="true" className="size-4.5 shrink-0" />
+          <LogOut
+            aria-hidden="true"
+            className="size-4.5 shrink-0 rtl:-scale-x-100"
+          />
           <span>{labels.signOut}</span>
         </Link>
       </div>

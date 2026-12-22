@@ -11,7 +11,7 @@ import {
   summarizeTrips,
   workspaceSummary,
 } from "./selectors";
-import { TRIP_REFERENCE_PATTERN } from "./types";
+import { isTripReference } from "./types";
 
 describe("corporate workspace model", () => {
   it("keeps every fixture tenant-scoped, paid and reference-valid", () => {
@@ -19,7 +19,7 @@ describe("corporate workspace model", () => {
     for (const trip of TRIPS) {
       expect(trip.organizationId).toBe(ORGANIZATION.id);
       expect(trip.paymentStatus).toBe("paid");
-      expect(trip.reference).toMatch(TRIP_REFERENCE_PATTERN);
+      expect(isTripReference(trip.reference)).toBe(true);
       expect(Number.isInteger(trip.fareUsd)).toBe(true);
       expect(trip.fareUsd).toBeGreaterThanOrEqual(120);
       expect(trip.fareUsd).toBeLessThanOrEqual(285);

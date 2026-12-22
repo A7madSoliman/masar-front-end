@@ -63,6 +63,9 @@ export function scopedTrips(
 }
 
 export function summarizeTrips(trips: readonly CorporateTrip[]): TripSummary {
+  // Gross online payments for the statement month. Every fixture trip is paid
+  // at booking, so cancelled fares are still counted; refunds are outside this
+  // simulation and are not netted.
   return trips.reduce<TripSummary>(
     (summary, trip) => ({
       totalTrips: summary.totalTrips + 1,

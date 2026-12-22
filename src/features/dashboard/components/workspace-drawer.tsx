@@ -52,7 +52,7 @@ export function WorkspaceDrawer({
       className="m-0 h-dvh max-h-none w-full max-w-none overscroll-contain bg-transparent p-0 text-white backdrop:bg-black/60 backdrop:overscroll-contain lg:hidden"
     >
       {open ? (
-        <div className="flex h-full w-[min(18rem,85vw)] flex-col border-e border-[#bf904e] bg-black">
+        <div className="flex h-full w-[min(18rem,85vw)] flex-col border-e border-workspace-gold bg-black">
           <div className="flex h-16 shrink-0 items-center justify-between gap-3 px-4">
             <BrandMark brand={brand} variant="header" />
             <button

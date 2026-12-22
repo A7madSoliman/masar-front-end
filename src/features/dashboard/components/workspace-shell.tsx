@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Menu, Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
@@ -58,7 +59,7 @@ function WorkspaceFrame({
 
   return (
     <div className="surface-ivory flex min-h-dvh bg-surface-ivory text-foreground">
-      <aside className="hidden w-64 shrink-0 border-e border-[#bf904e] bg-black lg:sticky lg:top-0 lg:block lg:h-dvh">
+      <aside className="hidden w-64 shrink-0 border-e border-workspace-gold bg-black lg:sticky lg:top-0 lg:block lg:h-dvh">
         <WorkspaceSidebarContent
           brand={brand}
           labels={labels}
@@ -68,7 +69,7 @@ function WorkspaceFrame({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-[#bf904e]/40 bg-black px-4 text-white sm:gap-3 lg:h-[76px] lg:px-6">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-workspace-gold/40 bg-black px-4 text-white sm:gap-3 lg:h-[76px] lg:px-6">
           <button
             type="button"
             data-workspace-menu-trigger
@@ -106,8 +107,8 @@ function WorkspaceFrame({
               })
             }
             className={cn(
-              "primary-cta inline-flex min-h-11 shrink-0 items-center justify-center gap-2",
-              "rounded-[var(--radius-pill)] px-3 text-sm font-semibold text-brand-ink sm:px-4",
+              buttonVariants({ variant: "primary", size: "md" }),
+              "shrink-0 px-3 sm:px-4",
             )}
           >
             <Plus aria-hidden="true" className="size-4" />

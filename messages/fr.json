@@ -418,7 +418,7 @@
         "passengerCount": "Saisissez un entier supérieur ou égal à un.",
         "packageSelected": "Formule sélectionnée",
         "clearPackage": "Passer à un trajet sur mesure",
-        "corporateBadge": "Entreprise prépayée",
+        "corporateBadge": "Prépayé entreprise",
         "corporateTitle": "Réservation d’entreprise",
         "corporateNotice": "Réservation pour {organization}. Le paiement est effectué en ligne dans cette simulation de commande.",
         "simulationNotice": "Disponibilités simulées et tarifs indicatifs en USD. Aucun véhicule n’est encore réservé.",
@@ -659,11 +659,11 @@
         "caption": "Trajets récents de l’entreprise",
         "reference": "Référence",
         "passenger": "Passager",
-        "route": "Trajet",
+        "route": "Itinéraire",
         "status": "Statut",
         "fare": "Tarif payé",
         "from": "De",
-        "to": "À",
+        "to": "Vers",
         "bookedBy": "Réservé par {name}"
       },
       "status": {

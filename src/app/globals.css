@@ -105,6 +105,12 @@ html[lang="fr"] {
   --color-brand-soft: #f9f1e2;
   --color-brand-link: var(--masar-brand-link);
 
+  /* Corporate workspace palette */
+  --color-workspace-gold: #bf904e;
+  --color-workspace-gold-soft: #dbb882;
+  --color-workspace-kpi-start: #000000;
+  --color-workspace-kpi-end: #171208;
+
   /* Surfaces */
   --color-canvas: #000000;
   --color-surface: #0e0e0e;
