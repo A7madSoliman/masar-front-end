@@ -6,7 +6,7 @@
 
 ## Approved journey
 
-Use one journey for the homepage form, direct booking page and predefined packages. Carry forward valid inputs and package context without duplicate entry. Future corporate entry uses the same journey. These logical steps can share routes.
+Use one journey for the homepage form, direct booking page and predefined packages. Carry forward valid inputs and package context without duplicate entry. Corporate entry from the workspace reuses the same journey through an in-memory handoff. These logical steps can share routes.
 
 1. **Trip details** — Choose service and timing independently. On-demand requests the earliest available service with no guarantee of immediate confirmation.
 2. **Vehicle selection** — Show availability and upfront pricing alongside passenger and luggage capacities. MASAR assigns the physical vehicle. Never offer individual vehicles or registration plates for selection.
@@ -52,6 +52,8 @@ Use fictional data only. A selected vehicle and quote unlock guest access, simul
 **MASAR-009A** — The standalone `/signup` dialog and inline booking gateway share [simulated access and validation](../src/features/auth/simulation.ts), Google and password controls, and six verification digits in left-to-right order. Standalone success creates no booking identity. Booking retains its own guest option, draft, customer email prefill and gateway skip behavior. **MASAR-009B** (**Approved**) adds standalone localized `/login` on the shared [`AuthCardShell`](../src/features/auth/auth-card-shell.tsx), reusing the same simulated email and Google access without OTP while keeping remember-me in React state. **MASAR-009C** adds the 4-step standalone `/forgot-password` recovery simulation (email request, inline OTP `123456`, new password + confirmation, and success returning to `/login`) and links `/login` directly to `/forgot-password`; human visual and functional acceptance for `MASAR-009C` is pending.
 
 Within the booking gateway, registration alone asks for the six-digit test code `123456` within 60 seconds. Resend restarts the timer with the same fixture. No email, OAuth, account, session or real security check exists. Production verification and password policies remain open.
+
+**Corporate handoff (MASAR-010A)** — The corporate workspace stages `{ kind: "corporate", organizationId, organizationName }` in memory before client-side navigation to `/booking`. The handoff carries no passenger, contact, payment or credential data, is consumed once by the journey reducer, and is never serialized into URLs, cookies or Web Storage. Signing out clears any pending handoff. The journey displays a localized prepaid corporate notice for the simulated organization while all seven steps, payment, holds and confirmation remain the same prepaid journey. The organization context grants no access, pricing or authorization; real tenant and role checks remain backend work.
 
 A verified address prefills an empty or invalid contact email. Customers can edit the booking contact separately and identify another passenger by name and phone. Checking details validates the form locally and advances to review.
 
