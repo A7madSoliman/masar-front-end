@@ -3,9 +3,6 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import "@/app/globals.css";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteHeader } from "@/components/layout/site-header";
-import { MarketingMotionProvider } from "@/components/ui/motion-primitives";
 import { fontVariablesClassName } from "@/lib/fonts";
 import { getLocaleDirection, routing } from "@/lib/i18n/routing";
 
@@ -62,13 +59,7 @@ export default async function LocaleLayout({
             {tCommon("skipToContent")}
           </a>
 
-          <SiteHeader />
-
-          <MarketingMotionProvider>
-            <div className="flex-1">{children}</div>
-          </MarketingMotionProvider>
-
-          <SiteFooter />
+          {children}
         </NextIntlClientProvider>
       </body>
     </html>

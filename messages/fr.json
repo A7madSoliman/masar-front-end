@@ -418,6 +418,9 @@
         "passengerCount": "Saisissez un entier supérieur ou égal à un.",
         "packageSelected": "Formule sélectionnée",
         "clearPackage": "Passer à un trajet sur mesure",
+        "corporateBadge": "Prépayé entreprise",
+        "corporateTitle": "Réservation d’entreprise",
+        "corporateNotice": "Réservation pour {organization}. Le paiement est effectué en ligne dans cette simulation de commande.",
         "simulationNotice": "Disponibilités simulées et tarifs indicatifs en USD. Aucun véhicule n’est encore réservé.",
         "loadingVehicles": "Vérification des disponibilités et tarifs simulés…",
         "emptyAvailability": "Aucun véhicule n’est disponible pour cette recherche dans la simulation actuelle.",
@@ -612,6 +615,69 @@
       "resetSubtitle": "Saisissez votre nouveau mot de passe et confirmez-le pour mettre à jour votre compte.",
       "successTitle": "Mot de passe réinitialisé avec succès",
       "backToLogin": "Se connecter"
+    }
+  },
+  "dashboard": {
+    "metaTitle": "Tableau de bord entreprise",
+    "metaDescription": "Gérez les trajets, dépenses et équipes de votre entreprise dans un espace de travail simulé.",
+    "shell": {
+      "navLabel": "Navigation de l’espace de travail",
+      "overview": "Vue d’ensemble",
+      "trips": "Trajets",
+      "expenses": "Dépenses",
+      "members": "Membres",
+      "soon": "Bientôt",
+      "greeting": "Bienvenue, {organization}",
+      "subtitle": "Aperçu mensuel · {month}",
+      "createTrip": "Créer un trajet",
+      "openMenu": "Ouvrir le menu de l’espace de travail",
+      "closeMenu": "Fermer le menu de l’espace de travail",
+      "menuTitle": "Menu de l’espace de travail",
+      "signOut": "Se déconnecter",
+      "roleLabel": "Rôle simulé",
+      "roleAdmin": "Administrateur entreprise",
+      "roleEmployee": "Employé entreprise",
+      "roleNote": "Aperçu frontend uniquement. L’autorisation côté serveur applique les limites de l’entreprise et du rôle."
+    },
+    "overview": {
+      "title": "Vue d’ensemble",
+      "description": "Gérez les trajets et dépenses de votre entreprise en un coup d’œil.",
+      "kpi": {
+        "label": "Indicateurs clés",
+        "totalTrips": "Trajets au total",
+        "activeTrips": "Trajets actifs",
+        "completedTrips": "Trajets terminés",
+        "monthlySpend": "Dépenses mensuelles",
+        "thisMonth": "Ce mois-ci",
+        "personal": "Vos trajets ce mois-ci",
+        "paidOnline": "Payé en ligne ce mois-ci"
+      },
+      "recentTrips": "Trajets récents",
+      "viewAllTrips": "Voir tous les trajets",
+      "comingSoon": "Bientôt",
+      "table": {
+        "caption": "Trajets récents de l’entreprise",
+        "reference": "Référence",
+        "passenger": "Passager",
+        "route": "Itinéraire",
+        "status": "Statut",
+        "fare": "Tarif payé",
+        "from": "De",
+        "to": "Vers",
+        "bookedBy": "Réservé par {name}"
+      },
+      "status": {
+        "booked": "Réservé",
+        "inProgress": "En cours",
+        "completed": "Terminé",
+        "cancelled": "Annulé"
+      },
+      "loading": "Chargement de votre aperçu…",
+      "emptyTitle": "Aucun trajet pour le moment",
+      "emptyDescription": "Les trajets de votre entreprise apparaîtront ici après la première réservation.",
+      "errorTitle": "Impossible de charger vos trajets",
+      "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
+      "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée."
     }
   }
 }

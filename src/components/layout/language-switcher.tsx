@@ -25,15 +25,15 @@ function LanguageLinks({
   const pathname = usePathname();
 
   return (
-    <nav aria-label={label}>
-      <div className="inline-flex flex-wrap items-center gap-1 rounded-[var(--radius-pill)] border border-border-gold bg-surface/90 p-1">
+    <nav aria-label={label} className="max-w-full">
+      <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-[var(--radius-pill)] border border-border-gold bg-surface/90 p-1">
         <span
           aria-hidden="true"
           className="inline-flex size-8 items-center justify-center text-brand-primary"
         >
           <Globe className="size-4" />
         </span>
-        <ul className="flex flex-wrap items-center gap-1">
+        <ul className="flex min-w-0 flex-wrap items-center gap-1">
           {routing.locales.map((locale) => {
             const isCurrent = locale === activeLocale;
             return (

@@ -420,6 +420,9 @@
         "passengerCount": "Enter a whole number of at least one.",
         "packageSelected": "Selected package",
         "clearPackage": "Switch to custom trip",
+        "corporateBadge": "Prepaid corporate",
+        "corporateTitle": "Corporate booking",
+        "corporateNotice": "Booking for {organization}. Payment is completed online in this simulated checkout.",
         "simulationNotice": "Simulated availability and illustrative USD fares. No vehicle is reserved yet.",
         "loadingVehicles": "Checking simulated availability and fares…",
         "emptyAvailability": "No vehicles are available for this search in the current simulation.",
@@ -612,6 +615,69 @@
       "resetSubtitle": "Enter your new password and confirm it to update your account.",
       "successTitle": "Password reset successfully",
       "backToLogin": "Sign in"
+    }
+  },
+  "dashboard": {
+    "metaTitle": "Corporate dashboard",
+    "metaDescription": "Manage your organization's MASAR trips, spend and team in a simulated corporate workspace.",
+    "shell": {
+      "navLabel": "Workspace navigation",
+      "overview": "Overview",
+      "trips": "Trips",
+      "expenses": "Expenses",
+      "members": "Members",
+      "soon": "Soon",
+      "greeting": "Welcome, {organization}",
+      "subtitle": "Monthly overview · {month}",
+      "createTrip": "Create new trip",
+      "openMenu": "Open workspace menu",
+      "closeMenu": "Close workspace menu",
+      "menuTitle": "Workspace menu",
+      "signOut": "Sign out",
+      "roleLabel": "Simulation role",
+      "roleAdmin": "Corporate admin",
+      "roleEmployee": "Corporate employee",
+      "roleNote": "Frontend preview only. Backend authorization enforces tenant and role boundaries."
+    },
+    "overview": {
+      "title": "Overview",
+      "description": "Manage your organization's trips and spend at a glance.",
+      "kpi": {
+        "label": "Key metrics",
+        "totalTrips": "Total trips",
+        "activeTrips": "Active trips",
+        "completedTrips": "Completed trips",
+        "monthlySpend": "Monthly spend",
+        "thisMonth": "This month",
+        "personal": "Your trips this month",
+        "paidOnline": "Paid online this month"
+      },
+      "recentTrips": "Recent trips",
+      "viewAllTrips": "View all trips",
+      "comingSoon": "Soon",
+      "table": {
+        "caption": "Recent corporate trips",
+        "reference": "Trip reference",
+        "passenger": "Passenger",
+        "route": "Route",
+        "status": "Trip status",
+        "fare": "Paid fare",
+        "from": "From",
+        "to": "To",
+        "bookedBy": "Booked by {name}"
+      },
+      "status": {
+        "booked": "Booked",
+        "inProgress": "In progress",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "loading": "Loading your corporate overview…",
+      "emptyTitle": "No trips yet",
+      "emptyDescription": "Your organization's trips will appear here after the first booking.",
+      "errorTitle": "We couldn't load your trips",
+      "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR account manager.",
+      "simulationNote": "Simulated corporate data. No real bookings, payments or personal data are shown."
     }
   }
 }

@@ -23,7 +23,17 @@ export interface PackageHandoff {
   packageId: PackageId;
 }
 
-export type BookingHandoff = SearchHandoff | PackageHandoff;
+/**
+ * Non-PII corporate entry context. The organization is carried in memory only;
+ * it is never serialized into URLs or Web Storage.
+ */
+export interface CorporateHandoff {
+  kind: "corporate";
+  organizationId: string;
+  organizationName: string;
+}
+
+export type BookingHandoff = SearchHandoff | PackageHandoff | CorporateHandoff;
 
 let pendingHandoff: BookingHandoff | null = null;
 
@@ -42,6 +52,13 @@ export function consumeBookingHandoff(): BookingHandoff | null {
   const handoff = pendingHandoff;
   pendingHandoff = null;
   return handoff;
+}
+
+/**
+ * Drops any staged corporate entry context, for example when signing out.
+ */
+export function clearBookingHandoff(): void {
+  pendingHandoff = null;
 }
 
 /**
