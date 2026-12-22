@@ -127,6 +127,10 @@ it("locks both actions during Google access and succeeds without verification", 
   await advance();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText(labels.success)).toBeVisible();
+  expect(screen.getByRole("link", { name: labels.account })).toHaveAttribute(
+    "href",
+    "/account",
+  );
 });
 
 it("advances through six labeled LTR inputs and supports keyboard navigation and paste", () => {

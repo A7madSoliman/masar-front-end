@@ -132,6 +132,10 @@ it("signs in by email without OTP, locks both actions while busy and shows succe
     "href",
     "/booking",
   );
+  expect(screen.getByRole("link", { name: labels.account })).toHaveAttribute(
+    "href",
+    "/account",
+  );
   expect(screen.getByRole("link", { name: labels.home })).toHaveAttribute(
     "href",
     "/",

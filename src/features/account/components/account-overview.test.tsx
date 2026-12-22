@@ -6,6 +6,10 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { AccountOverview, type AccountOverviewData } from "./account-overview";
+import {
+  AccountProfileProvider,
+  useAccountProfile,
+} from "./account-profile-context";
 
 const { mockClearBookingHandoff } = vi.hoisted(() => ({
   mockClearBookingHandoff: vi.fn(),
@@ -39,7 +43,25 @@ beforeEach(() => {
 });
 
 function renderOverview(data?: AccountOverviewData) {
-  return render(<AccountOverview labels={labels} locale="en" data={data} />);
+  return render(
+    <AccountProfileProvider>
+      <AccountOverview labels={labels} locale="en" data={data} />
+    </AccountProfileProvider>,
+  );
+}
+
+function ProfileNameUpdater() {
+  const { updateProfile } = useAccountProfile();
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        updateProfile({ fullName: "Nour Hassan", phone: "+20 100 123 4567" })
+      }
+    >
+      Update profile
+    </button>
+  );
 }
 
 function kpi(container: HTMLElement, key: string) {
@@ -115,15 +137,39 @@ describe("AccountOverview", () => {
     fireEvent.click(bookTrip);
     expect(mockClearBookingHandoff).toHaveBeenCalledTimes(1);
 
-    const profileSoon = container.querySelector(
-      "[data-account-profile-soon]",
+    const profileLink = container.querySelector(
+      "[data-account-profile-link]",
     ) as HTMLElement;
-    expect(profileSoon).toHaveAttribute("aria-disabled", "true");
-    expect(profileSoon).toHaveTextContent(copy.quickLinks.profile);
-    expect(profileSoon).toHaveTextContent(copy.quickLinks.soon);
-    expect(profileSoon).toHaveTextContent(copy.quickLinks.upcomingNote);
-    expect(profileSoon.querySelector("a")).toBeNull();
-    expect(container.querySelector("a[href*='/account/profile']")).toBeNull();
+    expect(profileLink).toHaveAttribute("href", "/account/profile");
+    expect(profileLink).toHaveTextContent(copy.quickLinks.profile);
+    expect(profileLink).toHaveTextContent(copy.quickLinks.profileDescription);
+    expect(profileLink).toHaveTextContent(copy.quickLinks.profileAction);
+    expect(profileLink).not.toHaveAttribute("aria-disabled");
+    expect(container.querySelector("[data-account-profile-soon]")).toBeNull();
+    expect(container).not.toHaveTextContent(/MASAR-011B|Soon/);
+  });
+
+  it("reflects updated profile names from the in-memory context", () => {
+    const { container } = render(
+      <AccountProfileProvider>
+        <AccountOverview labels={labels} locale="en" />
+        <ProfileNameUpdater />
+      </AccountProfileProvider>,
+    );
+
+    expect(
+      container.querySelector("[data-account-identity-note]"),
+    ).toHaveTextContent("Tarek El-Masry");
+    fireEvent.click(screen.getByRole("button", { name: "Update profile" }));
+    expect(
+      container.querySelector("[data-account-identity-note]"),
+    ).toHaveTextContent("Nour Hassan");
+    expect(
+      container.querySelector("[data-account-identity-note]"),
+    ).not.toHaveTextContent("Tarek El-Masry");
+    expect(
+      container.querySelector("[data-account-identity-note]"),
+    ).toHaveTextContent("tarek.elmasry@example.com");
   });
 
   it("renders empty states without bookings while keeping the personal quick links", () => {
