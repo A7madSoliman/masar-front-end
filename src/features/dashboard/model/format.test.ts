@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   fillTemplate,
   formatCount,
+  formatStatementDate,
   formatStatementMonth,
+  formatStatementPeriodRange,
   formatTripDateTime,
 } from "./format";
 
@@ -52,5 +54,32 @@ describe("dashboard formatting", () => {
     expect(arabic).toContain("08:00");
 
     expect(formatTripDateTime("not-a-date", "en")).toBe("not-a-date");
+  });
+
+  it("formats UTC statement period ranges and issue dates per locale", () => {
+    const enRange = formatStatementPeriodRange("en", "2026-12");
+    expect(enRange).toContain("December");
+    expect(enRange).toContain("31, 2026");
+
+    const frRange = formatStatementPeriodRange("fr", "2026-12");
+    expect(frRange).toContain("31 décembre 2026");
+
+    const arRange = formatStatementPeriodRange("ar", "2026-12");
+    expect(arRange).toContain("ديسمبر");
+    expect(arRange).toContain("2026");
+
+    expect(formatStatementPeriodRange("en", "2025-02")).toContain("28, 2025");
+    expect(formatStatementPeriodRange("en", "not-a-month")).toBe("not-a-month");
+
+    expect(formatStatementDate("en", "2026-12-01T00:00:00Z")).toBe(
+      "Dec 1, 2026",
+    );
+    expect(formatStatementDate("fr", "2026-12-01T00:00:00Z")).toContain(
+      "1 déc. 2026",
+    );
+    expect(formatStatementDate("ar", "2026-12-01T00:00:00Z")).toContain(
+      "ديسمبر",
+    );
+    expect(formatStatementDate("en", "not-a-date")).toBe("not-a-date");
   });
 });
