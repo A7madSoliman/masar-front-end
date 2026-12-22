@@ -996,5 +996,205 @@
         "viewTrips": "Voir les trajets"
       }
     }
+  },
+  "account": {
+    "meta": {
+      "overviewTitle": "Compte personnel",
+      "overviewDescription": "Consultez vos réservations personnelles MASAR, vos prochains trajets et vos reçus prépayés individuels dans un aperçu simulé.",
+      "bookingsTitle": "Mes réservations et reçus",
+      "bookingsDescription": "Parcourez vos trajets personnels prépayés et ouvrez chaque reçu individuel dans un aperçu simulé."
+    },
+    "shell": {
+      "navLabel": "Navigation du compte",
+      "overview": "Vue d’ensemble",
+      "bookings": "Mes réservations",
+      "profile": "Profil et sécurité",
+      "soon": "Bientôt",
+      "greeting": "Bienvenue, {name}",
+      "overviewSubtitle": "Vue d’ensemble · Réservations et reçus personnels",
+      "bookingsSubtitle": "Mes réservations · Trajets et reçus prépayés",
+      "bookNewTrip": "Réserver un nouveau trajet",
+      "openMenu": "Ouvrir le menu du compte",
+      "closeMenu": "Fermer le menu du compte",
+      "menuTitle": "Menu du compte",
+      "signOut": "Se déconnecter"
+    },
+    "status": {
+      "booked": "Réservé",
+      "inProgress": "En cours",
+      "completed": "Terminé",
+      "cancelled": "Annulé"
+    },
+    "paymentStatus": {
+      "paid": "Payé en ligne"
+    },
+    "service": {
+      "pointToPoint": "Point à point",
+      "hourly": "À l’heure"
+    },
+    "timing": {
+      "scheduled": "Planifié",
+      "onDemand": "À la demande"
+    },
+    "vehicleClasses": {
+      "executive-sedan": "Berline exécutive",
+      "luxury-sedan": "Berline de prestige",
+      "executive-suv": "SUV & Van exécutif"
+    },
+    "overview": {
+      "eyebrow": "Compte personnel",
+      "title": "Vue d’ensemble",
+      "description": "Vos réservations personnelles, prochains trajets et reçus individuels en un coup d’œil.",
+      "identityNote": "Connecté en tant que {name} ({email}) avec l’aperçu simulé Single Identity.",
+      "simulationNote": "Aperçu simulé. Aucune réservation, aucun e-mail, paiement ou donnée personnelle réelle n’est affiché.",
+      "loading": "Chargement de votre compte personnel…",
+      "errorTitle": "Impossible de charger votre compte",
+      "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre concierge MASAR.",
+      "emptyTitle": "Aucune réservation pour le moment",
+      "emptyDescription": "Vos réservations personnelles MASAR apparaîtront ici après votre premier trajet.",
+      "kpi": {
+        "label": "Résumé du compte",
+        "total": "Total des réservations",
+        "upcoming": "À venir / Actives",
+        "completed": "Terminées",
+        "totalHint": "Toutes les réservations personnelles",
+        "upcomingHint": "Réservées ou en cours",
+        "completedHint": "Trajets terminés"
+      },
+      "nextTrip": {
+        "eyebrow": "Prochain trajet",
+        "noneTitle": "Aucun trajet à venir",
+        "noneDescription": "Réservez un nouveau trajet lorsque vous serez prêt à voyager.",
+        "passenger": "Passager",
+        "pickup": "Prise en charge planifiée",
+        "pickupOnDemand": "Prise en charge demandée",
+        "cairoTime": "Heure du Caire",
+        "vehicle": "Véhicule",
+        "classOnly": "Catégorie attribuée par MASAR",
+        "reference": "Référence du trajet",
+        "viewBookings": "Voir la réservation et le reçu",
+        "bookNewTrip": "Réserver un nouveau trajet",
+        "from": "Départ",
+        "to": "Arrivée"
+      },
+      "recent": {
+        "title": "Réservations récentes",
+        "caption": "Réservations personnelles récentes",
+        "reference": "Référence du trajet",
+        "route": "Itinéraire",
+        "from": "Départ",
+        "to": "Arrivée",
+        "pickup": "Prise en charge",
+        "cairoTime": "Heure du Caire",
+        "status": "Statut du trajet",
+        "viewAll": "Voir toutes les réservations"
+      },
+      "quickLinks": {
+        "title": "Liens rapides",
+        "bookTrip": "Réserver un nouveau trajet",
+        "bookTripDescription": "Démarrez une nouvelle réservation personnelle ; tout contexte entreprise en attente est effacé.",
+        "bookTripAction": "Ouvrir la réservation",
+        "profile": "Profil et sécurité",
+        "profileDescription": "Les détails du profil et la sécurité du compte arrivent à la prochaine étape.",
+        "soon": "Bientôt",
+        "upcomingNote": "Prévu pour MASAR-011B"
+      }
+    },
+    "bookings": {
+      "eyebrow": "Compte personnel",
+      "title": "Mes réservations et reçus",
+      "description": "Consultez vos trajets personnels prépayés et ouvrez chaque reçu individuel.",
+      "simulationNote": "Aperçu simulé. Aucune réservation, aucun e-mail, paiement ou donnée personnelle réelle n’est affiché.",
+      "listTitle": "Historique des réservations",
+      "loading": "Chargement de vos réservations…",
+      "resultCount": "Réservations affichées : {count}",
+      "filters": {
+        "label": "Filtrer les réservations",
+        "status": "Statut",
+        "allStatuses": "Tous les statuts",
+        "search": "Rechercher des réservations",
+        "searchPlaceholder": "Référence, reçu, passager ou itinéraire",
+        "reset": "Réinitialiser les filtres"
+      },
+      "table": {
+        "caption": "Réservations personnelles",
+        "reference": "Référence du trajet",
+        "receipt": "Référence du reçu",
+        "route": "Itinéraire",
+        "from": "Départ",
+        "to": "Arrivée",
+        "pickup": "Prise en charge",
+        "cairoTime": "Heure du Caire",
+        "status": "Statut du trajet",
+        "fare": "Tarif payé",
+        "action": "Action",
+        "openDetails": "Reçu et détails",
+        "openDetailsFor": "Ouvrir le reçu et les détails pour {reference}"
+      },
+      "card": {
+        "openDetails": "Reçu et détails",
+        "openDetailsFor": "Ouvrir le reçu et les détails pour {reference}"
+      },
+      "emptyTitle": "Aucune réservation pour le moment",
+      "emptyDescription": "Vos réservations personnelles MASAR apparaîtront ici après votre premier trajet.",
+      "noMatchesTitle": "Aucune réservation correspondante",
+      "noMatchesDescription": "Essayez un autre statut ou terme de recherche, ou réinitialisez les filtres.",
+      "errorTitle": "Impossible de charger vos réservations",
+      "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre concierge MASAR.",
+      "dialog": {
+        "title": "Réservation et reçu",
+        "close": "Fermer la réservation et le reçu",
+        "reference": "Référence du trajet",
+        "receipt": "Reçu prépayé individuel",
+        "receiptDescription": "Ce reçu couvre une seule réservation prépayée ; ce n’est pas un relevé mensuel.",
+        "tripStatus": "Statut du trajet",
+        "paymentStatus": "Statut du paiement",
+        "fare": "Tarif payé",
+        "route": "Itinéraire",
+        "from": "Départ",
+        "to": "Arrivée",
+        "schedule": "Horaire",
+        "scheduledAt": "Prise en charge planifiée",
+        "requestedAt": "Prise en charge demandée",
+        "bookedAt": "Réservé le",
+        "cairoTime": "Heure du Caire",
+        "service": "Service",
+        "timing": "Planification",
+        "vehicle": "Véhicule",
+        "onDemandVehicle": "À la demande · catégorie attribuée par MASAR",
+        "people": "Personnes",
+        "passenger": "Passager",
+        "bookingContact": "Contact de réservation",
+        "bookedForSomeoneElse": "Réservé pour quelqu’un d’autre",
+        "policyNote": "Les modifications d’horaire ou d’itinéraire sont organisées par votre concierge MASAR.",
+        "print": "Imprimer / Enregistrer le reçu",
+        "printHint": "Ouvre la boîte de dialogue d’impression du navigateur pour enregistrer en PDF."
+      },
+      "print": {
+        "brand": "MASAR",
+        "title": "Reçu prépayé individuel",
+        "notice": "Aperçu simulé",
+        "receiptReference": "Référence du reçu",
+        "tripReference": "Référence du trajet",
+        "customer": "Client",
+        "bookingContact": "Contact de réservation",
+        "passenger": "Passager",
+        "route": "Itinéraire",
+        "from": "Départ",
+        "to": "Arrivée",
+        "schedule": "Horaire",
+        "scheduledAt": "Prise en charge planifiée",
+        "requestedAt": "Prise en charge demandée",
+        "bookedAt": "Réservé le",
+        "cairoTime": "Heure du Caire",
+        "service": "Service",
+        "vehicle": "Véhicule",
+        "tripStatus": "Statut du trajet",
+        "paymentStatus": "Statut du paiement",
+        "paidFare": "Tarif payé",
+        "passengerDiffers": "Le passager diffère du contact de réservation",
+        "footerNote": "Aperçu simulé — ne constitue pas une confirmation de paiement ni un reçu fiscal réel."
+      }
+    }
   }
 }

@@ -1,0 +1,216 @@
+import { BrandMark } from "@/components/layout/brand-mark";
+import type { AppMessages } from "@/lib/i18n/messages";
+import type { AppLocale } from "@/lib/i18n/routing";
+import { formatIllustrativeUsd } from "@/features/booking";
+import { formatTripDateTime } from "@/lib/format-workspace";
+import type { PersonalBooking } from "../model/types";
+import {
+  AccountBookingStatusBadge,
+  AccountPaidOnlineBadge,
+} from "./account-status-badge";
+
+type AccountLabels = AppMessages["account"];
+
+/**
+ * Formal print-only MASAR Individual Prepaid Receipt sheet rendered outside
+ * the modal dialog whenever a booking is selected. Browser print styles hide
+ * the app shell, screen content and dialog so `window.print()` outputs this
+ * sheet cleanly.
+ */
+export function BookingPrintReceipt({
+  booking,
+  labels,
+  locale,
+}: {
+  booking: PersonalBooking;
+  labels: AccountLabels;
+  locale: AppLocale;
+}) {
+  const copy = labels.bookings.print;
+  const bookedForSomeoneElse =
+    booking.passengerName !== booking.bookingContactName;
+
+  return (
+    <article
+      data-receipt-print
+      data-print-reference={booking.reference}
+      className="hidden text-black print:block"
+    >
+      <header className="flex items-start justify-between gap-6 border-b-2 border-black/80 pb-4">
+        <div className="flex min-w-0 items-start gap-4">
+          <BrandMark
+            brand={copy.brand}
+            variant="header"
+            className="[&>span]:text-brand-link"
+          />
+          <div className="min-w-0 space-y-1">
+            <h1 className="font-display text-xl font-semibold text-foreground-strong">
+              {copy.title}
+            </h1>
+            <p className="text-sm text-foreground">
+              <span>{copy.receiptReference}: </span>
+              <bdi dir="ltr" className="font-semibold tracking-wide">
+                {booking.receiptReference}
+              </bdi>
+            </p>
+          </div>
+        </div>
+        <p className="shrink-0 rounded-[var(--radius-pill)] border border-black/40 px-3 py-1 text-xs font-semibold text-foreground">
+          {copy.notice}
+        </p>
+      </header>
+
+      <div className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
+        <section className="space-y-2 rounded-[10px] border border-black/20 p-4">
+          <h2 className="text-xs font-semibold tracking-[0.14em] text-foreground-muted uppercase">
+            {copy.customer}
+          </h2>
+          <dl className="space-y-2">
+            <div>
+              <dt className="text-xs text-foreground-muted">
+                {copy.bookingContact}
+              </dt>
+              <dd className="font-medium text-foreground">
+                {booking.bookingContactName}
+              </dd>
+              <dd className="text-xs text-foreground-muted">
+                <bdi dir="ltr">{booking.bookingContactEmail}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-foreground-muted">
+                {copy.passenger}
+              </dt>
+              <dd className="font-medium text-foreground">
+                {booking.passengerName}
+              </dd>
+            </div>
+          </dl>
+          {bookedForSomeoneElse ? (
+            <p className="text-xs font-medium text-foreground">
+              {copy.passengerDiffers}
+            </p>
+          ) : null}
+        </section>
+
+        <section className="space-y-2 rounded-[10px] border border-black/20 p-4">
+          <h2 className="text-xs font-semibold tracking-[0.14em] text-foreground-muted uppercase">
+            {copy.receiptReference}
+          </h2>
+          <dl className="space-y-2">
+            <div>
+              <dt className="text-xs text-foreground-muted">
+                {copy.tripReference}
+              </dt>
+              <dd className="font-semibold tracking-wide text-foreground">
+                <bdi dir="ltr">{booking.reference}</bdi>
+              </dd>
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              <AccountBookingStatusBadge
+                status={booking.status}
+                labels={labels.status}
+              />
+              <AccountPaidOnlineBadge labels={labels.paymentStatus} />
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <section className="mt-5 space-y-2">
+        <h2 className="text-xs font-semibold tracking-[0.14em] text-foreground-muted uppercase">
+          {copy.route}
+        </h2>
+        <dl className="grid gap-3 rounded-[10px] border border-black/20 p-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-xs text-foreground-muted">{copy.from}</dt>
+            <dd className="mt-0.5 font-medium text-foreground">
+              {booking.from}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-foreground-muted">{copy.to}</dt>
+            <dd className="mt-0.5 font-medium text-foreground">{booking.to}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="mt-5 space-y-2">
+        <h2 className="text-xs font-semibold tracking-[0.14em] text-foreground-muted uppercase">
+          {copy.schedule}
+        </h2>
+        <dl className="grid gap-3 rounded-[10px] border border-black/20 p-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-xs text-foreground-muted">
+              {booking.timing === "onDemand"
+                ? copy.requestedAt
+                : copy.scheduledAt}
+            </dt>
+            <dd className="mt-0.5 text-foreground">
+              {formatTripDateTime(booking.scheduledAt, locale)}
+              <span className="ms-1.5 text-xs text-foreground-muted">
+                {copy.cairoTime}
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-foreground-muted">{copy.bookedAt}</dt>
+            <dd className="mt-0.5 text-foreground">
+              {formatTripDateTime(booking.bookedAt, locale)}
+              <span className="ms-1.5 text-xs text-foreground-muted">
+                {copy.cairoTime}
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-foreground-muted">{copy.service}</dt>
+            <dd className="mt-0.5 text-foreground">
+              {labels.service[booking.service]}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-foreground-muted">{copy.vehicle}</dt>
+            <dd className="mt-0.5 text-foreground">
+              {labels.vehicleClasses[booking.vehicleClassId]}
+              <span className="mt-0.5 block text-xs text-foreground-muted">
+                {booking.vehicleModel ?? labels.bookings.dialog.onDemandVehicle}
+              </span>
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-black/35 pt-4">
+        <div className="space-y-1 text-xs text-foreground-muted">
+          <p>
+            {copy.tripStatus}:{" "}
+            <span className="font-medium text-foreground">
+              {labels.status[booking.status]}
+            </span>
+          </p>
+          <p>
+            {copy.paymentStatus}:{" "}
+            <span className="font-medium text-foreground">
+              {labels.paymentStatus[booking.paymentStatus]}
+            </span>
+          </p>
+        </div>
+        <div className="text-end">
+          <p className="text-xs text-foreground-muted">{copy.paidFare}</p>
+          <p
+            data-print-paid-fare
+            className="mt-0.5 text-2xl font-semibold text-foreground-strong tabular-nums"
+          >
+            <bdi dir="ltr">
+              {formatIllustrativeUsd(booking.paidUsd, locale)}
+            </bdi>
+          </p>
+        </div>
+      </div>
+
+      <footer className="mt-5 border-t border-black/20 pt-3 text-xs text-foreground-muted">
+        {copy.footerNote}
+      </footer>
+    </article>
+  );
+}

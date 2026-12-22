@@ -996,5 +996,205 @@
         "viewTrips": "View trips"
       }
     }
+  },
+  "account": {
+    "meta": {
+      "overviewTitle": "Personal account",
+      "overviewDescription": "Review your personal MASAR bookings, upcoming trips and individual prepaid receipts in a simulated preview.",
+      "bookingsTitle": "My bookings & receipts",
+      "bookingsDescription": "Browse your personal prepaid trips and open each individual receipt in a simulated preview."
+    },
+    "shell": {
+      "navLabel": "Account navigation",
+      "overview": "Overview",
+      "bookings": "My bookings",
+      "profile": "Profile & security",
+      "soon": "Soon",
+      "greeting": "Welcome, {name}",
+      "overviewSubtitle": "Overview · Personal bookings & receipts",
+      "bookingsSubtitle": "My bookings · Prepaid trips & receipts",
+      "bookNewTrip": "Book a new trip",
+      "openMenu": "Open account menu",
+      "closeMenu": "Close account menu",
+      "menuTitle": "Account menu",
+      "signOut": "Sign out"
+    },
+    "status": {
+      "booked": "Booked",
+      "inProgress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "paymentStatus": {
+      "paid": "Paid online"
+    },
+    "service": {
+      "pointToPoint": "Point to point",
+      "hourly": "Hourly"
+    },
+    "timing": {
+      "scheduled": "Scheduled",
+      "onDemand": "On demand"
+    },
+    "vehicleClasses": {
+      "executive-sedan": "Executive Sedan",
+      "luxury-sedan": "First-Class Sedan",
+      "executive-suv": "Executive SUV & MPV"
+    },
+    "overview": {
+      "eyebrow": "Personal account",
+      "title": "Overview",
+      "description": "Your personal bookings, upcoming trips and individual receipts at a glance.",
+      "identityNote": "Signed in as {name} ({email}) with the simulated Single Identity preview.",
+      "simulationNote": "Simulated preview. No real bookings, emails, payments or personal data are shown.",
+      "loading": "Loading your personal account…",
+      "errorTitle": "We couldn't load your account",
+      "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR concierge.",
+      "emptyTitle": "No bookings yet",
+      "emptyDescription": "Your personal MASAR bookings will appear here after your first trip.",
+      "kpi": {
+        "label": "Account summary",
+        "total": "Total bookings",
+        "upcoming": "Upcoming / Active",
+        "completed": "Completed",
+        "totalHint": "All personal bookings",
+        "upcomingHint": "Booked or in progress",
+        "completedHint": "Trips completed"
+      },
+      "nextTrip": {
+        "eyebrow": "Next upcoming trip",
+        "noneTitle": "No upcoming trip",
+        "noneDescription": "Book a new trip when you are ready to travel next.",
+        "passenger": "Passenger",
+        "pickup": "Scheduled pickup",
+        "pickupOnDemand": "Requested pickup",
+        "cairoTime": "Cairo time",
+        "vehicle": "Vehicle",
+        "classOnly": "Class assigned by MASAR",
+        "reference": "Trip reference",
+        "viewBookings": "View booking & receipt",
+        "bookNewTrip": "Book a new trip",
+        "from": "From",
+        "to": "To"
+      },
+      "recent": {
+        "title": "Recent bookings",
+        "caption": "Recent personal bookings",
+        "reference": "Trip reference",
+        "route": "Route",
+        "from": "From",
+        "to": "To",
+        "pickup": "Pickup",
+        "cairoTime": "Cairo time",
+        "status": "Trip status",
+        "viewAll": "View all bookings"
+      },
+      "quickLinks": {
+        "title": "Quick links",
+        "bookTrip": "Book a new trip",
+        "bookTripDescription": "Start a new personal booking; any staged corporate handoff is cleared.",
+        "bookTripAction": "Open booking",
+        "profile": "Profile & security",
+        "profileDescription": "Profile details and account security are coming in the next milestone.",
+        "soon": "Soon",
+        "upcomingNote": "Planned for MASAR-011B"
+      }
+    },
+    "bookings": {
+      "eyebrow": "Personal account",
+      "title": "My bookings & receipts",
+      "description": "Review your personal prepaid trips and open each individual receipt.",
+      "simulationNote": "Simulated preview. No real bookings, emails, payments or personal data are shown.",
+      "listTitle": "Booking history",
+      "loading": "Loading your bookings…",
+      "resultCount": "Bookings shown: {count}",
+      "filters": {
+        "label": "Filter bookings",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "search": "Search bookings",
+        "searchPlaceholder": "Reference, receipt, passenger or route",
+        "reset": "Reset filters"
+      },
+      "table": {
+        "caption": "Personal bookings",
+        "reference": "Trip reference",
+        "receipt": "Receipt reference",
+        "route": "Route",
+        "from": "From",
+        "to": "To",
+        "pickup": "Pickup",
+        "cairoTime": "Cairo time",
+        "status": "Trip status",
+        "fare": "Paid fare",
+        "action": "Action",
+        "openDetails": "Receipt & details",
+        "openDetailsFor": "Open receipt and details for {reference}"
+      },
+      "card": {
+        "openDetails": "Receipt & details",
+        "openDetailsFor": "Open receipt and details for {reference}"
+      },
+      "emptyTitle": "No bookings yet",
+      "emptyDescription": "Your personal MASAR bookings will appear here after your first trip.",
+      "noMatchesTitle": "No matching bookings",
+      "noMatchesDescription": "Try another status or search term, or reset the filters.",
+      "errorTitle": "We couldn't load your bookings",
+      "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR concierge.",
+      "dialog": {
+        "title": "Booking & receipt",
+        "close": "Close booking and receipt",
+        "reference": "Trip reference",
+        "receipt": "Individual prepaid receipt",
+        "receiptDescription": "This receipt covers a single prepaid booking; it is not a monthly statement.",
+        "tripStatus": "Trip status",
+        "paymentStatus": "Payment status",
+        "fare": "Paid fare",
+        "route": "Route",
+        "from": "From",
+        "to": "To",
+        "schedule": "Schedule",
+        "scheduledAt": "Scheduled pickup",
+        "requestedAt": "Requested pickup",
+        "bookedAt": "Booked on",
+        "cairoTime": "Cairo time",
+        "service": "Service",
+        "timing": "Timing",
+        "vehicle": "Vehicle",
+        "onDemandVehicle": "On-demand · class assigned by MASAR",
+        "people": "People",
+        "passenger": "Passenger",
+        "bookingContact": "Booking contact",
+        "bookedForSomeoneElse": "Booked for someone else",
+        "policyNote": "Schedule or itinerary changes are arranged through your MASAR concierge.",
+        "print": "Print / Save receipt",
+        "printHint": "Opens your browser's print dialog to save as PDF."
+      },
+      "print": {
+        "brand": "MASAR",
+        "title": "Individual Prepaid Receipt",
+        "notice": "Simulated preview",
+        "receiptReference": "Receipt reference",
+        "tripReference": "Trip reference",
+        "customer": "Customer",
+        "bookingContact": "Booking contact",
+        "passenger": "Passenger",
+        "route": "Route",
+        "from": "From",
+        "to": "To",
+        "schedule": "Schedule",
+        "scheduledAt": "Scheduled pickup",
+        "requestedAt": "Requested pickup",
+        "bookedAt": "Booked on",
+        "cairoTime": "Cairo time",
+        "service": "Service",
+        "vehicle": "Vehicle",
+        "tripStatus": "Trip status",
+        "paymentStatus": "Payment status",
+        "paidFare": "Paid fare",
+        "passengerDiffers": "Passenger differs from booking contact",
+        "footerNote": "Simulated preview — not a real payment confirmation or tax receipt."
+      }
+    }
   }
 }
