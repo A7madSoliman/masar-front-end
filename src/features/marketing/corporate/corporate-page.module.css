@@ -43,16 +43,29 @@
   max-width: 900px;
   margin-inline: auto;
 }
+.quote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+}
 .quote span,
 .package a {
-  display: grid;
-  place-items: center;
-  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   border-radius: 999px;
-  padding: 6px 24px;
-  color: #211507;
+  padding: 10px 24px;
+  color: var(--color-brand-ink);
   font-weight: 600;
+  line-height: 1.25;
   text-shadow: none;
+}
+@media (min-width: 40rem) {
+  .quote span {
+    white-space: nowrap;
+  }
 }
 .solutions,
 .section {
@@ -118,7 +131,7 @@
     font-size: 20px;
   }
   .quote {
-    padding: 24px;
+    padding: 18px 22px;
     border: 1px solid #f6e1b9;
     border-radius: 999px;
     background: #ffffff0d;
@@ -127,7 +140,9 @@
   .quote span,
   .package a {
     min-height: 48px;
-    font-size: 20px;
+    padding: 12px 28px;
+    font-size: 1.125rem;
+    line-height: 1.25;
   }
   .solutions,
   .section {

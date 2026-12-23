@@ -75,7 +75,10 @@
       max(-15vw, 46.85%) / max(137.57%, 1124px) auto no-repeat;
   }
   .hero:dir(ltr) {
-    justify-items: end;
+    justify-items: start;
+    /* Keep the unflipped airport photo readable (DEPARTURES sign intact) while
+       framing the chauffeur and sedan cleanly on the right half in LTR. */
+    background-position: 14% max(-15vw, 46.85%);
   }
   .hero::before {
     inset: -12.8% auto auto -18.68%;
@@ -84,6 +87,9 @@
     background: url(/images/marketing/experience/halo.svg) center/100% 100%;
     z-index: -2;
     mix-blend-mode: multiply;
+  }
+  .hero:dir(ltr)::before {
+    inset: -12.8% -18.68% auto auto;
   }
   .hero::after {
     inset: -8.54% auto auto 31.46%;
@@ -96,11 +102,28 @@
       #171f2500 84.22%
     );
   }
+  .hero:dir(ltr)::after {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      98.81deg,
+      black 0%,
+      rgb(1 1 0 / 0.94) 32%,
+      rgb(1 1 0 / 0.62) 48%,
+      rgb(23 31 37 / 0) 68%
+    );
+  }
   .wave {
     z-index: -1;
     width: min(161.85%, 2800px);
     left: 17.27%;
     transform: translate(-50%, 75.82%) rotate(-28.51deg) scaleY(-1);
+  }
+  .hero:dir(ltr) .wave {
+    left: auto;
+    right: 17.27%;
+    transform: translate(50%, 75.82%) rotate(28.51deg) scale(-1, -1);
   }
   .copy {
     width: 49%;
