@@ -539,7 +539,7 @@ for (const locale of LOCALES) {
       page.getByText(copy.profileCard.errors.phoneInvalid),
     ).toBeVisible();
     await expect(fullName).toBeFocused();
-    await expect(page.locator("[data-profile-save-status]")).toHaveCount(0);
+    await expect(page.locator("[data-profile-save-status]")).toBeEmpty();
 
     await fullName.fill("Nour Hassan");
     await phone.fill("1001234567");
@@ -643,7 +643,7 @@ for (const locale of LOCALES) {
       page.getByText(copy.password.errors.confirmMismatch),
     ).toBeVisible();
     await expect(confirm).toBeFocused();
-    await expect(page.locator("[data-profile-password-status]")).toHaveCount(0);
+    await expect(page.locator("[data-profile-password-status]")).toBeEmpty();
 
     await confirm.fill("new-demo-only");
     await submit.click();

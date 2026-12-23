@@ -314,16 +314,19 @@ function ProfileInformationCard({ labels }: { labels: ProfileLabels }) {
           </div>
         </div>
 
-        {saved ? (
-          <Alert
-            variant="success"
-            surface="light"
-            role="status"
-            data-profile-save-status
-          >
-            <AlertDescription>{copy.saved}</AlertDescription>
-          </Alert>
-        ) : null}
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          data-profile-save-status
+          className={saved ? undefined : "m-0"}
+        >
+          {saved ? (
+            <Alert variant="success" surface="light" role="presentation">
+              <AlertDescription>{copy.saved}</AlertDescription>
+            </Alert>
+          ) : null}
+        </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Button
@@ -640,16 +643,19 @@ function AccountSecurityCard({
               />
             </FormField>
 
-            {saved ? (
-              <Alert
-                variant="success"
-                surface="light"
-                role="status"
-                data-profile-password-status
-              >
-                <AlertDescription>{passwordCopy.saved}</AlertDescription>
-              </Alert>
-            ) : null}
+            <div
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              data-profile-password-status
+              className={saved ? undefined : "m-0"}
+            >
+              {saved ? (
+                <Alert variant="success" surface="light" role="presentation">
+                  <AlertDescription>{passwordCopy.saved}</AlertDescription>
+                </Alert>
+              ) : null}
+            </div>
 
             <Button
               type="submit"

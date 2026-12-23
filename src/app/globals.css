@@ -360,6 +360,25 @@ html[lang="fr"] {
     color: #000000 !important;
   }
 
+  .surface-dark,
+  [data-expense-hero],
+  [data-kpi-card],
+  [data-upcoming-trip] {
+    color-scheme: light;
+    background: #ffffff !important;
+    background-image: none !important;
+    border-color: #333333 !important;
+    box-shadow: none !important;
+    color: #000000 !important;
+  }
+
+  .surface-dark *,
+  [data-expense-hero] *,
+  [data-kpi-card] *,
+  [data-upcoming-trip] * {
+    color: #000000 !important;
+  }
+
   thead {
     display: table-header-group;
   }

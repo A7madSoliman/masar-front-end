@@ -93,7 +93,7 @@ function findRow(container: HTMLElement, reference: string) {
 function openDetails(container: HTMLElement, reference: string) {
   const row = findRow(container, reference);
   const trigger = within(row).getByRole("button", {
-    name: `View details for ${reference}`,
+    name: labels.table.detailsFor.replace("{reference}", reference),
   });
   trigger.focus();
   fireEvent.click(trigger);

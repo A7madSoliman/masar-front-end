@@ -562,9 +562,14 @@ function AdminExpenses({
   const noStatements = statements.length === 0;
   const noMatches = !noStatements && filteredStatements.length === 0;
   const hasActiveFilters = hasActiveExpenseStatementFilters(filters);
-  const countLabel = fillTemplate(labels.resultCount, {
-    count: formatCount(filteredStatements.length, locale),
-  });
+  const countLabel = fillTemplate(
+    filteredStatements.length === 1
+      ? labels.resultCountOne
+      : labels.resultCount,
+    {
+      count: formatCount(filteredStatements.length, locale),
+    },
+  );
 
   return (
     <div className="space-y-5">

@@ -251,7 +251,9 @@ describe("AccountProfile", () => {
       expect.stringContaining(`${phone.id}-error`),
     );
     expect(fullName).toHaveFocus();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(
+      container.querySelector("[data-profile-save-status]"),
+    ).toBeEmptyDOMElement();
     expect(container.querySelector("[data-profile-probe]")).toHaveTextContent(
       "Tarek El-Masry|+20 100 123 4567",
     );
@@ -265,7 +267,9 @@ describe("AccountProfile", () => {
     ).toBeVisible();
     expect(screen.queryByText(copy.profileCard.errors.phoneInvalid)).toBeNull();
     expect(fullName).toHaveFocus();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(
+      container.querySelector("[data-profile-save-status]"),
+    ).toBeEmptyDOMElement();
 
     fill(fullName, "  Nour Hassan  ");
     fill(phone, "  1001234567  ");
@@ -276,10 +280,13 @@ describe("AccountProfile", () => {
     expect(container.querySelector("[data-profile-probe]")).toHaveTextContent(
       "Nour Hassan|1001234567|tarek.elmasry@example.com|true|2",
     );
-    expect(screen.getByRole("status")).toHaveTextContent(
-      copy.profileCard.saved,
-    );
-    expect(container.querySelector("[data-profile-save-status]")).toBeVisible();
+    const savedStatus = container.querySelector(
+      "[data-profile-save-status]",
+    ) as HTMLElement;
+    expect(savedStatus).toHaveAttribute("role", "status");
+    expect(savedStatus).toHaveAttribute("aria-live", "polite");
+    expect(savedStatus).toHaveAttribute("aria-atomic", "true");
+    expect(savedStatus).toHaveTextContent(copy.profileCard.saved);
     expect(
       screen.queryByText(copy.profileCard.errors.fullNameTooShort),
     ).toBeNull();
@@ -287,7 +294,9 @@ describe("AccountProfile", () => {
     expect(phone).not.toHaveAttribute("aria-invalid");
 
     fill(fullName, "Nour Hassan Updated");
-    expect(container.querySelector("[data-profile-save-status]")).toBeNull();
+    expect(
+      container.querySelector("[data-profile-save-status]"),
+    ).toBeEmptyDOMElement();
   });
 
   it("validates the simulated password change inline and keeps rejected entries for correction", () => {
@@ -308,7 +317,9 @@ describe("AccountProfile", () => {
     expect(current).toHaveFocus();
     expect(current).toHaveAttribute("aria-invalid", "true");
     expect(next).toHaveAttribute("aria-invalid", "true");
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(
+      container.querySelector("[data-profile-password-status]"),
+    ).toBeEmptyDOMElement();
 
     fill(current, "current-demo-only");
     fill(next, "short");
@@ -337,7 +348,7 @@ describe("AccountProfile", () => {
     expect(confirm).toHaveFocus();
     expect(
       container.querySelector("[data-profile-password-status]"),
-    ).toBeNull();
+    ).toBeEmptyDOMElement();
     expect(current).toHaveValue("current-demo-only");
     expect(next).toHaveValue("new-demo-only");
     expect(confirm).toHaveValue("different-demo-only");
@@ -364,10 +375,13 @@ describe("AccountProfile", () => {
     expect(current).not.toHaveAttribute("aria-invalid");
     expect(next).not.toHaveAttribute("aria-invalid");
     expect(confirm).not.toHaveAttribute("aria-invalid");
-    expect(
-      container.querySelector("[data-profile-password-status]"),
-    ).toHaveTextContent(passwordCopy.saved);
-    expect(screen.getByRole("status")).toHaveTextContent(passwordCopy.saved);
+    const savedStatus = container.querySelector(
+      "[data-profile-password-status]",
+    ) as HTMLElement;
+    expect(savedStatus).toHaveAttribute("role", "status");
+    expect(savedStatus).toHaveAttribute("aria-live", "polite");
+    expect(savedStatus).toHaveAttribute("aria-atomic", "true");
+    expect(savedStatus).toHaveTextContent(passwordCopy.saved);
     expect(container.querySelector("[data-profile-probe]")).toHaveTextContent(
       "Tarek El-Masry|+20 100 123 4567",
     );
@@ -375,7 +389,23 @@ describe("AccountProfile", () => {
     fill(current, "another-current");
     expect(
       container.querySelector("[data-profile-password-status]"),
-    ).toBeNull();
+    ).toBeEmptyDOMElement();
+  });
+
+  it("keeps both status live regions mounted before any submission", () => {
+    const { container } = renderProfile();
+
+    for (const selector of [
+      "[data-profile-save-status]",
+      "[data-profile-password-status]",
+    ]) {
+      const region = container.querySelector(selector) as HTMLElement;
+      expect(region).not.toBeNull();
+      expect(region).toHaveAttribute("role", "status");
+      expect(region).toHaveAttribute("aria-live", "polite");
+      expect(region).toHaveAttribute("aria-atomic", "true");
+      expect(region).toBeEmptyDOMElement();
+    }
   });
 
   it("clears booking handoff and signs out to login from the security actions", () => {

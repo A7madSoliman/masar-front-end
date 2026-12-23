@@ -29,6 +29,11 @@ export function BookingPrintReceipt({
   const copy = labels.bookings.print;
   const bookedForSomeoneElse =
     booking.passengerName !== booking.bookingContactName;
+  const vehicleDetail =
+    booking.vehicleModel ??
+    (booking.timing === "onDemand"
+      ? labels.bookings.dialog.onDemandVehicle
+      : labels.bookings.dialog.classOnlyVehicle);
 
   return (
     <article
@@ -44,9 +49,9 @@ export function BookingPrintReceipt({
             className="[&>span]:text-brand-link"
           />
           <div className="min-w-0 space-y-1">
-            <h1 className="font-display text-xl font-semibold text-foreground-strong">
+            <h2 className="font-display text-xl font-semibold text-foreground-strong">
               {copy.title}
-            </h1>
+            </h2>
             <p className="text-sm text-foreground">
               <span>{copy.receiptReference}: </span>
               <bdi
@@ -65,9 +70,9 @@ export function BookingPrintReceipt({
 
       <div className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
         <section className="space-y-2 rounded-[10px] border border-black/20 p-4">
-          <h2 className="text-xs font-semibold tracking-[0.14em] text-foreground-muted uppercase">
+          <h3 className="text-xs font-semibold tracking-[0.14em] text-foreground-muted uppercase">
             {copy.customer}
-          </h2>
+          </h3>
           <dl className="space-y-2">
             <div>
               <dt className="text-xs text-foreground-muted">
@@ -97,9 +102,9 @@ export function BookingPrintReceipt({
         </section>
 
         <section className="space-y-2 rounded-[10px] border border-black/20 p-4">
-          <h2 className="text-xs font-semibold tracking-[0.14em] text-foreground-muted uppercase">
+          <h3 className="text-xs font-semibold tracking-[0.14em] text-foreground-muted uppercase">
             {copy.receiptReference}
-          </h2>
+          </h3>
           <dl className="space-y-2">
             <div>
               <dt className="text-xs text-foreground-muted">
@@ -121,9 +126,9 @@ export function BookingPrintReceipt({
       </div>
 
       <section className="mt-5 space-y-2">
-        <h2 className="text-xs font-semibold tracking-[0.14em] text-foreground-muted uppercase">
+        <h3 className="text-xs font-semibold tracking-[0.14em] text-foreground-muted uppercase">
           {copy.route}
-        </h2>
+        </h3>
         <dl className="grid gap-3 rounded-[10px] border border-black/20 p-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-xs text-foreground-muted">{copy.from}</dt>
@@ -139,9 +144,9 @@ export function BookingPrintReceipt({
       </section>
 
       <section className="mt-5 space-y-2">
-        <h2 className="text-xs font-semibold tracking-[0.14em] text-foreground-muted uppercase">
+        <h3 className="text-xs font-semibold tracking-[0.14em] text-foreground-muted uppercase">
           {copy.schedule}
-        </h2>
+        </h3>
         <dl className="grid gap-3 rounded-[10px] border border-black/20 p-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-xs text-foreground-muted">
@@ -176,7 +181,7 @@ export function BookingPrintReceipt({
             <dd className="mt-0.5 text-foreground">
               {labels.vehicleClasses[booking.vehicleClassId]}
               <span className="mt-0.5 block text-xs text-foreground-muted">
-                {booking.vehicleModel ?? labels.bookings.dialog.onDemandVehicle}
+                {vehicleDetail}
               </span>
             </dd>
           </div>

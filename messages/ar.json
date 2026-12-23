@@ -648,6 +648,7 @@
       "title": "جميع الرحلات",
       "employeeTitle": "رحلاتي",
       "resultCount": "عدد الرحلات المعروضة: {count}",
+      "resultCountOne": "عرض {count} رحلة",
       "filters": {
         "label": "تصفية الرحلات",
         "month": "شهر الحجز",
@@ -667,12 +668,12 @@
         "status": "حالة الرحلة",
         "fare": "الأجرة المدفوعة",
         "details": "التفاصيل",
-        "detailsFor": "عرض تفاصيل الرحلة {reference}",
+        "detailsFor": "التفاصيل — {reference}",
         "bookedBy": "حجزها {name}"
       },
       "card": {
         "viewDetails": "عرض التفاصيل",
-        "viewDetailsFor": "عرض تفاصيل الرحلة {reference}"
+        "viewDetailsFor": "عرض التفاصيل — {reference}"
       },
       "status": {
         "booked": "محجوزة",
@@ -771,6 +772,7 @@
       "statementsTitle": "كشوف المصروفات",
       "loading": "جارٍ تحميل مصروفات الشركة…",
       "resultCount": "عدد الكشوف المعروضة: {count}",
+      "resultCountOne": "عرض {count} كشف",
       "simulationNote": "بيانات مؤسسية محاكاة. لا تُعرض حجوزات أو مدفوعات أو بيانات شخصية حقيقية.",
       "hero": {
         "latest": "أحدث كشف",
@@ -907,6 +909,7 @@
       "invite": "دعوة عضو",
       "loading": "جارٍ تحميل أعضاء الشركة…",
       "resultCount": "عرض {count} من الأعضاء",
+      "resultCountOne": "عرض {count} عضو",
       "simulationNote": "بيانات مؤسسية محاكاة. لا تُرسل دعوات حقيقية ولا رسائل بريد إلكتروني ولا تُجرى تغييرات على الحسابات.",
       "kpi": {
         "label": "ملخص الأعضاء",
@@ -1069,8 +1072,8 @@
         "noneTitle": "لا توجد رحلة قادمة",
         "noneDescription": "احجز رحلة جديدة عندما تكون جاهزاً لرحلتك التالية.",
         "passenger": "المسافر",
-        "pickup": "موعد الالتقاط المجدول",
-        "pickupOnDemand": "موعد الالتقاط المطلوب",
+        "pickup": "موعد الاستلام المجدول",
+        "pickupOnDemand": "موعد الاستلام المطلوب",
         "cairoTime": "بتوقيت القاهرة",
         "vehicle": "المركبة",
         "classOnly": "تحدد مسار الفئة المناسبة",
@@ -1087,7 +1090,7 @@
         "route": "المسار",
         "from": "من",
         "to": "إلى",
-        "pickup": "الالتقاط",
+        "pickup": "موعد الاستلام",
         "cairoTime": "بتوقيت القاهرة",
         "status": "حالة الرحلة",
         "viewAll": "عرض جميع الحجوزات"
@@ -1131,11 +1134,11 @@
         "fare": "الأجرة المدفوعة",
         "action": "الإجراء",
         "openDetails": "الإيصال والتفاصيل",
-        "openDetailsFor": "فتح الإيصال والتفاصيل للحجز {reference}"
+        "openDetailsFor": "الإيصال والتفاصيل — {reference}"
       },
       "card": {
         "openDetails": "الإيصال والتفاصيل",
-        "openDetailsFor": "فتح الإيصال والتفاصيل للحجز {reference}"
+        "openDetailsFor": "الإيصال والتفاصيل — {reference}"
       },
       "emptyTitle": "لا توجد حجوزات بعد",
       "emptyDescription": "ستظهر حجوزاتك الشخصية مع مسار هنا بعد أول رحلة.",
@@ -1164,6 +1167,7 @@
         "timing": "التوقيت",
         "vehicle": "المركبة",
         "onDemandVehicle": "عند الطلب · تحدد مسار الفئة المناسبة",
+        "classOnlyVehicle": "تحدد مسار الفئة المناسبة",
         "people": "الأشخاص",
         "passenger": "المسافر",
         "bookingContact": "جهة اتصال الحجز",
