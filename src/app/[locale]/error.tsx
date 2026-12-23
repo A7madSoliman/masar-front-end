@@ -61,7 +61,7 @@ export default function LocaleError({ reset, retry }: LocaleErrorProps) {
           <h1
             ref={headingRef}
             tabIndex={-1}
-            className="masar-heading-md text-foreground-strong"
+            className="masar-heading-md text-foreground-strong focus:outline-none"
           >
             {copy.title}
           </h1>

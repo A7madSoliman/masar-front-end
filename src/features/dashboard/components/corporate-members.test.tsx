@@ -4,6 +4,8 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
+import fr from "../../../../messages/fr.json";
+import { MEMBERS } from "../model/fixtures";
 import { CorporateMembers, type MembersData } from "./corporate-members";
 import {
   WorkspaceRoleProvider,
@@ -193,6 +195,55 @@ describe("CorporateMembers", () => {
     expect(container).not.toHaveTextContent(
       /EEC|Example\.@gmail\.com|احمد حسن|عدد الرحالات|Password|Confirm Password|العنوان هنا|#C39754|#C36F29|#FF2C53/,
     );
+  });
+
+  it("inflects singular and plural result counts in English and French", () => {
+    const enSingular = render(
+      <WorkspaceRoleProvider initialRole="admin">
+        <CorporateMembers
+          labels={en.dashboard.members}
+          locale="en"
+          data={{ status: "ready", members: MEMBERS.slice(0, 1) }}
+        />
+      </WorkspaceRoleProvider>,
+    );
+    expect(
+      enSingular.container.querySelector("[data-member-count]"),
+    ).toHaveAttribute("aria-label", "Showing 1 member");
+    enSingular.unmount();
+
+    const frSingular = render(
+      <WorkspaceRoleProvider initialRole="admin">
+        <CorporateMembers
+          labels={fr.dashboard.members}
+          locale="fr"
+          data={{ status: "ready", members: MEMBERS.slice(0, 1) }}
+        />
+      </WorkspaceRoleProvider>,
+    );
+    expect(
+      frSingular.container.querySelector("[data-member-count]"),
+    ).toHaveAttribute("aria-label", "Affichage de 1 membre");
+    frSingular.unmount();
+
+    const enPlural = renderMembers();
+    expect(
+      enPlural.container.querySelector("[data-member-count]"),
+    ).toHaveAttribute("aria-label", "Showing 6 members");
+    enPlural.unmount();
+
+    const frPlural = render(
+      <WorkspaceRoleProvider initialRole="admin">
+        <CorporateMembers
+          labels={fr.dashboard.members}
+          locale="fr"
+          data={{ status: "ready", members: MEMBERS }}
+        />
+      </WorkspaceRoleProvider>,
+    );
+    expect(
+      frPlural.container.querySelector("[data-member-count]"),
+    ).toHaveAttribute("aria-label", "Affichage de 6 membres");
   });
 
   it("filters by status and in-memory search with reset and zero URL or storage writes", () => {
@@ -600,6 +651,49 @@ describe("CorporateMembers", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       labels.announcements.reactivated.replace("{name}", "Karim Haddad"),
     );
+  });
+
+  it("moves focus to the adjacent row trigger after cancelling a pending invitation", () => {
+    const { container } = renderMembers();
+    const pendingId = "usr_nukhba_pending_01";
+    openRowMenu(container, pendingId);
+    const menu = document.querySelector(
+      `[data-member-menu="${pendingId}"]`,
+    ) as HTMLElement;
+    fireEvent.click(
+      within(menu).getByRole("menuitem", { name: labels.actions.cancel }),
+    );
+
+    expect(memberRow(container, pendingId)).toBeNull();
+    const nextTrigger = container.querySelector(
+      '[data-member-actions-trigger="usr_nukhba_disabled_01"]',
+    ) as HTMLElement;
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toBe(nextTrigger);
+  });
+
+  it("falls back to the invite action when cancelling empties the filtered roster", () => {
+    const { container } = renderMembers();
+    const status = container.querySelector<HTMLSelectElement>(
+      "[data-member-status-filter]",
+    )!;
+    fireEvent.change(status, { target: { value: "pending" } });
+    const pendingId = "usr_nukhba_pending_01";
+    expect(container.querySelectorAll("[data-member-row]")).toHaveLength(1);
+    openRowMenu(container, pendingId);
+    const menu = document.querySelector(
+      `[data-member-menu="${pendingId}"]`,
+    ) as HTMLElement;
+    fireEvent.click(
+      within(menu).getByRole("menuitem", { name: labels.actions.cancel }),
+    );
+
+    expect(container.querySelectorAll("[data-member-row]")).toHaveLength(0);
+    const inviteTrigger = container.querySelector(
+      "[data-invite-member-trigger]",
+    ) as HTMLElement;
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toBe(inviteTrigger);
   });
 
   it("shows the synchronous restricted state without roster data or open overlays after switching to employee", () => {

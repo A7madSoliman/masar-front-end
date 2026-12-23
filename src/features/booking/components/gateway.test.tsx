@@ -23,6 +23,10 @@ afterEach(() => {
 });
 it("allows retry after simulated failure and signs in without verification", async () => {
   const access = setup();
+  const status = screen.getByRole("status");
+  expect(status).toHaveAttribute("aria-live", "polite");
+  expect(status).toHaveAttribute("aria-atomic", "true");
+  expect(status).toBeEmptyDOMElement();
   click(l.login);
   expect(document.getElementById("username")).toHaveFocus();
   fill("username", "error@example.com");

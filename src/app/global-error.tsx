@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import {
   getErrorFallbackCopy,
   resolveFallbackLocale,
@@ -13,19 +13,31 @@ export interface GlobalErrorProps {
   retry?: () => void;
 }
 
+function subscribeToNothing() {
+  return () => {};
+}
+
+function getClientLocale(): FallbackLocale {
+  if (typeof window === "undefined") return "ar";
+  return resolveFallbackLocale(window.location.pathname.split("/")[1]);
+}
+
+function getServerLocale(): FallbackLocale {
+  return "ar";
+}
+
 /**
  * Self-contained root fallback for errors outside route segments. It owns the
  * html/body document, uses inline styles only and never exposes error details.
  */
 export default function GlobalError({ reset, retry }: GlobalErrorProps) {
-  const [locale, setLocale] = useState<FallbackLocale>("ar");
+  const locale = useSyncExternalStore(
+    subscribeToNothing,
+    getClientLocale,
+    getServerLocale,
+  );
   const copy = getErrorFallbackCopy(locale);
   const direction = locale === "ar" ? "rtl" : "ltr";
-
-  useEffect(() => {
-    const segment = window.location.pathname.split("/")[1];
-    setLocale(resolveFallbackLocale(segment));
-  }, []);
 
   return (
     <html lang={locale} dir={direction}>

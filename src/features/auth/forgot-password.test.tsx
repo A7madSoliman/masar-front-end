@@ -94,6 +94,10 @@ it("verifies OTP inline with rejection, expiry and resend before advancing to St
   render(<ForgotPassword labels={labels} />);
   await advanceToOtp();
 
+  const status = screen.getByRole("status");
+  expect(status).toHaveAttribute("aria-live", "polite");
+  expect(status).toHaveAttribute("aria-atomic", "true");
+  expect(status).toBeEmptyDOMElement();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByRole("link")).toBeNull();
   fireEvent.paste(digit(1), { clipboardData: { getData: () => "123455" } });

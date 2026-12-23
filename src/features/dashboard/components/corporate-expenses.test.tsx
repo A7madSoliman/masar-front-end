@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
+import fr from "../../../../messages/fr.json";
+import { TRIPS } from "../model/fixtures";
 import { CorporateExpenses, type ExpensesData } from "./corporate-expenses";
 import {
   WorkspaceRoleProvider,
@@ -110,6 +112,60 @@ describe("CorporateExpenses", () => {
     expect(container).not.toHaveTextContent(
       /Pay now|Total due|Invoices?|INV-|EDS1454|3-day grace|\$29\.75|\$2500\.50/i,
     );
+  });
+
+  it("inflects singular and plural result counts in English and French", () => {
+    const novemberTrips = TRIPS.filter((trip) =>
+      trip.bookedAt.startsWith("2026-11"),
+    );
+    expect(novemberTrips.length).toBeGreaterThan(0);
+
+    const enSingular = render(
+      <WorkspaceRoleProvider initialRole="admin">
+        <CorporateExpenses
+          labels={en.dashboard.expenses}
+          locale="en"
+          data={{ status: "ready", trips: novemberTrips }}
+        />
+      </WorkspaceRoleProvider>,
+    );
+    expect(
+      enSingular.container.querySelector("[data-statement-count]"),
+    ).toHaveAttribute("aria-label", "Showing 1 statement");
+    enSingular.unmount();
+
+    const frSingular = render(
+      <WorkspaceRoleProvider initialRole="admin">
+        <CorporateExpenses
+          labels={fr.dashboard.expenses}
+          locale="fr"
+          data={{ status: "ready", trips: novemberTrips }}
+        />
+      </WorkspaceRoleProvider>,
+    );
+    expect(
+      frSingular.container.querySelector("[data-statement-count]"),
+    ).toHaveAttribute("aria-label", "Affichage de 1 relevé");
+    frSingular.unmount();
+
+    const enPlural = renderExpenses();
+    expect(
+      enPlural.container.querySelector("[data-statement-count]"),
+    ).toHaveAttribute("aria-label", "Showing 2 statements");
+    enPlural.unmount();
+
+    const frPlural = render(
+      <WorkspaceRoleProvider initialRole="admin">
+        <CorporateExpenses
+          labels={fr.dashboard.expenses}
+          locale="fr"
+          data={{ status: "ready", trips: TRIPS }}
+        />
+      </WorkspaceRoleProvider>,
+    );
+    expect(
+      frPlural.container.querySelector("[data-statement-count]"),
+    ).toHaveAttribute("aria-label", "Affichage de 2 relevés");
   });
 
   it("filters by period and in-memory search with reset and no URL or storage writes", () => {
