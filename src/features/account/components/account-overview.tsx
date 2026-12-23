@@ -43,6 +43,10 @@ import { useAccountProfile } from "./account-profile-context";
 
 type AccountLabels = AppMessages["account"];
 type OverviewLabels = AccountLabels["overview"];
+export type AccountOverviewLabels = Pick<
+  AccountLabels,
+  "overview" | "status" | "paymentStatus" | "vehicleClasses"
+>;
 
 export type AccountOverviewData =
   | { status: "loading" }
@@ -179,7 +183,7 @@ function NextUpcomingCard({
   locale,
 }: {
   booking: PersonalBooking | null;
-  labels: AccountLabels;
+  labels: AccountOverviewLabels;
   locale: AppLocale;
 }) {
   const copy = labels.overview.nextTrip;
@@ -332,7 +336,7 @@ function RecentBookingsCard({
   locale,
 }: {
   bookings: readonly PersonalBooking[];
-  labels: AccountLabels;
+  labels: AccountOverviewLabels;
   locale: AppLocale;
 }) {
   const captionId = useId();
@@ -583,13 +587,13 @@ function QuickLinks({ labels }: { labels: OverviewLabels["quickLinks"] }) {
   );
 }
 
-function OverviewLoading({ labels }: { labels: AccountLabels }) {
+function OverviewLoading({ labels }: { labels: OverviewLabels }) {
   return (
     <div className="space-y-5">
-      <OverviewHeader labels={labels.overview} />
+      <OverviewHeader labels={labels} />
       <div aria-busy="true" className="space-y-5">
         <p role="status" className="sr-only">
-          {labels.overview.loading}
+          {labels.loading}
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
           {Array.from({ length: 3 }, (_, index) => (
@@ -613,12 +617,12 @@ export function AccountOverview({
   locale,
   data = DEFAULT_ACCOUNT_OVERVIEW_DATA,
 }: {
-  labels: AccountLabels;
+  labels: AccountOverviewLabels;
   locale: AppLocale;
   data?: AccountOverviewData;
 }) {
   if (data.status === "loading") {
-    return <OverviewLoading labels={labels} />;
+    return <OverviewLoading labels={labels.overview} />;
   }
 
   if (data.status === "error") {

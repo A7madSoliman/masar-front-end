@@ -101,6 +101,13 @@ function setup(overrides: Partial<ConfirmedBooking> = {}) {
 describe("ConfirmationStep", () => {
   it("renders the verified receipt from the frozen confirmation snapshot only", () => {
     setup();
+    const status = document.querySelector(
+      "[data-confirmation-status]",
+    ) as HTMLElement;
+    expect(status).toHaveAttribute("role", "status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toHaveAttribute("aria-atomic", "true");
+    expect(status).toBeEmptyDOMElement();
     expect(screen.getByText(l.confirmationNoticeTitle)).toBeVisible();
     expect(screen.getByText(l.confirmationNoticeBody)).toBeVisible();
     expect(screen.getByText(l.simulationBadge)).toBeVisible();

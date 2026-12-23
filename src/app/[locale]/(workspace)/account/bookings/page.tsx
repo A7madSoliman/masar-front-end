@@ -41,6 +41,19 @@ export default async function AccountBookingsPage({
 
   setRequestLocale(locale);
   const messages = (await getMessages({ locale })) as AppMessages;
+  const account = messages.account;
 
-  return <AccountBookings labels={messages.account} locale={locale} />;
+  return (
+    <AccountBookings
+      labels={{
+        bookings: account.bookings,
+        status: account.status,
+        paymentStatus: account.paymentStatus,
+        service: account.service,
+        timing: account.timing,
+        vehicleClasses: account.vehicleClasses,
+      }}
+      locale={locale}
+    />
+  );
 }

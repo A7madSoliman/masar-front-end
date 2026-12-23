@@ -207,9 +207,14 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
                 {l.back}
               </Button>
             </fieldset>
-            <p role="status" className="mt-3 text-sm text-foreground-muted">
+            <div
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              className="mt-3 text-sm text-foreground-muted"
+            >
               {busy ? l.busy : ""}
-            </p>
+            </div>
           </form>
 
           <div className="space-y-3 rounded-[var(--radius-md)] border border-border-gold bg-surface p-4 sm:p-5">

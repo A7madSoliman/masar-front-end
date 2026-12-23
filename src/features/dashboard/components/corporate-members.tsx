@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useId, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Ban,
   CheckCircle2,
@@ -633,6 +640,8 @@ function AdminMembers({
   const statusId = useId();
   const searchId = useId();
   const captionId = useId();
+  const viewRef = useRef<HTMLDivElement>(null);
+  const pendingFocusRef = useRef<{ nextMemberId: string | null } | null>(null);
 
   const resetFilters = useCallback(() => {
     setFilters(DEFAULT_MEMBER_FILTERS);
@@ -643,6 +652,48 @@ function AdminMembers({
     setFilters((current) => ({ ...current, ...patch }));
     setAnnouncement("");
   };
+
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    pendingFocusRef.current = null;
+    const root = viewRef.current;
+    if (!root) return;
+
+    const isVisible = (element: HTMLElement) => {
+      let current: HTMLElement | null = element;
+      while (current) {
+        const style = window.getComputedStyle(current);
+        if (style.display === "none" || style.visibility === "hidden") {
+          return false;
+        }
+        current = current.parentElement;
+      }
+      return true;
+    };
+    const findVisible = (selector: string) =>
+      Array.from(root.querySelectorAll<HTMLElement>(selector)).find(
+        isVisible,
+      ) ?? null;
+
+    const nextMemberId =
+      pending.nextMemberId &&
+      members.some((member) => member.id === pending.nextMemberId)
+        ? pending.nextMemberId
+        : null;
+    let target: HTMLElement | null = null;
+    if (nextMemberId) {
+      target =
+        findVisible(`[data-member-actions-trigger="${nextMemberId}"]`) ??
+        findVisible(
+          `[data-member-card="${nextMemberId}"] [data-member-action]`,
+        );
+    }
+    target ??=
+      findVisible("[data-invite-member-trigger]") ??
+      findVisible("[data-member-search]");
+    target?.focus();
+  }, [members]);
 
   if (data.status === "loading") {
     return <MembersLoading labels={labels} />;
@@ -657,9 +708,12 @@ function AdminMembers({
   const noMembers = members.length === 0;
   const noMatches = !noMembers && displayedMembers.length === 0;
   const activeFilters = hasActiveMemberFilters(filters);
-  const countLabel = fillTemplate(labels.resultCount, {
-    count: formatCount(displayedMembers.length, locale),
-  });
+  const countLabel = fillTemplate(
+    displayedMembers.length === 1 ? labels.resultCountOne : labels.resultCount,
+    {
+      count: formatCount(displayedMembers.length, locale),
+    },
+  );
   const liveMessage = announcement || countLabel;
 
   const applyResult = (result: MemberMutationResult, message: string) => {
@@ -686,12 +740,23 @@ function AdminMembers({
           fillTemplate(labels.announcements.resent, { name: member.name }),
         );
         break;
-      case "cancel":
+      case "cancel": {
+        const index = displayedMembers.findIndex(
+          (displayed) => displayed.id === member.id,
+        );
+        const nextMember =
+          displayedMembers[index + 1] ??
+          (index > 0 ? displayedMembers[index - 1] : undefined);
+        const result = cancelInvitation(members, member.id);
+        if (result.ok) {
+          pendingFocusRef.current = { nextMemberId: nextMember?.id ?? null };
+        }
         applyResult(
-          cancelInvitation(members, member.id),
+          result,
           fillTemplate(labels.announcements.cancelled, { name: member.name }),
         );
         break;
+      }
       case "makeAdmin":
         applyResult(
           changeMemberRole(members, member.id, "admin"),
@@ -722,7 +787,7 @@ function AdminMembers({
   };
 
   return (
-    <div className="space-y-5" data-members-view>
+    <div ref={viewRef} className="space-y-5" data-members-view>
       <MembersHeader labels={labels} onInvite={() => setInviteOpen(true)} />
 
       <MemberKpis summary={summary} labels={labels} locale={locale} />

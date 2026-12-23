@@ -14,10 +14,19 @@ import {
 } from "./account-status-badge";
 
 type AccountLabels = AppMessages["account"];
+export type BookingReceiptLabels = Pick<
+  AccountLabels,
+  | "bookings"
+  | "status"
+  | "paymentStatus"
+  | "service"
+  | "timing"
+  | "vehicleClasses"
+>;
 
 export interface BookingReceiptDialogProps {
   booking: PersonalBooking | null;
-  labels: AccountLabels;
+  labels: BookingReceiptLabels;
   locale: AppLocale;
   onClose: () => void;
 }
@@ -64,6 +73,12 @@ export function BookingReceiptDialog({
   const bookedForSomeoneElse = Boolean(
     booking && booking.passengerName !== booking.bookingContactName,
   );
+  const vehicleDetail = booking
+    ? (booking.vehicleModel ??
+      (booking.timing === "onDemand"
+        ? copy.onDemandVehicle
+        : copy.classOnlyVehicle))
+    : null;
 
   return (
     <dialog
@@ -82,12 +97,12 @@ export function BookingReceiptDialog({
         <div className="surface-light ms-auto flex h-dvh max-h-dvh w-full flex-col overflow-hidden bg-surface-light text-foreground shadow-[0_0_40px_rgb(0_0_0/0.22)] md:w-[min(34rem,100vw)]">
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/70 px-4 py-4 sm:px-5">
             <div className="min-w-0">
-              <h1
+              <h2
                 id={titleId}
                 className="masar-heading-sm text-foreground-strong"
               >
                 {copy.title}
-              </h1>
+              </h2>
               <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-foreground-muted">
                 <span>{copy.reference}:</span>
                 <bdi
@@ -171,12 +186,12 @@ export function BookingReceiptDialog({
               </p>
 
               <section aria-labelledby={routeHeadingId} className="space-y-2.5">
-                <h2
+                <h3
                   id={routeHeadingId}
                   className="text-sm font-semibold text-foreground-strong"
                 >
                   {copy.route}
-                </h2>
+                </h3>
                 <dl className="space-y-2.5 rounded-[12px] border border-border/80 bg-surface-light p-4">
                   <div className="grid gap-1 sm:grid-cols-[6.5rem_1fr] sm:gap-3">
                     <dt className="text-xs font-medium text-foreground-muted">
@@ -197,12 +212,12 @@ export function BookingReceiptDialog({
                 aria-labelledby={scheduleHeadingId}
                 className="space-y-2.5"
               >
-                <h2
+                <h3
                   id={scheduleHeadingId}
                   className="text-sm font-semibold text-foreground-strong"
                 >
                   {copy.schedule}
-                </h2>
+                </h3>
                 <dl className="grid gap-3 rounded-[12px] border border-border/80 bg-surface-light p-4 sm:grid-cols-2">
                   <div>
                     <dt className="text-xs font-medium text-foreground-muted">
@@ -251,7 +266,7 @@ export function BookingReceiptDialog({
                     <dd className="mt-1 text-sm text-foreground">
                       {labels.vehicleClasses[booking.vehicleClassId]}
                       <span className="mt-0.5 block text-xs text-foreground-muted">
-                        {booking.vehicleModel ?? copy.onDemandVehicle}
+                        {vehicleDetail}
                       </span>
                     </dd>
                   </div>
@@ -262,12 +277,12 @@ export function BookingReceiptDialog({
                 aria-labelledby={peopleHeadingId}
                 className="space-y-2.5"
               >
-                <h2
+                <h3
                   id={peopleHeadingId}
                   className="text-sm font-semibold text-foreground-strong"
                 >
                   {copy.people}
-                </h2>
+                </h3>
                 <div className="rounded-[12px] border border-border/80 bg-surface-light p-4">
                   <dl className="grid gap-4 sm:grid-cols-2">
                     <div>

@@ -18,6 +18,7 @@ export async function generateMetadata({
     title: auth.title,
     description: auth.description,
     alternates: getLocaleAlternates(locale, "/signup"),
+    robots: { index: false, follow: false },
   };
 }
 

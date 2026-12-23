@@ -15,7 +15,6 @@ import { Card } from "@/components/ui/card";
 import { fieldControlVariants } from "@/components/ui/field-control";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
 import { formatIllustrativeUsd } from "@/features/booking";
@@ -36,9 +35,12 @@ import type { PersonalBooking } from "../model/types";
 import { AccountEmptyState } from "./account-empty-state";
 import { AccountBookingStatusBadge } from "./account-status-badge";
 import { BookingPrintReceipt } from "./booking-print-receipt";
-import { BookingReceiptDialog } from "./booking-receipt-dialog";
+import {
+  BookingReceiptDialog,
+  type BookingReceiptLabels,
+} from "./booking-receipt-dialog";
 
-type AccountLabels = AppMessages["account"];
+type AccountLabels = BookingReceiptLabels;
 
 export type AccountBookingsData =
   | { status: "loading" }

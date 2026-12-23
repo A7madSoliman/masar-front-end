@@ -648,6 +648,7 @@
       "title": "All trips",
       "employeeTitle": "My trips",
       "resultCount": "Showing {count} trips",
+      "resultCountOne": "Showing {count} trip",
       "filters": {
         "label": "Filter trips",
         "month": "Booking month",
@@ -667,12 +668,12 @@
         "status": "Trip status",
         "fare": "Paid fare",
         "details": "Details",
-        "detailsFor": "View details for {reference}",
+        "detailsFor": "Details — {reference}",
         "bookedBy": "Booked by {name}"
       },
       "card": {
         "viewDetails": "View details",
-        "viewDetailsFor": "View details for {reference}"
+        "viewDetailsFor": "View details — {reference}"
       },
       "status": {
         "booked": "Booked",
@@ -771,6 +772,7 @@
       "statementsTitle": "Statements",
       "loading": "Loading corporate expenses…",
       "resultCount": "Showing {count} statements",
+      "resultCountOne": "Showing {count} statement",
       "simulationNote": "Simulated corporate data. No real bookings, payments or personal data are shown.",
       "hero": {
         "latest": "Latest statement",
@@ -907,6 +909,7 @@
       "invite": "Invite member",
       "loading": "Loading corporate members…",
       "resultCount": "Showing {count} members",
+      "resultCountOne": "Showing {count} member",
       "simulationNote": "Simulated corporate data. No real invitations, emails or account changes are made.",
       "kpi": {
         "label": "Member summary",
@@ -1131,11 +1134,11 @@
         "fare": "Paid fare",
         "action": "Action",
         "openDetails": "Receipt & details",
-        "openDetailsFor": "Open receipt and details for {reference}"
+        "openDetailsFor": "Receipt & details — {reference}"
       },
       "card": {
         "openDetails": "Receipt & details",
-        "openDetailsFor": "Open receipt and details for {reference}"
+        "openDetailsFor": "Receipt & details — {reference}"
       },
       "emptyTitle": "No bookings yet",
       "emptyDescription": "Your personal MASAR bookings will appear here after your first trip.",
@@ -1164,6 +1167,7 @@
         "timing": "Timing",
         "vehicle": "Vehicle",
         "onDemandVehicle": "On-demand · class assigned by MASAR",
+        "classOnlyVehicle": "Class assigned by MASAR",
         "people": "People",
         "passenger": "Passenger",
         "bookingContact": "Booking contact",

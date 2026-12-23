@@ -4,6 +4,8 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
+import fr from "../../../../messages/fr.json";
+import { TRIPS } from "../model/fixtures";
 import { CorporateTrips, type TripsData } from "./corporate-trips";
 import {
   WorkspaceRoleProvider,
@@ -93,7 +95,7 @@ function findRow(container: HTMLElement, reference: string) {
 function openDetails(container: HTMLElement, reference: string) {
   const row = findRow(container, reference);
   const trigger = within(row).getByRole("button", {
-    name: `View details for ${reference}`,
+    name: labels.table.detailsFor.replace("{reference}", reference),
   });
   trigger.focus();
   fireEvent.click(trigger);
@@ -125,6 +127,63 @@ describe("CorporateTrips", () => {
     expect(
       screen.getByRole("searchbox", { name: labels.filters.search }),
     ).toHaveAttribute("type", "search");
+  });
+
+  it("inflects singular and plural result counts in English and French", () => {
+    const oneTrip = render(
+      <WorkspaceRoleProvider initialRole="admin">
+        <CorporateTrips
+          labels={en.dashboard.trips}
+          locale="en"
+          data={{ status: "ready", trips: [TRIPS[0]!] }}
+        />
+      </WorkspaceRoleProvider>,
+    );
+    expect(
+      oneTrip.container.querySelector("[data-trip-count]"),
+    ).toHaveAttribute("aria-label", "Showing 1 trip");
+    oneTrip.unmount();
+
+    const pluralTrips = render(
+      <WorkspaceRoleProvider initialRole="admin">
+        <CorporateTrips
+          labels={en.dashboard.trips}
+          locale="en"
+          data={{ status: "ready", trips: TRIPS.slice(0, 2) }}
+        />
+      </WorkspaceRoleProvider>,
+    );
+    expect(
+      pluralTrips.container.querySelector("[data-trip-count]"),
+    ).toHaveAttribute("aria-label", "Showing 2 trips");
+    pluralTrips.unmount();
+
+    const frenchOneTrip = render(
+      <WorkspaceRoleProvider initialRole="admin">
+        <CorporateTrips
+          labels={fr.dashboard.trips}
+          locale="fr"
+          data={{ status: "ready", trips: [TRIPS[0]!] }}
+        />
+      </WorkspaceRoleProvider>,
+    );
+    expect(
+      frenchOneTrip.container.querySelector("[data-trip-count]"),
+    ).toHaveAttribute("aria-label", "Affichage de 1 trajet");
+    frenchOneTrip.unmount();
+
+    const frenchPlural = render(
+      <WorkspaceRoleProvider initialRole="admin">
+        <CorporateTrips
+          labels={fr.dashboard.trips}
+          locale="fr"
+          data={{ status: "ready", trips: TRIPS.slice(0, 2) }}
+        />
+      </WorkspaceRoleProvider>,
+    );
+    expect(
+      frenchPlural.container.querySelector("[data-trip-count]"),
+    ).toHaveAttribute("aria-label", "Affichage de 2 trajets");
   });
 
   it("scopes employees to their own requested trips and title", () => {

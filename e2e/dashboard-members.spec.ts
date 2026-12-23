@@ -376,6 +376,21 @@ for (const locale of LOCALES) {
       await expect(page.locator("[data-member-announcement]")).toHaveText(
         labels.announcements.cancelled.replace("{name}", "Salma El-Sayed"),
       );
+      if (viewport.width >= 768) {
+        await expect(
+          page.locator(
+            '[data-member-actions-trigger="usr_nukhba_disabled_01"]',
+          ),
+        ).toBeFocused();
+      } else {
+        await expect(
+          page
+            .locator(
+              '[data-member-card="usr_nukhba_disabled_01"] [data-member-action]',
+            )
+            .first(),
+        ).toBeFocused();
+      }
       await expect(page.locator("[data-member-row]")).toHaveCount(5);
       await expect(page.locator("[data-member-card]")).toHaveCount(5);
       await expect(page.locator("[data-member-kpi-value='total']")).toHaveText(

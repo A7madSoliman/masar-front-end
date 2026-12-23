@@ -43,6 +43,12 @@ export default async function AccountProfilePage({
   const messages = (await getMessages({ locale })) as AppMessages;
 
   return (
-    <AccountProfile labels={messages.account} passwordLabels={messages.auth} />
+    <AccountProfile
+      labels={{ profile: messages.account.profile }}
+      passwordLabels={{
+        show: messages.auth.show,
+        hide: messages.auth.hide,
+      }}
+    />
   );
 }

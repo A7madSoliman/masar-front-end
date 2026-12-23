@@ -1,0 +1,235 @@
+import { expect, test, type Page } from "@playwright/test";
+import ar from "../messages/ar.json";
+import en from "../messages/en.json";
+import fr from "../messages/fr.json";
+
+const MESSAGES = { ar, en, fr } as const;
+
+const PRIVATE_ROUTE_RULES = [
+  "/*/dashboard",
+  "/*/account",
+  "/*/design-system",
+  "/*/login",
+  "/*/signup",
+  "/*/forgot-password",
+];
+
+const SECURITY_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-frame-options": "DENY",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "content-security-policy":
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+} as const;
+
+const LANDMARK_ROUTES = [
+  "/ar",
+  "/en/about",
+  "/fr/services",
+  "/ar/corporate",
+  "/en/experience",
+  "/fr/contact",
+  "/ar/booking",
+  "/en/login",
+  "/fr/signup",
+  "/ar/forgot-password",
+  "/en/dashboard",
+  "/ar/dashboard/trips",
+  "/fr/dashboard/expenses",
+  "/en/dashboard/members",
+  "/ar/account",
+  "/fr/account/bookings",
+  "/en/account/profile",
+];
+
+async function expectSingleLandmarks(page: Page, route: string) {
+  const counts = await page.evaluate(() => ({
+    h1: document.querySelectorAll("h1").length,
+    main: document.querySelectorAll("main").length,
+    mainContent: document.querySelectorAll("main#main-content").length,
+  }));
+  expect(counts, route).toEqual({ h1: 1, main: 1, mainContent: 1 });
+}
+
+test("serves all baseline security headers on production responses", async ({
+  request,
+}) => {
+  for (const path of [
+    "/ar",
+    "/en/login",
+    "/fr/account/profile",
+    "/robots.txt",
+  ]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    const headers = response.headers();
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      expect(headers[name], `${path} ${name}`).toBe(value);
+    }
+    expect(headers["x-powered-by"], path).toBeUndefined();
+  }
+});
+
+test("serves robots.txt with private route exclusions and no invented sitemap", async ({
+  request,
+}) => {
+  const response = await request.get("/robots.txt");
+  expect(response.status()).toBe(200);
+  const body = await response.text();
+  expect(body).toContain("User-Agent: *");
+  expect(body).toContain("Allow: /");
+  for (const rule of PRIVATE_ROUTE_RULES) {
+    expect(body).toContain(`Disallow: ${rule}`);
+  }
+  expect(body).not.toContain("Sitemap:");
+});
+
+test("marks authentication, workspace and account pages noindex, nofollow", async ({
+  page,
+}) => {
+  for (const path of [
+    "/ar/login",
+    "/en/signup",
+    "/fr/forgot-password",
+    "/ar/dashboard",
+    "/en/account",
+    "/fr/account/bookings",
+    "/ar/account/profile",
+  ]) {
+    await page.goto(path);
+    await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute(
+      "content",
+      "noindex, nofollow",
+    );
+  }
+});
+
+test("keeps one h1 and one main landmark across representative routes", async ({
+  page,
+}) => {
+  for (const route of LANDMARK_ROUTES) {
+    await page.goto(route);
+    await expectSingleLandmarks(page, route);
+  }
+});
+
+test("keeps one h1 and landmark while the receipt dialog is open", async ({
+  page,
+}) => {
+  const labels = en.account.bookings;
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/en/account/bookings");
+  await page
+    .locator(
+      '[data-booking-row="pbooking_0003"] [data-booking-details-trigger]',
+    )
+    .click();
+  const dialog = page.locator("[data-booking-dialog]");
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("heading", { level: 2, name: labels.dialog.title }),
+  ).toBeVisible();
+  for (const name of [
+    labels.dialog.route,
+    labels.dialog.schedule,
+    labels.dialog.people,
+  ]) {
+    await expect(dialog.getByRole("heading", { level: 3, name })).toBeVisible();
+  }
+  await expectSingleLandmarks(page, "/en/account/bookings [receipt dialog]");
+});
+
+test("recovers focus to the invite action when cancelling empties a filtered member list", async ({
+  page,
+}) => {
+  const labels = en.dashboard.members;
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/en/dashboard/members");
+  await page.locator("[data-member-status-filter]").selectOption("pending");
+  const pendingId = "usr_nukhba_pending_01";
+  await page
+    .locator(`[data-member-row="${pendingId}"] [data-member-actions-trigger]`)
+    .click();
+  await page
+    .locator(`[data-member-menu="${pendingId}"] [data-member-action="cancel"]`)
+    .click();
+
+  await expect(page.locator("[data-member-row]")).toHaveCount(0);
+  await expect(page.locator("[data-invite-member-trigger]")).toBeFocused();
+  await expect(page.locator("[data-member-announcement]")).toHaveText(
+    labels.announcements.cancelled.replace("{name}", "Salma El-Sayed"),
+  );
+});
+
+test("prints dark ink on a white surface for the expenses hero", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/ar/dashboard/expenses");
+  await page.emulateMedia({ media: "print" });
+  const hero = page.locator("[data-expense-hero]");
+  await expect(hero).toBeVisible();
+
+  const styles = await hero.evaluate((element) => {
+    const card = getComputedStyle(element);
+    const amount = element.querySelector("[data-expense-paid-spend]");
+    const label = element.querySelector("p");
+    const inner = element.querySelector("dl");
+    if (!amount || !label || !inner) {
+      throw new Error("Expected expenses hero content is unavailable");
+    }
+    return {
+      cardBackground: card.backgroundColor,
+      cardImage: card.backgroundImage,
+      cardColor: card.color,
+      cardShadow: card.boxShadow,
+      cardBorder: card.borderTopColor,
+      amountColor: getComputedStyle(amount).color,
+      labelColor: getComputedStyle(label).color,
+      innerColor: getComputedStyle(inner).color,
+    };
+  });
+
+  expect(styles.cardBackground).toBe("rgb(255, 255, 255)");
+  expect(styles.cardImage).toBe("none");
+  expect(styles.cardColor).toBe("rgb(0, 0, 0)");
+  expect(styles.cardShadow).toBe("none");
+  expect(styles.cardBorder).toBe("rgb(51, 51, 51)");
+  expect(styles.amountColor).toBe("rgb(0, 0, 0)");
+  expect(styles.labelColor).toBe("rgb(0, 0, 0)");
+  expect(styles.innerColor).toBe("rgb(0, 0, 0)");
+});
+
+test("renders Arabic overview pickup terminology and singular count copy consistently", async ({
+  page,
+}) => {
+  await page.goto("/ar/account");
+  const overview = MESSAGES.ar.account.overview;
+  await expect(page.locator("[data-account-overview]")).not.toContainText(
+    /الالتقاط/,
+  );
+  await expect(page.locator("[data-account-overview]")).toContainText(
+    overview.nextTrip.pickup,
+  );
+  await expect(page.locator("[data-account-overview]")).toContainText(
+    overview.recent.pickup,
+  );
+
+  await page.goto("/en/dashboard/trips");
+  await page.locator("[data-trip-status-filter]").selectOption("completed");
+  await page.locator("[data-trip-month]").selectOption("2026-11");
+  await expect(page.locator("[data-trip-count]")).toHaveAttribute(
+    "aria-label",
+    "Showing 1 trip",
+  );
+
+  await page.goto("/fr/dashboard/trips");
+  await page.locator("[data-trip-status-filter]").selectOption("cancelled");
+  await page.locator("[data-trip-month]").selectOption("2026-12");
+  await expect(page.locator("[data-trip-count]")).toHaveAttribute(
+    "aria-label",
+    "Affichage de 1 trajet",
+  );
+});

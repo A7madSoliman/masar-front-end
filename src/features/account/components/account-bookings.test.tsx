@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { AccountBookings, type AccountBookingsData } from "./account-bookings";
+import type { PersonalBooking } from "../model/types";
 
 const labels = en.account;
 const copy = labels.bookings;
@@ -223,6 +224,67 @@ describe("AccountBookings", () => {
       onDemandDialog.querySelector("[data-receipt-close]") as HTMLElement,
     );
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("guards scheduled class-only vehicles from on-demand copy and keeps dialog headings subordinate", () => {
+    const scheduledNoModel: PersonalBooking = {
+      id: "pbooking_0099",
+      reference: "MSR-20261230-1099",
+      receiptReference: "RCP-202612-1099",
+      status: "booked",
+      paymentStatus: "paid",
+      passengerName: "Tarek El-Masry",
+      bookingContactName: "Tarek El-Masry",
+      bookingContactEmail: "tarek.elmasry@example.com",
+      from: "Cairo International Airport",
+      to: "Alexandria",
+      scheduledAt: "2026-12-30T10:00:00Z",
+      bookedAt: "2026-12-23T09:00:00Z",
+      service: "pointToPoint",
+      timing: "scheduled",
+      vehicleClassId: "executive-sedan",
+      paidUsd: 120,
+    };
+    const { container } = renderBookings({
+      status: "ready",
+      bookings: [scheduledNoModel],
+    });
+    openFromElement(bookingRow(container, scheduledNoModel.id));
+
+    const dialog = screen.getByRole("dialog", { name: copy.dialog.title });
+    expect(
+      within(dialog).getByRole("heading", {
+        level: 2,
+        name: copy.dialog.title,
+      }),
+    ).toBeVisible();
+    for (const name of [
+      copy.dialog.route,
+      copy.dialog.schedule,
+      copy.dialog.people,
+    ]) {
+      expect(
+        within(dialog).getByRole("heading", { level: 3, name }),
+      ).toBeVisible();
+    }
+    expect(within(dialog).queryByRole("heading", { level: 1 })).toBeNull();
+    expect(dialog).toHaveTextContent(copy.dialog.scheduledAt);
+    expect(dialog).toHaveTextContent(copy.dialog.classOnlyVehicle);
+    expect(dialog).not.toHaveTextContent(copy.dialog.onDemandVehicle);
+
+    const printSheet = container.querySelector(
+      "[data-receipt-print]",
+    ) as HTMLElement;
+    expect(printSheet).toHaveTextContent(copy.dialog.classOnlyVehicle);
+    expect(printSheet).not.toHaveTextContent(copy.dialog.onDemandVehicle);
+    expect(
+      within(printSheet).getByRole("heading", {
+        level: 2,
+        name: copy.print.title,
+      }),
+    ).toBeVisible();
+    expect(printSheet.querySelector("h1")).toBeNull();
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
   });
 
   it("filters in memory, resets from no matches and never touches URLs or Web Storage", () => {

@@ -648,6 +648,7 @@
       "title": "Tous les trajets",
       "employeeTitle": "Mes trajets",
       "resultCount": "Affichage de {count} trajets",
+      "resultCountOne": "Affichage de {count} trajet",
       "filters": {
         "label": "Filtrer les trajets",
         "month": "Mois de réservation",
@@ -667,12 +668,12 @@
         "status": "Statut",
         "fare": "Tarif payé",
         "details": "Détails",
-        "detailsFor": "Afficher les détails de {reference}",
+        "detailsFor": "Détails — {reference}",
         "bookedBy": "Réservé par {name}"
       },
       "card": {
         "viewDetails": "Voir les détails",
-        "viewDetailsFor": "Voir les détails de {reference}"
+        "viewDetailsFor": "Voir les détails — {reference}"
       },
       "status": {
         "booked": "Réservé",
@@ -771,6 +772,7 @@
       "statementsTitle": "Relevés",
       "loading": "Chargement des dépenses de l’entreprise…",
       "resultCount": "Affichage de {count} relevés",
+      "resultCountOne": "Affichage de {count} relevé",
       "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée.",
       "hero": {
         "latest": "Dernier relevé",
@@ -907,6 +909,7 @@
       "invite": "Inviter un membre",
       "loading": "Chargement des membres de l’entreprise…",
       "resultCount": "Affichage de {count} membres",
+      "resultCountOne": "Affichage de {count} membre",
       "simulationNote": "Données d’entreprise simulées. Aucune invitation, aucun e-mail ni modification de compte réels ne sont envoyés.",
       "kpi": {
         "label": "Résumé des membres",
@@ -1131,11 +1134,11 @@
         "fare": "Tarif payé",
         "action": "Action",
         "openDetails": "Reçu et détails",
-        "openDetailsFor": "Ouvrir le reçu et les détails pour {reference}"
+        "openDetailsFor": "Reçu et détails — {reference}"
       },
       "card": {
         "openDetails": "Reçu et détails",
-        "openDetailsFor": "Ouvrir le reçu et les détails pour {reference}"
+        "openDetailsFor": "Reçu et détails — {reference}"
       },
       "emptyTitle": "Aucune réservation pour le moment",
       "emptyDescription": "Vos réservations personnelles MASAR apparaîtront ici après votre premier trajet.",
@@ -1164,6 +1167,7 @@
         "timing": "Planification",
         "vehicle": "Véhicule",
         "onDemandVehicle": "À la demande · catégorie attribuée par MASAR",
+        "classOnlyVehicle": "Catégorie attribuée par MASAR",
         "people": "Personnes",
         "passenger": "Passager",
         "bookingContact": "Contact de réservation",

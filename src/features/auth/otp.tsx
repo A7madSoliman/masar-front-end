@@ -230,21 +230,26 @@ export function OtpVerificationPanel({
                 </Button>
               </div>
             </div>
-            {error ? (
-              <p
-                id="otp-error"
-                role="alert"
-                className={cn(
-                  "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5",
-                  dark ? "text-danger-dark-fg" : "text-danger-fg",
-                )}
-              >
-                {error}
-              </p>
-            ) : (
-              feedback === "resent" && (
+            <div
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              data-otp-feedback
+              className={error || feedback === "resent" ? undefined : "sr-only"}
+            >
+              {error ? (
                 <p
-                  role="status"
+                  id="otp-error"
+                  role="alert"
+                  className={cn(
+                    "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5",
+                    dark ? "text-danger-dark-fg" : "text-danger-fg",
+                  )}
+                >
+                  {error}
+                </p>
+              ) : feedback === "resent" ? (
+                <p
                   className={cn(
                     "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5",
                     dark ? "text-foreground-muted" : "text-[#868b89]",
@@ -252,8 +257,8 @@ export function OtpVerificationPanel({
                 >
                   {l.resent}
                 </p>
-              )
-            )}
+              ) : null}
+            </div>
           </div>
           <Button
             type="submit"

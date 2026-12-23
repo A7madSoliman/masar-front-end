@@ -165,9 +165,12 @@ export function CorporateTrips({
   const noTrips = roleTrips.length === 0;
   const noMatches = !noTrips && trips.length === 0;
   const hasActiveFilters = hasActiveTripFilters(filters);
-  const countLabel = fillTemplate(labels.resultCount, {
-    count: formatCount(trips.length, locale),
-  });
+  const countLabel = fillTemplate(
+    trips.length === 1 ? labels.resultCountOne : labels.resultCount,
+    {
+      count: formatCount(trips.length, locale),
+    },
+  );
 
   return (
     <div className="space-y-5">

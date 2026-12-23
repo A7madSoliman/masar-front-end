@@ -117,9 +117,11 @@ export function ConfirmationStep({
                 {l.copyReference}
               </Button>
             </div>
-            <p
+            <div
               role="status"
               aria-live="polite"
+              aria-atomic="true"
+              data-confirmation-status
               className="min-h-5 text-sm text-foreground-muted"
             >
               {copyState === "copied"
@@ -127,7 +129,7 @@ export function ConfirmationStep({
                 : copyState === "failed"
                   ? l.copyFailed
                   : ""}
-            </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
