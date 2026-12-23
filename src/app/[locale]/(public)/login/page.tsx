@@ -22,6 +22,7 @@ export async function generateMetadata({
     title: auth.login.metaTitle,
     description: auth.login.metaDescription,
     alternates: getLocaleAlternates(locale, "/login"),
+    robots: { index: false, follow: false },
   };
 }
 

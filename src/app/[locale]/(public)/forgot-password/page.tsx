@@ -22,6 +22,7 @@ export async function generateMetadata({
     title: auth.recovery.metaTitle,
     description: auth.recovery.metaDescription,
     alternates: getLocaleAlternates(locale, "/forgot-password"),
+    robots: { index: false, follow: false },
   };
 }
 
