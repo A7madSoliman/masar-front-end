@@ -814,4 +814,72 @@ test.describe("MASAR Marketing Website", () => {
       .evaluate((el) => getComputedStyle(el).opacity);
     expect(sectionHeadingOpacity).toBe("1");
   });
+
+  test("keeps LTR marketing heroes left-aligned, closing pill CTAs single-line, and trust band balanced", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    for (const locale of ["en", "fr"] as const) {
+      for (const route of ["/services", "/experience"] as const) {
+        await page.setViewportSize({ width: 1366, height: 768 });
+        await page.goto(`/${locale}${route}`);
+        await page.evaluate(() => document.fonts.ready);
+
+        const h1 = page.getByRole("heading", { level: 1 });
+        const box = await h1.boundingBox();
+        expect(box, `${locale}${route} h1`).not.toBeNull();
+        expect(box!.x, `${locale}${route} h1 starts on left half`).toBeLessThan(
+          1366 / 3,
+        );
+        expect(
+          box!.x + box!.width,
+          `${locale}${route} h1 stays on left side`,
+        ).toBeLessThan(1366 * 0.65);
+        await expect(h1).toHaveCSS("text-align", "start");
+
+        const closing = page.locator(
+          'section[aria-labelledby="closing-title"]',
+        );
+        await closing.scrollIntoViewIfNeeded();
+        const visibleLinks = closing.locator("a:visible");
+        await expect(visibleLinks).toHaveCount(1);
+        const ctaSpan = visibleLinks.first().locator("span");
+        const ctaBox = await ctaSpan.boundingBox();
+        expect(ctaBox).not.toBeNull();
+        expect(
+          ctaBox!.height,
+          `${locale}${route} single-line closing CTA`,
+        ).toBeLessThanOrEqual(56);
+      }
+
+      // Gold trust band at desktop and mobile
+      await page.setViewportSize({ width: 1366, height: 768 });
+      await page.goto(`/${locale}`);
+      await page.evaluate(() => document.fonts.ready);
+      const band = page.locator(
+        'section[aria-labelledby="why-heading"] div:has(> dl)',
+      );
+      await band.scrollIntoViewIfNeeded();
+      const ddHeights = await band
+        .locator("dd")
+        .evaluateAll((nodes) =>
+          nodes.map((n) => n.getBoundingClientRect().height),
+        );
+      for (const h of ddHeights) {
+        expect(h, `${locale} single-line trust band sub-label`).toBeLessThan(
+          28,
+        );
+      }
+
+      await page.setViewportSize({ width: 375, height: 812 });
+      await band.scrollIntoViewIfNeeded();
+      const mobileOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(mobileOverflow, `${locale} 375px overflow`).toBe(0);
+    }
+  });
 });
