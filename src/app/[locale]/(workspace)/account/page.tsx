@@ -41,6 +41,17 @@ export default async function AccountPage({
 
   setRequestLocale(locale);
   const messages = (await getMessages({ locale })) as AppMessages;
+  const account = messages.account;
 
-  return <AccountOverview labels={messages.account} locale={locale} />;
+  return (
+    <AccountOverview
+      labels={{
+        overview: account.overview,
+        status: account.status,
+        paymentStatus: account.paymentStatus,
+        vehicleClasses: account.vehicleClasses,
+      }}
+      locale={locale}
+    />
+  );
 }

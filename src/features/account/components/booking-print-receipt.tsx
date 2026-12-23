@@ -1,5 +1,4 @@
 import { BrandMark } from "@/components/layout/brand-mark";
-import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { formatIllustrativeUsd } from "@/features/booking";
 import { formatTripDateTime } from "@/lib/format-workspace";
@@ -8,8 +7,7 @@ import {
   AccountBookingStatusBadge,
   AccountPaidOnlineBadge,
 } from "./account-status-badge";
-
-type AccountLabels = AppMessages["account"];
+import type { BookingReceiptLabels } from "./booking-receipt-dialog";
 
 /**
  * Formal print-only MASAR Individual Prepaid Receipt sheet rendered outside
@@ -23,7 +21,7 @@ export function BookingPrintReceipt({
   locale,
 }: {
   booking: PersonalBooking;
-  labels: AccountLabels;
+  labels: BookingReceiptLabels;
   locale: AppLocale;
 }) {
   const copy = labels.bookings.print;

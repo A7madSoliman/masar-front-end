@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { PasswordInput } from "@/features/auth";
+import { PasswordInput, type AuthLabels } from "@/features/auth";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -43,7 +43,8 @@ type AccountLabels = AppMessages["account"];
 type ProfileLabels = AccountLabels["profile"];
 type ProfileCardLabels = ProfileLabels["profileCard"];
 type PasswordLabels = ProfileLabels["password"];
-type AuthPasswordLabels = AppMessages["auth"];
+export type AccountProfilePasswordLabels = Pick<AuthLabels, "show" | "hide">;
+export type AccountProfileLabels = Pick<AccountLabels, "profile">;
 
 export type AccountProfileData =
   { status: "loading" } | { status: "error" } | { status: "ready" };
@@ -53,8 +54,8 @@ export const DEFAULT_ACCOUNT_PROFILE_DATA: AccountProfileData = {
 };
 
 export interface AccountProfileProps {
-  labels: AccountLabels;
-  passwordLabels: AuthPasswordLabels;
+  labels: AccountProfileLabels;
+  passwordLabels: AccountProfilePasswordLabels;
   data?: AccountProfileData;
 }
 
@@ -351,7 +352,7 @@ function AccountSecurityCard({
   passwordLabels,
 }: {
   labels: ProfileLabels;
-  passwordLabels: AuthPasswordLabels;
+  passwordLabels: AccountProfilePasswordLabels;
 }) {
   const { profile } = useAccountProfile();
   const router = useRouter();

@@ -7,13 +7,16 @@ import { cn } from "@/lib/utils";
 import type { AuthLabels } from "./simulation";
 
 type FieldProps = InputProps & { labels: AuthLabels };
+type PasswordInputProps = InputProps & {
+  labels: Pick<AuthLabels, "show" | "hide">;
+};
 
 export function PasswordInput({
   labels,
   surface = "light",
   disabled,
   ...props
-}: FieldProps) {
+}: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? Eye : EyeOff;
   return (

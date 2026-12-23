@@ -14,10 +14,19 @@ import {
 } from "./account-status-badge";
 
 type AccountLabels = AppMessages["account"];
+export type BookingReceiptLabels = Pick<
+  AccountLabels,
+  | "bookings"
+  | "status"
+  | "paymentStatus"
+  | "service"
+  | "timing"
+  | "vehicleClasses"
+>;
 
 export interface BookingReceiptDialogProps {
   booking: PersonalBooking | null;
-  labels: AccountLabels;
+  labels: BookingReceiptLabels;
   locale: AppLocale;
   onClose: () => void;
 }
