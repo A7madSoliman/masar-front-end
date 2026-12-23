@@ -55,7 +55,9 @@ export function HomeClosing({
         <Link
           href="/booking"
           className={
-            desktopCorporateAction ? `${styles.glass} lg:hidden` : styles.glass
+            desktopCorporateAction
+              ? `${styles.glass} inline-flex lg:hidden`
+              : `${styles.glass} inline-flex`
           }
         >
           <span className="primary-cta">{action}</span>
@@ -63,7 +65,7 @@ export function HomeClosing({
         {desktopCorporateAction && (
           <Link
             href={desktopCorporateHref}
-            className={`${styles.glass} hidden lg:block`}
+            className={`${styles.glass} hidden lg:inline-flex`}
           >
             <span className="primary-cta">{desktopCorporateAction}</span>
           </Link>

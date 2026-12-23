@@ -117,24 +117,34 @@
 .glass {
   justify-self: center;
   align-self: start;
-  width: min(274px, 100% - 32px);
-  padding: 16px;
+  width: auto;
+  min-width: min(274px, calc(100% - 32px));
+  max-width: calc(100% - 32px);
+  padding: 12px;
   border: 1px solid #f6e1b9;
   background: #ffffff0d;
   backdrop-filter: blur(8px);
   border-radius: 100px;
 }
 .glass a {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   text-align: center;
   --cta-fill: none;
-  color: #15110b;
-  font-weight: 400;
-  font-size: 1.25rem;
-  line-height: 2rem;
-  min-height: 40px;
-  border-radius: 24px;
+  color: var(--color-brand-ink);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  min-height: 44px;
+  padding: 10px 24px;
+  border-radius: inherit;
+}
+@media (min-width: 40rem) {
+  .glass a {
+    white-space: nowrap;
+  }
 }
 .glass a:focus-visible {
   outline: 3px solid white;
@@ -222,13 +232,17 @@
     width: 4.444cqw;
   }
   .glass {
-    width: 290px;
-    padding: 24px;
+    width: auto;
+    min-width: 290px;
+    padding: 18px 22px;
     margin-top: clamp(-2.917cqw, 1240px - 100cqw, 16px);
   }
   .glass a {
     min-height: 48px;
-    font-size: 1.5rem;
+    padding: 12px 28px;
+    font-size: 1.125rem;
+    line-height: 1.25;
+    white-space: nowrap;
   }
   .stage:dir(ltr) h2 {
     font-size: clamp(2.125rem, 3.4cqw, 3rem);

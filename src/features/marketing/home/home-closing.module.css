@@ -81,23 +81,36 @@
   text-wrap: balance;
 }
 .glass {
+  align-items: center;
+  justify-content: center;
   border: 1px solid #f6e1b9;
   border-radius: 100px;
   padding: 8px;
   backdrop-filter: blur(4px);
   background: #ffffff0d;
-  width: 258px;
+  width: auto;
+  min-width: min(258px, 100%);
   max-width: 100%;
 }
 .glass span {
-  display: grid;
-  place-items: center;
-  min-height: 32px;
-  padding-inline: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 24px;
   border-radius: inherit;
   --cta-fill: none;
-  color: #111;
-  font: 400 1.25rem/1.6 var(--font-sans);
+  color: var(--color-brand-ink);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+@media (min-width: 40rem) {
+  .glass span {
+    white-space: nowrap;
+  }
 }
 .glass:focus-visible {
   outline: 3px solid white;
@@ -150,11 +163,16 @@
     margin: 12px 0 30px;
   }
   .glass {
-    width: 290px;
-    padding: 24px;
+    width: auto;
+    min-width: 290px;
+    padding: 18px 22px;
   }
   .glass span {
     min-height: 48px;
+    padding: 12px 28px;
+    font-size: 1.125rem;
+    line-height: 1.25;
+    white-space: nowrap;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

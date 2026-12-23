@@ -79,8 +79,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: min(240px, 100%);
-  padding: 16px;
+  width: auto;
+  min-width: min(240px, 100%);
+  max-width: 100%;
+  padding: 12px;
   border-radius: 100px;
   border: 1px solid rgb(255 255 255 / 20%);
   background: rgb(255 255 255 / 5%);
@@ -91,18 +93,24 @@
 }
 
 .heroGlass span {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  min-height: 40px;
-  padding: 4px 20px;
+  min-height: 44px;
+  padding: 10px 24px;
   border-radius: inherit;
   --cta-fill: none;
-  color: #111111;
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 32px;
-  white-space: nowrap;
+  color: var(--color-brand-ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+@media (min-width: 40rem) {
+  .heroGlass span {
+    white-space: nowrap;
+  }
 }
 
 .heroGlass:focus-visible {
@@ -413,14 +421,17 @@
 
   .heroGlass {
     width: auto;
-    padding: 24px;
+    padding: 18px 22px;
     border-color: var(--color-brand-accent-light);
   }
 
   .heroGlass span {
-    width: 220px;
+    width: auto;
+    min-width: 220px;
     min-height: 48px;
-    font-size: 20px;
+    padding: 12px 28px;
+    font-size: 1.125rem;
+    line-height: 1.25;
   }
 
   .hero {
