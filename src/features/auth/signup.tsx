@@ -6,13 +6,20 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type FormEvent,
 } from "react";
+import type { FormEvent } from "react";
 import { X } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import {
+  googleAuth,
+  resendVerificationOtp,
+  signup,
+  verifyEmail,
+} from "@/lib/api/auth";
+import type { AuthUser } from "@/lib/api/auth";
 import { Link } from "@/lib/i18n/navigation";
 import {
   AuthCardPrompt,
@@ -22,18 +29,19 @@ import {
   authFieldProps,
 } from "./auth-card-shell";
 import { GoogleAuthButton, PasswordInput, PhoneInput } from "./controls";
-import { OtpVerificationPanel } from "./otp";
 import {
-  type AuthLabels,
-  passwordsMatch,
-  simulateAccess,
-  validEmail,
-  validPassword,
-  validPhone,
-} from "./simulation";
+  mapAuthError,
+  mapAuthFieldErrors,
+  validFullName,
+  validStrongPassword,
+} from "./error-map";
+import { OtpVerificationPanel } from "./otp";
+import { useOptionalAuthSession } from "./session-context";
+import { passwordsMatch, validEmail, validPhone } from "./simulation";
+import type { AuthLabels } from "./simulation";
 
 const subscribe = () => () => {};
-type Field = "email" | "phone" | "password" | "confirmPassword";
+type Field = "fullName" | "email" | "phone" | "password" | "confirmPassword";
 type Errors = Partial<Record<Field, string>>;
 type Phase =
   "editing" | "register" | "google" | "failed" | "verification" | "success";
@@ -44,8 +52,11 @@ export function Signup({ labels }: { labels: AuthLabels }) {
     () => true,
     () => false,
   );
+  const session = useOptionalAuthSession();
   const [phase, setPhase] = useState<Phase>("editing");
   const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [verifiedUser, setVerifiedUser] = useState<AuthUser | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const emailInput = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -60,17 +71,50 @@ export function Signup({ labels }: { labels: AuthLabels }) {
     if (success) heading.current?.focus();
   }, [success]);
 
-  async function start(operation: "register" | "google", email?: string) {
+  async function submitSignup(payload: {
+    fullName: string;
+    email: string;
+    phone: string;
+    password: string;
+  }) {
     if (busy) return;
     setErrors({});
-    setPhase(operation);
-    const customer = await simulateAccess(operation, email);
-    if (!customer) {
-      setPhase("failed");
-    } else if (operation === "google") {
-      setPhase("success");
-    } else {
+    setFormError(null);
+    setPhase("register");
+    try {
+      const response = await signup(payload);
+      session?.setAuthenticatedUser(response.user);
+      setVerifiedUser(response.user);
       setPhase("verification");
+    } catch (error) {
+      const fieldErrors = mapAuthFieldErrors<Field>(
+        error,
+        ["fullName", "email", "phone", "password"],
+        labels,
+      );
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors(fieldErrors);
+        setPhase("editing");
+        return;
+      }
+      setFormError(mapAuthError(error, labels));
+      setPhase("failed");
+    }
+  }
+
+  async function startGoogleAuth() {
+    if (busy) return;
+    setErrors({});
+    setFormError(null);
+    setPhase("google");
+    try {
+      const response = await googleAuth({ idToken: "google-oauth-pending" });
+      session?.setAuthenticatedUser(response.user);
+      setVerifiedUser(response.user);
+      setPhase("success");
+    } catch (error) {
+      setFormError(mapAuthError(error, labels));
+      setPhase("failed");
     }
   }
 
@@ -80,27 +124,35 @@ export function Signup({ labels }: { labels: AuthLabels }) {
     // Look up controls by id so even native submission has no named data.
     const controls = event.currentTarget.elements;
     const input = (id: Field) => controls.namedItem(id) as HTMLInputElement;
+    const fullName = input("fullName").value.trim();
     const email = input("email").value.trim();
     const password = input("password").value;
     const issues: Errors = {};
+    if (!validFullName(fullName)) issues.fullName = labels.badFullName;
     if (!validEmail(email)) issues.email = labels.badEmail;
     const country = controls.namedItem("phone-country") as HTMLSelectElement;
     const phone = input("phone").value.trim();
     if (!validPhone(phone) || !validPhone(country.value + phone)) {
       issues.phone = labels.badPhone;
     }
-    if (!validPassword(password)) issues.password = labels.badPassword;
+    if (!validStrongPassword(password)) issues.password = labels.weakPassword;
     if (!passwordsMatch(password, input("confirmPassword").value)) {
       issues.confirmPassword = labels.mismatch;
     }
     const [first] = Object.keys(issues) as Field[];
     if (first) {
       setPhase("editing");
+      setFormError(null);
       setErrors(issues);
       input(first).focus();
       return;
     }
-    void start("register", email);
+    void submitSignup({
+      fullName,
+      email,
+      phone: `${country.value}${phone}`,
+      password,
+    });
   }
 
   function field(id: Field) {
@@ -113,6 +165,10 @@ export function Signup({ labels }: { labels: AuthLabels }) {
       password: id === "password" || id === "confirmPassword",
     });
   }
+
+  const hasCorporateAccess =
+    (verifiedUser?.memberships.length ?? 0) > 0 ||
+    Boolean(session?.hasCorporateAccess);
 
   return (
     <>
@@ -131,6 +187,9 @@ export function Signup({ labels }: { labels: AuthLabels }) {
         subtitle={success ? labels.successBody : labels.description}
         headingRef={heading}
         variant={success ? "status" : "form"}
+        cardClassName={success ? undefined : "sm:gap-4 sm:py-5"}
+        contentClassName={success ? undefined : "sm:gap-3.5"}
+        headerClassName={success ? undefined : "sm:gap-2.5"}
         footer={
           success ? undefined : (
             <AuthCardPrompt>
@@ -146,19 +205,30 @@ export function Signup({ labels }: { labels: AuthLabels }) {
         }
       >
         {success ? (
-          <AuthSuccessActions labels={labels} />
+          <AuthSuccessActions
+            labels={labels}
+            hasCorporateAccess={hasCorporateAccess}
+          />
         ) : (
           <form
             method="dialog"
             noValidate
             onSubmit={submit}
-            className="w-full sm:pt-4"
+            className="w-full sm:pt-1"
           >
             <fieldset
               disabled={!hydrated || busy}
-              className="flex min-w-0 w-full flex-col items-center gap-4 sm:gap-5"
+              className="flex min-w-0 w-full flex-col items-center gap-3.5 sm:gap-4"
             >
-              <div className="w-full space-y-2.5 sm:space-y-3">
+              <div className="w-full space-y-2 sm:space-y-2.5">
+                <FormField {...field("fullName")}>
+                  <Input
+                    {...control("fullName")}
+                    type="text"
+                    autoComplete="name"
+                    placeholder={labels.fullNamePlaceholder}
+                  />
+                </FormField>
                 <FormField {...field("email")}>
                   <Input
                     {...control("email")}
@@ -194,9 +264,9 @@ export function Signup({ labels }: { labels: AuthLabels }) {
                   />
                 </FormField>
               </div>
-              {phase === "failed" && (
+              {phase === "failed" && formError && (
                 <Alert variant="danger" surface="light">
-                  {labels.failed}
+                  {formError}
                 </Alert>
               )}
               <div className="flex w-full flex-col items-center gap-1.5 sm:gap-2">
@@ -218,7 +288,7 @@ export function Signup({ labels }: { labels: AuthLabels }) {
                   surface="light"
                   busy={busy}
                   className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
-                  onClick={() => void start("google")}
+                  onClick={() => void startGoogleAuth()}
                 />
               </div>
             </fieldset>
@@ -243,6 +313,14 @@ export function Signup({ labels }: { labels: AuthLabels }) {
             labels={labels}
             surface="light"
             showBrandMark
+            onVerifyCode={async (code) => {
+              const response = await verifyEmail({ code });
+              setVerifiedUser(response.user);
+              session?.setAuthenticatedUser(response.user);
+            }}
+            onResendCode={async () => {
+              await resendVerificationOtp();
+            }}
             onVerified={() => {
               dialog.current?.close();
               setPhase("success");

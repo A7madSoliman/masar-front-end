@@ -20,6 +20,8 @@ export function passwordsMatch(password: string, confirmation: string) {
   return password === confirmation;
 }
 
+// Legacy simulation helpers retained only for unmigrated /booking Gateway
+// until FE-INT-02 connects booking to BE-003/BE-004.
 // Only an illustrative identity crosses this boundary. Never pass credentials.
 export async function simulateAccess(
   operation: "google" | "register" | "login",

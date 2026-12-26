@@ -13,6 +13,7 @@ import type { AppMessages } from "@/lib/i18n/messages";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { clearBookingHandoff } from "@/features/booking";
+import { useOptionalAuthSession } from "@/features/auth/session-context";
 import { getMemberForRole } from "../model/selectors";
 import type { CorporateRole } from "../model/types";
 
@@ -99,6 +100,7 @@ export function WorkspaceSidebarContent({
   showBrand = true,
 }: WorkspaceSidebarProps) {
   const pathname = usePathname();
+  const session = useOptionalAuthSession();
   const overviewActive = pathname === "/dashboard";
   const tripsActive = pathname === "/dashboard/trips";
   const expensesActive =
@@ -209,6 +211,7 @@ export function WorkspaceSidebarContent({
         <Link
           href="/login"
           onClick={() => {
+            void session?.signOut();
             clearBookingHandoff();
             onNavigate?.();
           }}
