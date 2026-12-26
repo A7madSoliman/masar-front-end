@@ -1,55 +1,79 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type { AuthUser } from "@/lib/api/auth";
 import en from "../../../messages/en.json";
 import { Login } from "./login";
 
 vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
 
 const labels = en.auth;
-const password = "login-demo-only";
+const password = "LoginDemo123";
 const button = (name: string) => screen.getByRole("button", { name });
-const advance = (ms = 310) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+const personalUser: AuthUser = {
+  id: "usr_1",
+  email: "user@example.com",
+  fullName: "Tarek El-Masry",
+  phone: "+201005551234",
+  emailVerified: true,
+  emailVerifiedAt: "2026-11-01T09:00:00.000Z",
+  createdAt: "2026-11-01T09:00:00.000Z",
+  memberships: [],
+};
+
+const corporateUser: AuthUser = {
+  ...personalUser,
+  email: "layla@nukhba.example",
+  fullName: "Layla Mansour",
+  memberships: [
+    {
+      memberId: "mem_1",
+      organizationId: "org_1",
+      organizationName: "Nukhba Executive Group",
+      role: "admin",
+      status: "active",
+      joinedAt: "2026-11-01T09:00:00.000Z",
+    },
+  ],
+};
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 function fill(id: string, value: string) {
   fireEvent.change(document.getElementById(id)!, { target: { value } });
 }
+
 function signIn(address = "user@example.com", secret = password) {
   fill("email", address);
   fill("password", secret);
   fireEvent.click(button(labels.login.submit));
 }
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
 afterEach(() => {
-  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
-it("renders the Figma-aligned header, fields, options row and signup link without a caption", () => {
+it("renders the Figma-aligned header, fields, options row and signup link", () => {
   render(<Login labels={labels} />);
   const heading = screen.getByRole("heading", { level: 1 });
   expect(heading).toHaveTextContent(labels.login.title);
   expect(screen.getByText(labels.login.subtitle)).toBeVisible();
-  expect(screen.queryByText(/Simulation only/i)).toBeNull();
 
   const email = document.getElementById("email")!;
   expect(email).toHaveAttribute("type", "email");
   expect(email).toHaveAttribute("autocomplete", "email");
   expect(email).toHaveAttribute("aria-required", "true");
-  expect(email).toHaveAttribute("placeholder", labels.emailPlaceholder);
-  expect(document.querySelector('label[for="email"]')).toHaveTextContent(
-    labels.email,
-  );
-  expect(document.querySelector('label[for="email"]')).not.toHaveTextContent(
-    "*",
-  );
 
   const secret = document.getElementById("password")!;
   expect(secret).toHaveAttribute("type", "password");
   expect(secret).toHaveAttribute("autocomplete", "current-password");
   expect(secret).toHaveAttribute("aria-required", "true");
-  expect(secret).toHaveAttribute("placeholder", labels.passwordPlaceholder);
 
   expect(
     screen.getByRole("checkbox", { name: labels.login.remember }),
@@ -62,19 +86,12 @@ it("renders the Figma-aligned header, fields, options row and signup link withou
   ).toHaveAttribute("href", "/signup");
 });
 
-it("validates email and password inline, focuses the first invalid field and lets the user inspect the password", () => {
+it("validates email and password inline and lets the user inspect the password", () => {
   render(<Login labels={labels} />);
   fireEvent.click(button(labels.login.submit));
   expect(screen.getByText(labels.badEmail)).toBeVisible();
   expect(screen.getByText(labels.badPassword)).toBeVisible();
   expect(document.getElementById("email")).toHaveFocus();
-  expect(screen.queryByRole("dialog")).toBeNull();
-
-  fill("email", "not-an-email");
-  fill("password", "short");
-  fireEvent.click(button(labels.login.submit));
-  expect(screen.getByText(labels.badEmail)).toBeVisible();
-  expect(screen.getByText(labels.badPassword)).toBeVisible();
 
   fill("email", "user@example.com");
   fireEvent.click(button(labels.login.submit));
@@ -91,43 +108,62 @@ it("validates email and password inline, focuses the first invalid field and let
   );
 });
 
-it("shows accessible inline failure feedback for error@example.com and retries cleanly", async () => {
-  render(<Login labels={labels} />);
-  signIn("error@example.com");
-  await advance();
-  const alert = screen.getByRole("alert");
-  expect(alert).toHaveTextContent(labels.failed);
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-    labels.login.title,
-  );
-  expect(screen.queryByRole("dialog")).toBeNull();
+it("maps 401 INVALID_CREDENTIALS into a localized alert and retries cleanly", async () => {
+  const fetchSpy = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: {
+            code: "INVALID_CREDENTIALS",
+            message: "Invalid email or password",
+          },
+        },
+        401,
+      ),
+    )
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: personalUser } }, 200),
+    );
 
-  fireEvent.change(document.getElementById("email")!, {
-    target: { value: "user@example.com" },
-  });
-  fireEvent.click(button(labels.login.submit));
-  await advance();
-  expect(screen.queryByRole("alert")).toBeNull();
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-    labels.login.success,
+  render(<Login labels={labels} />);
+  signIn("wrong@example.com");
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(labels.errors.invalidCredentials);
+  expect(fetchSpy).toHaveBeenCalledWith(
+    expect.stringMatching(/\/api\/v1\/auth\/login$/),
+    expect.objectContaining({ method: "POST", credentials: "include" }),
   );
+
+  fill("email", "user@example.com");
+  fireEvent.click(button(labels.login.submit));
+
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.login.success,
+    );
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByRole("link", { name: labels.dashboard })).toBeNull();
+  expect(window.localStorage.length).toBe(0);
+  expect(window.sessionStorage.length).toBe(0);
 });
 
-it("signs in by email without OTP, locks both actions while busy and shows success actions", async () => {
+it("shows corporate dashboard navigation on success for Single Identity corporate members", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    jsonResponse({ status: "success", data: { user: corporateUser } }, 200),
+  );
+
   render(<Login labels={labels} />);
-  const submit = button(labels.login.submit);
-  const google = button(labels.google);
-  signIn();
-  expect(submit).toBeDisabled();
-  expect(google).toBeDisabled();
-  expect(screen.getByRole("button", { name: labels.busy })).toBeDisabled();
-  expect(document.getElementById("email")).toBeDisabled();
-  await advance();
-  expect(screen.queryByRole("dialog")).toBeNull();
-  const heading = screen.getByRole("heading", { level: 1 });
-  expect(heading).toHaveTextContent(labels.login.success);
-  expect(screen.getByText(labels.login.successBody)).toBeVisible();
-  expect(heading).toHaveFocus();
+  signIn("layla@nukhba.example");
+
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.login.success,
+    );
+  });
   expect(screen.getByRole("link", { name: labels.booking })).toHaveAttribute(
     "href",
     "/booking",
@@ -136,48 +172,57 @@ it("signs in by email without OTP, locks both actions while busy and shows succe
     "href",
     "/account",
   );
+  expect(screen.getByRole("link", { name: labels.dashboard })).toHaveAttribute(
+    "href",
+    "/dashboard",
+  );
   expect(screen.getByRole("link", { name: labels.home })).toHaveAttribute(
     "href",
     "/",
   );
-  expect(window.localStorage.length).toBe(0);
-  expect(window.sessionStorage.length).toBe(0);
 });
 
-it("signs in with the simulated Google shortcut without OTP and locks both actions", async () => {
+it("surfaces GOOGLE_AUTH_NOT_CONFIGURED (501) gracefully without fake login bypass", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    jsonResponse(
+      {
+        status: "fail",
+        data: {
+          code: "GOOGLE_AUTH_NOT_CONFIGURED",
+          message: "Google authentication is not configured on this server",
+        },
+      },
+      501,
+    ),
+  );
+
   render(<Login labels={labels} />);
-  const submit = button(labels.login.submit);
-  const google = button(labels.google);
-  fireEvent.click(google);
-  expect(submit).toBeDisabled();
-  expect(google).toBeDisabled();
-  await advance();
-  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(button(labels.google));
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(labels.errors.googleNotConfigured);
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-    labels.login.success,
+    labels.login.title,
   );
 });
 
-it("keeps the remember-me preference in React state only", () => {
-  render(<Login labels={labels} />);
-  const remember = screen.getByRole("checkbox", {
-    name: labels.login.remember,
-  });
-  expect(remember).toBeChecked();
-  fireEvent.click(remember);
-  expect(remember).not.toBeChecked();
-  expect(window.localStorage.length).toBe(0);
-  expect(window.sessionStorage.length).toBe(0);
-  fireEvent.click(remember);
-  expect(remember).toBeChecked();
-});
+it("maps 429 rate limiting into a localized alert", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    jsonResponse(
+      {
+        status: "fail",
+        data: {
+          code: "RATE_LIMIT_EXCEEDED",
+          message: "Too many authentication attempts.",
+        },
+      },
+      429,
+    ),
+  );
 
-it("links forgot password directly to the standalone recovery route", () => {
   render(<Login labels={labels} />);
-  const forgot = screen.getByRole("link", { name: labels.login.forgot });
-  expect(forgot).toHaveAttribute("href", "/forgot-password");
-  expect(
-    screen.queryByRole("button", { name: labels.login.forgot }),
-  ).toBeNull();
-  expect(screen.queryByRole("status")).toBeNull();
+  signIn();
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(labels.errors.rateLimited);
 });

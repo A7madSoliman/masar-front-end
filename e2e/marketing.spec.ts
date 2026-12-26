@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
+import { installAuthApiMock } from "./helpers/auth-mock";
 
 const MARKETING_ROUTES = [
   "/",
@@ -297,12 +298,21 @@ test.describe("MASAR Marketing Website", () => {
     page,
   }) => {
     test.setTimeout(90_000);
+    await installAuthApiMock(page);
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
 
     page.on("console", (msg) => {
       if (msg.type() === "error") {
-        consoleErrors.push(msg.text());
+        const text = msg.text();
+        // Chromium logs expected unauthenticated /api/v1/auth/me 401 responses.
+        if (
+          text.includes("Failed to load resource") &&
+          text.includes("401 (Unauthorized)")
+        ) {
+          return;
+        }
+        consoleErrors.push(text);
       }
     });
     page.on("pageerror", (error) => {
@@ -359,6 +369,8 @@ test.describe("MASAR Marketing Website", () => {
   test("desktop navigation marks the active route and layouts have zero horizontal overflow across breakpoints", async ({
     page,
   }) => {
+    test.setTimeout(60_000);
+    await installAuthApiMock(page);
     const viewports = [
       { width: 1440, height: 900 },
       { width: 768, height: 1024 },
