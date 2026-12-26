@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import type { NavLinkItem } from "@/components/layout/nav-config";
 import { SiteNavLinks } from "@/components/layout/site-nav-links";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useOptionalAuthSession } from "@/features/auth/session-context";
 import styles from "./site-header.module.css";
 import { LanguageSwitcher } from "./language-switcher";
 import { Link } from "@/lib/i18n/navigation";
@@ -16,6 +17,9 @@ export interface MobileNavDrawerProps {
   openMenuLabel: string;
   closeMenuLabel: string;
   loginLabel: string;
+  accountLabel: string;
+  dashboardLabel: string;
+  signOutLabel: string;
   bookNowLabel: string;
   languageLabel: string;
 }
@@ -29,9 +33,13 @@ export function MobileNavDrawer({
   openMenuLabel,
   closeMenuLabel,
   loginLabel,
+  accountLabel,
+  dashboardLabel,
+  signOutLabel,
   bookNowLabel,
   languageLabel,
 }: MobileNavDrawerProps) {
+  const session = useOptionalAuthSession();
   const [open, setOpen] = useState(false);
   const drawerId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -93,16 +101,55 @@ export function MobileNavDrawer({
               onNavigate={closeDrawer}
             />
             <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-              <Link
-                href="/login"
-                onClick={closeDrawer}
-                className={cn(
-                  buttonVariants({ variant: "primary", size: "md" }),
-                  "flex-1",
-                )}
-              >
-                {loginLabel}
-              </Link>
+              {session?.user ? (
+                <>
+                  <Link
+                    href="/account"
+                    onClick={closeDrawer}
+                    className={cn(
+                      buttonVariants({ variant: "primary", size: "md" }),
+                      "flex-1",
+                    )}
+                  >
+                    {accountLabel}
+                  </Link>
+                  {session.hasCorporateAccess ? (
+                    <Link
+                      href="/dashboard"
+                      onClick={closeDrawer}
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "md" }),
+                        "flex-1",
+                      )}
+                    >
+                      {dashboardLabel}
+                    </Link>
+                  ) : null}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    onClick={() => {
+                      closeDrawer();
+                      void session.signOut();
+                    }}
+                    className="flex-1"
+                  >
+                    {signOutLabel}
+                  </Button>
+                </>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={closeDrawer}
+                  className={cn(
+                    buttonVariants({ variant: "primary", size: "md" }),
+                    "flex-1",
+                  )}
+                >
+                  {loginLabel}
+                </Link>
+              )}
               <Link
                 href="/booking"
                 onClick={closeDrawer}

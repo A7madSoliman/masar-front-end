@@ -6,12 +6,14 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type FormEvent,
 } from "react";
+import type { FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { forgotPassword, resetPassword } from "@/lib/api/auth";
+import { ApiClientError } from "@/lib/api/client";
 import { Link } from "@/lib/i18n/navigation";
 import {
   AuthCardShell,
@@ -19,15 +21,15 @@ import {
   authFieldProps,
 } from "./auth-card-shell";
 import { PasswordInput } from "./controls";
-import { OtpVerificationPanel } from "./otp";
 import {
-  type AuthLabels,
-  passwordsMatch,
-  simulatePasswordReset,
-  simulateRecoveryRequest,
-  validEmail,
-  validPassword,
-} from "./simulation";
+  mapAuthError,
+  mapAuthFieldErrors,
+  validStrongPassword,
+} from "./error-map";
+import { OtpVerificationPanel } from "./otp";
+import { useOptionalAuthSession } from "./session-context";
+import { passwordsMatch, validEmail } from "./simulation";
+import type { AuthLabels } from "./simulation";
 
 const subscribe = () => () => {};
 type EmailErrors = { email?: string };
@@ -153,9 +155,15 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
     () => true,
     () => false,
   );
+  const session = useOptionalAuthSession();
   const [phase, setPhase] = useState<Phase>("email");
+  const [recoveryEmail, setRecoveryEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
   const [emailErrors, setEmailErrors] = useState<EmailErrors>({});
+  const [requestError, setRequestError] = useState<string | null>(null);
   const [passwordErrors, setPasswordErrors] = useState<PasswordErrors>({});
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [offerBackToCode, setOfferBackToCode] = useState(false);
   const emailInput = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const busy = phase === "requesting" || phase === "resetting";
@@ -173,18 +181,32 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
     if (!hydrated || busy) return;
     // Look up controls by id so even native submission has no named data.
     const controls = event.currentTarget.elements;
-    const emailInput = controls.namedItem("email") as HTMLInputElement;
-    const email = emailInput.value.trim();
+    const input = controls.namedItem("email") as HTMLInputElement;
+    const email = input.value.trim().toLowerCase();
     if (!validEmail(email)) {
       setPhase("email");
+      setRequestError(null);
       setEmailErrors({ email: labels.badEmail });
-      emailInput.focus();
+      input.focus();
       return;
     }
     setEmailErrors({});
+    setRequestError(null);
     setPhase("requesting");
-    const ok = await simulateRecoveryRequest(email);
-    setPhase(ok ? "otp" : "requestFailed");
+    try {
+      await forgotPassword({ email });
+      setRecoveryEmail(email);
+      setPhase("otp");
+    } catch (error) {
+      const fieldErrors = mapAuthFieldErrors<"email">(error, ["email"], labels);
+      if (fieldErrors.email) {
+        setEmailErrors(fieldErrors);
+        setPhase("email");
+        return;
+      }
+      setRequestError(mapAuthError(error, labels));
+      setPhase("requestFailed");
+    }
   }
 
   async function submitPassword(event: FormEvent<HTMLFormElement>) {
@@ -197,21 +219,54 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
     const password = input("password").value;
     const confirmPassword = input("confirmPassword").value;
     const issues: PasswordErrors = {};
-    if (!validPassword(password)) issues.password = labels.badPassword;
+    if (!validStrongPassword(password)) issues.password = labels.weakPassword;
     if (!passwordsMatch(password, confirmPassword)) {
       issues.confirmPassword = labels.mismatch;
     }
     const [first] = Object.keys(issues) as PasswordField[];
     if (first) {
       setPhase("password");
+      setResetError(null);
+      setOfferBackToCode(false);
       setPasswordErrors(issues);
       input(first).focus();
       return;
     }
     setPasswordErrors({});
+    setResetError(null);
+    setOfferBackToCode(false);
     setPhase("resetting");
-    await simulatePasswordReset();
-    setPhase("success");
+    try {
+      await resetPassword({
+        email: recoveryEmail,
+        code: otpCode,
+        newPassword: password,
+      });
+      setRecoveryEmail("");
+      setOtpCode("");
+      session?.setAuthenticatedUser(null);
+      setPhase("success");
+    } catch (error) {
+      const fieldErrors = mapAuthFieldErrors<PasswordField>(
+        error,
+        ["password"],
+        labels,
+        { newPassword: "password" },
+      );
+      if (Object.keys(fieldErrors).length > 0) {
+        setPasswordErrors(fieldErrors);
+        setPhase("password");
+        return;
+      }
+      const isCodeIssue =
+        error instanceof ApiClientError &&
+        (error.code === "INVALID_OR_EXPIRED_CODE" ||
+          error.code === "OTP_MAX_ATTEMPTS_EXCEEDED" ||
+          Boolean(error.fieldErrors?.code));
+      setOfferBackToCode(isCodeIssue);
+      setResetError(mapAuthError(error, labels));
+      setPhase("password");
+    }
   }
 
   if (phase === "otp") {
@@ -228,8 +283,16 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
           labels={labels}
           surface="light"
           showHeader={false}
+          onVerifyCode={(code) => {
+            setOtpCode(code);
+          }}
+          onResendCode={async () => {
+            await forgotPassword({ email: recoveryEmail });
+          }}
           onVerified={() => {
             setPasswordErrors({});
+            setResetError(null);
+            setOfferBackToCode(false);
             setPhase("password");
           }}
         />
@@ -295,6 +358,11 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
                 />
               </FormField>
             </div>
+            {resetError && (
+              <Alert variant="danger" surface="light">
+                {resetError}
+              </Alert>
+            )}
             <Button
               type="submit"
               variant="secondary"
@@ -305,6 +373,21 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
             >
               {labels.verify}
             </Button>
+            {offerBackToCode && (
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-semibold"
+                onClick={() => {
+                  setResetError(null);
+                  setOfferBackToCode(false);
+                  setPhase("otp");
+                }}
+              >
+                {labels.recovery.backToCode}
+              </Button>
+            )}
           </fieldset>
         </form>
       </AuthCardShell>
@@ -374,9 +457,9 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
               />
             </FormField>
           </div>
-          {phase === "requestFailed" && (
+          {phase === "requestFailed" && requestError && (
             <Alert variant="danger" surface="light">
-              {labels.failed}
+              {requestError}
             </Alert>
           )}
           <Button

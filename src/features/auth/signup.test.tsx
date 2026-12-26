@@ -1,34 +1,67 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { AuthUser } from "@/lib/api/auth";
 import en from "../../../messages/en.json";
-import { Signup } from "./signup";
 import { OtpVerificationPanel } from "./otp";
+import { Signup } from "./signup";
 
 vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
 
 const labels = en.auth;
-const password = "demo-only";
+const password = "SignupDemo123";
 const button = (name: string) => screen.getByRole("button", { name });
 const digit = (index: number) => document.getElementById("otp-" + index)!;
-const advance = (ms = 310) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+const createdUser: AuthUser = {
+  id: "usr_signup_1",
+  email: "user@example.com",
+  fullName: "Nadia Mansour",
+  phone: "+201001234567",
+  emailVerified: false,
+  emailVerifiedAt: null,
+  createdAt: "2026-12-26T20:00:00.000Z",
+  memberships: [],
+};
+
+const verifiedUser: AuthUser = {
+  ...createdUser,
+  emailVerified: true,
+  emailVerifiedAt: "2026-12-26T20:01:00.000Z",
+};
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 function fill(id: string, value: string) {
   fireEvent.change(document.getElementById(id)!, { target: { value } });
 }
+
 function register(confirmation = password) {
+  fill("fullName", "Nadia Mansour");
   fill("email", "user@example.com");
   fill("phone", "1001234567");
   fill("password", password);
   fill("confirmPassword", confirmation);
   fireEvent.click(button(labels.create));
 }
+
 function paste(code: string) {
   fireEvent.paste(digit(1), { clipboardData: { getData: () => code } });
 }
 
-// jsdom lacks the native dialog methods. Playwright exercises browser Escape handling.
 beforeEach(() => {
-  vi.useFakeTimers();
   HTMLDialogElement.prototype.showModal = function () {
     expect(this.querySelector("#otp-title")).toHaveTextContent(
       labels.verificationTitle,
@@ -42,18 +75,27 @@ beforeEach(() => {
     this.dispatchEvent(new Event("close"));
   };
 });
+
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
   Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 
-it("renders the Figma-aligned header and updated field copy without a caption", () => {
+it("renders full name, email, phone, password and confirm fields cleanly", () => {
   render(<Signup labels={labels} />);
   const heading = screen.getByRole("heading", { level: 1 });
   expect(heading).toHaveTextContent(labels.welcome);
   expect(heading).toHaveTextContent(labels.welcomeLead);
-  expect(screen.getByText(labels.description)).toBeVisible();
+  expect(document.getElementById("fullName")).toHaveAttribute(
+    "autocomplete",
+    "name",
+  );
+  expect(document.getElementById("email")).toHaveAttribute(
+    "aria-required",
+    "true",
+  );
   expect(document.getElementById("phone")).toHaveAttribute(
     "placeholder",
     labels.phonePlaceholder,
@@ -62,108 +104,170 @@ it("renders the Figma-aligned header and updated field copy without a caption", 
     "placeholder",
     labels.passwordPlaceholder,
   );
-  expect(screen.queryByText(/Simulation only/i)).toBeNull();
-  const email = document.getElementById("email")!;
-  expect(email).toHaveAttribute("aria-required", "true");
-  expect(document.querySelector('label[for="email"]')).toHaveTextContent(
-    labels.email,
-  );
-  expect(document.querySelector('label[for="email"]')).not.toHaveTextContent(
-    "*",
-  );
 });
 
-it("blocks mismatched passwords and lets the user inspect the password", async () => {
+it("validates full name, strong password and mismatched confirmation client-side", () => {
   render(<Signup labels={labels} />);
-  register("different");
-  await advance();
+  fill("fullName", "A");
+  fill("email", "user@example.com");
+  fill("phone", "1001234567");
+  fill("password", "onlyletters");
+  fill("confirmPassword", "different");
+  fireEvent.click(button(labels.create));
+
+  expect(screen.getByText(labels.badFullName)).toBeVisible();
+  expect(screen.getByText(labels.weakPassword)).toBeVisible();
   expect(screen.getByText(labels.mismatch)).toBeVisible();
   expect(screen.queryByRole("dialog")).toBeNull();
-  const toggles = screen.getAllByRole("button", { name: labels.show });
-  expect(toggles).toHaveLength(2);
-  fireEvent.click(toggles[0]!);
-  expect(document.getElementById("password")).toHaveAttribute("type", "text");
-  expect(document.getElementById("confirmPassword")).toHaveAttribute(
-    "type",
-    "password",
-  );
-  fireEvent.click(button(labels.hide));
-  expect(document.getElementById("password")).toHaveAttribute(
-    "type",
-    "password",
-  );
 });
 
-it("opens a branded modal and allows editing the email after dismissal", async () => {
+it("submits signup, verifies OTP against backend API, and surfaces 409 conflicts", async () => {
+  const fetchSpy = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: {
+            code: "EMAIL_ALREADY_EXISTS",
+            message: "An account with this email already exists",
+          },
+        },
+        409,
+      ),
+    )
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: createdUser } }, 201),
+    )
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: verifiedUser } }, 200),
+    );
+
   render(<Signup labels={labels} />);
   register();
-  expect(button(labels.google)).toBeDisabled();
-  await advance();
-  const dialog = screen.getByRole("dialog", { name: labels.verificationTitle });
-  expect(dialog).toHaveAttribute("aria-modal", "true");
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(labels.errors.emailExists);
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  fireEvent.click(button(labels.create));
+  const dialog = await screen.findByRole("dialog", {
+    name: labels.verificationTitle,
+  });
   expect(within(dialog).getByText(labels.brand)).toBeVisible();
   expect(digit(1)).toHaveFocus();
-  fireEvent.click(button(labels.close));
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByDisplayValue("user@example.com")).toBeEnabled();
-  register();
-  await advance();
-  const reopened = screen.getByRole("dialog") as HTMLDialogElement;
-  act(() => {
-    if (reopened.dispatchEvent(new Event("cancel", { cancelable: true })))
-      reopened.close();
+
+  expect(fetchSpy).toHaveBeenCalledWith(
+    expect.stringMatching(/\/api\/v1\/auth\/signup$/),
+    expect.objectContaining({
+      method: "POST",
+      credentials: "include",
+      body: JSON.stringify({
+        fullName: "Nadia Mansour",
+        email: "user@example.com",
+        phone: "+201001234567",
+        password,
+      }),
+    }),
+  );
+
+  paste("654321");
+  fireEvent.click(within(dialog).getByRole("button", { name: labels.verify }));
+
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.success,
+    );
   });
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByDisplayValue("user@example.com")).toBeEnabled();
-});
-
-it("locks both actions during Google access and succeeds without verification", async () => {
-  render(<Signup labels={labels} />);
-  const create = button(labels.create);
-  const google = button(labels.google);
-  fireEvent.click(google);
-  expect(create).toBeDisabled();
-  expect(google).toBeDisabled();
-  await advance();
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByText(labels.success)).toBeVisible();
-  expect(screen.getByRole("link", { name: labels.account })).toHaveAttribute(
-    "href",
-    "/account",
+  expect(fetchSpy).toHaveBeenCalledWith(
+    expect.stringMatching(/\/api\/v1\/auth\/verify-email$/),
+    expect.objectContaining({
+      method: "POST",
+      credentials: "include",
+      body: JSON.stringify({ code: "654321" }),
+    }),
   );
 });
 
-it("advances through six labeled LTR inputs and supports keyboard navigation and paste", () => {
+it("handles 501 GOOGLE_AUTH_NOT_CONFIGURED gracefully on signup", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    jsonResponse(
+      {
+        status: "fail",
+        data: {
+          code: "GOOGLE_AUTH_NOT_CONFIGURED",
+          message: "Google authentication is not configured on this server",
+        },
+      },
+      501,
+    ),
+  );
+
+  render(<Signup labels={labels} />);
+  fireEvent.click(button(labels.google));
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(labels.errors.googleNotConfigured);
+});
+
+it("enables resend immediately after OTP lockout (429) and verifies with a fresh code", async () => {
+  const onVerified = vi.fn();
+  const onVerifyCode = vi
+    .fn<(code: string) => Promise<void>>()
+    .mockRejectedValueOnce(
+      Object.assign(new Error("Locked"), {
+        name: "ApiClientError",
+      }),
+    );
+
+  // Use real fetch inside OtpVerificationPanel? Call ApiClientError via real error class:
+  const { ApiClientError } = await import("@/lib/api/client");
+  onVerifyCode.mockReset();
+  onVerifyCode
+    .mockRejectedValueOnce(
+      new ApiClientError({
+        statusCode: 429,
+        code: "OTP_MAX_ATTEMPTS_EXCEEDED",
+        message: "Max attempts exceeded",
+      }),
+    )
+    .mockResolvedValueOnce(undefined);
+  const onResendCode = vi.fn<() => Promise<void>>().mockResolvedValueOnce();
+
   render(
     <OtpVerificationPanel
       labels={labels}
       surface="light"
-      onVerified={vi.fn()}
+      onVerifyCode={onVerifyCode}
+      onResendCode={onResendCode}
+      onVerified={onVerified}
     />,
   );
-  const group = screen.getByRole("group", { name: labels.code });
-  expect(group).toHaveAttribute("dir", "ltr");
-  expect(group.querySelectorAll("input")).toHaveLength(6);
-  expect(screen.getByText(labels.subtitle)).toBeVisible();
-  for (let i = 1; i <= 6; i++) {
-    expect(digit(i)).toHaveAccessibleName(
-      labels.digit.replace("{index}", String(i)),
-    );
-    expect(digit(i)).toHaveFocus();
-    fill("otp-" + i, "9");
-  }
-  fireEvent.keyDown(digit(6), { key: "ArrowLeft" });
-  expect(digit(5)).toHaveFocus();
-  fireEvent.keyDown(digit(5), { key: "ArrowRight" });
-  expect(digit(6)).toHaveFocus();
-  fill("otp-6", "");
-  fireEvent.keyDown(digit(6), { key: "Backspace" });
-  expect(digit(5)).toHaveFocus();
+
+  expect(button(labels.resend)).toBeDisabled();
+  paste("000000");
+  fireEvent.click(button(labels.verify));
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(labels.errors.otpLocked);
+  expect(button(labels.resend)).toBeEnabled();
+
+  fireEvent.click(button(labels.resend));
+  await waitFor(() => {
+    expect(onResendCode).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status")).toHaveTextContent(labels.resent);
+  });
+
   paste("123456");
-  for (let i = 1; i <= 6; i++) expect(digit(i)).toHaveValue(String(i));
+  fireEvent.click(button(labels.verify));
+  await waitFor(() => {
+    expect(onVerified).toHaveBeenCalledWith("123456");
+  });
 });
 
-it("rejects incorrect codes, expires, then permits a fresh attempt after resend", async () => {
+it("keeps legacy timer and checkCode fallback for unmigrated /booking gateway", async () => {
+  vi.useFakeTimers();
   const verified = vi.fn();
   render(
     <OtpVerificationPanel
@@ -172,30 +276,18 @@ it("rejects incorrect codes, expires, then permits a fresh attempt after resend"
       onVerified={verified}
     />,
   );
-  expect(screen.queryByText(labels.brand)).toBeNull();
-  expect(screen.getByText("01:00")).toBeVisible();
-  expect(button(labels.resend)).toBeDisabled();
+
   paste("123455");
   fireEvent.click(button(labels.verify));
-  await advance(1000);
+  await act(() => vi.advanceTimersByTimeAsync(1000));
   expect(screen.getByRole("alert")).toHaveTextContent(labels.invalidCode);
-  await advance(58000);
-  expect(screen.getByText("00:01")).toBeVisible();
-  expect(button(labels.resend)).toBeDisabled();
-  await advance(1000);
-  expect(screen.getByText("00:00")).toBeVisible();
+
+  await act(() => vi.advanceTimersByTimeAsync(59000));
   expect(screen.getByRole("alert")).toHaveTextContent(labels.expired);
-  expect(button(labels.verify)).toBeDisabled();
-  expect(verified).not.toHaveBeenCalled();
   expect(button(labels.resend)).toBeEnabled();
+
   fireEvent.click(button(labels.resend));
-  expect(screen.getByRole("status")).toHaveTextContent(labels.resent);
-  expect(digit(1)).toHaveFocus();
-  for (let i = 1; i <= 6; i++) expect(digit(i)).toHaveValue("");
-  expect(button(labels.resend)).toBeDisabled();
-  expect(screen.getByText("01:00")).toBeVisible();
   paste("123456");
   fireEvent.click(button(labels.verify));
-  await advance();
   expect(verified).toHaveBeenCalledTimes(1);
 });

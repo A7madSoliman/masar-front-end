@@ -174,8 +174,10 @@ export function AuthCardPrompt({ children }: { children: ReactNode }) {
 
 export function AuthSuccessActions({
   labels,
+  hasCorporateAccess = false,
 }: {
-  labels: Pick<AuthLabels, "booking" | "home" | "account">;
+  labels: Pick<AuthLabels, "booking" | "home" | "account" | "dashboard">;
+  hasCorporateAccess?: boolean;
 }) {
   return (
     <div className="flex w-full flex-col items-center gap-2.5">
@@ -201,6 +203,19 @@ export function AuthSuccessActions({
       >
         {labels.account}
       </Link>
+      {hasCorporateAccess ? (
+        <Link
+          href="/dashboard"
+          className={buttonVariants({
+            variant: "outline",
+            size: "lg",
+            className:
+              "h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-semibold",
+          })}
+        >
+          {labels.dashboard}
+        </Link>
+      ) : null}
       <Link
         href="/"
         className="text-sm font-bold text-brand-secondary hover:underline sm:text-[15px]"

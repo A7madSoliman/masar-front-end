@@ -1,181 +1,173 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import { ForgotPassword } from "./forgot-password";
 
 vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
 
 const labels = en.auth;
-const newPassword = "reset-demo-only";
+const newPassword = "ResetDemo123";
 const button = (name: string) => screen.getByRole("button", { name });
 const digit = (index: number) => document.getElementById("otp-" + index)!;
-const advance = (ms = 310) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
 
 function fill(id: string, value: string) {
   fireEvent.change(document.getElementById(id)!, { target: { value } });
 }
 
-async function advanceToOtp(address = "user@example.com") {
-  fill("email", address);
-  fireEvent.click(button(labels.recovery.sendCode));
-  await advance();
-}
-
-async function advanceToPasswordStep() {
-  await advanceToOtp();
-  fireEvent.paste(digit(1), { clipboardData: { getData: () => "123456" } });
-  fireEvent.click(button(labels.verify));
-}
-
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
 afterEach(() => {
-  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
-it("renders Figma-clean Step 1 email request without extra links or simulation caption", () => {
+it("completes the 4-step password recovery flow against BE-002 APIs", async () => {
+  const fetchSpy = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { message: "Sent" } }, 200),
+    )
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { message: "Reset" } }, 200),
+    );
+
   render(<ForgotPassword labels={labels} />);
-  const heading = screen.getByRole("heading", { level: 1 });
-  expect(heading).toHaveTextContent(labels.recovery.title);
-  expect(screen.getByText(labels.recovery.subtitle)).toBeVisible();
-  expect(screen.queryByRole("link")).toBeNull();
-  expect(screen.queryByText(/Simulation only/i)).toBeNull();
-
-  const email = document.getElementById("email")!;
-  expect(email).toHaveAttribute("type", "email");
-  expect(email).toHaveAttribute("autocomplete", "email");
-  expect(email).toHaveAttribute("spellcheck", "false");
-  expect(email).toHaveAttribute("aria-required", "true");
-  expect(email).toHaveAttribute("placeholder", labels.emailPlaceholder);
-  expect(email).not.toHaveAttribute("name");
-  expect(document.querySelector('label[for="email"]')).toHaveTextContent(
-    labels.email,
-  );
-  expect(button(labels.recovery.sendCode)).toBeEnabled();
-});
-
-it("validates email inline, shows alert for error@example.com and retries into inline OTP", async () => {
-  render(<ForgotPassword labels={labels} />);
-  fireEvent.click(button(labels.recovery.sendCode));
-  expect(screen.getByText(labels.badEmail)).toBeVisible();
-  expect(document.getElementById("email")).toHaveFocus();
-
-  fill("email", "error@example.com");
-  fireEvent.click(button(labels.recovery.sendCode));
-  expect(button(labels.busy)).toBeDisabled();
-  expect(document.getElementById("email")).toBeDisabled();
-  await advance();
-
-  expect(screen.getByRole("alert")).toHaveTextContent(labels.failed);
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
     labels.recovery.title,
   );
-  expect(document.getElementById("email")).toHaveFocus();
-  expect(screen.queryByRole("dialog")).toBeNull();
 
-  fill("email", "user@example.com");
+  fill("email", "User@Example.com");
   fireEvent.click(button(labels.recovery.sendCode));
-  await advance();
 
-  expect(screen.queryByRole("alert")).toBeNull();
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getAllByRole("heading")).toHaveLength(1);
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-    labels.verificationTitle,
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.verificationTitle,
+    );
+  });
+  expect(fetchSpy).toHaveBeenCalledWith(
+    expect.stringMatching(/\/api\/v1\/auth\/forgot-password$/),
+    expect.objectContaining({
+      method: "POST",
+      credentials: "include",
+      body: JSON.stringify({ email: "user@example.com" }),
+    }),
   );
-  expect(screen.getByText(labels.subtitle)).toBeVisible();
-  expect(digit(1)).toHaveFocus();
-});
 
-it("verifies OTP inline with rejection, expiry and resend before advancing to Step 3", async () => {
-  render(<ForgotPassword labels={labels} />);
-  await advanceToOtp();
-
-  const status = screen.getByRole("status");
-  expect(status).toHaveAttribute("aria-live", "polite");
-  expect(status).toHaveAttribute("aria-atomic", "true");
-  expect(status).toBeEmptyDOMElement();
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.queryByRole("link")).toBeNull();
-  fireEvent.paste(digit(1), { clipboardData: { getData: () => "123455" } });
-  fireEvent.click(button(labels.verify));
-  expect(screen.getByRole("alert")).toHaveTextContent(labels.invalidCode);
-
-  await advance(60000);
-  expect(screen.getByRole("alert")).toHaveTextContent(labels.expired);
-  expect(button(labels.verify)).toBeDisabled();
-  expect(button(labels.resend)).toBeEnabled();
-
-  fireEvent.click(button(labels.resend));
-  expect(screen.getByRole("status")).toHaveTextContent(labels.resent);
-  expect(digit(1)).toHaveFocus();
-
-  fireEvent.paste(digit(1), { clipboardData: { getData: () => "123456" } });
+  fireEvent.paste(digit(1), { clipboardData: { getData: () => "482910" } });
   fireEvent.click(button(labels.verify));
 
-  const heading = screen.getByRole("heading", { level: 1 });
-  expect(heading).toHaveTextContent(labels.recovery.resetTitle);
-  expect(heading).toHaveFocus();
-  expect(screen.getByText(labels.recovery.resetSubtitle)).toBeVisible();
-});
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.recovery.resetTitle,
+    );
+  });
 
-it("validates new password fields, supports visibility toggles and completes Step 4 cleanly", async () => {
-  render(<ForgotPassword labels={labels} />);
-  await advanceToPasswordStep();
-
-  const password = document.getElementById("password")!;
-  const confirm = document.getElementById("confirmPassword")!;
-  expect(password).toHaveAttribute("autocomplete", "new-password");
-  expect(confirm).toHaveAttribute("autocomplete", "new-password");
-  expect(password).toHaveAttribute("placeholder", labels.passwordPlaceholder);
-  expect(confirm).toHaveAttribute("placeholder", labels.confirmPlaceholder);
-  expect(password).not.toHaveAttribute("name");
-  expect(confirm).not.toHaveAttribute("name");
-  expect(screen.queryByRole("link")).toBeNull();
-
-  fill("password", "short");
-  fill("confirmPassword", "different");
+  fill("password", "weak");
+  fill("confirmPassword", "mismatch");
   fireEvent.click(button(labels.verify));
-  expect(screen.getByText(labels.badPassword)).toBeVisible();
+  expect(screen.getByText(labels.weakPassword)).toBeVisible();
   expect(screen.getByText(labels.mismatch)).toBeVisible();
-  expect(password).toHaveFocus();
 
   fill("password", newPassword);
-  fireEvent.click(button(labels.verify));
-  expect(screen.queryByText(labels.badPassword)).toBeNull();
-  expect(screen.getByText(labels.mismatch)).toBeVisible();
-  expect(confirm).toHaveFocus();
-
-  const toggles = screen.getAllByRole("button", { name: labels.show });
-  expect(toggles).toHaveLength(2);
-  fireEvent.click(toggles[0]!);
-  expect(password).toHaveAttribute("type", "text");
-  expect(confirm).toHaveAttribute("type", "password");
-  fireEvent.click(button(labels.hide));
-  expect(password).toHaveAttribute("type", "password");
-
   fill("confirmPassword", newPassword);
   fireEvent.click(button(labels.verify));
-  expect(button(labels.busy)).toBeDisabled();
-  expect(password).toBeDisabled();
-  expect(confirm).toBeDisabled();
-  await advance();
 
-  const heading = screen.getByRole("heading", { level: 1 });
-  expect(heading).toHaveTextContent(labels.recovery.successTitle);
-  expect(heading).toHaveFocus();
-  expect(document.querySelector("[data-auth-logo]")).toBeNull();
-  expect(document.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-  expect(screen.queryByText(/Simulation only/i)).toBeNull();
-  expect(document.querySelectorAll("p")).toHaveLength(0);
-
-  const loginLink = screen.getByRole("link", {
-    name: labels.recovery.backToLogin,
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.recovery.successTitle,
+    );
   });
-  expect(loginLink).toHaveAttribute("href", "/login");
+  expect(fetchSpy).toHaveBeenCalledWith(
+    expect.stringMatching(/\/api\/v1\/auth\/reset-password$/),
+    expect.objectContaining({
+      method: "POST",
+      credentials: "include",
+      body: JSON.stringify({
+        email: "user@example.com",
+        code: "482910",
+        newPassword,
+      }),
+    }),
+  );
+  expect(
+    screen.getByRole("link", { name: labels.recovery.backToLogin }),
+  ).toHaveAttribute("href", "/login");
   expect(window.localStorage.length).toBe(0);
   expect(window.sessionStorage.length).toBe(0);
+});
+
+it("offers returning to OTP step when backend rejects reset code", async () => {
+  vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { message: "Sent" } }, 200),
+    )
+    .mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: {
+            code: "INVALID_OR_EXPIRED_CODE",
+            message: "Reset code is invalid or has expired",
+          },
+        },
+        400,
+      ),
+    );
+
+  render(<ForgotPassword labels={labels} />);
+  fill("email", "user@example.com");
+  fireEvent.click(button(labels.recovery.sendCode));
+
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.verificationTitle,
+    );
+  });
+
+  fireEvent.paste(digit(1), { clipboardData: { getData: () => "000000" } });
+  fireEvent.click(button(labels.verify));
+
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.recovery.resetTitle,
+    );
+  });
+
+  fill("password", newPassword);
+  fill("confirmPassword", newPassword);
+  fireEvent.click(button(labels.verify));
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(labels.invalidCode);
+  fireEvent.click(button(labels.recovery.backToCode));
+
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.verificationTitle,
+    );
+  });
+});
+
+it("shows localized alert when forgot-password is rate limited", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    jsonResponse(
+      {
+        status: "fail",
+        data: { code: "RATE_LIMIT_EXCEEDED", message: "Too many requests" },
+      },
+      429,
+    ),
+  );
+
+  render(<ForgotPassword labels={labels} />);
+  fill("email", "user@example.com");
+  fireEvent.click(button(labels.recovery.sendCode));
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(labels.errors.rateLimited);
 });

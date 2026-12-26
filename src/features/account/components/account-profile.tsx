@@ -24,6 +24,7 @@ import { Link, useRouter } from "@/lib/i18n/navigation";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 import { clearBookingHandoff } from "@/features/booking";
+import { useOptionalAuthSession } from "@/features/auth/session-context";
 import {
   PASSWORD_CHANGE_FIELD_ORDER,
   PROFILE_FIELD_ORDER,
@@ -451,7 +452,10 @@ function AccountSecurityCard({
     setSaved(true);
   }
 
+  const session = useOptionalAuthSession();
+
   function signOut() {
+    void session?.signOut();
     clearBookingHandoff();
     router.push("/login");
   }

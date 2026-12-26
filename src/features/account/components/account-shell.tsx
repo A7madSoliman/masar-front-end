@@ -17,6 +17,7 @@ import type { AppMessages } from "@/lib/i18n/messages";
 import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { clearBookingHandoff } from "@/features/booking";
+import { useOptionalAuthSession } from "@/features/auth/session-context";
 import { fillTemplate } from "@/lib/format-workspace";
 import {
   AccountProfileProvider,
@@ -45,11 +46,13 @@ function AccountSidebarContent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const session = useOptionalAuthSession();
   const overviewActive = pathname === "/account";
   const bookingsActive = pathname === "/account/bookings";
   const profileActive = pathname === "/account/profile";
 
   const signOut = () => {
+    void session?.signOut();
     clearBookingHandoff();
     onNavigate?.();
     router.push("/login");

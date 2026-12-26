@@ -1,9 +1,13 @@
 "use client";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { Button } from "@/components/ui/button";
+import { ApiClientError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
-import { checkCode, OTP_SECONDS, type AuthLabels } from "./simulation";
+import { mapAuthError } from "./error-map";
+import { checkCode, OTP_SECONDS } from "./simulation";
+import type { AuthLabels } from "./simulation";
 
 type PanelProps = {
   labels: AuthLabels;
@@ -11,7 +15,9 @@ type PanelProps = {
   showBrandMark?: boolean;
   showHeader?: boolean;
   busy?: boolean;
-  onVerified: () => void;
+  onVerifyCode?: (code: string) => Promise<void> | void;
+  onResendCode?: () => Promise<void> | void;
+  onVerified: (code: string) => void;
 };
 
 export function OtpCodeInput({
@@ -104,15 +110,29 @@ export function OtpVerificationPanel({
   surface = "light",
   showBrandMark = false,
   showHeader = true,
+  onVerifyCode,
+  onResendCode,
   onVerified,
   busy = false,
 }: PanelProps) {
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const mounted = useRef(true);
   const [deadline, setDeadline] = useState(newDeadline);
   const [seconds, setSeconds] = useState(OTP_SECONDS);
-  const [feedback, setFeedback] = useState<"invalidCode" | "resent" | null>(
-    null,
-  );
+  const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [allowResendEarly, setAllowResendEarly] = useState(false);
+  const [feedback, setFeedback] = useState<
+    { kind: "resent" } | { kind: "error"; message: string } | null
+  >(null);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     inputs.current[0]?.focus();
     const timer = setInterval(() => {
@@ -122,13 +142,94 @@ export function OtpVerificationPanel({
     }, 1000);
     return () => clearInterval(timer);
   }, [deadline]);
+
+  const isBusy = busy || submitting || resending;
   const error =
     seconds === 0
       ? l.expired
-      : feedback === "invalidCode"
-        ? l.invalidCode
+      : feedback?.kind === "error"
+        ? feedback.message
         : null;
   const dark = surface === "dark";
+
+  async function handleSubmit() {
+    if (isBusy || !seconds) return;
+    const code = inputs.current.map((input) => input?.value ?? "").join("");
+
+    if (!onVerifyCode) {
+      const result = checkCode(code, deadline);
+      if (result === "expired") setSeconds(0);
+      else if (result === "invalidCode") {
+        setFeedback({ kind: "error", message: l.invalidCode });
+        const field =
+          inputs.current.find((input) => !input?.value) ?? inputs.current[0];
+        field?.focus();
+        field?.select();
+      } else {
+        onVerified(code);
+      }
+      return;
+    }
+
+    if (!/^\d{6}$/.test(code)) {
+      setFeedback({ kind: "error", message: l.invalidCode });
+      const field =
+        inputs.current.find((input) => !input?.value) ?? inputs.current[0];
+      field?.focus();
+      field?.select();
+      return;
+    }
+
+    setFeedback(null);
+    setSubmitting(true);
+    try {
+      await onVerifyCode(code);
+      if (!mounted.current) return;
+      setAllowResendEarly(false);
+      onVerified(code);
+    } catch (err) {
+      if (!mounted.current) return;
+      if (
+        err instanceof ApiClientError &&
+        err.code === "OTP_MAX_ATTEMPTS_EXCEEDED"
+      ) {
+        setAllowResendEarly(true);
+      }
+      setFeedback({ kind: "error", message: mapAuthError(err, l) });
+      const field = inputs.current[0];
+      field?.focus();
+      field?.select();
+    } finally {
+      if (mounted.current) setSubmitting(false);
+    }
+  }
+
+  async function handleResend() {
+    if (isBusy || (seconds > 0 && !allowResendEarly)) return;
+
+    if (onResendCode) {
+      setResending(true);
+      try {
+        await onResendCode();
+      } catch (err) {
+        if (!mounted.current) return;
+        setFeedback({ kind: "error", message: mapAuthError(err, l) });
+        setResending(false);
+        return;
+      }
+      if (!mounted.current) return;
+      setResending(false);
+    }
+
+    inputs.current.forEach((input) => {
+      if (input) input.value = "";
+    });
+    setAllowResendEarly(false);
+    setFeedback({ kind: "resent" });
+    setSeconds(OTP_SECONDS);
+    setDeadline(newDeadline());
+  }
+
   return (
     <form
       method="dialog"
@@ -140,19 +241,7 @@ export function OtpVerificationPanel({
       )}
       onSubmit={(e) => {
         e.preventDefault();
-        if (busy || !seconds) return;
-        const result = checkCode(
-          inputs.current.map((input) => input?.value).join(""),
-          deadline,
-        );
-        if (result === "expired") setSeconds(0);
-        else if (result === "invalidCode") {
-          setFeedback(result);
-          const field =
-            inputs.current.find((input) => !input?.value) ?? inputs.current[0];
-          field?.focus();
-          field?.select();
-        } else onVerified();
+        void handleSubmit();
       }}
     >
       <div className="flex w-full flex-col items-center gap-4">
@@ -185,7 +274,11 @@ export function OtpVerificationPanel({
               surface={surface}
               inputs={inputs}
               invalid={!!error}
-              onEdit={() => setFeedback(null)}
+              onEdit={() => {
+                if (feedback?.kind === "error" || feedback?.kind === "resent") {
+                  setFeedback(null);
+                }
+              }}
             />
             <div className="flex flex-col items-center gap-2">
               <p
@@ -216,15 +309,8 @@ export function OtpVerificationPanel({
                       ? "text-brand-link"
                       : "text-[#86868a] hover:text-brand-secondary",
                   )}
-                  disabled={busy || seconds > 0}
-                  onClick={() => {
-                    inputs.current.forEach((input) => {
-                      if (input) input.value = "";
-                    });
-                    setFeedback("resent");
-                    setSeconds(OTP_SECONDS);
-                    setDeadline(newDeadline());
-                  }}
+                  disabled={isBusy || (seconds > 0 && !allowResendEarly)}
+                  onClick={() => void handleResend()}
                 >
                   {l.resend}
                 </Button>
@@ -235,7 +321,9 @@ export function OtpVerificationPanel({
               aria-live="polite"
               aria-atomic="true"
               data-otp-feedback
-              className={error || feedback === "resent" ? undefined : "sr-only"}
+              className={
+                error || feedback?.kind === "resent" ? undefined : "sr-only"
+              }
             >
               {error ? (
                 <p
@@ -248,7 +336,7 @@ export function OtpVerificationPanel({
                 >
                   {error}
                 </p>
-              ) : feedback === "resent" ? (
+              ) : feedback?.kind === "resent" ? (
                 <p
                   className={cn(
                     "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5",
@@ -265,7 +353,9 @@ export function OtpVerificationPanel({
             variant="secondary"
             size="lg"
             className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-semibold text-white hover:text-white active:text-white"
-            disabled={busy || seconds === 0}
+            disabled={isBusy || seconds === 0}
+            loading={submitting}
+            loadingLabel={l.busy}
           >
             {l.verify}
           </Button>

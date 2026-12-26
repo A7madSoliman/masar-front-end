@@ -1,17 +1,14 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type FormEvent,
-} from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { googleAuth, login } from "@/lib/api/auth";
+import type { AuthUser } from "@/lib/api/auth";
 import { Link } from "@/lib/i18n/navigation";
 import {
   AuthCardPrompt,
@@ -21,12 +18,10 @@ import {
   authFieldProps,
 } from "./auth-card-shell";
 import { GoogleAuthButton, PasswordInput } from "./controls";
-import {
-  type AuthLabels,
-  simulateAccess,
-  validEmail,
-  validPassword,
-} from "./simulation";
+import { mapAuthError, mapAuthFieldErrors } from "./error-map";
+import { useOptionalAuthSession } from "./session-context";
+import { validEmail, validPassword } from "./simulation";
+import type { AuthLabels } from "./simulation";
 
 const subscribe = () => () => {};
 type Field = "email" | "password";
@@ -42,9 +37,14 @@ export function Login({ labels }: { labels: AuthLabels }) {
     () => true,
     () => false,
   );
+  const session = useOptionalAuthSession();
   const [phase, setPhase] = useState<Phase>("editing");
   const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [remember, setRemember] = useState(true);
+  const [authenticatedUser, setAuthenticatedUser] = useState<AuthUser | null>(
+    null,
+  );
   const heading = useRef<HTMLHeadingElement>(null);
   const busy = phase === "login" || phase === "google";
   const success = phase === "success";
@@ -53,12 +53,50 @@ export function Login({ labels }: { labels: AuthLabels }) {
     if (success) heading.current?.focus();
   }, [success]);
 
-  async function start(operation: "login" | "google", email?: string) {
+  async function submitLogin(email: string, password: string) {
     if (busy) return;
     setErrors({});
-    setPhase(operation);
-    const customer = await simulateAccess(operation, email);
-    setPhase(customer ? "success" : "failed");
+    setFormError(null);
+    setPhase("login");
+    try {
+      const response = await login({
+        email,
+        password,
+        rememberMe: remember,
+      });
+      setAuthenticatedUser(response.user);
+      session?.setAuthenticatedUser(response.user);
+      setPhase("success");
+    } catch (error) {
+      const fieldErrors = mapAuthFieldErrors<Field>(
+        error,
+        ["email", "password"],
+        labels,
+      );
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors(fieldErrors);
+        setPhase("editing");
+        return;
+      }
+      setFormError(mapAuthError(error, labels));
+      setPhase("failed");
+    }
+  }
+
+  async function startGoogleAuth() {
+    if (busy) return;
+    setErrors({});
+    setFormError(null);
+    setPhase("google");
+    try {
+      const response = await googleAuth({ idToken: "google-oauth-pending" });
+      setAuthenticatedUser(response.user);
+      session?.setAuthenticatedUser(response.user);
+      setPhase("success");
+    } catch (error) {
+      setFormError(mapAuthError(error, labels));
+      setPhase("failed");
+    }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -75,12 +113,17 @@ export function Login({ labels }: { labels: AuthLabels }) {
     const [first] = Object.keys(issues) as Field[];
     if (first) {
       setPhase("editing");
+      setFormError(null);
       setErrors(issues);
       input(first).focus();
       return;
     }
-    void start("login", email);
+    void submitLogin(email, password);
   }
+
+  const hasCorporateAccess =
+    (authenticatedUser?.memberships.length ?? 0) > 0 ||
+    Boolean(session?.hasCorporateAccess);
 
   return (
     <AuthCardShell
@@ -106,7 +149,10 @@ export function Login({ labels }: { labels: AuthLabels }) {
       }
     >
       {success ? (
-        <AuthSuccessActions labels={labels} />
+        <AuthSuccessActions
+          labels={labels}
+          hasCorporateAccess={hasCorporateAccess}
+        />
       ) : (
         <form
           method="dialog"
@@ -168,9 +214,9 @@ export function Login({ labels }: { labels: AuthLabels }) {
                 </Link>
               </div>
             </div>
-            {phase === "failed" && (
+            {phase === "failed" && formError && (
               <Alert variant="danger" surface="light">
-                {labels.failed}
+                {formError}
               </Alert>
             )}
             <div className="flex w-full flex-col items-center gap-1.5 sm:gap-2">
@@ -192,7 +238,7 @@ export function Login({ labels }: { labels: AuthLabels }) {
                 surface="light"
                 busy={busy}
                 className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
-                onClick={() => void start("google")}
+                onClick={() => void startGoogleAuth()}
               />
             </div>
           </fieldset>

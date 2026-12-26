@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import "@/app/globals.css";
+import { AuthSessionProvider } from "@/features/auth/session-context";
 import { fontVariablesClassName } from "@/lib/fonts";
 import { getLocaleDirection, routing } from "@/lib/i18n/routing";
 
@@ -52,14 +53,16 @@ export default async function LocaleLayout({
           <style>{`main [style*="opacity"] { opacity: 1 !important; transform: none !important; }`}</style>
         </noscript>
         <NextIntlClientProvider messages={null}>
-          <a
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-xs)] focus:bg-brand-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-brand-ink focus:shadow-[var(--shadow-cta)]"
-          >
-            {tCommon("skipToContent")}
-          </a>
+          <AuthSessionProvider>
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-xs)] focus:bg-brand-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-brand-ink focus:shadow-[var(--shadow-cta)]"
+            >
+              {tCommon("skipToContent")}
+            </a>
 
-          {children}
+            {children}
+          </AuthSessionProvider>
         </NextIntlClientProvider>
       </body>
     </html>

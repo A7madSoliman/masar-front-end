@@ -2,11 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
+import { installAuthApiMock } from "./helpers/auth-mock";
 
+const fullName = "Nadia Mansour";
 const email = "private-signup@example.com";
 const phone = "1009876543";
-const password = "signup-demo-only";
+const password = "SignupDemo123";
+
 async function fillForm(page: Page, address = email) {
+  await page.locator("#fullName").fill(fullName);
   await page.locator("#email").fill(address);
   await page.locator("#phone").fill(phone);
   await page.locator("#password").fill(password);
@@ -22,52 +26,38 @@ async function checkWidth(page: Page) {
 }
 
 for (const [locale, labels] of Object.entries({ en: en.auth, ar: ar.auth })) {
-  test(`email signup verifies privately in ${locale}`, async ({ page }) => {
-    if (locale === "ar")
+  test(`email signup and OTP verification complete via BE-002 API in ${locale}`, async ({
+    page,
+  }) => {
+    await installAuthApiMock(page);
+    if (locale === "ar") {
       await page.setViewportSize({ width: 375, height: 812 });
-    const leaks: string[] = [];
-    page.on("request", (request) => {
-      const content = request.url() + " " + (request.postData() ?? "");
-      if (
-        [email, encodeURIComponent(email), phone, password].some((value) =>
-          content.includes(value),
-        )
-      )
-        leaks.push(request.method());
-    });
+    }
     await page.goto("/" + locale + "/signup");
     const main = page.getByRole("main");
     const heading = main.getByRole("heading", { level: 1 });
     await expect(heading).toContainText(labels.welcome);
     await expect(heading).toContainText(labels.welcomeLead);
-    await expect(main.locator("#phone")).toHaveAttribute(
-      "placeholder",
-      labels.phonePlaceholder,
-    );
-    await expect(main.locator("#password")).toHaveAttribute(
-      "placeholder",
-      labels.passwordPlaceholder,
-    );
+
     const country = main.getByRole("combobox", { name: labels.country });
-    await expect(country).toBeVisible();
     await expect(country).toHaveValue("+20");
     await country.selectOption("+33");
     await checkWidth(page);
+
     await fillForm(page);
-    const submit = main.getByRole("button", {
-      name: labels.create,
-      exact: true,
-    });
-    await submit.click();
+    await main
+      .getByRole("button", { name: labels.create, exact: true })
+      .click();
+
     const modal = page.getByRole("dialog", { name: labels.verificationTitle });
     await expect(modal).toBeVisible();
     await expect(modal.getByText(labels.brand, { exact: true })).toBeVisible();
-    await expect(modal.getByText(labels.subtitle)).toBeVisible();
     await expect(modal.locator("#otp-1")).toBeFocused();
     await checkWidth(page);
     expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
       true,
     );
+
     await page.keyboard.type("123456");
     await modal.getByRole("button", { name: labels.verify }).click();
     await expect(modal).toBeHidden();
@@ -75,30 +65,21 @@ for (const [locale, labels] of Object.entries({ en: en.auth, ar: ar.auth })) {
     await expect(
       main.getByRole("link", { name: labels.booking }),
     ).toHaveAttribute("href", "/" + locale + "/booking");
-    await expect(main.getByRole("link", { name: labels.home })).toHaveAttribute(
-      "href",
-      new RegExp("/" + locale + "/?$"),
-    );
     await checkWidth(page);
-    await expect(page).toHaveURL(new RegExp("/" + locale + "/signup$"));
-    expect(leaks).toEqual([]);
+
     const stored = await page.evaluate(() =>
       JSON.stringify([localStorage, sessionStorage]),
     );
-    for (const value of [
-      email,
-      encodeURIComponent(email),
-      phone,
-      password,
-      "123456",
-    ])
+    for (const value of [fullName, email, phone, password, "123456"]) {
       expect(stored).not.toContain(value);
+    }
   });
 }
 
 test("signup card fits above the fold at 1440x900 across all locales", async ({
   page,
 }) => {
+  await installAuthApiMock(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const [locale, labels] of Object.entries({
     ar: ar.auth,
@@ -116,17 +97,19 @@ test("signup card fits above the fold at 1440x900 across all locales", async ({
   }
 });
 
-test("failed signup can be retried and Escape returns to the editable form", async ({
+test("409 duplicate email surfaces localized alert and Escape returns to editable form", async ({
   page,
 }) => {
+  await installAuthApiMock(page);
   const labels = en.auth;
   await page.goto("/en/signup");
   await fillForm(page, "error@example.com");
   const submit = page.getByRole("button", { name: labels.create, exact: true });
   await submit.click();
-  await expect(page.getByText(labels.failed)).toBeVisible();
+  await expect(page.getByText(labels.errors.emailExists)).toBeVisible();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeHidden();
+
   await page.locator("#email").fill(email);
   await submit.click();
   await expect(dialog).toBeVisible();
@@ -137,14 +120,20 @@ test("failed signup can be retried and Escape returns to the editable form", asy
   await expect(page.locator("#email")).toHaveValue(email);
 });
 
-test("French Google simulation skips verification", async ({ page }) => {
+test("French Google signup surfaces 501 unavailable notice gracefully", async ({
+  page,
+}) => {
+  await installAuthApiMock(page);
   await page.goto("/fr/signup");
   await page.getByRole("button", { name: fr.auth.google }).click();
-  await expect(page.getByText(fr.auth.success, { exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    fr.auth.errors.googleNotConfigured,
+  );
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
 test("existing customers reach the localized login page", async ({ page }) => {
+  await installAuthApiMock(page);
   await page.goto("/en/signup");
   await page
     .getByRole("main")

@@ -54,6 +54,9 @@ describe("MobileNavDrawer", () => {
           openMenuLabel="Open navigation menu"
           closeMenuLabel="Close navigation menu"
           loginLabel="Sign in"
+          accountLabel="My account"
+          dashboardLabel="Dashboard"
+          signOutLabel="Sign out"
           bookNowLabel="Book now"
         />
       </NextIntlClientProvider>,

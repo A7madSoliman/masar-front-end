@@ -1,11 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import styles from "./site-header.module.css";
 import { BrandMark } from "@/components/layout/brand-mark";
+import { HeaderAuthControls } from "@/components/layout/header-auth-controls";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 import { PRIMARY_NAV_ITEMS } from "@/components/layout/nav-config";
 import { SiteNavLinks } from "@/components/layout/site-nav-links";
-import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -57,15 +57,12 @@ export async function SiteHeader() {
           )}
         >
           <LanguageSwitcher compact label={tSwitcher("label")} />
-          <Link
-            href="/login"
-            className={cn(
-              buttonVariants({ variant: "primary", size: "sm" }),
-              "hidden sm:inline-flex",
-            )}
-          >
-            {tNav("login")}
-          </Link>
+          <HeaderAuthControls
+            loginLabel={tNav("login")}
+            accountLabel={tNav("account")}
+            dashboardLabel={tNav("dashboard")}
+            signOutLabel={tNav("signOut")}
+          />
           <MobileNavDrawer
             languageLabel={tSwitcher("label")}
             items={navItems}
@@ -73,6 +70,9 @@ export async function SiteHeader() {
             openMenuLabel={tNav("openMenu")}
             closeMenuLabel={tNav("closeMenu")}
             loginLabel={tNav("login")}
+            accountLabel={tNav("account")}
+            dashboardLabel={tNav("dashboard")}
+            signOutLabel={tNav("signOut")}
             bookNowLabel={tNav("bookNow")}
           />
         </div>
