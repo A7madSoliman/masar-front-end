@@ -142,4 +142,30 @@ describe("API client foundation", () => {
     await expect(apiRequest("/api/v1/auth/me")).rejects.toBe(abortError);
     expect(abortError).not.toBeInstanceOf(ApiClientError);
   });
+
+  it("merges custom per-request headers without dropping JSON or credential defaults", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://localhost:4000");
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        mockJsonResponse({ status: "success", data: { ok: true } }, 201),
+      );
+
+    await apiRequest("/api/v1/booking/payments", {
+      method: "POST",
+      headers: {
+        "Idempotency-Key": "pay-12345678",
+        "X-Hold-Token": "guest-hmac-token",
+      },
+      body: { holdId: "hld-1" },
+    });
+
+    const [, init] = fetchSpy.mock.calls[0]!;
+    expect(init?.credentials).toBe("include");
+    const headers = init?.headers as Headers;
+    expect(headers.get("Accept")).toBe("application/json");
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect(headers.get("Idempotency-Key")).toBe("pay-12345678");
+    expect(headers.get("X-Hold-Token")).toBe("guest-hmac-token");
+  });
 });
