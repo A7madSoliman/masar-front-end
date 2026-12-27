@@ -12,12 +12,18 @@ import {
 
 function emptyCheckout(): Pick<
   Journey,
-  "revalidation" | "hold" | "payment" | "confirmation" | "corporate"
+  | "revalidation"
+  | "hold"
+  | "payment"
+  | "paymentErrorCode"
+  | "confirmation"
+  | "corporate"
 > {
   return {
     revalidation: { status: "idle" },
     hold: null,
     payment: "idle",
+    paymentErrorCode: null,
     confirmation: null,
     corporate: null,
   };

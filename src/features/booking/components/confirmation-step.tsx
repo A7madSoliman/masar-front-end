@@ -3,6 +3,7 @@ import { BadgeCheck, Copy } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useOptionalAuthSession } from "@/features/auth";
 import { Link } from "@/lib/i18n/navigation";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
@@ -12,7 +13,7 @@ import {
   formatBookingTime,
 } from "@/lib/format-booking-datetime";
 import type { ConfirmedBooking } from "../model/checkout";
-import { formatIllustrativeUsd } from "../model/format";
+import { formatIllustrativeUsd, formatUsdFromCents } from "../model/format";
 import type { PackageId } from "../model/handoff";
 import { activeFields } from "../model/journey";
 
@@ -38,14 +39,18 @@ export function ConfirmationStep({
   locale,
   confirmation,
   packageLabels,
+  isAuthenticated,
   onNewBooking,
 }: {
   labels: Labels;
   locale: AppLocale;
   confirmation: ConfirmedBooking;
   packageLabels?: Record<PackageId, string>;
+  isAuthenticated?: boolean;
   onNewBooking: () => void;
 }) {
+  const session = useOptionalAuthSession();
+  const signedIn = isAuthenticated ?? session?.status === "authenticated";
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
     "idle",
   );
@@ -57,6 +62,15 @@ export function ConfirmationStep({
   const packageLabel = confirmation.packageId
     ? (packageLabels?.[confirmation.packageId] ?? confirmation.packageId)
     : undefined;
+  const formattedTotal =
+    confirmation.fareCents !== undefined
+      ? formatUsdFromCents(confirmation.fareCents, locale)
+      : quote.fareCents !== undefined
+        ? formatUsdFromCents(quote.fareCents, locale)
+        : formatIllustrativeUsd(quote.amount, locale);
+  const cardSummary = confirmation.cardLast4
+    ? `${(confirmation.cardBrand ?? "Card").toUpperCase()} •••• ${confirmation.cardLast4}`
+    : null;
 
   async function copyReference() {
     if (!navigator.clipboard?.writeText) {
@@ -106,6 +120,18 @@ export function ConfirmationStep({
             >
               {confirmation.bookingReference}
             </p>
+            {confirmation.receiptReference && (
+              <p className="text-sm text-foreground-muted">
+                {l.receiptReference}:{" "}
+                <span
+                  dir="ltr"
+                  data-receipt-reference
+                  className="font-mono font-medium text-foreground-strong"
+                >
+                  {confirmation.receiptReference}
+                </span>
+              </p>
+            )}
             <div className="flex justify-center">
               <Button
                 type="button"
@@ -135,6 +161,11 @@ export function ConfirmationStep({
           <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
             <span className="text-foreground-muted">{l.paymentStatus}</span>
             <Badge variant="success">{l.paid}</Badge>
+            {cardSummary && (
+              <span dir="ltr" className="font-mono text-foreground-muted">
+                {cardSummary}
+              </span>
+            )}
             <span className="text-foreground-muted">
               {l.confirmedAt}{" "}
               <bdi className="text-foreground">
@@ -148,6 +179,17 @@ export function ConfirmationStep({
               {l.confirmedSummary}
             </h3>
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              {confirmation.scope === "corporate" &&
+                confirmation.organizationName && (
+                  <div className="min-w-0">
+                    <dt className="text-foreground-muted">
+                      {l.organizationLabel}
+                    </dt>
+                    <dd className="wrap-anywhere">
+                      <bdi>{confirmation.organizationName}</bdi>
+                    </dd>
+                  </div>
+                )}
               {packageLabel && (
                 <div className="min-w-0">
                   <dt className="text-foreground-muted">{l.packageSelected}</dt>
@@ -181,7 +223,7 @@ export function ConfirmationStep({
               <div className="min-w-0">
                 <dt className="text-foreground-muted">{l.quotedAmount}</dt>
                 <dd className="wrap-anywhere font-semibold text-brand-primary">
-                  <bdi>{formatIllustrativeUsd(quote.amount, locale)}</bdi>{" "}
+                  <bdi>{formattedTotal}</bdi>{" "}
                   <span className="text-xs font-normal text-foreground-muted">
                     (
                     {quote.pricingKind === "fixedPackage"
@@ -250,6 +292,22 @@ export function ConfirmationStep({
             <Button type="button" size="lg" onClick={onNewBooking}>
               {l.newBooking}
             </Button>
+            {signedIn && (
+              <Link
+                href={
+                  confirmation.scope === "corporate"
+                    ? "/dashboard/trips"
+                    : "/account/bookings"
+                }
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                )}
+              >
+                {confirmation.scope === "corporate"
+                  ? l.viewCorporateTrips
+                  : l.viewAccountBookings}
+              </Link>
+            )}
             <Link
               href="/"
               className={cn(buttonVariants({ variant: "outline", size: "lg" }))}

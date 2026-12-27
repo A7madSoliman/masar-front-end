@@ -9,7 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
-import { formatIllustrativeUsd } from "../model/format";
+import { mapBookingErrorCode } from "../model/booking-api-adapter";
+import { formatIllustrativeUsd, formatUsdFromCents } from "../model/format";
 import type { Timing, VehicleQuote, VehicleSelection } from "../model/journey";
 import type {
   SimulatedVehicleClass,
@@ -80,7 +81,11 @@ export function VehicleSelectionStep({
       <div className="space-y-4">
         <Alert variant="danger">
           <p className="font-semibold">{labels.errorTitle}</p>
-          <p className="mt-1">{labels.errorBody}</p>
+          <p className="mt-1">
+            {result.errorCode
+              ? mapBookingErrorCode(result.errorCode, labels)
+              : labels.errorBody}
+          </p>
         </Alert>
         <div className="flex flex-wrap gap-3">
           <Button type="button" onClick={onRetry}>
@@ -121,6 +126,11 @@ export function VehicleSelectionStep({
       selection?.kind === "model" && selection.classId === item.id;
     const isCardActive = classSelected || anyModelSelected;
     const disabled = !item.available || !item.eligibleForCapacity;
+    const classLabel = item.localizedName ?? labels.classes[item.id];
+    const formattedClassFare =
+      item.fareCents !== undefined
+        ? formatUsdFromCents(item.fareCents, locale)
+        : formatIllustrativeUsd(item.amount, locale);
 
     return (
       <article
@@ -140,7 +150,7 @@ export function VehicleSelectionStep({
             <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-[var(--radius-sm)] border border-border-gold/70 bg-surface-subtle sm:h-24 sm:w-36">
               <Image
                 src={item.imageSrc}
-                alt={labels.classes[item.id]}
+                alt={classLabel}
                 fill
                 sizes="(max-width: 640px) 112px, 144px"
                 className="object-cover"
@@ -149,11 +159,19 @@ export function VehicleSelectionStep({
             <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-semibold text-foreground-strong">
-                  {labels.classes[item.id]}
+                  {classLabel}
                 </h3>
                 <Badge variant={disabled ? "neutral" : "brand"}>
                   {disabled ? labels.capacityExceeded : labels.available}
                 </Badge>
+                {!disabled && item.availableUnits !== undefined && (
+                  <Badge variant="neutral">
+                    {labels.availableUnits.replace(
+                      "{count}",
+                      String(item.availableUnits),
+                    )}
+                  </Badge>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
@@ -170,7 +188,7 @@ export function VehicleSelectionStep({
                 </Badge>
               </div>
               <p className="text-xl font-semibold text-brand-primary">
-                <bdi>{formatIllustrativeUsd(item.amount, locale)}</bdi>
+                <bdi>{formattedClassFare}</bdi>
               </p>
             </div>
           </div>
@@ -186,7 +204,11 @@ export function VehicleSelectionStep({
                   selection: { kind: "class", classId: item.id },
                   quote: {
                     classId: item.id,
+                    className: classLabel,
                     amount: item.amount,
+                    ...(item.fareCents !== undefined
+                      ? { fareCents: item.fareCents }
+                      : {}),
                     currency: item.currency,
                     pricingKind: item.pricingKind,
                   },
@@ -211,6 +233,10 @@ export function VehicleSelectionStep({
                   selection?.kind === "model" &&
                   selection.classId === item.id &&
                   selection.modelId === model.id;
+                const formattedModelFare =
+                  model.fareCents !== undefined
+                    ? formatUsdFromCents(model.fareCents, locale)
+                    : formatIllustrativeUsd(model.amount, locale);
                 return (
                   <Button
                     key={model.id}
@@ -229,9 +255,13 @@ export function VehicleSelectionStep({
                         },
                         quote: {
                           classId: item.id,
+                          className: classLabel,
                           modelId: model.id,
                           modelName: model.name,
                           amount: model.amount,
+                          ...(model.fareCents !== undefined
+                            ? { fareCents: model.fareCents }
+                            : {}),
                           currency: item.currency,
                           pricingKind: item.pricingKind,
                         },
@@ -240,8 +270,7 @@ export function VehicleSelectionStep({
                       })
                     }
                   >
-                    <bdi>{model.name}</bdi> ·{" "}
-                    <bdi>{formatIllustrativeUsd(model.amount, locale)}</bdi>
+                    <bdi>{model.name}</bdi> · <bdi>{formattedModelFare}</bdi>
                   </Button>
                 );
               })}

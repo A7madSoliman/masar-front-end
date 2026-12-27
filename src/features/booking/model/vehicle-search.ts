@@ -12,9 +12,11 @@ export type VehicleSelection =
 
 export interface VehicleQuote {
   classId: VehicleClassId;
+  className?: string;
   modelId?: string;
   modelName?: string;
   amount: number;
+  fareCents?: number;
   currency: "USD";
   pricingKind: PricingKind;
 }
@@ -25,6 +27,8 @@ export interface SimulatedVehicleModel {
   available: boolean;
   /** Illustrative total amount in USD for this specific model. */
   amount: number;
+  /** Authoritative server-calculated fare in integer USD cents. */
+  fareCents?: number;
 }
 
 export interface SimulatedVehicleClass {
@@ -33,9 +37,13 @@ export interface SimulatedVehicleClass {
   maxPassengers: number;
   maxLuggage: number;
   available: boolean;
+  availableUnits?: number;
   eligibleForCapacity: boolean;
+  localizedName?: string;
   /** Illustrative total amount in USD for class-level assignment. */
   amount: number;
+  /** Authoritative server-calculated fare in integer USD cents. */
+  fareCents?: number;
   currency: "USD";
   pricingKind: PricingKind;
   /** Specific models are only selectable for scheduled trips. */
@@ -69,6 +77,7 @@ export type VehicleSearchResult =
   | {
       status: "error";
       code: "SERVICE_UNAVAILABLE";
+      errorCode?: string;
     };
 
 export type VehicleSearchService = (

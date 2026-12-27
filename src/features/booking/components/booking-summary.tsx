@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
-import { formatIllustrativeUsd } from "../model/format";
+import { formatIllustrativeUsd, formatUsdFromCents } from "../model/format";
 import type { PackageId } from "../model/handoff";
 import {
   activeFields,
@@ -75,7 +75,11 @@ export function BookingSummary({
         <div className="min-w-0 border-t border-border pt-3">
           <dt className="text-foreground-muted">{labels.quotedAmount}</dt>
           <dd className="wrap-anywhere font-semibold text-brand-primary">
-            <bdi>{formatIllustrativeUsd(quote.amount, locale)}</bdi>{" "}
+            <bdi>
+              {quote.fareCents !== undefined
+                ? formatUsdFromCents(quote.fareCents, locale)
+                : formatIllustrativeUsd(quote.amount, locale)}
+            </bdi>{" "}
             <span className="text-xs font-normal text-foreground-muted">
               (
               {quote.pricingKind === "fixedPackage"
@@ -112,7 +116,9 @@ export function MobileSummaryBar({
 }) {
   const [open, setOpen] = useState(false);
   const price = quote
-    ? formatIllustrativeUsd(quote.amount, locale)
+    ? quote.fareCents !== undefined
+      ? formatUsdFromCents(quote.fareCents, locale)
+      : formatIllustrativeUsd(quote.amount, locale)
     : labels.pricePending;
 
   return (

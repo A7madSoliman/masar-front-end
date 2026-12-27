@@ -10,7 +10,8 @@ import {
   formatBookingDate,
   formatBookingTime,
 } from "@/lib/format-booking-datetime";
-import { formatIllustrativeUsd } from "../model/format";
+import { mapBookingErrorCode } from "../model/booking-api-adapter";
+import { formatIllustrativeUsd, formatUsdFromCents } from "../model/format";
 import type { PackageId } from "../model/handoff";
 import type { Details } from "../model/identity";
 import {
@@ -159,7 +160,11 @@ export function ReviewStep({
       <div className="space-y-4">
         <Alert variant="danger">
           <AlertTitle>{l.reviewErrorTitle}</AlertTitle>
-          <AlertDescription>{l.reviewErrorBody}</AlertDescription>
+          <AlertDescription>
+            {revalidation.errorCode
+              ? mapBookingErrorCode(revalidation.errorCode, l)
+              : l.reviewErrorBody}
+          </AlertDescription>
         </Alert>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" variant="outline" onClick={onBack}>
@@ -189,10 +194,15 @@ export function ReviewStep({
             <dt className="text-foreground-muted">{l.previousTotal}</dt>
             <dd className="mt-1 text-base text-foreground-muted">
               <bdi>
-                {formatIllustrativeUsd(
-                  revalidation.previousQuote.amount,
-                  locale,
-                )}
+                {revalidation.previousQuote.fareCents !== undefined
+                  ? formatUsdFromCents(
+                      revalidation.previousQuote.fareCents,
+                      locale,
+                    )
+                  : formatIllustrativeUsd(
+                      revalidation.previousQuote.amount,
+                      locale,
+                    )}
               </bdi>
             </dd>
           </dl>
@@ -222,10 +232,15 @@ export function ReviewStep({
               )}
             >
               <bdi>
-                {formatIllustrativeUsd(
-                  revalidation.updatedQuote.amount,
-                  locale,
-                )}
+                {revalidation.updatedQuote.fareCents !== undefined
+                  ? formatUsdFromCents(
+                      revalidation.updatedQuote.fareCents,
+                      locale,
+                    )
+                  : formatIllustrativeUsd(
+                      revalidation.updatedQuote.amount,
+                      locale,
+                    )}
               </bdi>
             </dd>
           </dl>
@@ -345,7 +360,11 @@ export function ReviewStep({
             <div className="min-w-0">
               <dt className="text-foreground-muted">{l.quotedAmount}</dt>
               <dd className="wrap-anywhere font-semibold text-brand-primary">
-                <bdi>{formatIllustrativeUsd(quote.amount, locale)}</bdi>{" "}
+                <bdi>
+                  {quote.fareCents !== undefined
+                    ? formatUsdFromCents(quote.fareCents, locale)
+                    : formatIllustrativeUsd(quote.amount, locale)}
+                </bdi>{" "}
                 <span className="text-xs font-normal text-foreground-muted">
                   (
                   {quote.pricingKind === "fixedPackage"

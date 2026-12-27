@@ -48,11 +48,13 @@ export interface BookingSelectionInput {
 /** Future `POST /api/bookings/revalidate` request body. Read-only. */
 export type RevalidateBookingInput = BookingSelectionInput;
 
-/** Future `POST /api/bookings/holds` request body. */
+/** `POST /api/v1/booking/holds` input model. */
 export interface CreateBookingHoldInput extends BookingSelectionInput {
   access?: Access;
   details: Details;
   expectedTotal: number;
+  scope?: "personal" | "corporate";
+  organizationId?: string | null;
 }
 
 export type RevalidationResult =
@@ -63,40 +65,56 @@ export type RevalidationResult =
       updatedQuote: VehicleQuote;
     }
   | { status: "unavailable" }
-  | { status: "error" };
+  | { status: "error"; errorCode?: string };
 
 export interface BookingHold {
   readonly holdId: string;
   readonly quote: VehicleQuote;
-  /** Epoch milliseconds derived from the simulated service clock. */
+  /** Epoch milliseconds derived from the server or simulated clock. */
   readonly expiresAt: number;
+  readonly guestHoldToken?: string | null;
+  readonly quotedFareCents?: number;
+  readonly scope?: "personal" | "corporate";
+  readonly organizationId?: string | null;
 }
 
 export type SimulatedPaymentOutcome = "success" | "failure" | "cancellation";
 
-/** Future `POST /api/bookings/holds/:holdId/pay` request body. */
+/** `POST /api/v1/booking/payments` input model. */
 export interface SubmitSimulatedPaymentInput {
   holdId: string;
   idempotencyKey: string;
   outcome: SimulatedPaymentOutcome;
+  guestHoldToken?: string | null;
+  paymentMethod?: {
+    type: "card";
+    brand?: "visa" | "mastercard" | "amex" | "card";
+    last4?: string;
+  };
 }
 
 export interface ConfirmedBooking {
   readonly bookingReference: string;
+  readonly receiptReference?: string;
   readonly confirmedAt: string;
   readonly trip: Readonly<Trip>;
   readonly packageId?: PackageId;
   readonly vehicle: Readonly<VehicleSelection>;
   readonly passenger: Readonly<Details>;
   readonly quote: Readonly<VehicleQuote>;
+  readonly fareCents?: number;
+  readonly scope?: "personal" | "corporate";
+  readonly organizationName?: string | null;
+  readonly cardBrand?: string | null;
+  readonly cardLast4?: string | null;
   readonly access?: Readonly<Access>;
   readonly paymentStatus: "paid";
 }
 
 export type SimulatedPaymentResult =
   | { status: "paid"; booking: ConfirmedBooking }
-  | { status: "failed" }
-  | { status: "cancelled" }
+  | { status: "failed"; errorCode?: string; isNetworkError?: boolean }
+  | { status: "cancelled"; errorCode?: string }
   | { status: "expired" };
 
 export class BookingHoldRejectedError extends Error {
@@ -123,6 +141,12 @@ export type SubmitSimulatedPaymentService = (
   input: SubmitSimulatedPaymentInput,
   options?: CheckoutSimulationOptions,
 ) => Promise<SimulatedPaymentResult>;
+
+export type ReleaseBookingHoldService = (
+  holdId: string,
+  guestHoldToken?: string | null,
+  options?: { keepalive?: boolean },
+) => Promise<void> | void;
 
 function delay(ms: number): Promise<void> {
   return ms > 0

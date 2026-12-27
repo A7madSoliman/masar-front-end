@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { BookingSummary, MobileSummaryBar } from "./booking-summary";
-import type { AuthLabels } from "@/features/auth";
+import { useOptionalAuthSession, type AuthLabels } from "@/features/auth";
 import { Gateway } from "./gateway";
 import { PassengerDetails } from "./passenger-details";
 import { ReviewStep } from "./review-step";
@@ -34,6 +34,14 @@ import { Input } from "@/components/ui/input";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
+import {
+  createBookingHoldLive,
+  mapBookingErrorCode,
+  releaseBookingHoldLive,
+  revalidateBookingLive,
+  searchBookingVehiclesLive,
+  submitBookingPaymentLive,
+} from "../model/booking-api-adapter";
 import { consumeBookingHandoff, type PackageId } from "../model/handoff";
 import {
   activeFields,
@@ -46,18 +54,15 @@ import {
 } from "../model/journey";
 import {
   BookingHoldRejectedError,
-  createBookingHold,
-  revalidateBookingQuote,
-  releaseSimulatedHold,
-  submitSimulatedPayment,
   type CreateBookingHoldService,
+  type ReleaseBookingHoldService,
   type RevalidateBookingService,
   type SimulatedPaymentOutcome,
+  type SubmitSimulatedPaymentInput,
   type SubmitSimulatedPaymentService,
 } from "../model/checkout";
 import {
   buildVehicleSearchQuery,
-  searchSimulatedVehicles,
   type VehicleSearchResult,
   type VehicleSearchService,
 } from "../model/vehicle-search";
@@ -103,7 +108,7 @@ export function BookingJourney({
   labels,
   locale = "en",
   packageLabels,
-  searchVehicles = searchSimulatedVehicles,
+  searchVehicles,
   services = {},
 }: {
   authLabels: AuthLabels;
@@ -114,17 +119,29 @@ export function BookingJourney({
   services?: {
     revalidate?: RevalidateBookingService;
     createHold?: CreateBookingHoldService;
+    releaseHold?: ReleaseBookingHoldService;
     pay?: SubmitSimulatedPaymentService;
   };
 }) {
+  const session = useOptionalAuthSession();
   const [
-    { step, draft, revalidation, hold, payment, confirmation, corporate },
+    {
+      step,
+      draft,
+      revalidation,
+      hold,
+      payment,
+      paymentErrorCode,
+      confirmation,
+      corporate,
+    },
     dispatchState,
   ] = useReducer(journeyReducer, initialJourney);
   const { trip, packageId, vehicle, quote, details, access } = draft;
-  const revalidateService = services.revalidate ?? revalidateBookingQuote;
-  const createHoldService = services.createHold ?? createBookingHold;
-  const payService = services.pay ?? submitSimulatedPayment;
+  const revalidateService = services.revalidate ?? revalidateBookingLive;
+  const createHoldService = services.createHold ?? createBookingHoldLive;
+  const releaseHoldService = services.releaseHold ?? releaseBookingHoldLive;
+  const payService = services.pay ?? submitBookingPaymentLive;
   const [attempted, setAttempted] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchResult, setSearchResult] = useState<VehicleSearchResult | null>(
@@ -135,13 +152,28 @@ export function BookingJourney({
   const searchRequestId = useRef(0);
   const revalidationRequestId = useRef(0);
   const paymentInFlight = useRef(false);
-  const activeHoldIdRef = useRef<string | null>(null);
+  const activeHoldRef = useRef<{
+    holdId: string;
+    guestHoldToken?: string | null;
+  } | null>(null);
+  const pendingIdempotencyRef = useRef<{
+    holdId: string;
+    key: string;
+  } | null>(null);
+  const releaseHoldServiceRef = useRef(releaseHoldService);
+
+  useEffect(() => {
+    releaseHoldServiceRef.current = releaseHoldService;
+  }, [releaseHoldService]);
 
   const releaseActiveHold = useCallback(() => {
-    const holdId = activeHoldIdRef.current;
-    if (!holdId) return;
-    releaseSimulatedHold(holdId);
-    activeHoldIdRef.current = null;
+    const current = activeHoldRef.current;
+    if (!current) return;
+    activeHoldRef.current = null;
+    pendingIdempotencyRef.current = null;
+    void releaseHoldServiceRef.current(current.holdId, current.guestHoldToken, {
+      keepalive: true,
+    });
   }, []);
 
   const dispatch = useCallback(
@@ -152,7 +184,7 @@ export function BookingJourney({
       ) {
         return;
       }
-      if (activeHoldIdRef.current) {
+      if (activeHoldRef.current) {
         const shouldRelease =
           action.type === "edit" ||
           action.type === "editTrip" ||
@@ -162,6 +194,7 @@ export function BookingJourney({
           action.type === "details" ||
           action.type === "clearPackage" ||
           action.type === "changeVehicle" ||
+          action.type === "setCorporateContext" ||
           action.type === "newBooking" ||
           action.type === "hydrate" ||
           (action.type === "back" &&
@@ -175,16 +208,40 @@ export function BookingJourney({
   );
 
   useEffect(() => {
-    activeHoldIdRef.current = hold?.status === "active" ? hold.holdId : null;
+    activeHoldRef.current =
+      hold?.status === "active"
+        ? { holdId: hold.holdId, guestHoldToken: hold.guestHoldToken }
+        : null;
   }, [hold]);
 
   useEffect(
     () => () => {
-      const holdId = activeHoldIdRef.current;
-      if (holdId) releaseSimulatedHold(holdId);
+      const current = activeHoldRef.current;
+      if (current) {
+        void releaseHoldServiceRef.current(
+          current.holdId,
+          current.guestHoldToken,
+          { keepalive: true },
+        );
+      }
     },
     [],
   );
+
+  // Hydrate authenticated Single Identity session into the booking draft without clobbering edits.
+  useEffect(() => {
+    if (session?.status !== "authenticated" || !session.user) return;
+    if (step === "confirmation") return;
+    dispatchState({
+      type: "syncSessionAccess",
+      access: {
+        kind: "customer",
+        email: session.user.email,
+        fullName: session.user.fullName,
+        phone: session.user.phone,
+      },
+    });
+  }, [session?.status, session?.user, step]);
 
   const hydrated = useSyncExternalStore(
     subscribe,
@@ -213,18 +270,24 @@ export function BookingJourney({
     setSearchResult(null);
     const query = buildVehicleSearchQuery(trip, packageId);
     try {
-      const result = await searchVehicles(query);
+      const result = searchVehicles
+        ? await searchVehicles(query)
+        : await searchBookingVehiclesLive(query, locale);
       if (searchRequestId.current === requestId) {
         setSearchResult(result);
         setSearchLoading(false);
       }
     } catch {
       if (searchRequestId.current === requestId) {
-        setSearchResult({ status: "error", code: "SERVICE_UNAVAILABLE" });
+        setSearchResult({
+          status: "error",
+          code: "SERVICE_UNAVAILABLE",
+          errorCode: "NETWORK_ERROR",
+        });
         setSearchLoading(false);
       }
     }
-  }, [packageId, searchVehicles, trip]);
+  }, [locale, packageId, searchVehicles, trip]);
 
   // Proactive read-only revalidation on entering review or retrying after an error.
   useEffect(() => {
@@ -248,7 +311,7 @@ export function BookingJourney({
         if (!active || revalidationRequestId.current !== requestId) return;
         dispatchState({
           type: "revalidateResult",
-          result: { status: "error" },
+          result: { status: "error", errorCode: "NETWORK_ERROR" },
         });
       });
     return () => {
@@ -290,7 +353,10 @@ export function BookingJourney({
         details,
         ...(access ? { access } : {}),
         expectedTotal: revalidatedQuote.amount,
+        scope: corporate ? "corporate" : "personal",
+        organizationId: corporate ? corporate.organizationId : null,
       });
+      pendingIdempotencyRef.current = null;
       action = { type: "holdCreated", hold: newHold };
     } catch (error) {
       action = {
@@ -298,7 +364,7 @@ export function BookingJourney({
         result:
           error instanceof BookingHoldRejectedError
             ? error.result
-            : { status: "error" },
+            : { status: "error", errorCode: "NETWORK_ERROR" },
       };
     }
     setHoldCreating(false);
@@ -319,7 +385,10 @@ export function BookingJourney({
         details,
         ...(access ? { access } : {}),
         expectedTotal: quote.amount,
+        scope: corporate ? "corporate" : "personal",
+        organizationId: corporate ? corporate.organizationId : null,
       });
+      pendingIdempotencyRef.current = null;
       action = { type: "holdCreated", hold: newHold };
     } catch (error) {
       action = {
@@ -327,39 +396,76 @@ export function BookingJourney({
         result:
           error instanceof BookingHoldRejectedError
             ? error.result
-            : { status: "error" },
+            : { status: "error", errorCode: "NETWORK_ERROR" },
       };
     }
     setRenewingHold(false);
     dispatch(action);
   }
 
-  async function handlePay(outcome: SimulatedPaymentOutcome) {
+  function resolveCheckoutIdempotencyKey(holdId: string): string {
+    if (pendingIdempotencyRef.current?.holdId === holdId) {
+      return pendingIdempotencyRef.current.key;
+    }
+    const key = nextIdempotencyKey();
+    pendingIdempotencyRef.current = { holdId, key };
+    return key;
+  }
+
+  async function handlePay(
+    outcome: SimulatedPaymentOutcome,
+    paymentMethod?: SubmitSimulatedPaymentInput["paymentMethod"],
+  ) {
     if (paymentInFlight.current || payment === "processing") return;
     if (!hold || hold.status !== "active") return;
     paymentInFlight.current = true;
     dispatch({ type: "paymentStart" });
-    const idempotencyKey = nextIdempotencyKey();
+    const idempotencyKey = resolveCheckoutIdempotencyKey(hold.holdId);
     let action: Action;
     try {
       const result = await payService({
         holdId: hold.holdId,
         idempotencyKey,
         outcome,
+        guestHoldToken: hold.guestHoldToken,
+        paymentMethod,
       });
       paymentInFlight.current = false;
       if (result.status === "paid") {
-        action = { type: "paymentConfirmed", confirmation: result.booking };
+        pendingIdempotencyRef.current = null;
+        action = {
+          type: "paymentConfirmed",
+          confirmation: {
+            ...result.booking,
+            trip: {
+              ...result.booking.trip,
+              passengers: trip.passengers,
+              luggage: trip.luggage,
+            },
+          },
+        };
       } else if (result.status === "failed") {
-        action = { type: "paymentFailed" };
+        if (!result.isNetworkError) {
+          pendingIdempotencyRef.current = null;
+        }
+        action = {
+          type: "paymentFailed",
+          errorCode: result.errorCode,
+        };
       } else if (result.status === "cancelled") {
-        action = { type: "paymentCancelled" };
+        pendingIdempotencyRef.current = null;
+        action = {
+          type: "paymentCancelled",
+          errorCode: result.errorCode,
+        };
       } else {
+        pendingIdempotencyRef.current = null;
         action = { type: "paymentExpired" };
       }
     } catch {
       paymentInFlight.current = false;
-      action = { type: "paymentFailed" };
+      // Preserve pendingIdempotencyRef on unexpected/network error so retries reuse the same key safely.
+      action = { type: "paymentFailed", errorCode: "NETWORK_ERROR" };
     }
     dispatch(action);
   }
@@ -632,8 +738,15 @@ export function BookingJourney({
           labels={labels}
           hold={hold}
           payment={payment}
+          errorMessage={
+            paymentErrorCode
+              ? mapBookingErrorCode(paymentErrorCode, labels)
+              : null
+          }
           renewing={renewingHold}
-          onPay={(outcome) => void handlePay(outcome)}
+          onPay={(outcome, paymentMethod) =>
+            void handlePay(outcome, paymentMethod)
+          }
           onExpireNow={() => dispatch({ type: "holdExpired" })}
           onRenew={() => void handleRenewHold()}
           onBack={() => dispatch({ type: "back" })}
@@ -737,6 +850,69 @@ export function BookingJourney({
           })}
         </ol>
       </div>
+
+      {session?.status === "authenticated" &&
+        session.memberships.length > 0 &&
+        step !== "confirmation" && (
+          <div
+            data-booking-scope-switcher
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border-gold bg-surface-elevated p-3 text-sm"
+          >
+            <div className="space-y-0.5">
+              <p className="font-medium text-foreground-strong">
+                {labels.bookingScopeLabel}
+              </p>
+              {session.user && (
+                <p className="text-xs text-foreground-muted">
+                  {labels.signedInAs.replace("{email}", session.user.email)}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                shape="pill"
+                variant={!corporate ? "primary" : "outline"}
+                aria-pressed={!corporate}
+                disabled={payment === "processing" || holdCreating}
+                onClick={() =>
+                  dispatch({ type: "setCorporateContext", corporate: null })
+                }
+              >
+                {labels.personalScope}
+              </Button>
+              {session.memberships.map((membership) => {
+                const isSelected =
+                  corporate?.organizationId === membership.organizationId;
+                return (
+                  <Button
+                    key={membership.memberId}
+                    type="button"
+                    size="sm"
+                    shape="pill"
+                    variant={isSelected ? "primary" : "outline"}
+                    aria-pressed={isSelected}
+                    disabled={payment === "processing" || holdCreating}
+                    onClick={() =>
+                      dispatch({
+                        type: "setCorporateContext",
+                        corporate: {
+                          organizationId: membership.organizationId,
+                          organizationName: membership.organizationName,
+                        },
+                      })
+                    }
+                  >
+                    {session.memberships.length > 1
+                      ? `${labels.corporateScope}: ${membership.organizationName}`
+                      : labels.corporateScope}
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
       {corporate && step !== "confirmation" && (
         <div

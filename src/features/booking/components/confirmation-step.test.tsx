@@ -163,4 +163,48 @@ describe("ConfirmationStep", () => {
     const home = screen.getByRole("link", { name: l.returnHome });
     expect(home).toHaveAttribute("href", "/");
   });
+
+  it("displays receipt reference, safe card summary, corporate org, and authenticated account/dashboard links", () => {
+    const { rerender } = render(
+      <ConfirmationStep
+        labels={l}
+        locale="en"
+        isAuthenticated
+        confirmation={{
+          ...confirmation,
+          receiptReference: "RCP-202612-0007",
+          fareCents: 14550,
+          cardBrand: "visa",
+          cardLast4: "4242",
+          scope: "personal",
+        }}
+        onNewBooking={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("RCP-202612-0007")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByText("VISA •••• 4242")).toBeVisible();
+    expect(screen.getByText("$145.50")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: l.viewAccountBookings }),
+    ).toHaveAttribute("href", "/account/bookings");
+
+    rerender(
+      <ConfirmationStep
+        labels={l}
+        locale="en"
+        isAuthenticated
+        confirmation={{
+          ...confirmation,
+          receiptReference: "RCP-202612-0008",
+          scope: "corporate",
+          organizationName: "Nukhba Executive Group",
+        }}
+        onNewBooking={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Nukhba Executive Group")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: l.viewCorporateTrips }),
+    ).toHaveAttribute("href", "/dashboard/trips");
+  });
 });

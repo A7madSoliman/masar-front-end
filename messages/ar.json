@@ -542,7 +542,34 @@
         "guestCheckoutActive": "أنت تُكمل الحجز كضيف.",
         "switchToSignIn": "تسجيل الدخول بدلاً من ذلك",
         "edit": "تعديل",
-        "simulationControls": "عناصر تحكم المحاكاة"
+        "simulationControls": "عناصر تحكم المحاكاة",
+        "receiptReference": "رقم الإيصال",
+        "availableUnits": "{count} متاح",
+        "bookingScopeLabel": "نطاق الحجز",
+        "personalScope": "شخصي",
+        "corporateScope": "مؤسسي",
+        "organizationLabel": "المؤسسة",
+        "signedInAs": "مسجّل الدخول بحساب {email}",
+        "cardDetailsTitle": "بيانات البطاقة (بيئة تجريبية)",
+        "cardBrandLabel": "نوع البطاقة",
+        "cardLast4Label": "آخر 4 أرقام",
+        "cardLast4Hint": "أدخل 4 أرقام فقط — لا تدخل رقم بطاقة حقيقيًا أو رمز CVV.",
+        "viewAccountBookings": "عرض حجوزاتي",
+        "viewCorporateTrips": "عرض رحلات المؤسسة",
+        "holdIdLabel": "معرّف الحجز المؤقت",
+        "errors": {
+          "holdExpired": "انتهت صلاحية هذا الحجز المؤقت. أعد التحقق من التوافر وأنشئ حجزًا مؤقتًا جديدًا للمتابعة.",
+          "paymentFailed": "تم رفض عملية الدفع. ما زال حجزك المؤقت نشطًا، لذا يمكنك المحاولة مجددًا.",
+          "paymentCancelled": "تم إلغاء عملية الدفع. ما زال حجزك المؤقت نشطًا، لذا يمكنك المحاولة مجددًا.",
+          "corporateMembershipRequired": "تتطلب هذه العملية عضوية مؤسسية نشطة في هذه المؤسسة.",
+          "holdForbidden": "ليست لديك صلاحية للوصول إلى هذا الحجز المؤقت.",
+          "holdAlreadyConsumed": "تم استخدام هذا الحجز المؤقت بالفعل لرحلة مؤكدة.",
+          "idempotencyConflict": "تعارض طلب الدفع مع محاولة سابقة. ابدأ محاولة دفع جديدة.",
+          "modelNotAllowed": "اختيار طراز محدد متاح للرحلات المجدولة فقط.",
+          "rateLimited": "عدد كبير من الطلبات. يرجى الانتظار قليلًا والمحاولة مجددًا.",
+          "networkError": "تعذّر الاتصال بخدمة الحجز. تحقق من اتصالك وأعد المحاولة.",
+          "generic": "حدث خطأ غير متوقع. يرجى المحاولة مجددًا."
+        }
       }
     }
   },

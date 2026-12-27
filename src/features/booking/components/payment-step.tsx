@@ -1,17 +1,27 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Timer } from "lucide-react";
+import { AlertTriangle, CreditCard, Timer } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import type { SafeCardBrand } from "@/lib/api/booking";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 import {
   SIMULATED_LOW_TIME_WARNING_MS,
   type SimulatedPaymentOutcome,
+  type SubmitSimulatedPaymentInput,
 } from "../model/checkout";
 import type { JourneyHold, PaymentStatus } from "../model/journey";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
+
+const CARD_BRANDS: { value: SafeCardBrand; label: string }[] = [
+  { value: "visa", label: "Visa" },
+  { value: "mastercard", label: "Mastercard" },
+  { value: "amex", label: "Amex" },
+];
 
 function formatRemaining(remainingMs: number) {
   const totalSeconds = Math.ceil(Math.max(0, remainingMs) / 1000);
@@ -26,6 +36,7 @@ export function PaymentStep({
   labels: l,
   hold,
   payment,
+  errorMessage,
   renewing,
   onPay,
   onExpireNow,
@@ -35,13 +46,19 @@ export function PaymentStep({
   labels: Labels;
   hold: JourneyHold;
   payment: PaymentStatus;
+  errorMessage?: string | null;
   renewing: boolean;
-  onPay: (outcome: SimulatedPaymentOutcome) => void;
+  onPay: (
+    outcome: SimulatedPaymentOutcome,
+    paymentMethod?: SubmitSimulatedPaymentInput["paymentMethod"],
+  ) => void;
   onExpireNow: () => void;
   onRenew: () => void;
   onBack: () => void;
 }) {
   const [outcome, setOutcome] = useState<SimulatedPaymentOutcome>("success");
+  const [cardBrand, setCardBrand] = useState<SafeCardBrand>("visa");
+  const [cardLast4, setCardLast4] = useState("4242");
   const [now, setNow] = useState(() => Date.now());
   const processing = payment === "processing";
   const expired = hold.status === "expired";
@@ -76,6 +93,15 @@ export function PaymentStep({
     { value: "cancellation", label: l.paymentCancellationOption },
   ];
   const warmHeader = lowTime || expired;
+
+  function buildPaymentMethod(): SubmitSimulatedPaymentInput["paymentMethod"] {
+    const cleaned = cardLast4.replace(/\D/g, "").slice(0, 4);
+    return {
+      type: "card",
+      brand: cardBrand,
+      ...(cleaned.length === 4 ? { last4: cleaned } : {}),
+    };
+  }
 
   return (
     <div className="space-y-5">
@@ -134,6 +160,63 @@ export function PaymentStep({
           <AlertDescription>{l.simulationCheckoutNotice}</AlertDescription>
         </Alert>
 
+        <fieldset
+          disabled={controlsDisabled}
+          className="space-y-3 rounded-[var(--radius-sm)] border border-border bg-surface p-3.5"
+        >
+          <legend className="flex items-center gap-2 px-1 text-sm font-medium text-foreground-strong">
+            <CreditCard
+              aria-hidden="true"
+              className="size-4 text-brand-primary"
+            />
+            {l.cardDetailsTitle}
+          </legend>
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-foreground-muted">
+              {l.cardBrandLabel}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {CARD_BRANDS.map((option) => (
+                <Button
+                  key={option.value}
+                  type="button"
+                  size="sm"
+                  shape="pill"
+                  variant={cardBrand === option.value ? "primary" : "outline"}
+                  aria-pressed={cardBrand === option.value}
+                  disabled={controlsDisabled}
+                  onClick={() => setCardBrand(option.value)}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="max-w-xs">
+            <FormField
+              id="card-last4"
+              label={l.cardLast4Label}
+              hint={l.cardLast4Hint}
+            >
+              <Input
+                {...getFieldA11yProps("card-last4", { hint: l.cardLast4Hint })}
+                surface="dark"
+                type="text"
+                inputMode="numeric"
+                dir="ltr"
+                maxLength={4}
+                autoComplete="off"
+                value={cardLast4}
+                onChange={(event) =>
+                  setCardLast4(
+                    event.target.value.replace(/\D/g, "").slice(0, 4),
+                  )
+                }
+              />
+            </FormField>
+          </div>
+        </fieldset>
+
         {lowTime && (
           <Alert variant="warning" role="status">
             <AlertDescription>{l.lowTimeWarning}</AlertDescription>
@@ -157,14 +240,18 @@ export function PaymentStep({
         {payment === "failed" && (
           <Alert variant="danger">
             <AlertTitle>{l.paymentFailedTitle}</AlertTitle>
-            <AlertDescription>{l.paymentFailedBody}</AlertDescription>
+            <AlertDescription>
+              {errorMessage || l.paymentFailedBody}
+            </AlertDescription>
           </Alert>
         )}
 
         {payment === "cancelled" && (
           <Alert variant="warning">
             <AlertTitle>{l.paymentCancelledTitle}</AlertTitle>
-            <AlertDescription>{l.paymentCancelledBody}</AlertDescription>
+            <AlertDescription>
+              {errorMessage || l.paymentCancelledBody}
+            </AlertDescription>
           </Alert>
         )}
 
@@ -193,7 +280,7 @@ export function PaymentStep({
             disabled={payDisabled}
             loading={processing}
             loadingLabel={l.paymentProcessingTitle}
-            onClick={() => onPay(outcome)}
+            onClick={() => onPay(outcome, buildPaymentMethod())}
           >
             {payment === "failed" || payment === "cancelled"
               ? l.retryPayment

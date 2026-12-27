@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import type { ReactNode } from "react";
+import type * as NavigationModule from "@/lib/i18n/navigation";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
@@ -10,6 +12,25 @@ import {
   evaluateSimulatedVehicleSearch,
   type VehicleSearchService,
 } from "../model/vehicle-search";
+
+vi.mock("@/lib/i18n/navigation", async (importOriginal) => {
+  const actual = await importOriginal<typeof NavigationModule>();
+  return {
+    ...actual,
+    Link: ({
+      href,
+      children,
+      ...rest
+    }: {
+      href: string;
+      children: ReactNode;
+    }) => (
+      <a href={href} {...rest}>
+        {children}
+      </a>
+    ),
+  };
+});
 
 const instantSearch: VehicleSearchService = async (query) =>
   evaluateSimulatedVehicleSearch(query);
@@ -421,5 +442,216 @@ describe("BookingJourney", () => {
       ),
     ).toBeVisible();
     expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("releases an active hold when navigating back from payment and rotates idempotency key after 402 decline", async () => {
+    const revalidate: RevalidateBookingService = async (input) => ({
+      status: "valid",
+      quote: input.quote,
+    });
+    const createHold = vi.fn(async (input) => ({
+      holdId: `HLD-${createHold.mock.calls.length}`,
+      quote: input.quote,
+      expiresAt: Date.now() + 600_000,
+      guestHoldToken: "guest-tok-1234567890",
+      quotedFareCents: Math.round(input.expectedTotal * 100),
+      scope: input.scope ?? "personal",
+      organizationId: input.organizationId ?? null,
+    }));
+    const releaseHold = vi.fn();
+    const pay = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: "failed",
+        errorCode: "PAYMENT_FAILED",
+        isNetworkError: false,
+      })
+      .mockResolvedValueOnce({
+        status: "paid",
+        booking: {
+          bookingReference: "MSR-20280710-0001",
+          receiptReference: "RCP-202807-0001",
+          confirmedAt: "2028-07-10T10:00:00.000Z",
+          trip: {
+            service: "pointToPoint",
+            timing: "onDemand",
+            pickup: "Airport",
+            destination: "Hotel",
+            hours: "",
+            date: "",
+            time: "",
+            passengers: "1",
+            luggage: "0",
+          },
+          vehicle: { kind: "class", classId: "executive-sedan" },
+          passenger: {
+            name: "Omar Hassan",
+            phone: "+201001234567",
+            email: "omar@example.com",
+            other: false,
+            passengerName: "",
+            passengerPhone: "",
+            airport: false,
+            flight: "",
+          },
+          quote: {
+            classId: "executive-sedan",
+            amount: 120,
+            fareCents: 12000,
+            currency: "USD",
+            pricingKind: "customQuote",
+          },
+          fareCents: 12000,
+          scope: "personal",
+          cardBrand: "visa",
+          cardLast4: "4242",
+          paymentStatus: "paid",
+        },
+      });
+
+    render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+        services={{ revalidate, createHold, releaseHold, pay }}
+      />,
+    );
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+
+    click(labels.onDemand);
+    fill(labels.pickup, "Airport");
+    fill(labels.destination, "Hotel");
+    click(labels.next);
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: labels.selectClass })[0]!,
+    );
+    click(labels.continueNextMilestone);
+    click(labels.guest);
+    fireEvent.change(document.getElementById("name")!, {
+      target: { value: "Omar Hassan" },
+    });
+    fireEvent.change(document.getElementById("phone")!, {
+      target: { value: "+201001234567" },
+    });
+    fireEvent.change(document.getElementById("email")!, {
+      target: { value: "omar@example.com" },
+    });
+    click(labels.check);
+    await waitFor(() => {
+      expect(screen.getByText(labels.revalidationReadyTitle)).toBeVisible();
+    });
+
+    click(labels.createHold);
+    await waitFor(() => {
+      expect(screen.getByText(labels.holdActiveLabel)).toBeVisible();
+    });
+    expect(createHold).toHaveBeenCalledTimes(1);
+
+    // Back from payment releases active hold with guestHoldToken
+    click(labels.back);
+    expect(releaseHold).toHaveBeenCalledWith("HLD-1", "guest-tok-1234567890", {
+      keepalive: true,
+    });
+    await waitFor(() => {
+      expect(screen.getByText(labels.revalidationReadyTitle)).toBeVisible();
+    });
+
+    // Re-create hold, hit 402 decline, then retry with rotated idempotencyKey
+    click(labels.createHold);
+    await waitFor(() => {
+      expect(screen.getByText(labels.holdActiveLabel)).toBeVisible();
+    });
+    click(labels.payNow);
+    await waitFor(() => {
+      expect(screen.getByText(labels.errors.paymentFailed)).toBeVisible();
+    });
+
+    click(labels.retryPayment);
+    await waitFor(() => {
+      expect(screen.getByText("MSR-20280710-0001")).toBeVisible();
+    });
+    expect(screen.getByText("RCP-202807-0001")).toBeVisible();
+    const firstKey = pay.mock.calls[0]![0].idempotencyKey;
+    const secondKey = pay.mock.calls[1]![0].idempotencyKey;
+    expect(firstKey).not.toBe(secondKey);
+  });
+
+  it("handles 410 HOLD_EXPIRED returned from payment API cleanly", async () => {
+    const revalidate: RevalidateBookingService = async (input) => ({
+      status: "valid",
+      quote: input.quote,
+    });
+    const createHold = vi.fn(async (input) => ({
+      holdId: "HLD-EXP-1",
+      quote: input.quote,
+      expiresAt: Date.now() + 600_000,
+    }));
+    const pay = vi.fn().mockResolvedValueOnce({ status: "expired" });
+
+    render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+        services={{ revalidate, createHold, pay }}
+      />,
+    );
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+
+    click(labels.onDemand);
+    fill(labels.pickup, "Airport");
+    fill(labels.destination, "Hotel");
+    click(labels.next);
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: labels.selectClass })[0]!,
+    );
+    click(labels.continueNextMilestone);
+    click(labels.guest);
+    fireEvent.change(document.getElementById("name")!, {
+      target: { value: "Omar Hassan" },
+    });
+    fireEvent.change(document.getElementById("phone")!, {
+      target: { value: "+201001234567" },
+    });
+    fireEvent.change(document.getElementById("email")!, {
+      target: { value: "omar@example.com" },
+    });
+    click(labels.check);
+    await waitFor(() => {
+      expect(screen.getByText(labels.revalidationReadyTitle)).toBeVisible();
+    });
+
+    click(labels.createHold);
+    await waitFor(() => {
+      expect(screen.getByText(labels.holdActiveLabel)).toBeVisible();
+    });
+    click(labels.payNow);
+    await waitFor(() => {
+      expect(screen.getByText(labels.holdExpiredBody)).toBeVisible();
+    });
+    expect(
+      screen.getByRole("button", { name: labels.renewHold }),
+    ).toBeEnabled();
   });
 });
