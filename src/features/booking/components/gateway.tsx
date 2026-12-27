@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -52,7 +52,9 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
   const username = useRef<HTMLInputElement>(null);
   const returning = useRef(false);
 
-  useEffect(() => {
+  // Move focus in the layout phase so it lands in the same commit that
+  // re-enables the fieldset and renders the error/returned form.
+  useLayoutEffect(() => {
     if (error === "failed" || returning.current) username.current?.focus();
     returning.current = false;
   }, [error, pendingCustomer]);
