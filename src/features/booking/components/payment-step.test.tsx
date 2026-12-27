@@ -79,11 +79,15 @@ describe("PaymentStep", () => {
     expect(screen.getByText(l.lowTimeWarning)).toBeVisible();
   });
 
-  it("offers clearly labeled simulation outcomes and passes the chosen outcome", () => {
+  it("offers clearly labeled simulation outcomes and passes the chosen outcome and safe card metadata", () => {
     const props = setup();
     expect(
       screen.getByRole("button", { name: l.paymentSuccessOption }),
     ).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Mastercard" }));
+    fireEvent.change(document.getElementById("card-last4")!, {
+      target: { value: "5555" },
+    });
     fireEvent.click(
       screen.getByRole("button", { name: l.paymentFailureOption }),
     );
@@ -91,13 +95,21 @@ describe("PaymentStep", () => {
       screen.getByRole("button", { name: l.paymentFailureOption }),
     ).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: l.payNow }));
-    expect(props.onPay).toHaveBeenCalledWith("failure");
+    expect(props.onPay).toHaveBeenCalledWith("failure", {
+      type: "card",
+      brand: "mastercard",
+      last4: "5555",
+    });
 
     fireEvent.click(
       screen.getByRole("button", { name: l.paymentCancellationOption }),
     );
     fireEvent.click(screen.getByRole("button", { name: l.payNow }));
-    expect(props.onPay).toHaveBeenLastCalledWith("cancellation");
+    expect(props.onPay).toHaveBeenLastCalledWith("cancellation", {
+      type: "card",
+      brand: "mastercard",
+      last4: "5555",
+    });
 
     fireEvent.click(screen.getByRole("button", { name: l.expireHoldNow }));
     expect(props.onExpireNow).toHaveBeenCalledTimes(1);
@@ -136,7 +148,20 @@ describe("PaymentStep", () => {
     const retry = screen.getByRole("button", { name: l.retryPayment });
     expect(retry).toBeEnabled();
     fireEvent.click(retry);
-    expect(props.onPay).toHaveBeenCalledWith("success");
+    expect(props.onPay).toHaveBeenCalledWith("success", {
+      type: "card",
+      brand: "visa",
+      last4: "4242",
+    });
+
+    props.rerender(
+      <PaymentStep
+        {...props}
+        payment="failed"
+        errorMessage={l.errors.paymentFailed}
+      />,
+    );
+    expect(screen.getByText(l.errors.paymentFailed)).toBeVisible();
 
     props.rerender(<PaymentStep {...props} payment="cancelled" />);
     expect(screen.getByText(l.paymentCancelledTitle)).toBeVisible();
