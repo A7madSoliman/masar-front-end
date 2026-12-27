@@ -542,7 +542,34 @@
         "guestCheckoutActive": "You are checking out as a guest.",
         "switchToSignIn": "Sign in instead",
         "edit": "Edit",
-        "simulationControls": "Simulation Controls"
+        "simulationControls": "Simulation Controls",
+        "receiptReference": "Receipt reference",
+        "availableUnits": "{count} available",
+        "bookingScopeLabel": "Booking scope",
+        "personalScope": "Personal",
+        "corporateScope": "Corporate",
+        "organizationLabel": "Organization",
+        "signedInAs": "Signed in as {email}",
+        "cardDetailsTitle": "Payment card metadata (sandbox)",
+        "cardBrandLabel": "Card brand",
+        "cardLast4Label": "Last 4 digits",
+        "cardLast4Hint": "Enter 4 digits only — never enter a real card number or CVV.",
+        "viewAccountBookings": "View my bookings",
+        "viewCorporateTrips": "View corporate trips",
+        "holdIdLabel": "Hold ID",
+        "errors": {
+          "holdExpired": "This hold has expired. Revalidate availability and create a new hold to continue.",
+          "paymentFailed": "The payment was declined. Your hold is still active, so you can try again.",
+          "paymentCancelled": "The payment was cancelled. Your hold is still active, so you can try again.",
+          "corporateMembershipRequired": "Active corporate membership is required for this organization.",
+          "holdForbidden": "You do not have permission to access this booking hold.",
+          "holdAlreadyConsumed": "This booking hold has already been used for a confirmed trip.",
+          "idempotencyConflict": "This payment request conflicted with an earlier attempt. Start a fresh payment attempt.",
+          "modelNotAllowed": "Specific vehicle models are only available for scheduled bookings.",
+          "rateLimited": "Too many requests. Please wait a moment and try again.",
+          "networkError": "Unable to reach the booking service. Check your connection and try again.",
+          "generic": "Something went wrong. Please try again."
+        }
       }
     }
   },

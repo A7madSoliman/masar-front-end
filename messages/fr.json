@@ -542,7 +542,34 @@
         "guestCheckoutActive": "Vous finalisez la réservation en tant qu’invité.",
         "switchToSignIn": "Se connecter à la place",
         "edit": "Modifier",
-        "simulationControls": "Contrôles de simulation"
+        "simulationControls": "Contrôles de simulation",
+        "receiptReference": "Référence du reçu",
+        "availableUnits": "{count} disponible(s)",
+        "bookingScopeLabel": "Cadre de réservation",
+        "personalScope": "Personnel",
+        "corporateScope": "Entreprise",
+        "organizationLabel": "Organisation",
+        "signedInAs": "Connecté en tant que {email}",
+        "cardDetailsTitle": "Carte de paiement (bac à sable)",
+        "cardBrandLabel": "Réseau de carte",
+        "cardLast4Label": "4 derniers chiffres",
+        "cardLast4Hint": "Saisissez 4 chiffres uniquement — ne saisissez jamais de vrai numéro ni de CVV.",
+        "viewAccountBookings": "Voir mes réservations",
+        "viewCorporateTrips": "Voir les trajets entreprise",
+        "holdIdLabel": "ID d’option",
+        "errors": {
+          "holdExpired": "Cette option a expiré. Revérifiez les disponibilités et créez une nouvelle option pour continuer.",
+          "paymentFailed": "Le paiement a été refusé. Votre option reste active, vous pouvez donc réessayer.",
+          "paymentCancelled": "Le paiement a été annulé. Votre option reste active, vous pouvez donc réessayer.",
+          "corporateMembershipRequired": "Une adhésion d’entreprise active est requise pour cette organisation.",
+          "holdForbidden": "Vous n’avez pas l’autorisation d’accéder à cette option de réservation.",
+          "holdAlreadyConsumed": "Cette option a déjà été utilisée pour un trajet confirmé.",
+          "idempotencyConflict": "Cette demande de paiement entre en conflit avec une tentative précédente. Lancez une nouvelle tentative.",
+          "modelNotAllowed": "Les modèles précis sont uniquement disponibles pour les trajets planifiés.",
+          "rateLimited": "Trop de requêtes. Veuillez patienter un instant et réessayer.",
+          "networkError": "Impossible de joindre le service de réservation. Vérifiez votre connexion et réessayez.",
+          "generic": "Une erreur est survenue. Veuillez réessayer."
+        }
       }
     }
   },

@@ -43,7 +43,7 @@ export type RevalidationState =
       accepted: boolean;
     }
   | { status: "unavailable" }
-  | { status: "error" };
+  | { status: "error"; errorCode?: string };
 
 export type HoldStatus = "active" | "expired" | "consumed";
 
@@ -52,6 +52,10 @@ export interface JourneyHold {
   holdId: string;
   quote: VehicleQuote;
   expiresAt: number;
+  guestHoldToken?: string | null;
+  quotedFareCents?: number;
+  scope?: "personal" | "corporate";
+  organizationId?: string | null;
 }
 
 export type PaymentStatus = "idle" | "processing" | "failed" | "cancelled";
@@ -69,18 +73,20 @@ export interface Journey {
   revalidation: RevalidationState;
   hold: JourneyHold | null;
   payment: PaymentStatus;
+  paymentErrorCode?: string | null;
   confirmation: ConfirmedBooking | null;
   corporate: CorporateContext | null;
 }
 
 function freshCheckout(): Pick<
   Journey,
-  "revalidation" | "hold" | "payment" | "confirmation"
+  "revalidation" | "hold" | "payment" | "paymentErrorCode" | "confirmation"
 > {
   return {
     revalidation: { status: "idle" },
     hold: null,
     payment: "idle",
+    paymentErrorCode: null,
     confirmation: null,
   };
 }
@@ -183,10 +189,20 @@ export type Action =
   | { type: "renewalRejected"; result: RevalidationResult }
   | { type: "holdExpired" }
   | { type: "paymentStart" }
-  | { type: "paymentFailed" }
-  | { type: "paymentCancelled" }
+  | { type: "paymentFailed"; errorCode?: string }
+  | { type: "paymentCancelled"; errorCode?: string }
   | { type: "paymentExpired" }
   | { type: "paymentConfirmed"; confirmation: ConfirmedBooking }
+  | { type: "setCorporateContext"; corporate: CorporateContext | null }
+  | {
+      type: "syncSessionAccess";
+      access: {
+        kind: "customer";
+        email: string;
+        fullName?: string;
+        phone?: string | null;
+      };
+    }
   | { type: "changeVehicle" }
   | { type: "editTrip" }
   | { type: "editDetails" }
@@ -219,6 +235,15 @@ function applyRevalidation(
       draft: {
         ...state.draft,
         quote: accepted ? result.updatedQuote : result.previousQuote,
+      },
+    };
+  }
+  if (result.status === "error") {
+    return {
+      ...state,
+      revalidation: {
+        status: "error",
+        ...(result.errorCode ? { errorCode: result.errorCode } : {}),
       },
     };
   }
@@ -430,8 +455,21 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           holdId: action.hold.holdId,
           quote: action.hold.quote,
           expiresAt: action.hold.expiresAt,
+          ...(action.hold.guestHoldToken !== undefined
+            ? { guestHoldToken: action.hold.guestHoldToken }
+            : {}),
+          ...(action.hold.quotedFareCents !== undefined
+            ? { quotedFareCents: action.hold.quotedFareCents }
+            : {}),
+          ...(action.hold.scope !== undefined
+            ? { scope: action.hold.scope }
+            : {}),
+          ...(action.hold.organizationId !== undefined
+            ? { organizationId: action.hold.organizationId }
+            : {}),
         },
         payment: "idle",
+        paymentErrorCode: null,
         confirmation: null,
       };
     }
@@ -443,6 +481,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           step: "review",
           hold: null,
           payment: "idle",
+          paymentErrorCode: null,
         },
         action.result,
       );
@@ -454,18 +493,27 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         ...state,
         hold: { ...state.hold, status: "expired" },
         payment: "idle",
+        paymentErrorCode: null,
       };
     case "paymentStart":
       if (step !== "payment" || state.payment === "processing") return state;
       if (!state.hold || state.hold.status !== "active") return state;
-      return { ...state, payment: "processing" };
+      return { ...state, payment: "processing", paymentErrorCode: null };
     case "paymentFailed":
       return step === "payment" && state.payment === "processing"
-        ? { ...state, payment: "failed" }
+        ? {
+            ...state,
+            payment: "failed",
+            paymentErrorCode: action.errorCode ?? null,
+          }
         : state;
     case "paymentCancelled":
       return step === "payment" && state.payment === "processing"
-        ? { ...state, payment: "cancelled" }
+        ? {
+            ...state,
+            payment: "cancelled",
+            paymentErrorCode: action.errorCode ?? null,
+          }
         : state;
     case "paymentExpired":
       if (step !== "payment" || state.payment !== "processing") return state;
@@ -473,6 +521,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         ...state,
         hold: state.hold ? { ...state.hold, status: "expired" } : null,
         payment: "idle",
+        paymentErrorCode: "HOLD_EXPIRED",
       };
     case "paymentConfirmed":
       if (step !== "payment") return state;
@@ -489,8 +538,47 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         step: "confirmation",
         hold: { ...state.hold, status: "consumed" },
         payment: "idle",
+        paymentErrorCode: null,
         confirmation: action.confirmation,
       };
+    case "setCorporateContext": {
+      if (state.payment === "processing") return state;
+      const sameOrg =
+        (state.corporate?.organizationId ?? null) ===
+        (action.corporate?.organizationId ?? null);
+      if (sameOrg) return state;
+      return {
+        ...state,
+        corporate: action.corporate,
+        hold: null,
+        payment: "idle",
+        paymentErrorCode: null,
+      };
+    }
+    case "syncSessionAccess": {
+      if (draft.access?.kind === "customer") return state;
+      const existingDetails = draft.details ?? emptyDetails;
+      const nextDetails: Details = {
+        ...existingDetails,
+        name: existingDetails.name.trim()
+          ? existingDetails.name
+          : (action.access.fullName ?? ""),
+        email: existingDetails.email.trim()
+          ? existingDetails.email
+          : action.access.email,
+        phone: existingDetails.phone.trim()
+          ? existingDetails.phone
+          : (action.access.phone ?? ""),
+      };
+      return {
+        ...state,
+        draft: {
+          ...draft,
+          access: { kind: "customer", email: action.access.email },
+          details: nextDetails,
+        },
+      };
+    }
     case "changeVehicle":
       return step === "review"
         ? {
