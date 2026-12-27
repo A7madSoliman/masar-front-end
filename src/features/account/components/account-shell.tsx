@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import {
+  Building2,
   CalendarCheck,
   LayoutDashboard,
   LogOut,
@@ -13,6 +14,7 @@ import { BrandMark } from "@/components/layout/brand-mark";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { WorkspaceDrawer } from "@/components/layout/workspace-drawer";
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -47,15 +49,19 @@ function AccountSidebarContent({
   const pathname = usePathname();
   const router = useRouter();
   const session = useOptionalAuthSession();
+  const { profile } = useAccountProfile();
   const overviewActive = pathname === "/account";
   const bookingsActive = pathname === "/account/bookings";
   const profileActive = pathname === "/account/profile";
 
-  const signOut = () => {
-    void session?.signOut();
+  const hasCorporateMembership =
+    (profile?.memberships.length ?? session?.memberships.length ?? 0) > 0;
+
+  const signOut = async () => {
+    await session?.signOut();
     clearBookingHandoff();
     onNavigate?.();
-    router.push("/login");
+    router.replace("/login");
   };
 
   const linkClassName = (active: boolean) =>
@@ -123,11 +129,23 @@ function AccountSidebarContent({
         </ul>
       </nav>
 
-      <div className="shrink-0 border-t border-white/10 p-4">
+      <div className="shrink-0 space-y-1 border-t border-white/10 p-4">
+        {hasCorporateMembership ? (
+          <Link
+            href="/dashboard"
+            data-account-corporate-link
+            onClick={onNavigate}
+            className="flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-xs)] px-3 text-start text-sm font-medium text-workspace-gold-soft transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <Building2 aria-hidden="true" className="size-4.5 shrink-0" />
+            <span>{labels.corporateWorkspace}</span>
+          </Link>
+        ) : null}
+
         <button
           type="button"
           data-account-sign-out
-          onClick={signOut}
+          onClick={() => void signOut()}
           className="flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-xs)] px-3 text-start text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
         >
           <LogOut
@@ -141,13 +159,80 @@ function AccountSidebarContent({
   );
 }
 
+function AccountSessionLoadingShell({
+  brand,
+  labels,
+}: {
+  brand: string;
+  labels: ShellLabels;
+}) {
+  return (
+    <div
+      data-account-shell
+      data-account-auth-loading
+      className="surface-ivory flex min-h-dvh bg-surface-ivory text-foreground"
+    >
+      <aside className="hidden w-64 shrink-0 border-e border-workspace-gold bg-black lg:sticky lg:top-0 lg:block lg:h-dvh">
+        <div className="flex h-16 shrink-0 items-center px-5 lg:h-[76px]">
+          <BrandMark brand={brand} variant="header" />
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center border-b border-workspace-gold/40 bg-black px-4 text-white lg:h-[76px] lg:px-6">
+          <Skeleton className="h-5 w-44 bg-white/15" />
+        </header>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          aria-busy="true"
+          className="flex-1 space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+        >
+          <p role="status" className="sr-only">
+            {labels.checkingSession}
+          </p>
+          <Skeleton className="h-8 w-56" />
+          <div className="grid gap-3 sm:grid-cols-3">
+            {Array.from({ length: 3 }, (_, index) => (
+              <Skeleton
+                key={index}
+                className="h-[104px] w-full rounded-[16px]"
+              />
+            ))}
+          </div>
+          <Skeleton className="h-64 w-full rounded-[16px]" />
+        </main>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Personal account shell with an obsidian rail, topbar and ivory canvas.
- * It provides the in-memory profile context, renders zero corporate role
- * controls or organization context and clears any staged booking handoff
- * before navigating into a fresh personal booking.
+ * Enforces Single Identity authentication via `AuthSessionContext`, redirects
+ * unauthenticated visitors cleanly to `/login` with zero fixture flash, and
+ * isolates personal controls from corporate role switches.
  */
 export function AccountShell(props: AccountShellProps) {
+  const session = useOptionalAuthSession();
+  const router = useRouter();
+  const sessionStatus = session?.status ?? "authenticated";
+
+  useEffect(() => {
+    if (sessionStatus === "unauthenticated") {
+      router.replace("/login");
+    }
+  }, [router, sessionStatus]);
+
+  if (sessionStatus === "loading") {
+    return (
+      <AccountSessionLoadingShell brand={props.brand} labels={props.labels} />
+    );
+  }
+
+  if (sessionStatus === "unauthenticated") {
+    return null;
+  }
+
   return (
     <AccountProfileProvider>
       <AccountShellFrame {...props} />
@@ -162,6 +247,7 @@ function AccountShellFrame({
   languageLabel,
 }: AccountShellProps) {
   const { profile } = useAccountProfile();
+  const session = useOptionalAuthSession();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const drawerId = useId();
@@ -177,9 +263,10 @@ function AccountShellFrame({
     return () => desktop.removeEventListener("change", handleChange);
   }, []);
 
-  const greeting = fillTemplate(labels.greeting, {
-    name: profile.fullName,
-  });
+  const displayName = profile?.fullName ?? session?.user?.fullName ?? "";
+  const greeting = displayName
+    ? fillTemplate(labels.greeting, { name: displayName })
+    : "";
   const subtitle =
     pathname === "/account/bookings"
       ? labels.bookingsSubtitle

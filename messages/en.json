@@ -1050,11 +1050,11 @@
   "account": {
     "meta": {
       "overviewTitle": "Personal account",
-      "overviewDescription": "Review your personal MASAR bookings, upcoming trips and individual prepaid receipts in a simulated preview.",
+      "overviewDescription": "Review your personal MASAR bookings, upcoming trips and individual prepaid receipts.",
       "bookingsTitle": "My bookings & receipts",
-      "bookingsDescription": "Browse your personal prepaid trips and open each individual receipt in a simulated preview.",
+      "bookingsDescription": "Browse your personal prepaid trips and open each individual receipt.",
       "profileTitle": "Profile & security",
-      "profileDescription": "Update your personal details and review simulated account security and connected sign-in methods."
+      "profileDescription": "Update your personal details and manage your account security and connected sign-in methods."
     },
     "shell": {
       "navLabel": "Account navigation",
@@ -1064,12 +1064,14 @@
       "greeting": "Welcome, {name}",
       "overviewSubtitle": "Overview · Personal bookings & receipts",
       "bookingsSubtitle": "My bookings · Prepaid trips & receipts",
+      "profileSubtitle": "Profile & security · Personal details & sign-in",
       "bookNewTrip": "Book a new trip",
       "openMenu": "Open account menu",
       "closeMenu": "Close account menu",
       "menuTitle": "Account menu",
       "signOut": "Sign out",
-      "profileSubtitle": "Profile & security · Personal details & sign-in"
+      "checkingSession": "Verifying your session…",
+      "corporateWorkspace": "Corporate dashboard"
     },
     "status": {
       "booked": "Booked",
@@ -1097,11 +1099,11 @@
       "eyebrow": "Personal account",
       "title": "Overview",
       "description": "Your personal bookings, upcoming trips and individual receipts at a glance.",
-      "identityNote": "Signed in as {name} ({email}) with the simulated Single Identity preview.",
-      "simulationNote": "Simulated preview. No real bookings, emails, payments or personal data are shown.",
+      "identityNote": "Signed in as {name} ({email}) with your MASAR Single\u00a0Identity.",
       "loading": "Loading your personal account…",
       "errorTitle": "We couldn't load your account",
       "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR concierge.",
+      "retry": "Try again",
       "emptyTitle": "No bookings yet",
       "emptyDescription": "Your personal MASAR bookings will appear here after your first trip.",
       "kpi": {
@@ -1127,7 +1129,8 @@
         "viewBookings": "View booking & receipt",
         "bookNewTrip": "Book a new trip",
         "from": "From",
-        "to": "To"
+        "to": "To",
+        "noDropoff": "Hourly itinerary"
       },
       "recent": {
         "title": "Recent bookings",
@@ -1136,6 +1139,7 @@
         "route": "Route",
         "from": "From",
         "to": "To",
+        "noDropoff": "Hourly itinerary",
         "pickup": "Pickup",
         "cairoTime": "Cairo time",
         "status": "Trip status",
@@ -1155,17 +1159,30 @@
       "eyebrow": "Personal account",
       "title": "My bookings & receipts",
       "description": "Review your personal prepaid trips and open each individual receipt.",
-      "simulationNote": "Simulated preview. No real bookings, emails, payments or personal data are shown.",
       "listTitle": "Booking history",
       "loading": "Loading your bookings…",
       "resultCount": "Bookings shown: {count}",
+      "retry": "Try again",
       "filters": {
         "label": "Filter bookings",
         "status": "Status",
         "allStatuses": "All statuses",
+        "sort": "Sort by",
+        "sortOptions": {
+          "bookedAt_desc": "Newest booked",
+          "bookedAt_asc": "Oldest booked",
+          "scheduledAt_asc": "Soonest pickup",
+          "scheduledAt_desc": "Latest pickup"
+        },
         "search": "Search bookings",
         "searchPlaceholder": "Ref, receipt, passenger, route",
         "reset": "Reset filters"
+      },
+      "pagination": {
+        "label": "Bookings pagination",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page} of {totalPages}"
       },
       "table": {
         "caption": "Personal bookings",
@@ -1174,6 +1191,7 @@
         "route": "Route",
         "from": "From",
         "to": "To",
+        "noDropoff": "Hourly itinerary",
         "pickup": "Pickup",
         "cairoTime": "Cairo time",
         "status": "Trip status",
@@ -1200,10 +1218,13 @@
         "receiptDescription": "This receipt covers a single prepaid booking; it is not a monthly statement.",
         "tripStatus": "Trip status",
         "paymentStatus": "Payment status",
+        "paymentMethod": "Payment method",
+        "noReceipt": "Receipt unavailable",
         "fare": "Paid fare",
         "route": "Route",
         "from": "From",
         "to": "To",
+        "noDropoff": "Hourly itinerary",
         "schedule": "Schedule",
         "scheduledAt": "Scheduled pickup",
         "requestedAt": "Requested pickup",
@@ -1219,13 +1240,16 @@
         "bookingContact": "Booking contact",
         "bookedForSomeoneElse": "Booked for someone else",
         "policyNote": "Schedule or itinerary changes are arranged through your MASAR concierge.",
+        "loadingDetail": "Loading receipt details…",
+        "detailError": "We couldn't load the full receipt details.",
+        "retry": "Try again",
         "print": "Print / Save receipt",
         "printHint": "Opens your browser's print dialog to save as PDF."
       },
       "print": {
         "brand": "MASAR",
         "title": "Individual Prepaid Receipt",
-        "notice": "Simulated preview",
+        "notice": "Paid online",
         "receiptReference": "Receipt reference",
         "tripReference": "Trip reference",
         "customer": "Customer",
@@ -1234,6 +1258,7 @@
         "route": "Route",
         "from": "From",
         "to": "To",
+        "noDropoff": "Hourly itinerary",
         "schedule": "Schedule",
         "scheduledAt": "Scheduled pickup",
         "requestedAt": "Requested pickup",
@@ -1243,68 +1268,86 @@
         "vehicle": "Vehicle",
         "tripStatus": "Trip status",
         "paymentStatus": "Payment status",
+        "paymentMethod": "Payment method",
         "paidFare": "Paid fare",
         "passengerDiffers": "Passenger differs from booking contact",
-        "footerNote": "Simulated preview — not a real payment confirmation or tax receipt."
+        "footerNote": "MASAR individual prepaid booking receipt — issued for this single booking."
       }
     },
     "profile": {
       "eyebrow": "Personal account",
       "title": "Profile & security",
-      "description": "Update your personal details and review connected sign-in methods and account security.",
-      "simulationNote": "Simulated preview. Changes stay in memory for this session only and no real personal data is saved.",
+      "description": "Update your personal details and manage your connected sign-in methods and password.",
       "loading": "Loading your profile and security…",
       "errorTitle": "We couldn't load your profile and security",
       "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR concierge.",
+      "retry": "Try again",
       "profileCard": {
         "title": "Profile information",
         "description": "Update the personal contact details linked to your account.",
         "fullName": "Full name",
         "phone": "Phone number",
+        "phoneOptionalHint": "Optional. Leave blank if you prefer not to store a phone number.",
         "email": "Email address",
         "verified": "Verified",
-        "singleIdentityNotice": "Your verified Single Identity covers personal bookings and any corporate membership. Changing your email requires backend verification.",
+        "unverified": "Unverified",
+        "singleIdentityNotice": "Your MASAR Single Identity covers personal bookings and any corporate membership. Changing your email requires verification.",
         "save": "Save changes",
-        "saved": "Profile details updated in this preview session. Changes stay in memory and reset on reload.",
+        "saving": "Saving…",
+        "saved": "Profile details saved to your account.",
         "errors": {
           "fullNameRequired": "Full name is required.",
           "fullNameTooShort": "Enter at least 2 characters for your full name.",
-          "phoneRequired": "Phone number is required.",
-          "phoneInvalid": "Enter a valid phone number with 6 to 15 digits."
+          "phoneInvalid": "Enter a valid phone number with 6 to 15 digits.",
+          "formValidation": "Provide a valid full name or phone number to update your profile.",
+          "rateLimited": "Too many attempts. Please wait a moment and try again.",
+          "networkError": "Unable to reach the server. Check your connection and try again.",
+          "generic": "We couldn't save your profile changes. Please try again."
         }
       },
       "securityCard": {
         "title": "Account security",
-        "description": "Review connected sign-in methods and change your password in a simulated preview.",
+        "description": "Review connected sign-in methods and manage your account password.",
         "methodsTitle": "Connected sign-in methods",
-        "methodsPreviewNote": "Simulated preview — these sign-in methods are illustrative only.",
+        "methodsNote": "Methods currently linked to your MASAR Single Identity.",
         "methods": {
           "emailPassword": "Email & password",
-          "emailPasswordDescription": "Sign in to your personal account with your verified email.",
-          "emailPasswordStatus": "Active",
+          "emailPasswordDescription": "Sign in to your account with your email address and password.",
           "google": "Google",
-          "googleDescription": "Single Identity preview state; no real Google account is connected.",
-          "googleStatus": "Single Identity preview"
+          "googleDescription": "Sign in quickly with your linked Google account.",
+          "connected": "Connected",
+          "notConnected": "Not connected"
         }
       },
       "password": {
         "title": "Change password",
-        "description": "Simulated password change. Nothing is stored or sent anywhere.",
+        "description": "Updating your password immediately signs out other active sessions.",
         "currentPassword": "Current password",
         "newPassword": "New password",
-        "newPasswordHint": "Use at least 8 characters and choose a password different from your current one.",
+        "newPasswordHint": "Use at least 8 characters including letters and numbers, different from your current password.",
         "confirmPassword": "Confirm new password",
         "currentPlaceholder": "Enter your current password",
         "newPlaceholder": "Enter a new password",
         "confirmPlaceholder": "Repeat your new password",
         "submit": "Update password",
-        "saved": "Password change simulated. No password was stored or sent; real password updates belong to backend authentication.",
+        "saving": "Updating…",
+        "saved": "Password updated. Other active sessions have been signed out.",
+        "oauthOnlyTitle": "Signed in with Google",
+        "oauthOnlyDescription": "This account does not have a password set yet. Use password reset via email to create one.",
+        "oauthOnlyAction": "Set password via email",
         "errors": {
           "currentRequired": "Current password is required.",
           "newRequired": "New password is required.",
-          "newTooShort": "Use at least 8 characters for your new password.",
+          "newTooShort": "Use at least 8 characters including both letters and numbers.",
           "newSameAsCurrent": "Choose a new password that differs from your current password.",
-          "confirmMismatch": "Passwords do not match."
+          "confirmMismatch": "Passwords do not match.",
+          "wrongCurrentPassword": "Current password is incorrect.",
+          "passwordNotSet": "This account does not have a password set. Use password reset via email to create one.",
+          "concurrentChange": "Your password or session changed in another tab or device. Please sign in again and retry.",
+          "rateLimited": "Too many password change attempts. Please wait a moment and try again.",
+          "formValidation": "Check the password fields and try again.",
+          "networkError": "Unable to reach the server. Check your connection and try again.",
+          "generic": "We couldn't update your password. Please try again."
         }
       },
       "actions": {
