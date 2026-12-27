@@ -234,7 +234,7 @@ export function AccountShell(props: AccountShellProps) {
   }
 
   return (
-    <AccountProfileProvider>
+    <AccountProfileProvider key={session?.user?.id ?? "anonymous"}>
       <AccountShellFrame {...props} />
     </AccountProfileProvider>
   );

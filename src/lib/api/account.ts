@@ -243,9 +243,18 @@ export interface ChangeAccountPasswordResponse {
   message: string;
 }
 
+export const MAX_ACCOUNT_SEARCH_LENGTH = 100;
+
 function appendQuery(path: string, params: URLSearchParams): string {
   const query = params.toString();
   return query ? `${path}?${query}` : path;
+}
+
+function clampAccountSearch(raw: string | undefined): string {
+  if (!raw) {
+    return "";
+  }
+  return raw.trim().slice(0, MAX_ACCOUNT_SEARCH_LENGTH);
 }
 
 export function getAccountOverview(
@@ -271,7 +280,7 @@ export function listAccountBookings(
   if (params.status && params.status !== "all") {
     searchParams.set("status", params.status);
   }
-  const trimmedSearch = params.search?.trim();
+  const trimmedSearch = clampAccountSearch(params.search);
   if (trimmedSearch) {
     searchParams.set("search", trimmedSearch);
   }
@@ -312,7 +321,7 @@ export function listAccountReceipts(
   if (params.limit !== undefined) {
     searchParams.set("limit", String(params.limit));
   }
-  const trimmedSearch = params.search?.trim();
+  const trimmedSearch = clampAccountSearch(params.search);
   if (trimmedSearch) {
     searchParams.set("search", trimmedSearch);
   }

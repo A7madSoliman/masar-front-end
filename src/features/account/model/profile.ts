@@ -5,6 +5,8 @@ import type { ActiveOrganizationMembership } from "@/lib/api/auth";
 
 export const MIN_PROFILE_NAME_LENGTH = 2;
 export const MAX_PROFILE_NAME_LENGTH = 120;
+export const MAX_PROFILE_PHONE_LENGTH = 32;
+export const MAX_PASSWORD_LENGTH = 72;
 
 export type PersonalSignInMethodId = "email-password" | "google";
 
@@ -39,7 +41,11 @@ export interface ProfileUpdateInput {
 export type ProfileField = "fullName" | "phone";
 
 export type ProfileValidationError =
-  "fullNameRequired" | "fullNameTooShort" | "phoneInvalid";
+  | "fullNameRequired"
+  | "fullNameTooShort"
+  | "fullNameTooLong"
+  | "phoneInvalid"
+  | "phoneTooLong";
 
 export type ProfileValidationErrors = Partial<
   Record<ProfileField, ProfileValidationError>
@@ -66,9 +72,13 @@ export function validateProfileUpdate(
     errors.fullName = "fullNameRequired";
   } else if (fullName.length < MIN_PROFILE_NAME_LENGTH) {
     errors.fullName = "fullNameTooShort";
+  } else if (fullName.length > MAX_PROFILE_NAME_LENGTH) {
+    errors.fullName = "fullNameTooLong";
   }
 
-  if (phone && !validPhone(phone)) {
+  if (phone.length > MAX_PROFILE_PHONE_LENGTH) {
+    errors.phone = "phoneTooLong";
+  } else if (phone && !validPhone(phone)) {
     errors.phone = "phoneInvalid";
   }
 
@@ -110,8 +120,10 @@ export type PasswordChangeField =
 
 export type PasswordChangeError =
   | "currentRequired"
+  | "currentTooLong"
   | "newRequired"
   | "newTooShort"
+  | "newTooLong"
   | "newSameAsCurrent"
   | "confirmMismatch";
 
@@ -133,10 +145,14 @@ export function validatePasswordChange(
 
   if (!input.currentPassword.trim()) {
     errors.currentPassword = "currentRequired";
+  } else if (input.currentPassword.length > MAX_PASSWORD_LENGTH) {
+    errors.currentPassword = "currentTooLong";
   }
 
   if (!input.newPassword.trim()) {
     errors.newPassword = "newRequired";
+  } else if (input.newPassword.length > MAX_PASSWORD_LENGTH) {
+    errors.newPassword = "newTooLong";
   } else if (!validStrongPassword(input.newPassword)) {
     errors.newPassword = "newTooShort";
   } else if (input.newPassword === input.currentPassword) {

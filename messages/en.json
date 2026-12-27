@@ -1298,6 +1298,9 @@
         "errors": {
           "fullNameRequired": "Full name is required.",
           "fullNameTooShort": "Enter at least 2 characters for your full name.",
+          "fullNameTooLong": "Full name must be at most 120 characters.",
+          "fullNameInvalid": "Enter a valid full name.",
+          "phoneTooLong": "Phone number must be at most 32 characters.",
           "phoneInvalid": "Enter a valid phone number with 6 to 15 digits.",
           "formValidation": "Provide a valid full name or phone number to update your profile.",
           "rateLimited": "Too many attempts. Please wait a moment and try again.",
@@ -1337,8 +1340,12 @@
         "oauthOnlyAction": "Set password via email",
         "errors": {
           "currentRequired": "Current password is required.",
+          "currentTooLong": "Current password must be at most 72 characters.",
+          "currentInvalid": "Enter a valid current password.",
           "newRequired": "New password is required.",
           "newTooShort": "Use at least 8 characters including both letters and numbers.",
+          "newTooLong": "New password must be at most 72 characters.",
+          "newInvalid": "Enter a valid new password.",
           "newSameAsCurrent": "Choose a new password that differs from your current password.",
           "confirmMismatch": "Passwords do not match.",
           "wrongCurrentPassword": "Current password is incorrect.",

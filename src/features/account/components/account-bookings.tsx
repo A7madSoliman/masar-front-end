@@ -21,6 +21,7 @@ import { formatUsdFromCents } from "@/features/booking";
 import {
   getAccountBookingDetail,
   listAccountBookings,
+  MAX_ACCOUNT_SEARCH_LENGTH,
 } from "@/lib/api/account";
 import { useRouter } from "@/lib/i18n/navigation";
 import type { AppLocale } from "@/lib/i18n/routing";
@@ -508,6 +509,8 @@ export function AccountBookings({
   const [detailNonce, setDetailNonce] = useState(0);
 
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
+  const sessionRef = useRef(session);
 
   const statusId = useId();
   const sortId = useId();
@@ -523,23 +526,54 @@ export function AccountBookings({
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       clearSearchTimer();
     };
   }, [clearSearchTimer]);
 
-  const handleUnauthorized = useCallback(() => {
-    session?.setAuthenticatedUser(null);
-    router.replace("/login");
-  }, [router, session]);
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  const handleUnauthorized = useCallback(
+    (expectedUserId: string | null) => {
+      if (!isMountedRef.current) {
+        return;
+      }
+      const latestSession = sessionRef.current;
+      if (latestSession) {
+        if (latestSession.status !== "authenticated") {
+          return;
+        }
+        if (
+          expectedUserId !== null &&
+          latestSession.user?.id !== expectedUserId
+        ) {
+          return;
+        }
+        if (expectedUserId !== null && latestSession.clearSessionIfMatches) {
+          if (!latestSession.clearSessionIfMatches(expectedUserId)) {
+            return;
+          }
+        } else {
+          latestSession.setAuthenticatedUser(null);
+        }
+      }
+      router.replace("/login");
+    },
+    [router],
+  );
 
   const handleSearchChange = useCallback(
     (nextValue: string) => {
-      setSearchInput(nextValue);
+      const clampedValue = nextValue.slice(0, MAX_ACCOUNT_SEARCH_LENGTH);
+      setSearchInput(clampedValue);
       clearSearchTimer();
       debounceTimerRef.current = setTimeout(() => {
         debounceTimerRef.current = null;
-        setDebouncedQuery(nextValue);
+        setDebouncedQuery(clampedValue);
         setPage(1);
       }, SEARCH_DEBOUNCE_MS);
     },
@@ -613,6 +647,7 @@ export function AccountBookings({
       return;
     }
 
+    const requestUserId = sessionRef.current?.user?.id ?? null;
     const controller = new AbortController();
     listAccountBookings(
       {
@@ -625,7 +660,16 @@ export function AccountBookings({
       controller.signal,
     )
       .then((response) => {
-        if (controller.signal.aborted) {
+        if (controller.signal.aborted || !isMountedRef.current) {
+          return;
+        }
+        const latestSession = sessionRef.current;
+        if (
+          latestSession &&
+          (latestSession.status !== "authenticated" ||
+            (requestUserId !== null &&
+              latestSession.user?.id !== requestUserId))
+        ) {
           return;
         }
         setLiveData({
@@ -636,11 +680,15 @@ export function AccountBookings({
         setHasLoadedOnce(true);
       })
       .catch((error) => {
-        if (controller.signal.aborted || isAbortError(error)) {
+        if (
+          controller.signal.aborted ||
+          !isMountedRef.current ||
+          isAbortError(error)
+        ) {
           return;
         }
         if (isUnauthorizedApiError(error)) {
-          handleUnauthorized();
+          handleUnauthorized(requestUserId);
           return;
         }
         setLiveData({ status: "error" });
@@ -665,11 +713,21 @@ export function AccountBookings({
       return;
     }
 
+    const requestUserId = sessionRef.current?.user?.id ?? null;
     const reference = selectedSummary.reference;
     const controller = new AbortController();
     getAccountBookingDetail(reference, controller.signal)
       .then((response) => {
-        if (controller.signal.aborted) {
+        if (controller.signal.aborted || !isMountedRef.current) {
+          return;
+        }
+        const latestSession = sessionRef.current;
+        if (
+          latestSession &&
+          (latestSession.status !== "authenticated" ||
+            (requestUserId !== null &&
+              latestSession.user?.id !== requestUserId))
+        ) {
           return;
         }
         setDetailState({
@@ -678,11 +736,15 @@ export function AccountBookings({
         });
       })
       .catch((error) => {
-        if (controller.signal.aborted || isAbortError(error)) {
+        if (
+          controller.signal.aborted ||
+          !isMountedRef.current ||
+          isAbortError(error)
+        ) {
           return;
         }
         if (isUnauthorizedApiError(error)) {
-          handleUnauthorized();
+          handleUnauthorized(requestUserId);
           return;
         }
         setDetailState({ status: "error", reference });
@@ -705,7 +767,7 @@ export function AccountBookings({
     return <BookingsLoading labels={labels} />;
   }
 
-  if (activeData.status === "error") {
+  if (activeData.status === "error" && !hasLoadedOnce) {
     return (
       <div className="space-y-5 print:hidden">
         <BookingsHeader labels={labels} />
@@ -747,9 +809,14 @@ export function AccountBookings({
     !hasActiveFilters;
   const noMatches =
     activeData.status === "ready" && pagination.total === 0 && hasActiveFilters;
-  const countLabel = fillTemplate(copy.resultCount, {
-    count: formatCount(pagination.total, locale),
-  });
+  const showFilters =
+    !noBookings || hasActiveFilters || activeData.status !== "ready";
+  const countLabel =
+    activeData.status === "ready"
+      ? fillTemplate(copy.resultCount, {
+          count: formatCount(pagination.total, locale),
+        })
+      : copy.loading;
   const readyPrintDetail =
     selectedSummary && detailState.status === "ready"
       ? detailState.bundle
@@ -776,11 +843,13 @@ export function AccountBookings({
                 aria-label={countLabel}
                 className="inline-flex min-h-6 items-center justify-center rounded-[var(--radius-pill)] bg-brand-soft px-2.5 text-sm font-semibold text-brand-link tabular-nums"
               >
-                {formatCount(pagination.total, locale)}
+                {activeData.status === "ready"
+                  ? formatCount(pagination.total, locale)
+                  : "—"}
               </span>
             </div>
 
-            {!noBookings ? (
+            {showFilters ? (
               <search
                 aria-label={copy.filters.label}
                 className="flex min-w-0 flex-1 flex-wrap items-end gap-3 xl:justify-end"
@@ -874,6 +943,7 @@ export function AccountBookings({
                     id={searchId}
                     data-booking-search
                     type="search"
+                    maxLength={MAX_ACCOUNT_SEARCH_LENGTH}
                     value={searchInput}
                     onChange={(event) => handleSearchChange(event.target.value)}
                     placeholder={copy.filters.searchPlaceholder}
@@ -910,7 +980,57 @@ export function AccountBookings({
             {countLabel}
           </p>
 
-          {noBookings ? (
+          {activeData.status === "error" ? (
+            <div className="space-y-4 p-4 sm:p-5">
+              <Alert variant="danger" surface="light">
+                <AlertTitle>{copy.errorTitle}</AlertTitle>
+                <AlertDescription>{copy.errorDescription}</AlertDescription>
+              </Alert>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {data === undefined ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    shape="pill"
+                    data-account-bookings-retry
+                    onClick={handleRetryList}
+                    className="min-h-11"
+                  >
+                    <RotateCcw aria-hidden="true" className="size-4" />
+                    <span>{copy.retry}</span>
+                  </Button>
+                ) : null}
+                {hasActiveFilters ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    shape="pill"
+                    data-booking-error-reset
+                    onClick={resetFilters}
+                    className="min-h-11"
+                  >
+                    <RotateCcw aria-hidden="true" className="size-4" />
+                    <span>{copy.filters.reset}</span>
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ) : activeData.status === "loading" ? (
+            <div
+              aria-busy="true"
+              data-account-bookings-refetching
+              className="space-y-2 p-4 sm:p-5"
+            >
+              <p role="status" className="sr-only">
+                {copy.loading}
+              </p>
+              {Array.from({ length: 5 }, (_, index) => (
+                <Skeleton key={index} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : noBookings ? (
             <AccountEmptyState
               marker="bookings"
               icon={<ReceiptText aria-hidden="true" className="size-6" />}

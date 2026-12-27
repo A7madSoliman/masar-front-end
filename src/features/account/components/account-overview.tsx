@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
@@ -617,10 +617,52 @@ export function AccountOverview({
 }) {
   const session = useOptionalAuthSession();
   const router = useRouter();
+  const isMountedRef = useRef(true);
+  const sessionRef = useRef(session);
   const [liveData, setLiveData] = useState<AccountOverviewData>({
     status: "loading",
   });
   const [reloadNonce, setReloadNonce] = useState(0);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  const handleUnauthorized = useCallback(
+    (expectedUserId: string | null) => {
+      if (!isMountedRef.current) {
+        return;
+      }
+      const latestSession = sessionRef.current;
+      if (latestSession) {
+        if (latestSession.status !== "authenticated") {
+          return;
+        }
+        if (
+          expectedUserId !== null &&
+          latestSession.user?.id !== expectedUserId
+        ) {
+          return;
+        }
+        if (expectedUserId !== null && latestSession.clearSessionIfMatches) {
+          if (!latestSession.clearSessionIfMatches(expectedUserId)) {
+            return;
+          }
+        } else {
+          latestSession.setAuthenticatedUser(null);
+        }
+      }
+      router.replace("/login");
+    },
+    [router],
+  );
 
   const handleRetry = useCallback(() => {
     setLiveData({ status: "loading" });
@@ -632,10 +674,20 @@ export function AccountOverview({
       return;
     }
 
+    const requestUserId = sessionRef.current?.user?.id ?? null;
     const controller = new AbortController();
     getAccountOverview(controller.signal)
       .then((response) => {
-        if (controller.signal.aborted) {
+        if (controller.signal.aborted || !isMountedRef.current) {
+          return;
+        }
+        const latestSession = sessionRef.current;
+        if (
+          latestSession &&
+          (latestSession.status !== "authenticated" ||
+            (requestUserId !== null &&
+              latestSession.user?.id !== requestUserId))
+        ) {
           return;
         }
         const adapted = adaptAccountOverviewResponse(response);
@@ -647,12 +699,15 @@ export function AccountOverview({
         });
       })
       .catch((error) => {
-        if (controller.signal.aborted || isAbortError(error)) {
+        if (
+          controller.signal.aborted ||
+          !isMountedRef.current ||
+          isAbortError(error)
+        ) {
           return;
         }
         if (isUnauthorizedApiError(error)) {
-          session?.setAuthenticatedUser(null);
-          router.replace("/login");
+          handleUnauthorized(requestUserId);
           return;
         }
         setLiveData({ status: "error" });
@@ -661,7 +716,7 @@ export function AccountOverview({
     return () => {
       controller.abort();
     };
-  }, [data, reloadNonce, router, session]);
+  }, [data, reloadNonce, handleUnauthorized]);
 
   const activeData = data ?? liveData;
 

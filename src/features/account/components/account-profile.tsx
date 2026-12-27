@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   BadgeCheck,
   CheckCircle2,
@@ -33,6 +33,9 @@ import {
   mapProfileApiError,
 } from "../model/account-api-adapter";
 import {
+  MAX_PASSWORD_LENGTH,
+  MAX_PROFILE_NAME_LENGTH,
+  MAX_PROFILE_PHONE_LENGTH,
   PASSWORD_CHANGE_FIELD_ORDER,
   PROFILE_FIELD_ORDER,
   validatePasswordChange,
@@ -90,6 +93,10 @@ function profileErrorText(
       return copy.fullNameRequired;
     case "fullNameTooShort":
       return copy.fullNameTooShort;
+    case "fullNameTooLong":
+      return copy.fullNameTooLong;
+    case "phoneTooLong":
+      return copy.phoneTooLong;
     case "phoneInvalid":
       return copy.phoneInvalid;
     default:
@@ -104,10 +111,14 @@ function passwordErrorText(
   switch (error) {
     case "currentRequired":
       return copy.currentRequired;
+    case "currentTooLong":
+      return copy.currentTooLong;
     case "newRequired":
       return copy.newRequired;
     case "newTooShort":
       return copy.newTooShort;
+    case "newTooLong":
+      return copy.newTooLong;
     case "newSameAsCurrent":
       return copy.newSameAsCurrent;
     case "confirmMismatch":
@@ -141,6 +152,14 @@ function ProfileInformationCard({
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const fullNameError = fieldErrors.fullName;
   const phoneError = fieldErrors.phone;
@@ -187,11 +206,14 @@ function ProfileInformationCard({
 
     try {
       const updated = await saveProfile({ fullName, phone });
+      if (!isMountedRef.current) {
+        return;
+      }
       setFullName(updated.fullName);
       setPhone(updated.phone ?? "");
       setSaved(true);
     } catch (error) {
-      if (isUnauthorizedApiError(error)) {
+      if (!isMountedRef.current || isUnauthorizedApiError(error)) {
         return;
       }
       const mapped = mapProfileApiError(error, copy.errors);
@@ -203,7 +225,9 @@ function ProfileInformationCard({
         phoneRef.current?.focus();
       }
     } finally {
-      setSaving(false);
+      if (isMountedRef.current) {
+        setSaving(false);
+      }
     }
   }
 
@@ -256,6 +280,7 @@ function ProfileInformationCard({
               {...fullNameA11y}
               data-profile-full-name
               type="text"
+              maxLength={MAX_PROFILE_NAME_LENGTH}
               required
               aria-required="true"
               autoComplete="name"
@@ -285,6 +310,7 @@ function ProfileInformationCard({
               {...phoneA11y}
               data-profile-phone
               type="tel"
+              maxLength={MAX_PROFILE_PHONE_LENGTH}
               dir="ltr"
               autoComplete="tel"
               inputMode="tel"
@@ -431,6 +457,19 @@ function AccountSecurityCard({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState(false);
+  const isMountedRef = useRef(true);
+  const sessionRef = useRef(session);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
 
   const currentError = fieldErrors.currentPassword;
   const newError = fieldErrors.newPassword;
@@ -513,19 +552,41 @@ function AccountSecurityCard({
     setSaved(false);
     setSubmitting(true);
 
+    const expectedUserId = profile.id;
     try {
       await changeAccountPassword({
         currentPassword,
         newPassword,
         confirmPassword,
       });
+      if (!isMountedRef.current) {
+        return;
+      }
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       setSaved(true);
     } catch (error) {
+      if (!isMountedRef.current) {
+        return;
+      }
       if (isUnauthorizedApiError(error)) {
-        session?.setAuthenticatedUser(null);
+        const latestSession = sessionRef.current;
+        if (latestSession) {
+          if (latestSession.status !== "authenticated") {
+            return;
+          }
+          if (latestSession.user?.id !== expectedUserId) {
+            return;
+          }
+          if (latestSession.clearSessionIfMatches) {
+            if (!latestSession.clearSessionIfMatches(expectedUserId)) {
+              return;
+            }
+          } else {
+            latestSession.setAuthenticatedUser(null);
+          }
+        }
         router.replace("/login");
         return;
       }
@@ -540,7 +601,9 @@ function AccountSecurityCard({
         confirmRef.current?.focus();
       }
     } finally {
-      setSubmitting(false);
+      if (isMountedRef.current) {
+        setSubmitting(false);
+      }
     }
   }
 
@@ -705,6 +768,7 @@ function AccountSecurityCard({
                   {...currentA11y}
                   data-profile-current-password
                   labels={passwordLabels}
+                  maxLength={MAX_PASSWORD_LENGTH}
                   required
                   aria-required="true"
                   autoComplete="current-password"
@@ -735,6 +799,7 @@ function AccountSecurityCard({
                   {...newA11y}
                   data-profile-new-password
                   labels={passwordLabels}
+                  maxLength={MAX_PASSWORD_LENGTH}
                   required
                   aria-required="true"
                   autoComplete="new-password"
@@ -764,6 +829,7 @@ function AccountSecurityCard({
                   {...confirmA11y}
                   data-profile-confirm-password
                   labels={passwordLabels}
+                  maxLength={MAX_PASSWORD_LENGTH}
                   required
                   aria-required="true"
                   autoComplete="new-password"

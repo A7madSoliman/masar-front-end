@@ -1298,6 +1298,9 @@
         "errors": {
           "fullNameRequired": "Le nom complet est requis.",
           "fullNameTooShort": "Saisissez au moins 2 caractères pour le nom complet.",
+          "fullNameTooLong": "Le nom complet ne doit pas dépasser 120 caractères.",
+          "fullNameInvalid": "Saisissez un nom complet valide.",
+          "phoneTooLong": "Le numéro de téléphone ne doit pas dépasser 32 caractères.",
           "phoneInvalid": "Saisissez un numéro de téléphone valide de 6 à 15 chiffres.",
           "formValidation": "Indiquez un nom complet ou un numéro de téléphone valide pour mettre à jour votre profil.",
           "rateLimited": "Trop de tentatives. Veuillez patienter un instant avant de réessayer.",
@@ -1337,8 +1340,12 @@
         "oauthOnlyAction": "Définir un mot de passe par e-mail",
         "errors": {
           "currentRequired": "Le mot de passe actuel est requis.",
+          "currentTooLong": "Le mot de passe actuel ne doit pas dépasser 72 caractères.",
+          "currentInvalid": "Saisissez un mot de passe actuel valide.",
           "newRequired": "Le nouveau mot de passe est requis.",
           "newTooShort": "Utilisez au moins 8 caractères incluant des lettres et des chiffres.",
+          "newTooLong": "Le nouveau mot de passe ne doit pas dépasser 72 caractères.",
+          "newInvalid": "Saisissez un nouveau mot de passe valide.",
           "newSameAsCurrent": "Choisissez un nouveau mot de passe différent du mot de passe actuel.",
           "confirmMismatch": "Les mots de passe ne correspondent pas.",
           "wrongCurrentPassword": "Le mot de passe actuel est incorrect.",

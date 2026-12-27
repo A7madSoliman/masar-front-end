@@ -253,6 +253,22 @@ type ProfileCardErrors =
   AppMessages["account"]["profile"]["profileCard"]["errors"];
 type PasswordErrors = AppMessages["account"]["profile"]["password"]["errors"];
 
+function classifyFieldValidationMessage(
+  messages: readonly string[] | undefined,
+): "tooLong" | "tooShort" | "required" | "other" {
+  const raw = messages?.[0]?.toLowerCase() ?? "";
+  if (/too long|at most|max(?:imum)?|cannot exceed|exceed/i.test(raw)) {
+    return "tooLong";
+  }
+  if (/too short|at least|min(?:imum)?/i.test(raw)) {
+    return "tooShort";
+  }
+  if (/required|cannot be empty|must not be empty/i.test(raw)) {
+    return "required";
+  }
+  return "other";
+}
+
 export interface MappedProfileApiError {
   fieldErrors: Partial<Record<"fullName" | "phone", string>>;
   formError: string | null;
@@ -277,10 +293,20 @@ export function mapProfileApiError(
   if (error.code === "VALIDATION_ERROR") {
     const fieldErrors: Partial<Record<"fullName" | "phone", string>> = {};
     if (error.fieldErrors?.fullName?.length) {
-      fieldErrors.fullName = labels.fullNameTooShort;
+      const kind = classifyFieldValidationMessage(error.fieldErrors.fullName);
+      fieldErrors.fullName =
+        kind === "tooLong"
+          ? labels.fullNameTooLong
+          : kind === "tooShort"
+            ? labels.fullNameTooShort
+            : kind === "required"
+              ? labels.fullNameRequired
+              : labels.fullNameInvalid;
     }
     if (error.fieldErrors?.phone?.length) {
-      fieldErrors.phone = labels.phoneInvalid;
+      const kind = classifyFieldValidationMessage(error.fieldErrors.phone);
+      fieldErrors.phone =
+        kind === "tooLong" ? labels.phoneTooLong : labels.phoneInvalid;
     }
     const formMessages = error.fieldErrors?._form;
     if (Object.keys(fieldErrors).length > 0) {
@@ -344,13 +370,30 @@ export function mapPasswordApiError(
       Record<"currentPassword" | "newPassword" | "confirmPassword", string>
     > = {};
     if (error.fieldErrors?.currentPassword?.length) {
-      fieldErrors.currentPassword = labels.currentRequired;
+      const kind = classifyFieldValidationMessage(
+        error.fieldErrors.currentPassword,
+      );
+      fieldErrors.currentPassword =
+        kind === "tooLong"
+          ? labels.currentTooLong
+          : kind === "required"
+            ? labels.currentRequired
+            : labels.currentInvalid;
     }
     if (error.fieldErrors?.newPassword?.length) {
       const rawMsg = error.fieldErrors.newPassword[0]?.toLowerCase() ?? "";
+      const kind = classifyFieldValidationMessage(
+        error.fieldErrors.newPassword,
+      );
       fieldErrors.newPassword = rawMsg.includes("different")
         ? labels.newSameAsCurrent
-        : labels.newTooShort;
+        : kind === "tooLong"
+          ? labels.newTooLong
+          : kind === "tooShort"
+            ? labels.newTooShort
+            : kind === "required"
+              ? labels.newRequired
+              : labels.newInvalid;
     }
     if (error.fieldErrors?.confirmPassword?.length) {
       fieldErrors.confirmPassword = labels.confirmMismatch;

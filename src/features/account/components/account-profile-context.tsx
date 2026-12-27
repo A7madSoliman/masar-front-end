@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -53,6 +54,7 @@ export function AccountProfileProvider({
   initialSummary?: PersonalBookingSummary | null;
 }) {
   const session = useOptionalAuthSession();
+  const sessionStatus = session?.status ?? null;
   const router = useRouter();
   const hasInitialProfile = initialProfile !== undefined;
 
@@ -72,29 +74,77 @@ export function AccountProfileProvider({
     hasInitialProfile ? "ready" : "loading",
   );
 
-  const handleUnauthorized = useCallback(() => {
-    session?.setAuthenticatedUser(null);
-    router.replace("/login");
-  }, [router, session]);
+  const isMountedRef = useRef(true);
+  const sessionRef = useRef(session);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  const handleUnauthorized = useCallback(
+    (expectedUserId: string | null) => {
+      if (!isMountedRef.current) {
+        return;
+      }
+      const latestSession = sessionRef.current;
+      if (latestSession) {
+        if (latestSession.status !== "authenticated") {
+          return;
+        }
+        if (
+          expectedUserId !== null &&
+          latestSession.user?.id !== expectedUserId
+        ) {
+          return;
+        }
+        if (expectedUserId !== null && latestSession.clearSessionIfMatches) {
+          if (!latestSession.clearSessionIfMatches(expectedUserId)) {
+            return;
+          }
+        } else {
+          latestSession.setAuthenticatedUser(null);
+        }
+      }
+      router.replace("/login");
+    },
+    [router],
+  );
 
   const loadProfile = useCallback(
     async (signal?: AbortSignal) => {
+      const requestUserId = sessionRef.current?.user?.id ?? null;
       setStatus("loading");
       try {
         const response = await getAccountProfile(signal);
-        if (signal?.aborted) {
+        if (signal?.aborted || !isMountedRef.current) {
           return;
         }
         const adapted = adaptAccountProfile(response.profile);
+        const latestSession = sessionRef.current;
+        if (
+          latestSession &&
+          (latestSession.status !== "authenticated" ||
+            latestSession.user?.id !== adapted.id ||
+            (requestUserId !== null && requestUserId !== adapted.id))
+        ) {
+          return;
+        }
         setProfile(adapted);
         setSummary(response.summary);
         setStatus("ready");
       } catch (error) {
-        if (signal?.aborted || isAbortError(error)) {
+        if (signal?.aborted || !isMountedRef.current || isAbortError(error)) {
           return;
         }
         if (isUnauthorizedApiError(error)) {
-          handleUnauthorized();
+          handleUnauthorized(requestUserId);
           return;
         }
         setStatus("error");
@@ -104,25 +154,44 @@ export function AccountProfileProvider({
   );
 
   useEffect(() => {
-    if (hasInitialProfile) {
+    if (
+      hasInitialProfile ||
+      sessionStatus === "loading" ||
+      sessionStatus === "unauthenticated"
+    ) {
       return;
     }
+    const requestUserId = sessionRef.current?.user?.id ?? null;
     const controller = new AbortController();
     getAccountProfile(controller.signal)
       .then((response) => {
-        if (controller.signal.aborted) {
+        if (controller.signal.aborted || !isMountedRef.current) {
           return;
         }
-        setProfile(adaptAccountProfile(response.profile));
+        const adapted = adaptAccountProfile(response.profile);
+        const latestSession = sessionRef.current;
+        if (
+          latestSession &&
+          (latestSession.status !== "authenticated" ||
+            latestSession.user?.id !== adapted.id ||
+            (requestUserId !== null && requestUserId !== adapted.id))
+        ) {
+          return;
+        }
+        setProfile(adapted);
         setSummary(response.summary);
         setStatus("ready");
       })
       .catch((error) => {
-        if (controller.signal.aborted || isAbortError(error)) {
+        if (
+          controller.signal.aborted ||
+          !isMountedRef.current ||
+          isAbortError(error)
+        ) {
           return;
         }
         if (isUnauthorizedApiError(error)) {
-          handleUnauthorized();
+          handleUnauthorized(requestUserId);
           return;
         }
         setStatus("error");
@@ -131,7 +200,7 @@ export function AccountProfileProvider({
     return () => {
       controller.abort();
     };
-  }, [hasInitialProfile, handleUnauthorized]);
+  }, [hasInitialProfile, handleUnauthorized, sessionStatus]);
 
   const refreshProfile = useCallback(async () => {
     await loadProfile();
@@ -140,15 +209,44 @@ export function AccountProfileProvider({
   const saveProfile = useCallback(
     async (input: ProfileUpdateInput): Promise<PersonalProfile> => {
       const currentPhone = profile?.phone ?? null;
+      const expectedUserId =
+        profile?.id ?? sessionRef.current?.user?.id ?? null;
       const payload = buildProfileUpdatePayload({ phone: currentPhone }, input);
       try {
         const response = await updateAccountProfile(payload);
         const adapted = adaptAccountProfile(response.profile);
+        if (!isMountedRef.current) {
+          return adapted;
+        }
+        const latestSession = sessionRef.current;
+        if (
+          latestSession &&
+          (latestSession.status !== "authenticated" ||
+            latestSession.user?.id !== adapted.id ||
+            (expectedUserId !== null && expectedUserId !== adapted.id))
+        ) {
+          return adapted;
+        }
         setProfile(adapted);
         setStatus("ready");
-        if (session?.user) {
-          session.setAuthenticatedUser({
-            ...session.user,
+        if (latestSession?.updateAuthenticatedUserIfMatches) {
+          latestSession.updateAuthenticatedUserIfMatches(
+            adapted.id,
+            (current) => ({
+              ...current,
+              fullName: adapted.fullName,
+              phone: adapted.phone,
+              emailVerified: adapted.emailVerified,
+              emailVerifiedAt: adapted.emailVerifiedAt,
+              memberships: [...adapted.memberships],
+            }),
+          );
+        } else if (
+          latestSession?.user &&
+          latestSession.user.id === adapted.id
+        ) {
+          latestSession.setAuthenticatedUser({
+            ...latestSession.user,
             fullName: adapted.fullName,
             phone: adapted.phone,
             emailVerified: adapted.emailVerified,
@@ -159,12 +257,12 @@ export function AccountProfileProvider({
         return adapted;
       } catch (error) {
         if (isUnauthorizedApiError(error)) {
-          handleUnauthorized();
+          handleUnauthorized(expectedUserId);
         }
         throw error;
       }
     },
-    [handleUnauthorized, profile?.phone, session],
+    [handleUnauthorized, profile?.id, profile?.phone],
   );
 
   const value = useMemo<AccountProfileValue>(
