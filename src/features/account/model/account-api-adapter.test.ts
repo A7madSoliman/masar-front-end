@@ -266,4 +266,89 @@ describe("account API adapter", () => {
       formError: passwordLabels.rateLimited,
     });
   });
+
+  it("maps overlong and generic server VALIDATION_ERROR messages accurately (L2)", () => {
+    const profileLabels = en.account.profile.profileCard.errors;
+    const passwordLabels = en.account.profile.password.errors;
+
+    expect(
+      mapProfileApiError(
+        new ApiClientError({
+          statusCode: 400,
+          code: "VALIDATION_ERROR",
+          message: "Validation failed",
+          fieldErrors: {
+            fullName: ["Full name must be at most 120 characters"],
+            phone: ["Phone number must be at most 32 characters"],
+          },
+        }),
+        profileLabels,
+      ),
+    ).toEqual({
+      fieldErrors: {
+        fullName: profileLabels.fullNameTooLong,
+        phone: profileLabels.phoneTooLong,
+      },
+      formError: null,
+    });
+
+    expect(
+      mapProfileApiError(
+        new ApiClientError({
+          statusCode: 400,
+          code: "VALIDATION_ERROR",
+          message: "Validation failed",
+          fieldErrors: {
+            fullName: ["Unexpected format"],
+          },
+        }),
+        profileLabels,
+      ),
+    ).toEqual({
+      fieldErrors: { fullName: profileLabels.fullNameInvalid },
+      formError: null,
+    });
+
+    expect(
+      mapPasswordApiError(
+        new ApiClientError({
+          statusCode: 400,
+          code: "VALIDATION_ERROR",
+          message: "Validation failed",
+          fieldErrors: {
+            currentPassword: ["Must be at most 72 characters"],
+            newPassword: ["New password cannot exceed 72 characters"],
+          },
+        }),
+        passwordLabels,
+      ),
+    ).toEqual({
+      fieldErrors: {
+        currentPassword: passwordLabels.currentTooLong,
+        newPassword: passwordLabels.newTooLong,
+      },
+      formError: null,
+    });
+
+    expect(
+      mapPasswordApiError(
+        new ApiClientError({
+          statusCode: 400,
+          code: "VALIDATION_ERROR",
+          message: "Validation failed",
+          fieldErrors: {
+            currentPassword: ["Invalid encoding"],
+            newPassword: ["Contains disallowed control character"],
+          },
+        }),
+        passwordLabels,
+      ),
+    ).toEqual({
+      fieldErrors: {
+        currentPassword: passwordLabels.currentInvalid,
+        newPassword: passwordLabels.newInvalid,
+      },
+      formError: null,
+    });
+  });
 });

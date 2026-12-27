@@ -17,6 +17,12 @@ describe("personal profile validation and payload helpers", () => {
       validateProfileUpdate({ fullName: "A", phone: "1001234567" }),
     ).toEqual({ fullName: "fullNameTooShort" });
     expect(
+      validateProfileUpdate({ fullName: "A".repeat(121), phone: "" }),
+    ).toEqual({ fullName: "fullNameTooLong" });
+    expect(
+      validateProfileUpdate({ fullName: "Nour Hassan", phone: "1".repeat(33) }),
+    ).toEqual({ phone: "phoneTooLong" });
+    expect(
       validateProfileUpdate({ fullName: "Nour Hassan", phone: "abc" }),
     ).toEqual({ phone: "phoneInvalid" });
     expect(
@@ -107,6 +113,17 @@ describe("password change validation (BE-002 / BE-005 parity)", () => {
         confirmPassword: "DifferentPassword2!",
       }),
     ).toEqual({ confirmPassword: "confirmMismatch" });
+
+    expect(
+      validatePasswordChange({
+        currentPassword: "A1".repeat(37),
+        newPassword: "B2".repeat(37),
+        confirmPassword: "B2".repeat(37),
+      }),
+    ).toEqual({
+      currentPassword: "currentTooLong",
+      newPassword: "newTooLong",
+    });
 
     expect(
       validatePasswordChange({

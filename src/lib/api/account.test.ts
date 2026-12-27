@@ -96,6 +96,41 @@ describe("Account API client wrappers (BE-005)", () => {
     );
   });
 
+  it("clamps search query to MAX_ACCOUNT_SEARCH_LENGTH (100) for bookings and receipts", async () => {
+    const overlong = `  ${"x".repeat(140)}  `;
+    const expected = "x".repeat(100);
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        mockJsonResponse({
+          status: "success",
+          data: {
+            bookings: [],
+            pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        mockJsonResponse({
+          status: "success",
+          data: {
+            receipts: [],
+            pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+          },
+        }),
+      );
+
+    await listAccountBookings({ search: overlong });
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe(
+      `http://localhost:4000/api/v1/account/bookings?search=${expected}`,
+    );
+
+    await listAccountReceipts({ search: overlong });
+    expect(fetchSpy.mock.calls[1]?.[0]).toBe(
+      `http://localhost:4000/api/v1/account/receipts?search=${expected}`,
+    );
+  });
+
   it("getAccountBookingDetail encodes reference path segment", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       mockJsonResponse({

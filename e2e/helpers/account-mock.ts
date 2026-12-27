@@ -490,13 +490,14 @@ export async function installAccountApiMock(
         return;
       }
 
-      const receipt = buildReceiptDto(found);
+      const receipt =
+        found.booking.receiptReference === null ? null : buildReceiptDto(found);
       await fulfillJson(route, 200, {
         status: "success",
         data: {
           booking: {
             ...found.booking,
-            payment: receipt.payment,
+            payment: receipt?.payment ?? null,
           },
           receipt,
         },

@@ -35,6 +35,7 @@ const {
 vi.mock("@/lib/api/account", () => ({
   listAccountBookings: mockListAccountBookings,
   getAccountBookingDetail: mockGetAccountBookingDetail,
+  MAX_ACCOUNT_SEARCH_LENGTH: 100,
 }));
 
 vi.mock("@/lib/i18n/navigation", () => ({
@@ -415,6 +416,103 @@ describe("AccountBookings", () => {
     const dialog = screen.getByRole("dialog", { name: copy.dialog.title });
     expect(dialog).toHaveTextContent(copy.dialog.noReceipt);
     expect(dialog).toHaveTextContent(copy.dialog.noDropoff);
+  });
+
+  it("clamps search input to 100 characters and keeps filters accessible with retry skeleton on query error", async () => {
+    const dto = makeBookingDto();
+    let rejectQuery!: (reason?: unknown) => void;
+    let resolveRetry!: (value: unknown) => void;
+    const failedQuery = new Promise((_, reject) => {
+      rejectQuery = reject;
+    });
+    const retryQuery = new Promise((resolve) => {
+      resolveRetry = resolve;
+    });
+
+    mockListAccountBookings
+      .mockResolvedValueOnce({
+        bookings: [dto],
+        pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      })
+      .mockReturnValueOnce(failedQuery)
+      .mockReturnValueOnce(retryQuery);
+
+    const { container } = renderBookings();
+
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-booking-row='trip_0003']"),
+      ).not.toBeNull();
+    });
+
+    const search = screen.getByRole("searchbox", {
+      name: copy.filters.search,
+    }) as HTMLInputElement;
+    expect(search).toHaveAttribute("maxLength", "100");
+
+    // Paste >100 chars and trigger immediate filter change to bypass debounce wait
+    const pasted = "a".repeat(130);
+    fireEvent.change(search, { target: { value: pasted } });
+    expect(search.value).toHaveLength(100);
+
+    fireEvent.change(
+      container.querySelector("[data-booking-status-filter]") as HTMLElement,
+      { target: { value: "booked" } },
+    );
+
+    await waitFor(() => {
+      expect(mockListAccountBookings).toHaveBeenCalledTimes(2);
+      expect(mockListAccountBookings).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          status: "booked",
+          search: "a".repeat(100),
+        }),
+        expect.any(AbortSignal),
+      );
+    });
+
+    await act(async () => {
+      rejectQuery(new Error("boom"));
+      await failedQuery.catch(() => {});
+    });
+
+    // Filters stay mounted and both Try again + Reset filters are available
+    expect(
+      container.querySelector("[data-booking-status-filter]"),
+    ).not.toBeNull();
+    expect(
+      container.querySelector("[data-account-bookings-retry]"),
+    ).not.toBeNull();
+    expect(
+      container.querySelector("[data-booking-error-reset]"),
+    ).not.toBeNull();
+    expect(container.querySelector("[data-booking-count]")).toHaveTextContent(
+      "—",
+    );
+
+    // Retry shows inline refetch skeleton instead of a 0-count empty table
+    fireEvent.click(
+      container.querySelector("[data-account-bookings-retry]") as HTMLElement,
+    );
+    expect(
+      container.querySelector("[data-account-bookings-refetching]"),
+    ).not.toBeNull();
+    expect(screen.queryByText(copy.noMatchesTitle)).toBeNull();
+    expect(screen.queryByText(copy.emptyTitle)).toBeNull();
+
+    await act(async () => {
+      resolveRetry({
+        bookings: [dto],
+        pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      });
+      await retryQuery;
+    });
+
+    await waitFor(() => {
+      expect(container.querySelector("[data-booking-count]")).toHaveTextContent(
+        "1",
+      );
+    });
   });
 
   it("renders empty state when total is 0 without active filters", () => {
