@@ -1,13 +1,19 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { Info, Printer, X } from "lucide-react";
+import { Info, Printer, RotateCcw, X } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { formatIllustrativeUsd } from "@/features/booking";
+import { formatUsdFromCents } from "@/features/booking";
 import { formatTripDateTime } from "@/lib/format-workspace";
-import type { PersonalBooking } from "../model/types";
+import { formatCardSummary } from "../model/account-api-adapter";
+import type {
+  PersonalBooking,
+  PersonalBookingDetailBundle,
+} from "../model/types";
 import {
   AccountBookingStatusBadge,
   AccountPaidOnlineBadge,
@@ -24,22 +30,35 @@ export type BookingReceiptLabels = Pick<
   | "vehicleClasses"
 >;
 
+export type BookingDetailLoadState =
+  | { status: "idle" }
+  | { status: "loading"; reference: string }
+  | { status: "error"; reference: string }
+  | { status: "ready"; bundle: PersonalBookingDetailBundle };
+
 export interface BookingReceiptDialogProps {
-  booking: PersonalBooking | null;
+  open: boolean;
+  summaryBooking: PersonalBooking | null;
+  detailState: BookingDetailLoadState;
   labels: BookingReceiptLabels;
   locale: AppLocale;
+  onRetry?: () => void;
   onClose: () => void;
 }
 
 /**
  * Booking and individual prepaid receipt viewer built on a native modal
- * `<dialog>`. It slides over from the inline end on desktop and fills mobile
- * viewports. The browser owns focus containment, Escape dismissal and return.
+ * `<dialog>`. Consumes authoritative detail from
+ * `GET /api/v1/account/bookings/:reference` so print and card metadata never
+ * rely on lean list fields.
  */
 export function BookingReceiptDialog({
-  booking,
+  open,
+  summaryBooking,
+  detailState,
   labels,
   locale,
+  onRetry,
   onClose,
 }: BookingReceiptDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -47,7 +66,6 @@ export function BookingReceiptDialog({
   const routeHeadingId = useId();
   const scheduleHeadingId = useId();
   const peopleHeadingId = useId();
-  const open = booking !== null;
   const copy = labels.bookings.dialog;
 
   useEffect(() => {
@@ -70,6 +88,20 @@ export function BookingReceiptDialog({
     }
   }, [open]);
 
+  const readyBundle =
+    detailState.status === "ready" ? detailState.bundle : null;
+  const booking = readyBundle?.booking ?? summaryBooking;
+  const receipt = readyBundle?.receipt ?? null;
+  const displayReference =
+    booking?.reference ??
+    (detailState.status === "loading" || detailState.status === "error"
+      ? detailState.reference
+      : "");
+
+  const receiptReference =
+    receipt?.receiptReference ?? booking?.receiptReference ?? null;
+  const payment = receipt?.payment ?? readyBundle?.booking.payment ?? null;
+  const cardSummary = formatCardSummary(payment?.cardBrand, payment?.cardLast4);
   const bookedForSomeoneElse = Boolean(
     booking && booking.passengerName !== booking.bookingContactName,
   );
@@ -79,12 +111,13 @@ export function BookingReceiptDialog({
         ? copy.onDemandVehicle
         : copy.classOnlyVehicle))
     : null;
+  const canPrint = detailState.status === "ready" && Boolean(readyBundle);
 
   return (
     <dialog
       ref={dialogRef}
       data-booking-dialog
-      aria-labelledby={booking ? titleId : undefined}
+      aria-labelledby={open ? titleId : undefined}
       onClose={onClose}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -93,7 +126,7 @@ export function BookingReceiptDialog({
       }}
       className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden overscroll-contain bg-transparent p-0 text-foreground backdrop:overflow-hidden backdrop:bg-black/60 backdrop:overscroll-contain print:hidden"
     >
-      {booking ? (
+      {open ? (
         <div className="surface-light ms-auto flex h-dvh max-h-dvh w-full flex-col overflow-hidden bg-surface-light text-foreground shadow-[0_0_40px_rgb(0_0_0/0.22)] md:w-[min(34rem,100vw)]">
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/70 px-4 py-4 sm:px-5">
             <div className="min-w-0">
@@ -103,16 +136,18 @@ export function BookingReceiptDialog({
               >
                 {copy.title}
               </h2>
-              <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-foreground-muted">
-                <span>{copy.reference}:</span>
-                <bdi
-                  dir="ltr"
-                  data-receipt-dialog-reference
-                  className="font-semibold tracking-wide whitespace-nowrap text-foreground"
-                >
-                  {booking.reference}
-                </bdi>
-              </p>
+              {displayReference ? (
+                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-foreground-muted">
+                  <span>{copy.reference}:</span>
+                  <bdi
+                    dir="ltr"
+                    data-receipt-dialog-reference
+                    className="font-semibold tracking-wide whitespace-nowrap text-foreground"
+                  >
+                    {displayReference}
+                  </bdi>
+                </p>
+              ) : null}
             </div>
             <button
               autoFocus
@@ -127,200 +162,267 @@ export function BookingReceiptDialog({
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 sm:py-5">
-            <div className="space-y-4">
-              <dl className="grid gap-3 rounded-[12px] border border-border/80 bg-surface-field/70 p-4 sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs font-medium text-foreground-muted">
-                    {copy.tripStatus}
-                  </dt>
-                  <dd className="mt-1">
-                    <AccountBookingStatusBadge
-                      status={booking.status}
-                      labels={labels.status}
-                    />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-foreground-muted">
-                    {copy.paymentStatus}
-                  </dt>
-                  <dd className="mt-1">
-                    <AccountPaidOnlineBadge labels={labels.paymentStatus} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-foreground-muted">
-                    {copy.receipt}
-                  </dt>
-                  <dd className="mt-1">
-                    <bdi
-                      dir="ltr"
-                      data-receipt-dialog-receipt
-                      className="text-sm font-semibold tracking-wide whitespace-nowrap text-foreground"
-                    >
-                      {booking.receiptReference}
-                    </bdi>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-foreground-muted">
-                    {copy.fare}
-                  </dt>
-                  <dd
-                    data-receipt-dialog-fare
-                    className="mt-1 text-base font-semibold text-foreground tabular-nums"
+            {detailState.status === "loading" ? (
+              <div
+                aria-busy="true"
+                data-receipt-detail-loading
+                className="space-y-4"
+              >
+                <p role="status" className="sr-only">
+                  {copy.loadingDetail}
+                </p>
+                <Skeleton className="h-32 w-full rounded-[12px]" />
+                <Skeleton className="h-24 w-full rounded-[12px]" />
+                <Skeleton className="h-36 w-full rounded-[12px]" />
+              </div>
+            ) : detailState.status === "error" ? (
+              <div data-receipt-detail-error className="space-y-4">
+                <Alert variant="danger" surface="light">
+                  <AlertDescription>{copy.detailError}</AlertDescription>
+                </Alert>
+                {onRetry ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    shape="pill"
+                    data-receipt-detail-retry
+                    onClick={onRetry}
+                    className="min-h-11"
                   >
-                    <bdi dir="ltr">
-                      {formatIllustrativeUsd(booking.paidUsd, locale)}
-                    </bdi>
-                  </dd>
-                </div>
-              </dl>
-
-              <p className="flex items-start gap-2 rounded-[12px] border border-border/70 bg-brand-soft/50 p-3 text-xs leading-relaxed text-foreground-muted">
-                <Info
-                  aria-hidden="true"
-                  className="mt-0.5 size-3.5 shrink-0 text-brand-link"
-                />
-                <span>{copy.receiptDescription}</span>
-              </p>
-
-              <section aria-labelledby={routeHeadingId} className="space-y-2.5">
-                <h3
-                  id={routeHeadingId}
-                  className="text-sm font-semibold text-foreground-strong"
-                >
-                  {copy.route}
-                </h3>
-                <dl className="space-y-2.5 rounded-[12px] border border-border/80 bg-surface-light p-4">
-                  <div className="grid gap-1 sm:grid-cols-[6.5rem_1fr] sm:gap-3">
-                    <dt className="text-xs font-medium text-foreground-muted">
-                      {copy.from}
-                    </dt>
-                    <dd className="text-sm text-foreground">{booking.from}</dd>
-                  </div>
-                  <div className="grid gap-1 sm:grid-cols-[6.5rem_1fr] sm:gap-3">
-                    <dt className="text-xs font-medium text-foreground-muted">
-                      {copy.to}
-                    </dt>
-                    <dd className="text-sm text-foreground">{booking.to}</dd>
-                  </div>
-                </dl>
-              </section>
-
-              <section
-                aria-labelledby={scheduleHeadingId}
-                className="space-y-2.5"
-              >
-                <h3
-                  id={scheduleHeadingId}
-                  className="text-sm font-semibold text-foreground-strong"
-                >
-                  {copy.schedule}
-                </h3>
-                <dl className="grid gap-3 rounded-[12px] border border-border/80 bg-surface-light p-4 sm:grid-cols-2">
+                    <RotateCcw aria-hidden="true" className="size-4" />
+                    <span>{copy.retry}</span>
+                  </Button>
+                ) : null}
+              </div>
+            ) : booking ? (
+              <div className="space-y-4">
+                <dl className="grid gap-3 rounded-[12px] border border-border/80 bg-surface-field/70 p-4 sm:grid-cols-2">
                   <div>
                     <dt className="text-xs font-medium text-foreground-muted">
-                      {booking.timing === "onDemand"
-                        ? copy.requestedAt
-                        : copy.scheduledAt}
+                      {copy.tripStatus}
                     </dt>
-                    <dd className="mt-1 text-sm text-foreground">
-                      {formatTripDateTime(booking.scheduledAt, locale)}
-                      <span className="mt-0.5 block text-xs text-foreground-muted">
-                        {copy.cairoTime}
-                      </span>
+                    <dd className="mt-1">
+                      <AccountBookingStatusBadge
+                        status={booking.status}
+                        labels={labels.status}
+                      />
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs font-medium text-foreground-muted">
-                      {copy.bookedAt}
+                      {copy.paymentStatus}
                     </dt>
-                    <dd className="mt-1 text-sm text-foreground">
-                      {formatTripDateTime(booking.bookedAt, locale)}
-                      <span className="mt-0.5 block text-xs text-foreground-muted">
-                        {copy.cairoTime}
-                      </span>
+                    <dd className="mt-1">
+                      <AccountPaidOnlineBadge labels={labels.paymentStatus} />
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs font-medium text-foreground-muted">
-                      {copy.service}
+                      {copy.receipt}
                     </dt>
-                    <dd className="mt-1 text-sm text-foreground">
-                      {labels.service[booking.service]}
+                    <dd className="mt-1">
+                      {receiptReference ? (
+                        <bdi
+                          dir="ltr"
+                          data-receipt-dialog-receipt
+                          className="text-sm font-semibold tracking-wide whitespace-nowrap text-foreground"
+                        >
+                          {receiptReference}
+                        </bdi>
+                      ) : (
+                        <span
+                          data-receipt-dialog-receipt-missing
+                          className="text-xs text-foreground-muted"
+                        >
+                          {copy.noReceipt}
+                        </span>
+                      )}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs font-medium text-foreground-muted">
-                      {copy.timing}
+                      {copy.fare}
                     </dt>
-                    <dd className="mt-1 text-sm text-foreground">
-                      {labels.timing[booking.timing]}
+                    <dd
+                      data-receipt-dialog-fare
+                      className="mt-1 text-base font-semibold text-foreground tabular-nums"
+                    >
+                      <bdi dir="ltr">
+                        {formatUsdFromCents(
+                          receipt?.amountCents ?? booking.fareCents,
+                          locale,
+                        )}
+                      </bdi>
                     </dd>
                   </div>
-                  <div className="sm:col-span-2">
-                    <dt className="text-xs font-medium text-foreground-muted">
-                      {copy.vehicle}
-                    </dt>
-                    <dd className="mt-1 text-sm text-foreground">
-                      {labels.vehicleClasses[booking.vehicleClassId]}
-                      <span className="mt-0.5 block text-xs text-foreground-muted">
-                        {vehicleDetail}
-                      </span>
-                    </dd>
-                  </div>
-                </dl>
-              </section>
-
-              <section
-                aria-labelledby={peopleHeadingId}
-                className="space-y-2.5"
-              >
-                <h3
-                  id={peopleHeadingId}
-                  className="text-sm font-semibold text-foreground-strong"
-                >
-                  {copy.people}
-                </h3>
-                <div className="rounded-[12px] border border-border/80 bg-surface-light p-4">
-                  <dl className="grid gap-4 sm:grid-cols-2">
-                    <div>
+                  {cardSummary ? (
+                    <div className="sm:col-span-2">
                       <dt className="text-xs font-medium text-foreground-muted">
-                        {copy.passenger}
+                        {copy.paymentMethod}
                       </dt>
-                      <dd className="mt-1 text-sm font-medium text-foreground">
-                        {booking.passengerName}
+                      <dd
+                        data-receipt-dialog-card
+                        className="mt-1 text-sm font-medium text-foreground"
+                      >
+                        <bdi dir="ltr">{cardSummary}</bdi>
                       </dd>
                     </div>
-                    <div className="min-w-0">
+                  ) : null}
+                </dl>
+
+                <p className="flex items-start gap-2 rounded-[12px] border border-border/70 bg-brand-soft/50 p-3 text-xs leading-relaxed text-foreground-muted">
+                  <Info
+                    aria-hidden="true"
+                    className="mt-0.5 size-3.5 shrink-0 text-brand-link"
+                  />
+                  <span>{copy.receiptDescription}</span>
+                </p>
+
+                <section
+                  aria-labelledby={routeHeadingId}
+                  className="space-y-2.5"
+                >
+                  <h3
+                    id={routeHeadingId}
+                    className="text-sm font-semibold text-foreground-strong"
+                  >
+                    {copy.route}
+                  </h3>
+                  <dl className="space-y-2.5 rounded-[12px] border border-border/80 bg-surface-light p-4">
+                    <div className="grid gap-1 sm:grid-cols-[6.5rem_1fr] sm:gap-3">
                       <dt className="text-xs font-medium text-foreground-muted">
-                        {copy.bookingContact}
+                        {copy.from}
                       </dt>
-                      <dd className="mt-1 text-sm font-medium text-foreground">
-                        {booking.bookingContactName}
+                      <dd className="text-sm text-foreground">
+                        {booking.from}
                       </dd>
-                      <dd className="mt-0.5 text-xs break-all text-foreground-muted">
-                        <bdi dir="ltr">{booking.bookingContactEmail}</bdi>
+                    </div>
+                    <div className="grid gap-1 sm:grid-cols-[6.5rem_1fr] sm:gap-3">
+                      <dt className="text-xs font-medium text-foreground-muted">
+                        {copy.to}
+                      </dt>
+                      <dd className="text-sm text-foreground">
+                        {booking.to ?? copy.noDropoff}
                       </dd>
                     </div>
                   </dl>
-                  {bookedForSomeoneElse ? (
-                    <p className="mt-3 inline-flex items-center rounded-[var(--radius-pill)] border border-brand-secondary/35 bg-brand-soft px-2.5 py-1 text-xs font-medium text-[#6b4d29]">
-                      {copy.bookedForSomeoneElse}
-                    </p>
-                  ) : null}
-                </div>
-              </section>
+                </section>
 
-              <p className="flex items-start gap-2 rounded-[12px] border border-border/70 bg-surface-field/60 p-3 text-xs leading-relaxed text-foreground-muted">
-                <Info
-                  aria-hidden="true"
-                  className="mt-0.5 size-3.5 shrink-0 text-brand-link"
-                />
-                <span>{copy.policyNote}</span>
-              </p>
-            </div>
+                <section
+                  aria-labelledby={scheduleHeadingId}
+                  className="space-y-2.5"
+                >
+                  <h3
+                    id={scheduleHeadingId}
+                    className="text-sm font-semibold text-foreground-strong"
+                  >
+                    {copy.schedule}
+                  </h3>
+                  <dl className="grid gap-3 rounded-[12px] border border-border/80 bg-surface-light p-4 sm:grid-cols-2">
+                    <div>
+                      <dt className="text-xs font-medium text-foreground-muted">
+                        {booking.timing === "onDemand"
+                          ? copy.requestedAt
+                          : copy.scheduledAt}
+                      </dt>
+                      <dd className="mt-1 text-sm text-foreground">
+                        {formatTripDateTime(booking.scheduledAt, locale)}
+                        <span className="mt-0.5 block text-xs text-foreground-muted">
+                          {copy.cairoTime}
+                        </span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-foreground-muted">
+                        {copy.bookedAt}
+                      </dt>
+                      <dd className="mt-1 text-sm text-foreground">
+                        {formatTripDateTime(booking.bookedAt, locale)}
+                        <span className="mt-0.5 block text-xs text-foreground-muted">
+                          {copy.cairoTime}
+                        </span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-foreground-muted">
+                        {copy.service}
+                      </dt>
+                      <dd className="mt-1 text-sm text-foreground">
+                        {labels.service[booking.service]}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-foreground-muted">
+                        {copy.timing}
+                      </dt>
+                      <dd className="mt-1 text-sm text-foreground">
+                        {labels.timing[booking.timing]}
+                      </dd>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs font-medium text-foreground-muted">
+                        {copy.vehicle}
+                      </dt>
+                      <dd className="mt-1 text-sm text-foreground">
+                        {labels.vehicleClasses[booking.vehicleClassId]}
+                        <span className="mt-0.5 block text-xs text-foreground-muted">
+                          {vehicleDetail}
+                        </span>
+                      </dd>
+                    </div>
+                  </dl>
+                </section>
+
+                <section
+                  aria-labelledby={peopleHeadingId}
+                  className="space-y-2.5"
+                >
+                  <h3
+                    id={peopleHeadingId}
+                    className="text-sm font-semibold text-foreground-strong"
+                  >
+                    {copy.people}
+                  </h3>
+                  <div className="rounded-[12px] border border-border/80 bg-surface-light p-4">
+                    <dl className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <dt className="text-xs font-medium text-foreground-muted">
+                          {copy.passenger}
+                        </dt>
+                        <dd className="mt-1 text-sm font-medium text-foreground">
+                          {booking.passengerName}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs font-medium text-foreground-muted">
+                          {copy.bookingContact}
+                        </dt>
+                        <dd className="mt-1 text-sm font-medium text-foreground">
+                          {booking.bookingContactName}
+                        </dd>
+                        <dd className="mt-0.5 text-xs break-all text-foreground-muted">
+                          <bdi dir="ltr">{booking.bookingContactEmail}</bdi>
+                        </dd>
+                      </div>
+                    </dl>
+                    {bookedForSomeoneElse ? (
+                      <p className="mt-3 inline-flex items-center rounded-[var(--radius-pill)] border border-brand-secondary/35 bg-brand-soft px-2.5 py-1 text-xs font-medium text-[#6b4d29]">
+                        {copy.bookedForSomeoneElse}
+                      </p>
+                    ) : null}
+                  </div>
+                </section>
+
+                <p className="flex items-start gap-2 rounded-[12px] border border-border/70 bg-surface-field/60 p-3 text-xs leading-relaxed text-foreground-muted">
+                  <Info
+                    aria-hidden="true"
+                    className="mt-0.5 size-3.5 shrink-0 text-brand-link"
+                  />
+                  <span>{copy.policyNote}</span>
+                </p>
+              </div>
+            ) : null}
           </div>
 
           <div className="shrink-0 border-t border-border/70 bg-surface-light px-4 py-3 sm:px-5">
@@ -329,6 +431,7 @@ export function BookingReceiptDialog({
               variant="primary"
               size="md"
               shape="pill"
+              disabled={!canPrint}
               data-receipt-print-trigger
               onClick={() => window.print()}
               className="min-h-12 w-full"

@@ -1050,11 +1050,11 @@
   "account": {
     "meta": {
       "overviewTitle": "Compte personnel",
-      "overviewDescription": "Consultez vos réservations personnelles MASAR, vos prochains trajets et vos reçus prépayés individuels dans un aperçu simulé.",
+      "overviewDescription": "Consultez vos réservations personnelles MASAR, vos prochains trajets et vos reçus prépayés individuels.",
       "bookingsTitle": "Mes réservations et reçus",
-      "bookingsDescription": "Parcourez vos trajets personnels prépayés et ouvrez chaque reçu individuel dans un aperçu simulé.",
+      "bookingsDescription": "Parcourez vos trajets personnels prépayés et ouvrez chaque reçu individuel.",
       "profileTitle": "Profil et sécurité",
-      "profileDescription": "Mettez à jour vos informations personnelles et consultez la sécurité simulée du compte et les méthodes de connexion."
+      "profileDescription": "Mettez à jour vos informations personnelles et gérez la sécurité de votre compte et vos méthodes de connexion."
     },
     "shell": {
       "navLabel": "Navigation du compte",
@@ -1064,12 +1064,14 @@
       "greeting": "Bienvenue, {name}",
       "overviewSubtitle": "Vue d’ensemble · Réservations et reçus personnels",
       "bookingsSubtitle": "Mes réservations · Trajets et reçus prépayés",
+      "profileSubtitle": "Profil et sécurité · Informations personnelles et connexion",
       "bookNewTrip": "Réserver un nouveau trajet",
       "openMenu": "Ouvrir le menu du compte",
       "closeMenu": "Fermer le menu du compte",
       "menuTitle": "Menu du compte",
       "signOut": "Se déconnecter",
-      "profileSubtitle": "Profil et sécurité · Informations personnelles et connexion"
+      "checkingSession": "Vérification de votre session…",
+      "corporateWorkspace": "Tableau de bord entreprise"
     },
     "status": {
       "booked": "Réservé",
@@ -1097,11 +1099,11 @@
       "eyebrow": "Compte personnel",
       "title": "Vue d’ensemble",
       "description": "Vos réservations personnelles, prochains trajets et reçus individuels en un coup d’œil.",
-      "identityNote": "Connecté en tant que {name} ({email}) avec l’aperçu simulé Single Identity.",
-      "simulationNote": "Aperçu simulé. Aucune réservation, aucun e-mail, paiement ou donnée personnelle réelle n’est affiché.",
+      "identityNote": "Connecté en tant que {name} ({email}) avec votre Single\u00a0Identity MASAR.",
       "loading": "Chargement de votre compte personnel…",
       "errorTitle": "Impossible de charger votre compte",
       "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre concierge MASAR.",
+      "retry": "Réessayer",
       "emptyTitle": "Aucune réservation pour le moment",
       "emptyDescription": "Vos réservations personnelles MASAR apparaîtront ici après votre premier trajet.",
       "kpi": {
@@ -1127,7 +1129,8 @@
         "viewBookings": "Voir la réservation et le reçu",
         "bookNewTrip": "Réserver un nouveau trajet",
         "from": "Départ",
-        "to": "Arrivée"
+        "to": "Arrivée",
+        "noDropoff": "Itinéraire à l’heure"
       },
       "recent": {
         "title": "Réservations récentes",
@@ -1136,6 +1139,7 @@
         "route": "Itinéraire",
         "from": "Départ",
         "to": "Arrivée",
+        "noDropoff": "Itinéraire à l’heure",
         "pickup": "Prise en charge",
         "cairoTime": "Heure du Caire",
         "status": "Statut du trajet",
@@ -1155,17 +1159,30 @@
       "eyebrow": "Compte personnel",
       "title": "Mes réservations et reçus",
       "description": "Consultez vos trajets personnels prépayés et ouvrez chaque reçu individuel.",
-      "simulationNote": "Aperçu simulé. Aucune réservation, aucun e-mail, paiement ou donnée personnelle réelle n’est affiché.",
       "listTitle": "Historique des réservations",
       "loading": "Chargement de vos réservations…",
       "resultCount": "Réservations affichées : {count}",
+      "retry": "Réessayer",
       "filters": {
         "label": "Filtrer les réservations",
         "status": "Statut",
         "allStatuses": "Tous les statuts",
+        "sort": "Trier par",
+        "sortOptions": {
+          "bookedAt_desc": "Plus récentes",
+          "bookedAt_asc": "Plus anciennes",
+          "scheduledAt_asc": "Départ le plus proche",
+          "scheduledAt_desc": "Départ le plus tardif"
+        },
         "search": "Rechercher des réservations",
         "searchPlaceholder": "Réf., reçu, passager, trajet",
         "reset": "Réinitialiser les filtres"
+      },
+      "pagination": {
+        "label": "Pagination des réservations",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "pageOf": "Page {page} sur {totalPages}"
       },
       "table": {
         "caption": "Réservations personnelles",
@@ -1174,6 +1191,7 @@
         "route": "Itinéraire",
         "from": "Départ",
         "to": "Arrivée",
+        "noDropoff": "Itinéraire à l’heure",
         "pickup": "Prise en charge",
         "cairoTime": "Heure du Caire",
         "status": "Statut du trajet",
@@ -1200,10 +1218,13 @@
         "receiptDescription": "Ce reçu couvre une seule réservation prépayée ; ce n’est pas un relevé mensuel.",
         "tripStatus": "Statut du trajet",
         "paymentStatus": "Statut du paiement",
+        "paymentMethod": "Moyen de paiement",
+        "noReceipt": "Reçu indisponible",
         "fare": "Tarif payé",
         "route": "Itinéraire",
         "from": "Départ",
         "to": "Arrivée",
+        "noDropoff": "Itinéraire à l’heure",
         "schedule": "Horaire",
         "scheduledAt": "Prise en charge planifiée",
         "requestedAt": "Prise en charge demandée",
@@ -1219,13 +1240,16 @@
         "bookingContact": "Contact de réservation",
         "bookedForSomeoneElse": "Réservé pour quelqu’un d’autre",
         "policyNote": "Les modifications d’horaire ou d’itinéraire sont organisées par votre concierge MASAR.",
+        "loadingDetail": "Chargement des détails du reçu…",
+        "detailError": "Impossible de charger les détails complets du reçu.",
+        "retry": "Réessayer",
         "print": "Imprimer / Enregistrer le reçu",
         "printHint": "Ouvre la boîte de dialogue d’impression du navigateur pour enregistrer en PDF."
       },
       "print": {
         "brand": "MASAR",
         "title": "Reçu prépayé individuel",
-        "notice": "Aperçu simulé",
+        "notice": "Payé en ligne",
         "receiptReference": "Référence du reçu",
         "tripReference": "Référence du trajet",
         "customer": "Client",
@@ -1234,6 +1258,7 @@
         "route": "Itinéraire",
         "from": "Départ",
         "to": "Arrivée",
+        "noDropoff": "Itinéraire à l’heure",
         "schedule": "Horaire",
         "scheduledAt": "Prise en charge planifiée",
         "requestedAt": "Prise en charge demandée",
@@ -1243,68 +1268,93 @@
         "vehicle": "Véhicule",
         "tripStatus": "Statut du trajet",
         "paymentStatus": "Statut du paiement",
+        "paymentMethod": "Moyen de paiement",
         "paidFare": "Tarif payé",
         "passengerDiffers": "Le passager diffère du contact de réservation",
-        "footerNote": "Aperçu simulé — ne constitue pas une confirmation de paiement ni un reçu fiscal réel."
+        "footerNote": "Reçu individuel prépayé MASAR — émis pour cette seule réservation."
       }
     },
     "profile": {
       "eyebrow": "Compte personnel",
       "title": "Profil et sécurité",
-      "description": "Mettez à jour vos informations personnelles et consultez les méthodes de connexion et la sécurité du compte.",
-      "simulationNote": "Aperçu simulé. Les modifications restent en mémoire pour cette session uniquement et aucune donnée personnelle réelle n’est enregistrée.",
+      "description": "Mettez à jour vos informations personnelles et gérez vos méthodes de connexion et votre mot de passe.",
       "loading": "Chargement du profil et de la sécurité…",
       "errorTitle": "Impossible de charger le profil et la sécurité",
       "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre concierge MASAR.",
+      "retry": "Réessayer",
       "profileCard": {
         "title": "Informations du profil",
         "description": "Mettez à jour les coordonnées personnelles associées à votre compte.",
         "fullName": "Nom complet",
         "phone": "Numéro de téléphone",
+        "phoneOptionalHint": "Facultatif. Laissez vide si vous ne souhaitez pas enregistrer de numéro.",
         "email": "Adresse e-mail",
         "verified": "Vérifié",
-        "singleIdentityNotice": "Votre identité vérifiée (Single Identity) couvre vos réservations personnelles et toute adhésion entreprise. La modification de l’adresse e-mail nécessite une vérification côté serveur.",
+        "unverified": "Non vérifié",
+        "singleIdentityNotice": "Votre identité unique (Single Identity) couvre vos réservations personnelles et toute adhésion entreprise. La modification de l’adresse e-mail nécessite une vérification.",
         "save": "Enregistrer les modifications",
-        "saved": "Informations du profil mises à jour pour cette session d’aperçu. Les modifications restent en mémoire et sont réinitialisées au rechargement de la page.",
+        "saving": "Enregistrement…",
+        "saved": "Informations du profil enregistrées sur votre compte.",
         "errors": {
           "fullNameRequired": "Le nom complet est requis.",
           "fullNameTooShort": "Saisissez au moins 2 caractères pour le nom complet.",
-          "phoneRequired": "Le numéro de téléphone est requis.",
-          "phoneInvalid": "Saisissez un numéro de téléphone valide de 6 à 15 chiffres."
+          "fullNameTooLong": "Le nom complet ne doit pas dépasser 120 caractères.",
+          "fullNameInvalid": "Saisissez un nom complet valide.",
+          "phoneTooLong": "Le numéro de téléphone ne doit pas dépasser 32 caractères.",
+          "phoneInvalid": "Saisissez un numéro de téléphone valide de 6 à 15 chiffres.",
+          "formValidation": "Indiquez un nom complet ou un numéro de téléphone valide pour mettre à jour votre profil.",
+          "rateLimited": "Trop de tentatives. Veuillez patienter un instant avant de réessayer.",
+          "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+          "generic": "Impossible d’enregistrer les modifications du profil. Veuillez réessayer."
         }
       },
       "securityCard": {
         "title": "Sécurité du compte",
-        "description": "Consultez les méthodes de connexion et modifiez votre mot de passe dans un aperçu simulé.",
+        "description": "Consultez les méthodes de connexion connectées et gérez le mot de passe de votre compte.",
         "methodsTitle": "Méthodes de connexion connectées",
-        "methodsPreviewNote": "Aperçu simulé — ces méthodes de connexion sont fournies à titre indicatif uniquement.",
+        "methodsNote": "Méthodes actuellement associées à votre Single Identity MASAR.",
         "methods": {
           "emailPassword": "E-mail et mot de passe",
-          "emailPasswordDescription": "Connectez-vous à votre compte personnel avec votre adresse e-mail vérifiée.",
-          "emailPasswordStatus": "Actif",
+          "emailPasswordDescription": "Connectez-vous à votre compte avec votre adresse e-mail et votre mot de passe.",
           "google": "Google",
-          "googleDescription": "État d’aperçu Single Identity ; aucun compte Google réel n’est connecté.",
-          "googleStatus": "Aperçu Single Identity"
+          "googleDescription": "Connectez-vous rapidement avec votre compte Google associé.",
+          "connected": "Connecté",
+          "notConnected": "Non connecté"
         }
       },
       "password": {
         "title": "Changer le mot de passe",
-        "description": "Simulation de changement de mot de passe. Rien n’est enregistré ni envoyé.",
+        "description": "La mise à jour du mot de passe déconnecte immédiatement vos autres sessions actives.",
         "currentPassword": "Mot de passe actuel",
         "newPassword": "Nouveau mot de passe",
-        "newPasswordHint": "Utilisez au moins 8 caractères et choisissez un mot de passe différent de l’actuel.",
+        "newPasswordHint": "Utilisez au moins 8 caractères incluant lettres et chiffres, différent du mot de passe actuel.",
         "confirmPassword": "Confirmer le nouveau mot de passe",
         "currentPlaceholder": "Votre mot de passe actuel",
         "newPlaceholder": "Votre nouveau mot de passe",
         "confirmPlaceholder": "Répétez le nouveau mot de passe",
         "submit": "Mettre à jour le mot de passe",
-        "saved": "Changement de mot de passe simulé. Aucun mot de passe n’a été enregistré ni envoyé ; les mises à jour réelles relèvent de l’authentification backend.",
+        "saving": "Mise à jour…",
+        "saved": "Mot de passe mis à jour. Les autres sessions actives ont été déconnectées.",
+        "oauthOnlyTitle": "Connecté avec Google",
+        "oauthOnlyDescription": "Ce compte n’a pas encore de mot de passe défini. Utilisez la réinitialisation par e-mail pour en créer un.",
+        "oauthOnlyAction": "Définir un mot de passe par e-mail",
         "errors": {
           "currentRequired": "Le mot de passe actuel est requis.",
+          "currentTooLong": "Le mot de passe actuel ne doit pas dépasser 72 caractères.",
+          "currentInvalid": "Saisissez un mot de passe actuel valide.",
           "newRequired": "Le nouveau mot de passe est requis.",
-          "newTooShort": "Utilisez au moins 8 caractères pour le nouveau mot de passe.",
+          "newTooShort": "Utilisez au moins 8 caractères incluant des lettres et des chiffres.",
+          "newTooLong": "Le nouveau mot de passe ne doit pas dépasser 72 caractères.",
+          "newInvalid": "Saisissez un nouveau mot de passe valide.",
           "newSameAsCurrent": "Choisissez un nouveau mot de passe différent du mot de passe actuel.",
-          "confirmMismatch": "Les mots de passe ne correspondent pas."
+          "confirmMismatch": "Les mots de passe ne correspondent pas.",
+          "wrongCurrentPassword": "Le mot de passe actuel est incorrect.",
+          "passwordNotSet": "Ce compte n’a pas de mot de passe défini. Utilisez la réinitialisation par e-mail pour en créer un.",
+          "concurrentChange": "Votre mot de passe ou votre session a été modifié ailleurs. Veuillez vous reconnecter et réessayer.",
+          "rateLimited": "Trop de tentatives de changement de mot de passe. Patientez un instant avant de réessayer.",
+          "formValidation": "Vérifiez les champs du mot de passe et réessayez.",
+          "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+          "generic": "Impossible de mettre à jour votre mot de passe. Veuillez réessayer."
         }
       },
       "actions": {

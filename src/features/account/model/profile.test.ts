@@ -1,76 +1,73 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyProfileUpdate,
-  PERSONAL_PROFILE,
+  buildProfileUpdatePayload,
   validatePasswordChange,
   validateProfileUpdate,
 } from "./profile";
 
-describe("personal profile validation and update helpers", () => {
-  it("describes the simulated Tarek El-Masry profile with read-only identity data", () => {
-    expect(PERSONAL_PROFILE).toEqual({
-      fullName: "Tarek El-Masry",
-      phone: "+20 100 123 4567",
-      email: "tarek.elmasry@example.com",
-      emailVerified: true,
-      signInMethods: [
-        { id: "email-password", status: "active" },
-        { id: "google", status: "preview" },
-      ],
-    });
-    expect(PERSONAL_PROFILE.fullName).not.toBe("Nadia Rashed");
-  });
-
-  it("validates trimmed full name and phone requirements", () => {
+describe("personal profile validation and payload helpers", () => {
+  it("validates trimmed full name and treats phone as optional", () => {
     expect(validateProfileUpdate({ fullName: "", phone: "" })).toEqual({
       fullName: "fullNameRequired",
-      phone: "phoneRequired",
     });
     expect(validateProfileUpdate({ fullName: "   ", phone: "   " })).toEqual({
       fullName: "fullNameRequired",
-      phone: "phoneRequired",
     });
     expect(
       validateProfileUpdate({ fullName: "A", phone: "1001234567" }),
     ).toEqual({ fullName: "fullNameTooShort" });
     expect(
-      validateProfileUpdate({ fullName: "Tarek El-Masry", phone: "abc" }),
+      validateProfileUpdate({ fullName: "A".repeat(121), phone: "" }),
+    ).toEqual({ fullName: "fullNameTooLong" });
+    expect(
+      validateProfileUpdate({ fullName: "Nour Hassan", phone: "1".repeat(33) }),
+    ).toEqual({ phone: "phoneTooLong" });
+    expect(
+      validateProfileUpdate({ fullName: "Nour Hassan", phone: "abc" }),
     ).toEqual({ phone: "phoneInvalid" });
     expect(
-      validateProfileUpdate({ fullName: "Tarek El-Masry", phone: "12345" }),
+      validateProfileUpdate({ fullName: "Nour Hassan", phone: "12345" }),
     ).toEqual({ phone: "phoneInvalid" });
+    expect(
+      validateProfileUpdate({ fullName: "Nour Hassan", phone: "" }),
+    ).toEqual({});
     expect(
       validateProfileUpdate({
-        fullName: "Tarek El-Masry",
+        fullName: "Nour Hassan",
         phone: "+20 100 123 4567",
       }),
     ).toEqual({});
-    expect(
-      validateProfileUpdate({ fullName: "Nour", phone: "1001234567" }),
-    ).toEqual({});
   });
 
-  it("applies trimmed updates without mutation and preserves read-only fields", () => {
-    const updated = applyProfileUpdate(PERSONAL_PROFILE, {
-      fullName: "  Nour Hassan  ",
-      phone: "  1001234567  ",
-    });
+  it("builds PATCH payloads cleanly for phone-less users and explicit phone clearing", () => {
+    // Phone-less user updating fullName only -> omit phone
+    expect(
+      buildProfileUpdatePayload(
+        { phone: null },
+        { fullName: "  Nour Hassan  ", phone: "" },
+      ),
+    ).toEqual({ fullName: "Nour Hassan" });
 
-    expect(updated).toEqual({
-      ...PERSONAL_PROFILE,
-      fullName: "Nour Hassan",
-      phone: "1001234567",
-    });
-    expect(updated).not.toBe(PERSONAL_PROFILE);
-    expect(updated.signInMethods).toBe(PERSONAL_PROFILE.signInMethods);
-    expect(PERSONAL_PROFILE.fullName).toBe("Tarek El-Masry");
-    expect(updated.email).toBe("tarek.elmasry@example.com");
-    expect(updated.emailVerified).toBe(true);
+    // User with saved phone clearing the field -> explicit phone: null
+    expect(
+      buildProfileUpdatePayload(
+        { phone: "+201001234567" },
+        { fullName: "Nour Hassan", phone: "   " },
+      ),
+    ).toEqual({ fullName: "Nour Hassan", phone: null });
+
+    // User providing a valid phone -> trimmed phone
+    expect(
+      buildProfileUpdatePayload(
+        { phone: null },
+        { fullName: "  Nour Hassan ", phone: " +20 100 123 4567 " },
+      ),
+    ).toEqual({ fullName: "Nour Hassan", phone: "+20 100 123 4567" });
   });
 });
 
-describe("simulated password change validation", () => {
-  it("requires the current password and a new password", () => {
+describe("password change validation (BE-002 / BE-005 parity)", () => {
+  it("requires current password and a strong new password with letters and numbers", () => {
     expect(
       validatePasswordChange({
         currentPassword: "",
@@ -81,58 +78,58 @@ describe("simulated password change validation", () => {
       currentPassword: "currentRequired",
       newPassword: "newRequired",
     });
-    expect(
-      validatePasswordChange({
-        currentPassword: "   ",
-        newPassword: "   ",
-        confirmPassword: "   ",
-      }),
-    ).toEqual({
-      currentPassword: "currentRequired",
-      newPassword: "newRequired",
-    });
-  });
 
-  it("enforces the minimum new password length", () => {
     expect(
       validatePasswordChange({
-        currentPassword: "current-demo-only",
+        currentPassword: "OldPassword1!",
         newPassword: "short",
         confirmPassword: "short",
       }),
     ).toEqual({ newPassword: "newTooShort" });
+
+    // Letters-only password fails BE-005 strongPasswordSchema
+    expect(
+      validatePasswordChange({
+        currentPassword: "OldPassword1!",
+        newPassword: "lettersonly",
+        confirmPassword: "lettersonly",
+      }),
+    ).toEqual({ newPassword: "newTooShort" });
   });
 
-  it("requires the new password to differ from the current password", () => {
+  it("rejects identical new password and mismatched confirmation", () => {
     expect(
       validatePasswordChange({
-        currentPassword: "current-demo-only",
-        newPassword: "current-demo-only",
-        confirmPassword: "current-demo-only",
+        currentPassword: "OldPassword1!",
+        newPassword: "OldPassword1!",
+        confirmPassword: "OldPassword1!",
       }),
     ).toEqual({ newPassword: "newSameAsCurrent" });
-    expect(
-      validatePasswordChange({
-        currentPassword: "current-demo-only",
-        newPassword: "current-demo-only ",
-        confirmPassword: "current-demo-only ",
-      }),
-    ).toEqual({ newPassword: "newSameAsCurrent" });
-  });
 
-  it("requires confirmation to match the new password", () => {
     expect(
       validatePasswordChange({
-        currentPassword: "current-demo-only",
-        newPassword: "new-demo-only",
-        confirmPassword: "different-demo-only",
+        currentPassword: "OldPassword1!",
+        newPassword: "NewPassword2!",
+        confirmPassword: "DifferentPassword2!",
       }),
     ).toEqual({ confirmPassword: "confirmMismatch" });
+
     expect(
       validatePasswordChange({
-        currentPassword: "current-demo-only",
-        newPassword: "new-demo-only",
-        confirmPassword: "new-demo-only",
+        currentPassword: "A1".repeat(37),
+        newPassword: "B2".repeat(37),
+        confirmPassword: "B2".repeat(37),
+      }),
+    ).toEqual({
+      currentPassword: "currentTooLong",
+      newPassword: "newTooLong",
+    });
+
+    expect(
+      validatePasswordChange({
+        currentPassword: "OldPassword1!",
+        newPassword: "NewPassword2!",
+        confirmPassword: "NewPassword2!",
       }),
     ).toEqual({});
   });

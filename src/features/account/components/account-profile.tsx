@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   BadgeCheck,
   CheckCircle2,
@@ -9,10 +9,13 @@ import {
   KeyRound,
   LogOut,
   Mail,
+  RotateCcw,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
 import { PasswordInput, type AuthLabels } from "@/features/auth";
+import { useOptionalAuthSession } from "@/features/auth/session-context";
+import { clearBookingHandoff } from "@/features/booking";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -20,23 +23,29 @@ import { Card } from "@/components/ui/card";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Link, useRouter } from "@/lib/i18n/navigation";
+import { changeAccountPassword } from "@/lib/api/account";
 import type { AppMessages } from "@/lib/i18n/messages";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { clearBookingHandoff } from "@/features/booking";
-import { useOptionalAuthSession } from "@/features/auth/session-context";
 import {
+  isUnauthorizedApiError,
+  mapPasswordApiError,
+  mapProfileApiError,
+} from "../model/account-api-adapter";
+import {
+  MAX_PASSWORD_LENGTH,
+  MAX_PROFILE_NAME_LENGTH,
+  MAX_PROFILE_PHONE_LENGTH,
   PASSWORD_CHANGE_FIELD_ORDER,
   PROFILE_FIELD_ORDER,
   validatePasswordChange,
   validateProfileUpdate,
   type PasswordChangeError,
-  type PasswordChangeErrors,
   type PasswordChangeField,
+  type PersonalProfile,
   type PersonalSignInMethodId,
   type ProfileField,
   type ProfileValidationError,
-  type ProfileValidationErrors,
 } from "../model/profile";
 import { useAccountProfile } from "./account-profile-context";
 
@@ -49,10 +58,6 @@ export type AccountProfileLabels = Pick<AccountLabels, "profile">;
 
 export type AccountProfileData =
   { status: "loading" } | { status: "error" } | { status: "ready" };
-
-export const DEFAULT_ACCOUNT_PROFILE_DATA: AccountProfileData = {
-  status: "ready",
-};
 
 export interface AccountProfileProps {
   labels: AccountProfileLabels;
@@ -75,16 +80,6 @@ function ProfileHeader({ labels }: { labels: ProfileLabels }) {
       <p className="max-w-2xl text-sm text-foreground-muted">
         {labels.description}
       </p>
-      <p
-        data-account-preview-note
-        className="inline-flex max-w-2xl items-start gap-2 rounded-[10px] border border-border/70 bg-surface-light/80 px-3 py-2 text-xs leading-relaxed text-foreground-muted"
-      >
-        <Info
-          aria-hidden="true"
-          className="mt-0.5 size-3.5 shrink-0 text-brand-link"
-        />
-        <span>{labels.simulationNote}</span>
-      </p>
     </header>
   );
 }
@@ -98,8 +93,10 @@ function profileErrorText(
       return copy.fullNameRequired;
     case "fullNameTooShort":
       return copy.fullNameTooShort;
-    case "phoneRequired":
-      return copy.phoneRequired;
+    case "fullNameTooLong":
+      return copy.fullNameTooLong;
+    case "phoneTooLong":
+      return copy.phoneTooLong;
     case "phoneInvalid":
       return copy.phoneInvalid;
     default:
@@ -114,10 +111,14 @@ function passwordErrorText(
   switch (error) {
     case "currentRequired":
       return copy.currentRequired;
+    case "currentTooLong":
+      return copy.currentTooLong;
     case "newRequired":
       return copy.newRequired;
     case "newTooShort":
       return copy.newTooShort;
+    case "newTooLong":
+      return copy.newTooLong;
     case "newSameAsCurrent":
       return copy.newSameAsCurrent;
     case "confirmMismatch":
@@ -127,8 +128,14 @@ function passwordErrorText(
   }
 }
 
-function ProfileInformationCard({ labels }: { labels: ProfileLabels }) {
-  const { profile, updateProfile } = useAccountProfile();
+function ProfileInformationCard({
+  profile,
+  labels,
+}: {
+  profile: PersonalProfile;
+  labels: ProfileLabels;
+}) {
+  const { saveProfile } = useAccountProfile();
   const copy = labels.profileCard;
   const headingId = useId();
   const nameId = useId();
@@ -136,29 +143,54 @@ function ProfileInformationCard({ labels }: { labels: ProfileLabels }) {
   const emailId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
-  const [fullName, setFullName] = useState(profile.fullName);
-  const [phone, setPhone] = useState(profile.phone);
-  const [errors, setErrors] = useState<ProfileValidationErrors>({});
-  const [saved, setSaved] = useState(false);
 
-  const fullNameError = profileErrorText(errors.fullName, copy.errors);
-  const phoneError = profileErrorText(errors.phone, copy.errors);
+  const [fullName, setFullName] = useState(profile.fullName);
+  const [phone, setPhone] = useState(profile.phone ?? "");
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<ProfileField, string>>
+  >({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const fullNameError = fieldErrors.fullName;
+  const phoneError = fieldErrors.phone;
   const fullNameA11y = getFieldA11yProps(nameId, { error: fullNameError });
-  const phoneA11y = getFieldA11yProps(phoneId, { error: phoneError });
+  const phoneA11y = getFieldA11yProps(phoneId, {
+    hint: copy.phoneOptionalHint,
+    error: phoneError,
+  });
 
   function clearFieldError(field: ProfileField) {
-    setErrors((current) => ({ ...current, [field]: undefined }));
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+    if (formError) setFormError(null);
     if (saved) setSaved(false);
   }
 
-  function submitProfile(event: FormEvent<HTMLFormElement>) {
+  async function submitProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const nextErrors = validateProfileUpdate({ fullName, phone });
-    const firstInvalid = PROFILE_FIELD_ORDER.find((field) => nextErrors[field]);
+    if (saving) return;
+
+    const validationErrors = validateProfileUpdate({ fullName, phone });
+    const firstInvalid = PROFILE_FIELD_ORDER.find(
+      (field) => validationErrors[field],
+    );
 
     if (firstInvalid) {
       setSaved(false);
-      setErrors(nextErrors);
+      setFormError(null);
+      setFieldErrors({
+        fullName: profileErrorText(validationErrors.fullName, copy.errors),
+        phone: profileErrorText(validationErrors.phone, copy.errors),
+      });
       if (firstInvalid === "fullName") {
         nameRef.current?.focus();
       } else {
@@ -167,11 +199,36 @@ function ProfileInformationCard({ labels }: { labels: ProfileLabels }) {
       return;
     }
 
-    setErrors({});
-    setFullName(fullName.trim());
-    setPhone(phone.trim());
-    updateProfile({ fullName, phone });
-    setSaved(true);
+    setFieldErrors({});
+    setFormError(null);
+    setSaved(false);
+    setSaving(true);
+
+    try {
+      const updated = await saveProfile({ fullName, phone });
+      if (!isMountedRef.current) {
+        return;
+      }
+      setFullName(updated.fullName);
+      setPhone(updated.phone ?? "");
+      setSaved(true);
+    } catch (error) {
+      if (!isMountedRef.current || isUnauthorizedApiError(error)) {
+        return;
+      }
+      const mapped = mapProfileApiError(error, copy.errors);
+      setFieldErrors(mapped.fieldErrors);
+      setFormError(mapped.formError);
+      if (mapped.fieldErrors.fullName) {
+        nameRef.current?.focus();
+      } else if (mapped.fieldErrors.phone) {
+        phoneRef.current?.focus();
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setSaving(false);
+      }
+    }
   }
 
   return (
@@ -207,7 +264,7 @@ function ProfileInformationCard({ labels }: { labels: ProfileLabels }) {
         method="dialog"
         noValidate
         aria-labelledby={headingId}
-        onSubmit={submitProfile}
+        onSubmit={(event) => void submitProfile(event)}
         className="space-y-4 p-4 sm:p-5"
       >
         <div className="grid gap-4 sm:grid-cols-2">
@@ -223,10 +280,12 @@ function ProfileInformationCard({ labels }: { labels: ProfileLabels }) {
               {...fullNameA11y}
               data-profile-full-name
               type="text"
+              maxLength={MAX_PROFILE_NAME_LENGTH}
               required
               aria-required="true"
               autoComplete="name"
               enterKeyHint="next"
+              disabled={saving}
               value={fullName}
               error={Boolean(fullNameError)}
               onChange={(event) => {
@@ -242,8 +301,8 @@ function ProfileInformationCard({ labels }: { labels: ProfileLabels }) {
           <FormField
             id={phoneId}
             label={copy.phone}
+            hint={copy.phoneOptionalHint}
             error={phoneError}
-            required
             surface="light"
           >
             <Input
@@ -251,12 +310,12 @@ function ProfileInformationCard({ labels }: { labels: ProfileLabels }) {
               {...phoneA11y}
               data-profile-phone
               type="tel"
+              maxLength={MAX_PROFILE_PHONE_LENGTH}
               dir="ltr"
-              required
-              aria-required="true"
               autoComplete="tel"
               inputMode="tel"
               enterKeyHint="done"
+              disabled={saving}
               value={phone}
               error={Boolean(phoneError)}
               onChange={(event) => {
@@ -274,14 +333,24 @@ function ProfileInformationCard({ labels }: { labels: ProfileLabels }) {
             label={
               <span className="inline-flex flex-wrap items-center gap-2">
                 <span>{copy.email}</span>
-                <Badge
-                  variant="success"
-                  surface="light"
-                  icon={<BadgeCheck className="size-3.5" />}
-                  data-profile-email-verified
-                >
-                  {copy.verified}
-                </Badge>
+                {profile.emailVerified ? (
+                  <Badge
+                    variant="success"
+                    surface="light"
+                    icon={<BadgeCheck className="size-3.5" />}
+                    data-profile-email-verified
+                  >
+                    {copy.verified}
+                  </Badge>
+                ) : (
+                  <Badge
+                    variant="info"
+                    surface="light"
+                    data-profile-email-unverified
+                  >
+                    {copy.unverified}
+                  </Badge>
+                )}
               </span>
             }
             surface="light"
@@ -316,6 +385,12 @@ function ProfileInformationCard({ labels }: { labels: ProfileLabels }) {
           </div>
         </div>
 
+        {formError ? (
+          <Alert variant="danger" surface="light" data-profile-form-error>
+            <AlertDescription>{formError}</AlertDescription>
+          </Alert>
+        ) : null}
+
         <div
           role="status"
           aria-live="polite"
@@ -336,6 +411,8 @@ function ProfileInformationCard({ labels }: { labels: ProfileLabels }) {
             variant="primary"
             size="lg"
             shape="pill"
+            loading={saving}
+            loadingLabel={copy.saving}
             data-profile-save
             className="min-h-12 w-full px-5 sm:w-auto"
           >
@@ -349,14 +426,16 @@ function ProfileInformationCard({ labels }: { labels: ProfileLabels }) {
 }
 
 function AccountSecurityCard({
+  profile,
   labels,
   passwordLabels,
 }: {
+  profile: PersonalProfile;
   labels: ProfileLabels;
   passwordLabels: AccountProfilePasswordLabels;
 }) {
-  const { profile } = useAccountProfile();
   const router = useRouter();
+  const session = useOptionalAuthSession();
   const copy = labels.securityCard;
   const passwordCopy = labels.password;
   const headingId = useId();
@@ -368,21 +447,33 @@ function AccountSecurityCard({
   const currentRef = useRef<HTMLInputElement>(null);
   const newRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
+
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [errors, setErrors] = useState<PasswordChangeErrors>({});
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<PasswordChangeField, string>>
+  >({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState(false);
+  const isMountedRef = useRef(true);
+  const sessionRef = useRef(session);
 
-  const currentError = passwordErrorText(
-    errors.currentPassword,
-    passwordCopy.errors,
-  );
-  const newError = passwordErrorText(errors.newPassword, passwordCopy.errors);
-  const confirmError = passwordErrorText(
-    errors.confirmPassword,
-    passwordCopy.errors,
-  );
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  const currentError = fieldErrors.currentPassword;
+  const newError = fieldErrors.newPassword;
+  const confirmError = fieldErrors.confirmPassword;
   const currentA11y = getFieldA11yProps(currentId, { error: currentError });
   const newA11y = getFieldA11yProps(newId, {
     hint: passwordCopy.newPasswordHint,
@@ -395,46 +486,57 @@ function AccountSecurityCard({
     {
       title: string;
       description: string;
-      status: string;
       icon: typeof KeyRound;
-      badgeVariant: "success" | "info";
     }
   > = {
     "email-password": {
       title: copy.methods.emailPassword,
       description: copy.methods.emailPasswordDescription,
-      status: copy.methods.emailPasswordStatus,
       icon: KeyRound,
-      badgeVariant: "success",
     },
     google: {
       title: copy.methods.google,
       description: copy.methods.googleDescription,
-      status: copy.methods.googleStatus,
       icon: Fingerprint,
-      badgeVariant: "info",
     },
   };
 
   function clearPasswordError(field: PasswordChangeField) {
-    setErrors((current) => ({ ...current, [field]: undefined }));
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+    if (formError) setFormError(null);
     if (saved) setSaved(false);
   }
 
-  function submitPasswordChange(event: FormEvent<HTMLFormElement>) {
+  async function submitPasswordChange(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const nextErrors = validatePasswordChange({
+    if (submitting) return;
+
+    const validationErrors = validatePasswordChange({
       currentPassword,
       newPassword,
       confirmPassword,
     });
     const firstInvalid = PASSWORD_CHANGE_FIELD_ORDER.find(
-      (field) => nextErrors[field],
+      (field) => validationErrors[field],
     );
 
     if (firstInvalid) {
       setSaved(false);
-      setErrors(nextErrors);
+      setFormError(null);
+      setFieldErrors({
+        currentPassword: passwordErrorText(
+          validationErrors.currentPassword,
+          passwordCopy.errors,
+        ),
+        newPassword: passwordErrorText(
+          validationErrors.newPassword,
+          passwordCopy.errors,
+        ),
+        confirmPassword: passwordErrorText(
+          validationErrors.confirmPassword,
+          passwordCopy.errors,
+        ),
+      });
       if (firstInvalid === "currentPassword") {
         currentRef.current?.focus();
       } else if (firstInvalid === "newPassword") {
@@ -445,19 +547,70 @@ function AccountSecurityCard({
       return;
     }
 
-    setErrors({});
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setSaved(true);
+    setFieldErrors({});
+    setFormError(null);
+    setSaved(false);
+    setSubmitting(true);
+
+    const expectedUserId = profile.id;
+    try {
+      await changeAccountPassword({
+        currentPassword,
+        newPassword,
+        confirmPassword,
+      });
+      if (!isMountedRef.current) {
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setSaved(true);
+    } catch (error) {
+      if (!isMountedRef.current) {
+        return;
+      }
+      if (isUnauthorizedApiError(error)) {
+        const latestSession = sessionRef.current;
+        if (latestSession) {
+          if (latestSession.status !== "authenticated") {
+            return;
+          }
+          if (latestSession.user?.id !== expectedUserId) {
+            return;
+          }
+          if (latestSession.clearSessionIfMatches) {
+            if (!latestSession.clearSessionIfMatches(expectedUserId)) {
+              return;
+            }
+          } else {
+            latestSession.setAuthenticatedUser(null);
+          }
+        }
+        router.replace("/login");
+        return;
+      }
+      const mapped = mapPasswordApiError(error, passwordCopy.errors);
+      setFieldErrors(mapped.fieldErrors);
+      setFormError(mapped.formError);
+      if (mapped.fieldErrors.currentPassword) {
+        currentRef.current?.focus();
+      } else if (mapped.fieldErrors.newPassword) {
+        newRef.current?.focus();
+      } else if (mapped.fieldErrors.confirmPassword) {
+        confirmRef.current?.focus();
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setSubmitting(false);
+      }
+    }
   }
 
-  const session = useOptionalAuthSession();
-
-  function signOut() {
-    void session?.signOut();
+  async function signOut() {
+    await session?.signOut();
     clearBookingHandoff();
-    router.push("/login");
+    router.replace("/login");
   }
 
   return (
@@ -499,7 +652,7 @@ function AccountSecurityCard({
               {copy.methodsTitle}
             </h3>
             <p className="mt-0.5 text-xs leading-relaxed text-foreground-muted">
-              {copy.methodsPreviewNote}
+              {copy.methodsNote}
             </p>
           </div>
 
@@ -511,6 +664,7 @@ function AccountSecurityCard({
                 <li
                   key={method.id}
                   data-profile-method={method.id}
+                  data-profile-method-linked={String(method.linked)}
                   className="flex items-start gap-3 rounded-[12px] border border-border/80 bg-surface-light p-3.5"
                 >
                   <span
@@ -524,10 +678,13 @@ function AccountSecurityCard({
                       <p className="text-sm font-semibold text-foreground-strong">
                         {item.title}
                       </p>
-                      <Badge variant={item.badgeVariant} surface="light">
-                        {method.status === "preview"
-                          ? copy.methods.googleStatus
-                          : item.status}
+                      <Badge
+                        variant={method.linked ? "success" : "info"}
+                        surface="light"
+                      >
+                        {method.linked
+                          ? copy.methods.connected
+                          : copy.methods.notConnected}
                       </Badge>
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-foreground-muted">
@@ -556,124 +713,179 @@ function AccountSecurityCard({
             </p>
           </div>
 
-          <form
-            method="dialog"
-            noValidate
-            aria-labelledby={passwordHeadingId}
-            onSubmit={submitPasswordChange}
-            className="space-y-3.5"
-          >
-            <FormField
-              id={currentId}
-              label={passwordCopy.currentPassword}
-              error={currentError}
-              required
-              surface="light"
-            >
-              <PasswordInput
-                ref={currentRef}
-                {...currentA11y}
-                data-profile-current-password
-                labels={passwordLabels}
-                required
-                aria-required="true"
-                autoComplete="current-password"
-                enterKeyHint="next"
-                placeholder={passwordCopy.currentPlaceholder}
-                value={currentPassword}
-                error={Boolean(currentError)}
-                onChange={(event) => {
-                  setCurrentPassword(event.target.value);
-                  clearPasswordError("currentPassword");
-                }}
-                surface="light"
-                className="h-12 min-h-12 py-2 text-base"
-              />
-            </FormField>
-
-            <FormField
-              id={newId}
-              label={passwordCopy.newPassword}
-              hint={passwordCopy.newPasswordHint}
-              error={newError}
-              required
-              surface="light"
-            >
-              <PasswordInput
-                ref={newRef}
-                {...newA11y}
-                data-profile-new-password
-                labels={passwordLabels}
-                required
-                aria-required="true"
-                autoComplete="new-password"
-                enterKeyHint="next"
-                placeholder={passwordCopy.newPlaceholder}
-                value={newPassword}
-                error={Boolean(newError)}
-                onChange={(event) => {
-                  setNewPassword(event.target.value);
-                  clearPasswordError("newPassword");
-                }}
-                surface="light"
-                className="h-12 min-h-12 py-2 text-base"
-              />
-            </FormField>
-
-            <FormField
-              id={confirmId}
-              label={passwordCopy.confirmPassword}
-              error={confirmError}
-              required
-              surface="light"
-            >
-              <PasswordInput
-                ref={confirmRef}
-                {...confirmA11y}
-                data-profile-confirm-password
-                labels={passwordLabels}
-                required
-                aria-required="true"
-                autoComplete="new-password"
-                enterKeyHint="done"
-                placeholder={passwordCopy.confirmPlaceholder}
-                value={confirmPassword}
-                error={Boolean(confirmError)}
-                onChange={(event) => {
-                  setConfirmPassword(event.target.value);
-                  clearPasswordError("confirmPassword");
-                }}
-                surface="light"
-                className="h-12 min-h-12 py-2 text-base"
-              />
-            </FormField>
-
+          {!profile.hasPassword ? (
             <div
-              role="status"
-              aria-live="polite"
-              aria-atomic="true"
-              data-profile-password-status
-              className={saved ? undefined : "m-0"}
+              data-profile-password-oauth-only
+              className="space-y-3 rounded-[12px] border border-border/80 bg-surface-field/70 p-4"
             >
-              {saved ? (
-                <Alert variant="success" surface="light" role="presentation">
-                  <AlertDescription>{passwordCopy.saved}</AlertDescription>
+              <div className="flex items-start gap-2.5">
+                <Info
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-brand-link"
+                />
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-foreground-strong">
+                    {passwordCopy.oauthOnlyTitle}
+                  </p>
+                  <p className="text-xs leading-relaxed text-foreground-muted">
+                    {passwordCopy.oauthOnlyDescription}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/forgot-password"
+                data-profile-oauth-set-password
+                className={cn(
+                  buttonVariants({
+                    variant: "outline",
+                    size: "md",
+                    shape: "pill",
+                  }),
+                  "min-h-11 w-full justify-center px-4 text-sm sm:w-auto",
+                )}
+              >
+                <Mail aria-hidden="true" className="size-4" />
+                <span>{passwordCopy.oauthOnlyAction}</span>
+              </Link>
+            </div>
+          ) : (
+            <form
+              method="dialog"
+              noValidate
+              aria-labelledby={passwordHeadingId}
+              onSubmit={(event) => void submitPasswordChange(event)}
+              className="space-y-3.5"
+            >
+              <FormField
+                id={currentId}
+                label={passwordCopy.currentPassword}
+                error={currentError}
+                required
+                surface="light"
+              >
+                <PasswordInput
+                  ref={currentRef}
+                  {...currentA11y}
+                  data-profile-current-password
+                  labels={passwordLabels}
+                  maxLength={MAX_PASSWORD_LENGTH}
+                  required
+                  aria-required="true"
+                  autoComplete="current-password"
+                  enterKeyHint="next"
+                  disabled={submitting}
+                  placeholder={passwordCopy.currentPlaceholder}
+                  value={currentPassword}
+                  error={Boolean(currentError)}
+                  onChange={(event) => {
+                    setCurrentPassword(event.target.value);
+                    clearPasswordError("currentPassword");
+                  }}
+                  surface="light"
+                  className="h-12 min-h-12 py-2 text-base"
+                />
+              </FormField>
+
+              <FormField
+                id={newId}
+                label={passwordCopy.newPassword}
+                hint={passwordCopy.newPasswordHint}
+                error={newError}
+                required
+                surface="light"
+              >
+                <PasswordInput
+                  ref={newRef}
+                  {...newA11y}
+                  data-profile-new-password
+                  labels={passwordLabels}
+                  maxLength={MAX_PASSWORD_LENGTH}
+                  required
+                  aria-required="true"
+                  autoComplete="new-password"
+                  enterKeyHint="next"
+                  disabled={submitting}
+                  placeholder={passwordCopy.newPlaceholder}
+                  value={newPassword}
+                  error={Boolean(newError)}
+                  onChange={(event) => {
+                    setNewPassword(event.target.value);
+                    clearPasswordError("newPassword");
+                  }}
+                  surface="light"
+                  className="h-12 min-h-12 py-2 text-base"
+                />
+              </FormField>
+
+              <FormField
+                id={confirmId}
+                label={passwordCopy.confirmPassword}
+                error={confirmError}
+                required
+                surface="light"
+              >
+                <PasswordInput
+                  ref={confirmRef}
+                  {...confirmA11y}
+                  data-profile-confirm-password
+                  labels={passwordLabels}
+                  maxLength={MAX_PASSWORD_LENGTH}
+                  required
+                  aria-required="true"
+                  autoComplete="new-password"
+                  enterKeyHint="done"
+                  disabled={submitting}
+                  placeholder={passwordCopy.confirmPlaceholder}
+                  value={confirmPassword}
+                  error={Boolean(confirmError)}
+                  onChange={(event) => {
+                    setConfirmPassword(event.target.value);
+                    clearPasswordError("confirmPassword");
+                  }}
+                  surface="light"
+                  className="h-12 min-h-12 py-2 text-base"
+                />
+              </FormField>
+
+              {formError ? (
+                <Alert
+                  variant="danger"
+                  surface="light"
+                  data-profile-password-error
+                >
+                  <AlertDescription>{formError}</AlertDescription>
                 </Alert>
               ) : null}
-            </div>
 
-            <Button
-              type="submit"
-              variant="outline"
-              size="md"
-              shape="pill"
-              data-profile-password-submit
-              className="min-h-12 w-full px-4 text-sm sm:w-auto"
-            >
-              <KeyRound aria-hidden="true" className="size-4" />
-              <span>{passwordCopy.submit}</span>
-            </Button>
-          </form>
+              <div
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                data-profile-password-status
+                className={saved ? undefined : "m-0"}
+              >
+                {saved ? (
+                  <Alert variant="success" surface="light" role="presentation">
+                    <AlertDescription>{passwordCopy.saved}</AlertDescription>
+                  </Alert>
+                ) : null}
+              </div>
+
+              <Button
+                type="submit"
+                variant="outline"
+                size="md"
+                shape="pill"
+                loading={submitting}
+                loadingLabel={passwordCopy.saving}
+                data-profile-password-submit
+                className="min-h-12 w-full px-4 text-sm sm:w-auto"
+              >
+                <KeyRound aria-hidden="true" className="size-4" />
+                <span>{passwordCopy.submit}</span>
+              </Button>
+            </form>
+          )}
         </section>
 
         <div className="flex flex-col gap-2.5 border-t border-border/70 pt-4 sm:flex-row sm:flex-wrap">
@@ -694,7 +906,7 @@ function AccountSecurityCard({
             size="md"
             shape="pill"
             data-profile-sign-out
-            onClick={signOut}
+            onClick={() => void signOut()}
             className="min-h-12 w-full px-4 text-sm sm:w-auto"
           >
             <LogOut
@@ -740,16 +952,36 @@ function ProfileLoading({ labels }: { labels: ProfileLabels }) {
   );
 }
 
-function ProfileError({ labels }: { labels: ProfileLabels }) {
+function ProfileError({
+  labels,
+  onRetry,
+}: {
+  labels: ProfileLabels;
+  onRetry?: () => void;
+}) {
   return (
     <div data-account-profile-screen className="space-y-5">
       <ProfileHeader labels={labels} />
       <Card surface="light" padding="none" className={CARD_CLASS_NAME}>
-        <div className="p-4 sm:p-5">
+        <div className="space-y-4 p-4 sm:p-5">
           <Alert variant="danger" surface="light">
             <AlertTitle>{labels.errorTitle}</AlertTitle>
             <AlertDescription>{labels.errorDescription}</AlertDescription>
           </Alert>
+          {onRetry ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              shape="pill"
+              data-account-profile-retry
+              onClick={onRetry}
+              className="min-h-11"
+            >
+              <RotateCcw aria-hidden="true" className="size-4" />
+              <span>{labels.retry}</span>
+            </Button>
+          ) : null}
         </div>
       </Card>
     </div>
@@ -757,29 +989,41 @@ function ProfileError({ labels }: { labels: ProfileLabels }) {
 }
 
 /**
- * Personal profile and account security preview. Editable profile fields update
- * the in-memory account context; simulated password fields clear immediately
- * after validation. Nothing is sent, stored, serialized into URLs or logged.
+ * Personal profile and account security view backed by
+ * `GET/PATCH /api/v1/account/profile` and `POST /api/v1/account/change-password`.
  */
 export function AccountProfile({
   labels,
   passwordLabels,
-  data = DEFAULT_ACCOUNT_PROFILE_DATA,
+  data,
 }: AccountProfileProps) {
-  if (data.status === "loading") {
+  const { profile, status, refreshProfile } = useAccountProfile();
+  const effectiveStatus = data?.status ?? status;
+
+  if (effectiveStatus === "loading") {
     return <ProfileLoading labels={labels.profile} />;
   }
 
-  if (data.status === "error") {
-    return <ProfileError labels={labels.profile} />;
+  if (effectiveStatus === "error" || !profile) {
+    return (
+      <ProfileError
+        labels={labels.profile}
+        onRetry={data === undefined ? () => void refreshProfile() : undefined}
+      />
+    );
   }
 
   return (
     <div data-account-profile className="space-y-5">
       <ProfileHeader labels={labels.profile} />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
-        <ProfileInformationCard labels={labels.profile} />
+        <ProfileInformationCard
+          key={profile.id}
+          profile={profile}
+          labels={labels.profile}
+        />
         <AccountSecurityCard
+          profile={profile}
           labels={labels.profile}
           passwordLabels={passwordLabels}
         />

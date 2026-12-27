@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
+import { installAccountApiMock } from "./helpers/account-mock";
 import { installAuthApiMock, MOCK_CORPORATE_USER } from "./helpers/auth-mock";
 
 const email = "private-login@example.com";
@@ -218,6 +219,7 @@ for (const [locale, labels] of Object.entries({
     page,
   }) => {
     await installAuthApiMock(page);
+    await installAccountApiMock(page);
     for (const viewport of [
       { width: 1366, height: 768 },
       { width: 375, height: 812 },

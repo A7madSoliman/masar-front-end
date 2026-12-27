@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ChevronDown,
-  Info,
+  ChevronLeft,
+  ChevronRight,
   ReceiptText,
   RotateCcw,
   Search,
@@ -15,28 +16,47 @@ import { Card } from "@/components/ui/card";
 import { fieldControlVariants } from "@/components/ui/field-control";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useOptionalAuthSession } from "@/features/auth/session-context";
+import { formatUsdFromCents } from "@/features/booking";
+import {
+  getAccountBookingDetail,
+  listAccountBookings,
+  MAX_ACCOUNT_SEARCH_LENGTH,
+} from "@/lib/api/account";
+import { useRouter } from "@/lib/i18n/navigation";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
-import { formatIllustrativeUsd } from "@/features/booking";
 import {
   fillTemplate,
   formatCount,
   formatTripDateTime,
 } from "@/lib/format-workspace";
-import { PERSONAL_BOOKINGS } from "../model/fixtures";
+import {
+  adaptBookingDetailResponse,
+  adaptPersonalBooking,
+  isAbortError,
+  isUnauthorizedApiError,
+} from "../model/account-api-adapter";
 import {
   DEFAULT_PERSONAL_BOOKING_FILTERS,
-  filterPersonalBookings,
   hasActivePersonalBookingFilters,
+  PERSONAL_BOOKING_SORTS,
   PERSONAL_BOOKING_STATUS_FILTERS,
   type PersonalBookingFilters,
+  type PersonalBookingSort,
+  type PersonalBookingStatusFilter,
 } from "../model/selectors";
-import type { PersonalBooking } from "../model/types";
+import type {
+  AccountPagination,
+  PersonalBooking,
+  PersonalBookingDetailBundle,
+} from "../model/types";
 import { AccountEmptyState } from "./account-empty-state";
 import { AccountBookingStatusBadge } from "./account-status-badge";
 import { BookingPrintReceipt } from "./booking-print-receipt";
 import {
   BookingReceiptDialog,
+  type BookingDetailLoadState,
   type BookingReceiptLabels,
 } from "./booking-receipt-dialog";
 
@@ -45,12 +65,14 @@ type AccountLabels = BookingReceiptLabels;
 export type AccountBookingsData =
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; bookings: readonly PersonalBooking[] };
+  | {
+      status: "ready";
+      bookings: readonly PersonalBooking[];
+      pagination: AccountPagination;
+    };
 
-export const DEFAULT_ACCOUNT_BOOKINGS_DATA: AccountBookingsData = {
-  status: "ready",
-  bookings: PERSONAL_BOOKINGS,
-};
+const PAGE_LIMIT = 10;
+const SEARCH_DEBOUNCE_MS = 300;
 
 const CARD_CLASS_NAME =
   "overflow-hidden rounded-[12px] border-border shadow-[var(--shadow-card)]";
@@ -65,16 +87,6 @@ function BookingsHeader({ labels }: { labels: AccountLabels }) {
       <h1 className="masar-heading-md text-foreground-strong">{copy.title}</h1>
       <p className="max-w-2xl text-sm text-foreground-muted">
         {copy.description}
-      </p>
-      <p
-        data-account-preview-note
-        className="inline-flex max-w-2xl items-start gap-2 rounded-[10px] border border-border/70 bg-surface-light/80 px-3 py-2 text-xs leading-relaxed text-foreground-muted"
-      >
-        <Info
-          aria-hidden="true"
-          className="mt-0.5 size-3.5 shrink-0 text-brand-link"
-        />
-        <span>{copy.simulationNote}</span>
       </p>
     </header>
   );
@@ -91,7 +103,7 @@ function BookingsTable({
   labels: AccountLabels;
   locale: AppLocale;
   captionId: string;
-  onOpen: (bookingId: string) => void;
+  onOpen: (booking: PersonalBooking) => void;
 }) {
   const copy = labels.bookings;
 
@@ -164,12 +176,14 @@ function BookingsTable({
                 >
                   {booking.reference}
                 </bdi>
-                <span className="mt-0.5 block text-xs text-foreground-muted">
-                  {copy.table.receipt}{" "}
-                  <bdi dir="ltr" className="tracking-wide">
-                    {booking.receiptReference}
-                  </bdi>
-                </span>
+                {booking.receiptReference ? (
+                  <span className="mt-0.5 block text-xs text-foreground-muted">
+                    {copy.table.receipt}{" "}
+                    <bdi dir="ltr" className="tracking-wide">
+                      {booking.receiptReference}
+                    </bdi>
+                  </span>
+                ) : null}
               </th>
               <td className="px-4 py-3">
                 <div className="space-y-0.5">
@@ -183,7 +197,9 @@ function BookingsTable({
                     <span className="text-foreground-muted">
                       {copy.table.to}
                     </span>
-                    <span className="text-foreground">{booking.to}</span>
+                    <span className="text-foreground">
+                      {booking.to ?? copy.table.noDropoff}
+                    </span>
                   </p>
                 </div>
               </td>
@@ -201,7 +217,7 @@ function BookingsTable({
               </td>
               <td className="px-4 py-3 text-end font-semibold whitespace-nowrap text-foreground tabular-nums">
                 <bdi dir="ltr">
-                  {formatIllustrativeUsd(booking.paidUsd, locale)}
+                  {formatUsdFromCents(booking.fareCents, locale)}
                 </bdi>
               </td>
               <td className="px-4 py-3 text-end">
@@ -211,7 +227,7 @@ function BookingsTable({
                   aria-label={fillTemplate(copy.table.openDetailsFor, {
                     reference: booking.reference,
                   })}
-                  onClick={() => onOpen(booking.id)}
+                  onClick={() => onOpen(booking)}
                   className={cn(
                     buttonVariants({
                       variant: "outline",
@@ -242,7 +258,7 @@ function BookingsMobileList({
   bookings: readonly PersonalBooking[];
   labels: AccountLabels;
   locale: AppLocale;
-  onOpen: (bookingId: string) => void;
+  onOpen: (booking: PersonalBooking) => void;
 }) {
   const copy = labels.bookings;
 
@@ -266,12 +282,14 @@ function BookingsMobileList({
               >
                 {booking.reference}
               </bdi>
-              <p className="mt-0.5 text-xs text-foreground-muted">
-                {copy.table.receipt}{" "}
-                <bdi dir="ltr" className="tracking-wide">
-                  {booking.receiptReference}
-                </bdi>
-              </p>
+              {booking.receiptReference ? (
+                <p className="mt-0.5 text-xs text-foreground-muted">
+                  {copy.table.receipt}{" "}
+                  <bdi dir="ltr" className="tracking-wide">
+                    {booking.receiptReference}
+                  </bdi>
+                </p>
+              ) : null}
             </div>
             <AccountBookingStatusBadge
               status={booking.status}
@@ -293,7 +311,9 @@ function BookingsMobileList({
                 </p>
                 <p className="flex flex-wrap gap-x-1.5">
                   <span className="text-foreground-muted">{copy.table.to}</span>
-                  <span className="text-foreground">{booking.to}</span>
+                  <span className="text-foreground">
+                    {booking.to ?? copy.table.noDropoff}
+                  </span>
                 </p>
               </dd>
             </div>
@@ -314,7 +334,7 @@ function BookingsMobileList({
               </dt>
               <dd className="mt-0.5 font-semibold whitespace-nowrap text-foreground tabular-nums">
                 <bdi dir="ltr">
-                  {formatIllustrativeUsd(booking.paidUsd, locale)}
+                  {formatUsdFromCents(booking.fareCents, locale)}
                 </bdi>
               </dd>
             </div>
@@ -326,7 +346,7 @@ function BookingsMobileList({
             aria-label={fillTemplate(copy.card.openDetailsFor, {
               reference: booking.reference,
             })}
-            onClick={() => onOpen(booking.id)}
+            onClick={() => onOpen(booking)}
             className={cn(
               buttonVariants({ variant: "outline", size: "sm", shape: "pill" }),
               "min-h-12 w-full px-4 text-sm",
@@ -338,6 +358,68 @@ function BookingsMobileList({
         </li>
       ))}
     </ul>
+  );
+}
+
+function BookingsPagination({
+  pagination,
+  labels,
+  locale,
+  onPageChange,
+}: {
+  pagination: AccountPagination;
+  labels: AccountLabels["bookings"]["pagination"];
+  locale: AppLocale;
+  onPageChange: (nextPage: number) => void;
+}) {
+  if (pagination.totalPages <= 1) {
+    return null;
+  }
+
+  return (
+    <nav
+      aria-label={labels.label}
+      data-booking-pagination
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-4 py-3 sm:px-5"
+    >
+      <p
+        data-booking-page-indicator
+        className="text-xs font-medium text-foreground-muted tabular-nums"
+      >
+        {fillTemplate(labels.pageOf, {
+          page: formatCount(pagination.page, locale),
+          totalPages: formatCount(pagination.totalPages, locale),
+        })}
+      </p>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          shape="pill"
+          data-booking-page-prev
+          disabled={pagination.page <= 1}
+          onClick={() => onPageChange(pagination.page - 1)}
+          className="min-h-11 px-3.5 text-xs"
+        >
+          <ChevronLeft aria-hidden="true" className="size-4 rtl:rotate-180" />
+          <span>{labels.previous}</span>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          shape="pill"
+          data-booking-page-next
+          disabled={pagination.page >= pagination.totalPages}
+          onClick={() => onPageChange(pagination.page + 1)}
+          className="min-h-11 px-3.5 text-xs"
+        >
+          <span>{labels.next}</span>
+          <ChevronRight aria-hidden="true" className="size-4 rtl:rotate-180" />
+        </Button>
+      </div>
+    </nav>
   );
 }
 
@@ -370,75 +452,375 @@ function BookingsLoading({ labels }: { labels: AccountLabels }) {
   );
 }
 
+function buildFallbackBundle(
+  booking: PersonalBooking,
+): PersonalBookingDetailBundle {
+  return {
+    booking: {
+      ...booking,
+      payment: null,
+    },
+    receipt: null,
+  };
+}
+
 /**
- * Personal bookings list with in-memory status and search filters, a semantic
- * desktop table, stacked mobile cards, an accessible native booking/receipt
- * dialog and a print-only formal MASAR Individual Prepaid Receipt sheet.
- * Filters and selected bookings never enter URLs or Web Storage.
+ * Personal bookings list backed by server-side status filtering, debounced
+ * search, sorting, and pagination (`GET /api/v1/account/bookings`), plus
+ * authoritative receipt detail loading (`GET /api/v1/account/bookings/:ref`).
+ * Filters and selections remain strictly in React state (never URLs/Storage).
  */
 export function AccountBookings({
   labels,
   locale,
-  data = DEFAULT_ACCOUNT_BOOKINGS_DATA,
+  data,
 }: {
   labels: AccountLabels;
   locale: AppLocale;
   data?: AccountBookingsData;
 }) {
-  const [filters, setFilters] = useState<PersonalBookingFilters>(
-    DEFAULT_PERSONAL_BOOKING_FILTERS,
+  const session = useOptionalAuthSession();
+  const router = useRouter();
+
+  const [statusFilter, setStatusFilter] = useState<PersonalBookingStatusFilter>(
+    DEFAULT_PERSONAL_BOOKING_FILTERS.status,
   );
-  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(
-    null,
+  const [sort, setSort] = useState<PersonalBookingSort>(
+    DEFAULT_PERSONAL_BOOKING_FILTERS.sort,
   );
+  const [searchInput, setSearchInput] = useState(
+    DEFAULT_PERSONAL_BOOKING_FILTERS.query,
+  );
+  const [debouncedQuery, setDebouncedQuery] = useState(
+    DEFAULT_PERSONAL_BOOKING_FILTERS.query,
+  );
+  const [page, setPage] = useState(1);
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const [liveData, setLiveData] = useState<AccountBookingsData>({
+    status: "loading",
+  });
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+
+  const [selectedSummary, setSelectedSummary] =
+    useState<PersonalBooking | null>(null);
+  const [detailState, setDetailState] = useState<BookingDetailLoadState>({
+    status: "idle",
+  });
+  const [detailNonce, setDetailNonce] = useState(0);
+
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
+  const sessionRef = useRef(session);
+
   const statusId = useId();
+  const sortId = useId();
   const searchId = useId();
   const captionId = useId();
   const copy = labels.bookings;
 
-  const resetFilters = useCallback(() => {
-    setFilters(DEFAULT_PERSONAL_BOOKING_FILTERS);
-  }, []);
-  const updateFilters = (patch: Partial<PersonalBookingFilters>) => {
-    setFilters((current) => ({ ...current, ...patch }));
-  };
-  const closeDetails = useCallback(() => {
-    setSelectedBookingId(null);
+  const clearSearchTimer = useCallback(() => {
+    if (debounceTimerRef.current !== null) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
   }, []);
 
-  if (data.status === "loading") {
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      clearSearchTimer();
+    };
+  }, [clearSearchTimer]);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  const handleUnauthorized = useCallback(
+    (expectedUserId: string | null) => {
+      if (!isMountedRef.current) {
+        return;
+      }
+      const latestSession = sessionRef.current;
+      if (latestSession) {
+        if (latestSession.status !== "authenticated") {
+          return;
+        }
+        if (
+          expectedUserId !== null &&
+          latestSession.user?.id !== expectedUserId
+        ) {
+          return;
+        }
+        if (expectedUserId !== null && latestSession.clearSessionIfMatches) {
+          if (!latestSession.clearSessionIfMatches(expectedUserId)) {
+            return;
+          }
+        } else {
+          latestSession.setAuthenticatedUser(null);
+        }
+      }
+      router.replace("/login");
+    },
+    [router],
+  );
+
+  const handleSearchChange = useCallback(
+    (nextValue: string) => {
+      const clampedValue = nextValue.slice(0, MAX_ACCOUNT_SEARCH_LENGTH);
+      setSearchInput(clampedValue);
+      clearSearchTimer();
+      debounceTimerRef.current = setTimeout(() => {
+        debounceTimerRef.current = null;
+        setDebouncedQuery(clampedValue);
+        setPage(1);
+      }, SEARCH_DEBOUNCE_MS);
+    },
+    [clearSearchTimer],
+  );
+
+  const handleStatusChange = useCallback(
+    (nextStatus: PersonalBookingStatusFilter) => {
+      clearSearchTimer();
+      setDebouncedQuery(searchInput);
+      setStatusFilter(nextStatus);
+      setPage(1);
+    },
+    [clearSearchTimer, searchInput],
+  );
+
+  const handleSortChange = useCallback(
+    (nextSort: PersonalBookingSort) => {
+      clearSearchTimer();
+      setDebouncedQuery(searchInput);
+      setSort(nextSort);
+      setPage(1);
+    },
+    [clearSearchTimer, searchInput],
+  );
+
+  const resetFilters = useCallback(() => {
+    clearSearchTimer();
+    setStatusFilter(DEFAULT_PERSONAL_BOOKING_FILTERS.status);
+    setSort(DEFAULT_PERSONAL_BOOKING_FILTERS.sort);
+    setSearchInput(DEFAULT_PERSONAL_BOOKING_FILTERS.query);
+    setDebouncedQuery(DEFAULT_PERSONAL_BOOKING_FILTERS.query);
+    setPage(1);
+  }, [clearSearchTimer]);
+
+  const handleRetryList = useCallback(() => {
+    setLiveData({ status: "loading" });
+    setReloadNonce((current) => current + 1);
+  }, []);
+
+  const openDetails = useCallback(
+    (booking: PersonalBooking) => {
+      setSelectedSummary(booking);
+      if (data !== undefined) {
+        setDetailState({
+          status: "ready",
+          bundle: buildFallbackBundle(booking),
+        });
+        return;
+      }
+      setDetailState({ status: "loading", reference: booking.reference });
+    },
+    [data],
+  );
+
+  const closeDetails = useCallback(() => {
+    setSelectedSummary(null);
+    setDetailState({ status: "idle" });
+  }, []);
+
+  const retryDetail = useCallback(() => {
+    if (!selectedSummary) {
+      return;
+    }
+    setDetailState({ status: "loading", reference: selectedSummary.reference });
+    setDetailNonce((current) => current + 1);
+  }, [selectedSummary]);
+
+  useEffect(() => {
+    if (data !== undefined) {
+      return;
+    }
+
+    const requestUserId = sessionRef.current?.user?.id ?? null;
+    const controller = new AbortController();
+    listAccountBookings(
+      {
+        page,
+        limit: PAGE_LIMIT,
+        status: statusFilter,
+        search: debouncedQuery,
+        sort,
+      },
+      controller.signal,
+    )
+      .then((response) => {
+        if (controller.signal.aborted || !isMountedRef.current) {
+          return;
+        }
+        const latestSession = sessionRef.current;
+        if (
+          latestSession &&
+          (latestSession.status !== "authenticated" ||
+            (requestUserId !== null &&
+              latestSession.user?.id !== requestUserId))
+        ) {
+          return;
+        }
+        setLiveData({
+          status: "ready",
+          bookings: response.bookings.map(adaptPersonalBooking),
+          pagination: response.pagination,
+        });
+        setHasLoadedOnce(true);
+      })
+      .catch((error) => {
+        if (
+          controller.signal.aborted ||
+          !isMountedRef.current ||
+          isAbortError(error)
+        ) {
+          return;
+        }
+        if (isUnauthorizedApiError(error)) {
+          handleUnauthorized(requestUserId);
+          return;
+        }
+        setLiveData({ status: "error" });
+        setHasLoadedOnce(true);
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    data,
+    page,
+    statusFilter,
+    debouncedQuery,
+    sort,
+    reloadNonce,
+    handleUnauthorized,
+  ]);
+
+  useEffect(() => {
+    if (data !== undefined || !selectedSummary) {
+      return;
+    }
+
+    const requestUserId = sessionRef.current?.user?.id ?? null;
+    const reference = selectedSummary.reference;
+    const controller = new AbortController();
+    getAccountBookingDetail(reference, controller.signal)
+      .then((response) => {
+        if (controller.signal.aborted || !isMountedRef.current) {
+          return;
+        }
+        const latestSession = sessionRef.current;
+        if (
+          latestSession &&
+          (latestSession.status !== "authenticated" ||
+            (requestUserId !== null &&
+              latestSession.user?.id !== requestUserId))
+        ) {
+          return;
+        }
+        setDetailState({
+          status: "ready",
+          bundle: adaptBookingDetailResponse(response),
+        });
+      })
+      .catch((error) => {
+        if (
+          controller.signal.aborted ||
+          !isMountedRef.current ||
+          isAbortError(error)
+        ) {
+          return;
+        }
+        if (isUnauthorizedApiError(error)) {
+          handleUnauthorized(requestUserId);
+          return;
+        }
+        setDetailState({ status: "error", reference });
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [data, selectedSummary, detailNonce, handleUnauthorized]);
+
+  const activeData = data ?? liveData;
+  const activeFilters: PersonalBookingFilters = {
+    status: statusFilter,
+    query: searchInput,
+    sort,
+  };
+  const hasActiveFilters = hasActivePersonalBookingFilters(activeFilters);
+
+  if (activeData.status === "loading" && !hasLoadedOnce) {
     return <BookingsLoading labels={labels} />;
   }
 
-  if (data.status === "error") {
+  if (activeData.status === "error" && !hasLoadedOnce) {
     return (
       <div className="space-y-5 print:hidden">
         <BookingsHeader labels={labels} />
         <Card surface="light" padding="none" className={CARD_CLASS_NAME}>
-          <div className="p-4 sm:p-5">
+          <div className="space-y-4 p-4 sm:p-5">
             <Alert variant="danger" surface="light">
               <AlertTitle>{copy.errorTitle}</AlertTitle>
               <AlertDescription>{copy.errorDescription}</AlertDescription>
             </Alert>
+            {data === undefined ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                shape="pill"
+                data-account-bookings-retry
+                onClick={handleRetryList}
+                className="min-h-11"
+              >
+                <RotateCcw aria-hidden="true" className="size-4" />
+                <span>{copy.retry}</span>
+              </Button>
+            ) : null}
           </div>
         </Card>
       </div>
     );
   }
 
-  const noBookings = data.bookings.length === 0;
-  const filteredBookings = noBookings
-    ? []
-    : filterPersonalBookings(filters, data.bookings);
-  const selectedBooking = selectedBookingId
-    ? (filteredBookings.find((booking) => booking.id === selectedBookingId) ??
-      null)
-    : null;
-  const noMatches = !noBookings && filteredBookings.length === 0;
-  const hasActiveFilters = hasActivePersonalBookingFilters(filters);
-  const countLabel = fillTemplate(copy.resultCount, {
-    count: formatCount(filteredBookings.length, locale),
-  });
+  const bookings = activeData.status === "ready" ? activeData.bookings : [];
+  const pagination: AccountPagination =
+    activeData.status === "ready"
+      ? activeData.pagination
+      : { page, limit: PAGE_LIMIT, total: 0, totalPages: 0 };
+
+  const noBookings =
+    activeData.status === "ready" &&
+    pagination.total === 0 &&
+    !hasActiveFilters;
+  const noMatches =
+    activeData.status === "ready" && pagination.total === 0 && hasActiveFilters;
+  const showFilters =
+    !noBookings || hasActiveFilters || activeData.status !== "ready";
+  const countLabel =
+    activeData.status === "ready"
+      ? fillTemplate(copy.resultCount, {
+          count: formatCount(pagination.total, locale),
+        })
+      : copy.loading;
+  const readyPrintDetail =
+    selectedSummary && detailState.status === "ready"
+      ? detailState.bundle
+      : null;
 
   return (
     <>
@@ -461,11 +843,13 @@ export function AccountBookings({
                 aria-label={countLabel}
                 className="inline-flex min-h-6 items-center justify-center rounded-[var(--radius-pill)] bg-brand-soft px-2.5 text-sm font-semibold text-brand-link tabular-nums"
               >
-                {formatCount(filteredBookings.length, locale)}
+                {activeData.status === "ready"
+                  ? formatCount(pagination.total, locale)
+                  : "—"}
               </span>
             </div>
 
-            {!noBookings ? (
+            {showFilters ? (
               <search
                 aria-label={copy.filters.label}
                 className="flex min-w-0 flex-1 flex-wrap items-end gap-3 xl:justify-end"
@@ -481,12 +865,11 @@ export function AccountBookings({
                     <select
                       id={statusId}
                       data-booking-status-filter
-                      value={filters.status}
+                      value={statusFilter}
                       onChange={(event) =>
-                        updateFilters({
-                          status: event.target
-                            .value as PersonalBookingFilters["status"],
-                        })
+                        handleStatusChange(
+                          event.target.value as PersonalBookingStatusFilter,
+                        )
                       }
                       className={cn(
                         fieldControlVariants({
@@ -511,6 +894,44 @@ export function AccountBookings({
                   </div>
                 </div>
 
+                <div className="w-full space-y-1 sm:w-auto">
+                  <label
+                    htmlFor={sortId}
+                    className="block text-xs font-medium text-foreground-muted"
+                  >
+                    {copy.filters.sort}
+                  </label>
+                  <div className="relative">
+                    <select
+                      id={sortId}
+                      data-booking-sort-filter
+                      value={sort}
+                      onChange={(event) =>
+                        handleSortChange(
+                          event.target.value as PersonalBookingSort,
+                        )
+                      }
+                      className={cn(
+                        fieldControlVariants({
+                          surface: "light",
+                          shape: "pill",
+                        }),
+                        "h-12 min-h-12 w-full appearance-none ps-4 pe-10 text-base sm:w-auto",
+                      )}
+                    >
+                      {PERSONAL_BOOKING_SORTS.map((sortKey) => (
+                        <option key={sortKey} value={sortKey}>
+                          {copy.filters.sortOptions[sortKey]}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="pointer-events-none absolute end-3.5 top-1/2 size-4 -translate-y-1/2 text-foreground-muted"
+                    />
+                  </div>
+                </div>
+
                 <div className="w-full space-y-1 sm:min-w-[14rem] sm:flex-1 xl:w-[19rem] xl:flex-none">
                   <label
                     htmlFor={searchId}
@@ -522,10 +943,9 @@ export function AccountBookings({
                     id={searchId}
                     data-booking-search
                     type="search"
-                    value={filters.query}
-                    onChange={(event) =>
-                      updateFilters({ query: event.target.value })
-                    }
+                    maxLength={MAX_ACCOUNT_SEARCH_LENGTH}
+                    value={searchInput}
+                    onChange={(event) => handleSearchChange(event.target.value)}
                     placeholder={copy.filters.searchPlaceholder}
                     surface="light"
                     shape="pill"
@@ -538,7 +958,7 @@ export function AccountBookings({
                   />
                 </div>
 
-                {hasActiveFilters && filteredBookings.length > 0 ? (
+                {hasActiveFilters && bookings.length > 0 ? (
                   <Button
                     type="button"
                     variant="outline"
@@ -560,7 +980,57 @@ export function AccountBookings({
             {countLabel}
           </p>
 
-          {noBookings ? (
+          {activeData.status === "error" ? (
+            <div className="space-y-4 p-4 sm:p-5">
+              <Alert variant="danger" surface="light">
+                <AlertTitle>{copy.errorTitle}</AlertTitle>
+                <AlertDescription>{copy.errorDescription}</AlertDescription>
+              </Alert>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {data === undefined ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    shape="pill"
+                    data-account-bookings-retry
+                    onClick={handleRetryList}
+                    className="min-h-11"
+                  >
+                    <RotateCcw aria-hidden="true" className="size-4" />
+                    <span>{copy.retry}</span>
+                  </Button>
+                ) : null}
+                {hasActiveFilters ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    shape="pill"
+                    data-booking-error-reset
+                    onClick={resetFilters}
+                    className="min-h-11"
+                  >
+                    <RotateCcw aria-hidden="true" className="size-4" />
+                    <span>{copy.filters.reset}</span>
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ) : activeData.status === "loading" ? (
+            <div
+              aria-busy="true"
+              data-account-bookings-refetching
+              className="space-y-2 p-4 sm:p-5"
+            >
+              <p role="status" className="sr-only">
+                {copy.loading}
+              </p>
+              {Array.from({ length: 5 }, (_, index) => (
+                <Skeleton key={index} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : noBookings ? (
             <AccountEmptyState
               marker="bookings"
               icon={<ReceiptText aria-hidden="true" className="size-6" />}
@@ -591,33 +1061,42 @@ export function AccountBookings({
           ) : (
             <>
               <BookingsTable
-                bookings={filteredBookings}
+                bookings={bookings}
                 labels={labels}
                 locale={locale}
                 captionId={captionId}
-                onOpen={setSelectedBookingId}
+                onOpen={openDetails}
               />
               <BookingsMobileList
-                bookings={filteredBookings}
+                bookings={bookings}
                 labels={labels}
                 locale={locale}
-                onOpen={setSelectedBookingId}
+                onOpen={openDetails}
+              />
+              <BookingsPagination
+                pagination={pagination}
+                labels={copy.pagination}
+                locale={locale}
+                onPageChange={(nextPage) => setPage(nextPage)}
               />
             </>
           )}
         </Card>
 
         <BookingReceiptDialog
-          booking={selectedBooking}
+          open={selectedSummary !== null}
+          summaryBooking={selectedSummary}
+          detailState={detailState}
           labels={labels}
           locale={locale}
+          onRetry={retryDetail}
           onClose={closeDetails}
         />
       </div>
 
-      {selectedBooking ? (
+      {readyPrintDetail ? (
         <BookingPrintReceipt
-          booking={selectedBooking}
+          detail={readyPrintDetail}
           labels={labels}
           locale={locale}
         />

@@ -1,39 +1,39 @@
 "use client";
 
-import { useId } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
-  Info,
   Plus,
+  RotateCcw,
   ShieldCheck,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DirectionalIcon } from "@/components/ui/directional-icon";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useOptionalAuthSession } from "@/features/auth/session-context";
+import { clearBookingHandoff } from "@/features/booking";
+import { getAccountOverview } from "@/lib/api/account";
 import type { AppMessages } from "@/lib/i18n/messages";
-import { Link } from "@/lib/i18n/navigation";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
-import { clearBookingHandoff } from "@/features/booking";
 import {
   fillTemplate,
   formatCount,
   formatTripDateTime,
 } from "@/lib/format-workspace";
-import { PERSONAL_BOOKINGS } from "../model/fixtures";
 import {
-  getNextUpcomingBooking,
-  getPersonalBookingSummary,
-  getRecentPersonalBookings,
-  type PersonalBookingSummary,
-} from "../model/selectors";
-import type { PersonalBooking } from "../model/types";
+  adaptAccountOverviewResponse,
+  isAbortError,
+  isUnauthorizedApiError,
+} from "../model/account-api-adapter";
+import type { PersonalBooking, PersonalBookingSummary } from "../model/types";
 import { AccountEmptyState } from "./account-empty-state";
 import {
   AccountBookingStatusBadge,
@@ -51,12 +51,12 @@ export type AccountOverviewLabels = Pick<
 export type AccountOverviewData =
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; bookings: readonly PersonalBooking[] };
-
-export const DEFAULT_ACCOUNT_OVERVIEW_DATA: AccountOverviewData = {
-  status: "ready",
-  bookings: PERSONAL_BOOKINGS,
-};
+  | {
+      status: "ready";
+      summary: PersonalBookingSummary;
+      nextUpcomingBooking: PersonalBooking | null;
+      recentBookings: readonly PersonalBooking[];
+    };
 
 const CARD_CLASS_NAME =
   "overflow-hidden rounded-[12px] border-border shadow-[var(--shadow-card)]";
@@ -108,25 +108,17 @@ function OverviewHeader({ labels }: { labels: OverviewLabels }) {
       <p className="max-w-2xl text-sm text-foreground-muted">
         {labels.description}
       </p>
-      <p
-        data-account-identity-note
-        className="text-xs leading-relaxed text-foreground-muted"
-      >
-        {fillTemplate(labels.identityNote, {
-          name: profile.fullName,
-          email: profile.email,
-        })}
-      </p>
-      <p
-        data-account-preview-note
-        className="inline-flex max-w-2xl items-start gap-2 rounded-[10px] border border-border/70 bg-surface-light/80 px-3 py-2 text-xs leading-relaxed text-foreground-muted"
-      >
-        <Info
-          aria-hidden="true"
-          className="mt-0.5 size-3.5 shrink-0 text-brand-link"
-        />
-        <span>{labels.simulationNote}</span>
-      </p>
+      {profile ? (
+        <p
+          data-account-identity-note
+          className="text-xs leading-relaxed text-foreground-muted"
+        >
+          {fillTemplate(labels.identityNote, {
+            name: profile.fullName,
+            email: profile.email,
+          })}
+        </p>
+      ) : null}
     </header>
   );
 }
@@ -231,7 +223,7 @@ function NextUpcomingCard({
               <div className="min-w-0">
                 <p className="text-xs font-medium text-white/60">{copy.to}</p>
                 <p className="mt-0.5 text-base font-semibold text-white sm:text-lg">
-                  {booking.to}
+                  {booking.to ?? copy.noDropoff}
                 </p>
               </div>
             </div>
@@ -341,7 +333,6 @@ function RecentBookingsCard({
 }) {
   const captionId = useId();
   const copy = labels.overview.recent;
-  const recent = getRecentPersonalBookings(bookings, 3);
 
   const pickup = (booking: PersonalBooking) => (
     <>
@@ -373,7 +364,7 @@ function RecentBookingsCard({
         </Link>
       </div>
 
-      {recent.length === 0 ? (
+      {bookings.length === 0 ? (
         <AccountEmptyState
           marker="recent"
           icon={<CalendarDays aria-hidden="true" className="size-6" />}
@@ -421,7 +412,7 @@ function RecentBookingsCard({
                 </tr>
               </thead>
               <tbody>
-                {recent.map((booking) => (
+                {bookings.map((booking) => (
                   <tr
                     key={booking.id}
                     data-recent-booking-row={booking.reference}
@@ -445,7 +436,9 @@ function RecentBookingsCard({
                       </p>
                       <p className="mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-foreground-muted">
                         <span>{copy.to}</span>
-                        <span className="text-foreground">{booking.to}</span>
+                        <span className="text-foreground">
+                          {booking.to ?? copy.noDropoff}
+                        </span>
                       </p>
                     </td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap text-foreground">
@@ -464,7 +457,7 @@ function RecentBookingsCard({
           </div>
 
           <ul aria-label={copy.caption} className="md:hidden">
-            {recent.map((booking) => (
+            {bookings.map((booking) => (
               <li
                 key={booking.id}
                 data-recent-booking-card={booking.reference}
@@ -501,7 +494,9 @@ function RecentBookingsCard({
                       </p>
                       <p className="flex flex-wrap gap-x-1.5">
                         <span className="text-foreground-muted">{copy.to}</span>
-                        <span className="text-foreground">{booking.to}</span>
+                        <span className="text-foreground">
+                          {booking.to ?? copy.noDropoff}
+                        </span>
                       </p>
                     </dd>
                   </div>
@@ -608,24 +603,128 @@ function OverviewLoading({ labels }: { labels: OverviewLabels }) {
 }
 
 /**
- * Personal account overview for the simulated Single Identity customer.
- * Reads deterministic personal fixtures; loading, empty and error states are
- * modeled and no search text ever enters URLs or Web Storage.
+ * Personal account overview consuming server-computed KPIs, earliest booked
+ * trip, and recent bookings directly from `GET /api/v1/account/overview`.
  */
 export function AccountOverview({
   labels,
   locale,
-  data = DEFAULT_ACCOUNT_OVERVIEW_DATA,
+  data,
 }: {
   labels: AccountOverviewLabels;
   locale: AppLocale;
   data?: AccountOverviewData;
 }) {
-  if (data.status === "loading") {
+  const session = useOptionalAuthSession();
+  const router = useRouter();
+  const isMountedRef = useRef(true);
+  const sessionRef = useRef(session);
+  const [liveData, setLiveData] = useState<AccountOverviewData>({
+    status: "loading",
+  });
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  const handleUnauthorized = useCallback(
+    (expectedUserId: string | null) => {
+      if (!isMountedRef.current) {
+        return;
+      }
+      const latestSession = sessionRef.current;
+      if (latestSession) {
+        if (latestSession.status !== "authenticated") {
+          return;
+        }
+        if (
+          expectedUserId !== null &&
+          latestSession.user?.id !== expectedUserId
+        ) {
+          return;
+        }
+        if (expectedUserId !== null && latestSession.clearSessionIfMatches) {
+          if (!latestSession.clearSessionIfMatches(expectedUserId)) {
+            return;
+          }
+        } else {
+          latestSession.setAuthenticatedUser(null);
+        }
+      }
+      router.replace("/login");
+    },
+    [router],
+  );
+
+  const handleRetry = useCallback(() => {
+    setLiveData({ status: "loading" });
+    setReloadNonce((current) => current + 1);
+  }, []);
+
+  useEffect(() => {
+    if (data !== undefined) {
+      return;
+    }
+
+    const requestUserId = sessionRef.current?.user?.id ?? null;
+    const controller = new AbortController();
+    getAccountOverview(controller.signal)
+      .then((response) => {
+        if (controller.signal.aborted || !isMountedRef.current) {
+          return;
+        }
+        const latestSession = sessionRef.current;
+        if (
+          latestSession &&
+          (latestSession.status !== "authenticated" ||
+            (requestUserId !== null &&
+              latestSession.user?.id !== requestUserId))
+        ) {
+          return;
+        }
+        const adapted = adaptAccountOverviewResponse(response);
+        setLiveData({
+          status: "ready",
+          summary: adapted.summary,
+          nextUpcomingBooking: adapted.nextUpcomingBooking,
+          recentBookings: adapted.recentBookings,
+        });
+      })
+      .catch((error) => {
+        if (
+          controller.signal.aborted ||
+          !isMountedRef.current ||
+          isAbortError(error)
+        ) {
+          return;
+        }
+        if (isUnauthorizedApiError(error)) {
+          handleUnauthorized(requestUserId);
+          return;
+        }
+        setLiveData({ status: "error" });
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [data, reloadNonce, handleUnauthorized]);
+
+  const activeData = data ?? liveData;
+
+  if (activeData.status === "loading") {
     return <OverviewLoading labels={labels.overview} />;
   }
 
-  if (data.status === "error") {
+  if (activeData.status === "error") {
     return (
       <div className="space-y-5">
         <OverviewHeader labels={labels.overview} />
@@ -635,24 +734,41 @@ export function AccountOverview({
             {labels.overview.errorDescription}
           </AlertDescription>
         </Alert>
+        {data === undefined ? (
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              shape="pill"
+              data-account-overview-retry
+              onClick={handleRetry}
+              className="min-h-11"
+            >
+              <RotateCcw aria-hidden="true" className="size-4" />
+              <span>{labels.overview.retry}</span>
+            </Button>
+          </div>
+        ) : null}
       </div>
     );
   }
-
-  const summary = getPersonalBookingSummary(data.bookings);
-  const nextBooking = getNextUpcomingBooking(data.bookings);
 
   return (
     <div data-account-overview className="space-y-5">
       <OverviewHeader labels={labels.overview} />
       <OverviewKpis
-        summary={summary}
+        summary={activeData.summary}
         labels={labels.overview}
         locale={locale}
       />
-      <NextUpcomingCard booking={nextBooking} labels={labels} locale={locale} />
+      <NextUpcomingCard
+        booking={activeData.nextUpcomingBooking}
+        labels={labels}
+        locale={locale}
+      />
       <RecentBookingsCard
-        bookings={data.bookings}
+        bookings={activeData.recentBookings}
         labels={labels}
         locale={locale}
       />

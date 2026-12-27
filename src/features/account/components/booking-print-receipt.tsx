@@ -1,8 +1,9 @@
 import { BrandMark } from "@/components/layout/brand-mark";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { formatIllustrativeUsd } from "@/features/booking";
+import { formatUsdFromCents } from "@/features/booking";
 import { formatTripDateTime } from "@/lib/format-workspace";
-import type { PersonalBooking } from "../model/types";
+import { formatCardSummary } from "../model/account-api-adapter";
+import type { PersonalBookingDetailBundle } from "../model/types";
 import {
   AccountBookingStatusBadge,
   AccountPaidOnlineBadge,
@@ -11,24 +12,44 @@ import type { BookingReceiptLabels } from "./booking-receipt-dialog";
 
 /**
  * Formal print-only MASAR Individual Prepaid Receipt sheet rendered outside
- * the modal dialog whenever a booking is selected. Browser print styles hide
- * the app shell, screen content and dialog so `window.print()` outputs this
- * sheet cleanly.
+ * the modal dialog strictly from authoritative backend detail/snapshot data.
  */
 export function BookingPrintReceipt({
-  booking,
+  detail,
   labels,
   locale,
 }: {
-  booking: PersonalBooking;
+  detail: PersonalBookingDetailBundle;
   labels: BookingReceiptLabels;
   locale: AppLocale;
 }) {
+  const { booking, receipt } = detail;
   const copy = labels.bookings.print;
-  const bookedForSomeoneElse =
-    booking.passengerName !== booking.bookingContactName;
+  const snapshot = receipt?.snapshot ?? null;
+
+  const receiptReference =
+    snapshot?.receiptReference ??
+    receipt?.receiptReference ??
+    booking.receiptReference;
+  const tripReference = snapshot?.tripReference ?? booking.reference;
+  const passengerName = snapshot?.passengerName ?? booking.passengerName;
+  const contactName = snapshot?.contactName ?? booking.bookingContactName;
+  const contactEmail = snapshot?.contactEmail ?? booking.bookingContactEmail;
+  const from = snapshot?.pickupLocation ?? booking.from;
+  const to = snapshot !== null ? snapshot.dropoffLocation : booking.to;
+  const scheduledAt = snapshot?.scheduledAt ?? booking.scheduledAt;
+  const bookedAt = snapshot?.bookedAt ?? booking.bookedAt;
+  const amountCents =
+    snapshot?.amountCents ?? receipt?.amountCents ?? booking.fareCents;
+  const payment = receipt?.payment ?? booking.payment;
+  const cardSummary = formatCardSummary(
+    snapshot?.cardBrand ?? payment?.cardBrand,
+    snapshot?.cardLast4 ?? payment?.cardLast4,
+  );
+  const bookedForSomeoneElse = passengerName !== contactName;
+  const vehicleModel = snapshot?.vehicleModel ?? booking.vehicleModel;
   const vehicleDetail =
-    booking.vehicleModel ??
+    vehicleModel ??
     (booking.timing === "onDemand"
       ? labels.bookings.dialog.onDemandVehicle
       : labels.bookings.dialog.classOnlyVehicle);
@@ -36,7 +57,7 @@ export function BookingPrintReceipt({
   return (
     <article
       data-receipt-print
-      data-print-reference={booking.reference}
+      data-print-reference={tripReference}
       className="hidden text-black print:block"
     >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-black/80 pb-4 sm:gap-6">
@@ -50,15 +71,17 @@ export function BookingPrintReceipt({
             <h2 className="font-display text-xl font-semibold text-foreground-strong">
               {copy.title}
             </h2>
-            <p className="text-sm text-foreground">
-              <span>{copy.receiptReference}: </span>
-              <bdi
-                dir="ltr"
-                className="font-semibold tracking-wide whitespace-nowrap"
-              >
-                {booking.receiptReference}
-              </bdi>
-            </p>
+            {receiptReference ? (
+              <p className="text-sm text-foreground">
+                <span>{copy.receiptReference}: </span>
+                <bdi
+                  dir="ltr"
+                  className="font-semibold tracking-wide whitespace-nowrap"
+                >
+                  {receiptReference}
+                </bdi>
+              </p>
+            ) : null}
           </div>
         </div>
         <p className="shrink-0 rounded-[var(--radius-pill)] border border-black/40 px-3 py-1 text-xs font-semibold text-foreground">
@@ -76,20 +99,16 @@ export function BookingPrintReceipt({
               <dt className="text-xs text-foreground-muted">
                 {copy.bookingContact}
               </dt>
-              <dd className="font-medium text-foreground">
-                {booking.bookingContactName}
-              </dd>
+              <dd className="font-medium text-foreground">{contactName}</dd>
               <dd className="text-xs text-foreground-muted">
-                <bdi dir="ltr">{booking.bookingContactEmail}</bdi>
+                <bdi dir="ltr">{contactEmail}</bdi>
               </dd>
             </div>
             <div>
               <dt className="text-xs text-foreground-muted">
                 {copy.passenger}
               </dt>
-              <dd className="font-medium text-foreground">
-                {booking.passengerName}
-              </dd>
+              <dd className="font-medium text-foreground">{passengerName}</dd>
             </div>
           </dl>
           {bookedForSomeoneElse ? (
@@ -109,9 +128,22 @@ export function BookingPrintReceipt({
                 {copy.tripReference}
               </dt>
               <dd className="font-semibold tracking-wide whitespace-nowrap text-foreground">
-                <bdi dir="ltr">{booking.reference}</bdi>
+                <bdi dir="ltr">{tripReference}</bdi>
               </dd>
             </div>
+            {cardSummary ? (
+              <div>
+                <dt className="text-xs text-foreground-muted">
+                  {copy.paymentMethod}
+                </dt>
+                <dd
+                  data-print-payment-card
+                  className="font-medium text-foreground"
+                >
+                  <bdi dir="ltr">{cardSummary}</bdi>
+                </dd>
+              </div>
+            ) : null}
             <div className="flex flex-wrap gap-1.5 pt-1">
               <AccountBookingStatusBadge
                 status={booking.status}
@@ -130,13 +162,13 @@ export function BookingPrintReceipt({
         <dl className="grid gap-3 rounded-[10px] border border-black/20 p-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-xs text-foreground-muted">{copy.from}</dt>
-            <dd className="mt-0.5 font-medium text-foreground">
-              {booking.from}
-            </dd>
+            <dd className="mt-0.5 font-medium text-foreground">{from}</dd>
           </div>
           <div>
             <dt className="text-xs text-foreground-muted">{copy.to}</dt>
-            <dd className="mt-0.5 font-medium text-foreground">{booking.to}</dd>
+            <dd className="mt-0.5 font-medium text-foreground">
+              {to ?? copy.noDropoff}
+            </dd>
           </div>
         </dl>
       </section>
@@ -153,7 +185,7 @@ export function BookingPrintReceipt({
                 : copy.scheduledAt}
             </dt>
             <dd className="mt-0.5 text-foreground">
-              {formatTripDateTime(booking.scheduledAt, locale)}
+              {formatTripDateTime(scheduledAt, locale)}
               <span className="ms-1.5 text-xs text-foreground-muted">
                 {copy.cairoTime}
               </span>
@@ -162,7 +194,7 @@ export function BookingPrintReceipt({
           <div>
             <dt className="text-xs text-foreground-muted">{copy.bookedAt}</dt>
             <dd className="mt-0.5 text-foreground">
-              {formatTripDateTime(booking.bookedAt, locale)}
+              {formatTripDateTime(bookedAt, locale)}
               <span className="ms-1.5 text-xs text-foreground-muted">
                 {copy.cairoTime}
               </span>
@@ -207,9 +239,7 @@ export function BookingPrintReceipt({
             data-print-paid-fare
             className="mt-0.5 text-2xl font-semibold text-foreground-strong tabular-nums"
           >
-            <bdi dir="ltr">
-              {formatIllustrativeUsd(booking.paidUsd, locale)}
-            </bdi>
+            <bdi dir="ltr">{formatUsdFromCents(amountCents, locale)}</bdi>
           </p>
         </div>
       </div>
