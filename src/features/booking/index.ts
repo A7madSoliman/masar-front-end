@@ -10,6 +10,6 @@ export {
   type PackageId,
   type SearchHandoff,
 } from "./model/handoff";
-export { formatIllustrativeUsd } from "./model/format";
+export { formatIllustrativeUsd, formatUsdFromCents } from "./model/format";
 export type { Service, Timing } from "./model/trip";
 export type { VehicleClassId } from "./model/vehicle-search";

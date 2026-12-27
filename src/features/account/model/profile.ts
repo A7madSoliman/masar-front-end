@@ -1,39 +1,35 @@
-import { validPassword, validPhone } from "@/features/auth";
-import { PERSONAL_ACCOUNT } from "./fixtures";
+import { validPhone } from "@/features/auth";
+import { validStrongPassword } from "@/features/auth/error-map";
+import type { UpdateAccountProfilePayload } from "@/lib/api/account";
+import type { ActiveOrganizationMembership } from "@/lib/api/auth";
 
 export const MIN_PROFILE_NAME_LENGTH = 2;
+export const MAX_PROFILE_NAME_LENGTH = 120;
 
 export type PersonalSignInMethodId = "email-password" | "google";
-export type PersonalSignInMethodStatus = "active" | "preview";
 
 export interface PersonalSignInMethod {
   id: PersonalSignInMethodId;
-  status: PersonalSignInMethodStatus;
+  linked: boolean;
 }
 
 /**
- * Simulated personal profile held in React state only. The verified email and
- * connected sign-in methods are read-only preview data; only full name and
- * phone can be updated through the profile form.
+ * Authenticated Single Identity profile hydrated from `/api/v1/account/profile`.
+ * Email and connected sign-in methods are read-only; only `fullName` and
+ * optional `phone` can be updated via `PATCH /api/v1/account/profile`.
  */
 export interface PersonalProfile {
+  id: string;
   fullName: string;
-  phone: string;
+  phone: string | null;
   email: string;
   emailVerified: boolean;
+  emailVerifiedAt: string | null;
+  hasPassword: boolean;
+  googleLinked: boolean;
   signInMethods: readonly PersonalSignInMethod[];
+  memberships: readonly ActiveOrganizationMembership[];
 }
-
-export const PERSONAL_PROFILE: PersonalProfile = {
-  fullName: PERSONAL_ACCOUNT.name,
-  phone: "+20 100 123 4567",
-  email: PERSONAL_ACCOUNT.email,
-  emailVerified: true,
-  signInMethods: [
-    { id: "email-password", status: "active" },
-    { id: "google", status: "preview" },
-  ],
-};
 
 export interface ProfileUpdateInput {
   fullName: string;
@@ -43,7 +39,7 @@ export interface ProfileUpdateInput {
 export type ProfileField = "fullName" | "phone";
 
 export type ProfileValidationError =
-  "fullNameRequired" | "fullNameTooShort" | "phoneRequired" | "phoneInvalid";
+  "fullNameRequired" | "fullNameTooShort" | "phoneInvalid";
 
 export type ProfileValidationErrors = Partial<
   Record<ProfileField, ProfileValidationError>
@@ -54,7 +50,11 @@ export const PROFILE_FIELD_ORDER: readonly ProfileField[] = [
   "phone",
 ];
 
-/** Validates editable profile fields without touching the read-only email. */
+/**
+ * Validates editable profile fields without touching read-only identity fields.
+ * Phone is optional so phone-less/Google users can update `fullName` freely,
+ * and users with an existing phone can clear it explicitly.
+ */
 export function validateProfileUpdate(
   input: ProfileUpdateInput,
 ): ProfileValidationErrors {
@@ -68,25 +68,35 @@ export function validateProfileUpdate(
     errors.fullName = "fullNameTooShort";
   }
 
-  if (!phone) {
-    errors.phone = "phoneRequired";
-  } else if (!validPhone(phone)) {
+  if (phone && !validPhone(phone)) {
     errors.phone = "phoneInvalid";
   }
 
   return errors;
 }
 
-/** Returns a new profile with trimmed editable fields, preserving read-only data. */
-export function applyProfileUpdate(
-  profile: PersonalProfile,
+/**
+ * Builds the `PATCH /api/v1/account/profile` payload:
+ * - Phone-less users leaving phone empty send `{ fullName }` only.
+ * - Users with an existing phone who clear it send `{ fullName, phone: null }`.
+ * - Non-empty phone sends `{ fullName, phone }`.
+ */
+export function buildProfileUpdatePayload(
+  current: Pick<PersonalProfile, "phone">,
   input: ProfileUpdateInput,
-): PersonalProfile {
-  return {
-    ...profile,
-    fullName: input.fullName.trim(),
-    phone: input.phone.trim(),
-  };
+): UpdateAccountProfilePayload {
+  const fullName = input.fullName.trim();
+  const phone = input.phone.trim();
+
+  if (phone.length > 0) {
+    return { fullName, phone };
+  }
+
+  if (current.phone !== null) {
+    return { fullName, phone: null };
+  }
+
+  return { fullName };
 }
 
 export interface PasswordChangeInput {
@@ -115,7 +125,7 @@ export const PASSWORD_CHANGE_FIELD_ORDER: readonly PasswordChangeField[] = [
   "confirmPassword",
 ];
 
-/** Validates the simulated password change without storing any credential. */
+/** Validates password change inputs against BE-002 / BE-005 rules. */
 export function validatePasswordChange(
   input: PasswordChangeInput,
 ): PasswordChangeErrors {
@@ -127,9 +137,9 @@ export function validatePasswordChange(
 
   if (!input.newPassword.trim()) {
     errors.newPassword = "newRequired";
-  } else if (!validPassword(input.newPassword)) {
+  } else if (!validStrongPassword(input.newPassword)) {
     errors.newPassword = "newTooShort";
-  } else if (input.newPassword.trim() === input.currentPassword.trim()) {
+  } else if (input.newPassword === input.currentPassword) {
     errors.newPassword = "newSameAsCurrent";
   }
 
