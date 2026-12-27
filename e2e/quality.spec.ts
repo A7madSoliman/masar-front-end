@@ -2,6 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
+import { installAccountApiMock } from "./helpers/account-mock";
+import { installAuthApiMock, MOCK_PERSONAL_USER } from "./helpers/auth-mock";
 
 const MESSAGES = { ar, en, fr } as const;
 
@@ -88,6 +90,8 @@ test("serves robots.txt with private route exclusions and no invented sitemap", 
 test("marks authentication, workspace and account pages noindex, nofollow", async ({
   page,
 }) => {
+  await installAuthApiMock(page, { initialUser: MOCK_PERSONAL_USER });
+  await installAccountApiMock(page);
   for (const path of [
     "/ar/login",
     "/en/signup",
@@ -108,8 +112,11 @@ test("marks authentication, workspace and account pages noindex, nofollow", asyn
 test("keeps one h1 and one main landmark across representative routes", async ({
   page,
 }) => {
+  await installAuthApiMock(page, { initialUser: MOCK_PERSONAL_USER });
+  await installAccountApiMock(page);
   for (const route of LANDMARK_ROUTES) {
     await page.goto(route);
+    await expect(page.locator("h1")).toBeVisible();
     await expectSingleLandmarks(page, route);
   }
 });
@@ -118,6 +125,8 @@ test("keeps one h1 and landmark while the receipt dialog is open", async ({
   page,
 }) => {
   const labels = en.account.bookings;
+  await installAuthApiMock(page, { initialUser: MOCK_PERSONAL_USER });
+  await installAccountApiMock(page);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/en/account/bookings");
   await page
@@ -205,7 +214,10 @@ test("prints dark ink on a white surface for the expenses hero", async ({
 test("renders Arabic overview pickup terminology and singular count copy consistently", async ({
   page,
 }) => {
+  await installAuthApiMock(page, { initialUser: MOCK_PERSONAL_USER });
+  await installAccountApiMock(page);
   await page.goto("/ar/account");
+  await expect(page.locator("[data-account-overview]")).toBeVisible();
   const overview = MESSAGES.ar.account.overview;
   await expect(page.locator("[data-account-overview]")).not.toContainText(
     /الالتقاط/,

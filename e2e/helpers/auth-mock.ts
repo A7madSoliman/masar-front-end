@@ -69,7 +69,10 @@ function parseJsonBody(route: Route): Record<string, unknown> {
 export async function installAuthApiMock(
   page: Page,
   options: AuthMockOptions = {},
-): Promise<{ getCurrentUser: () => AuthUser | null }> {
+): Promise<{
+  getCurrentUser: () => AuthUser | null;
+  setCurrentUser: (user: AuthUser | null) => void;
+}> {
   let currentUser: AuthUser | null = options.initialUser ?? null;
   const expectedOtp = options.otpCode ?? "123456";
 
@@ -275,5 +278,8 @@ export async function installAuthApiMock(
 
   return {
     getCurrentUser: () => currentUser,
+    setCurrentUser: (user: AuthUser | null) => {
+      currentUser = user;
+    },
   };
 }
