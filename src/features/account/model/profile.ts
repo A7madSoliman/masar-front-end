@@ -1,5 +1,8 @@
 import { validPhone } from "@/features/auth";
-import { validStrongPassword } from "@/features/auth/error-map";
+import {
+  validStrongPassword,
+  withinPasswordByteLimit,
+} from "@/features/auth/error-map";
 import type { UpdateAccountProfilePayload } from "@/lib/api/account";
 import type { ActiveOrganizationMembership } from "@/lib/api/auth";
 
@@ -145,13 +148,13 @@ export function validatePasswordChange(
 
   if (!input.currentPassword.trim()) {
     errors.currentPassword = "currentRequired";
-  } else if (input.currentPassword.length > MAX_PASSWORD_LENGTH) {
+  } else if (!withinPasswordByteLimit(input.currentPassword)) {
     errors.currentPassword = "currentTooLong";
   }
 
   if (!input.newPassword.trim()) {
     errors.newPassword = "newRequired";
-  } else if (input.newPassword.length > MAX_PASSWORD_LENGTH) {
+  } else if (!withinPasswordByteLimit(input.newPassword)) {
     errors.newPassword = "newTooLong";
   } else if (!validStrongPassword(input.newPassword)) {
     errors.newPassword = "newTooShort";

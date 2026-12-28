@@ -190,25 +190,15 @@ it("submits signup, verifies OTP against backend API, and surfaces 409 conflicts
   );
 });
 
-it("handles 501 GOOGLE_AUTH_NOT_CONFIGURED gracefully on signup", async () => {
-  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-    jsonResponse(
-      {
-        status: "fail",
-        data: {
-          code: "GOOGLE_AUTH_NOT_CONFIGURED",
-          message: "Google authentication is not configured on this server",
-        },
-      },
-      501,
-    ),
-  );
+it("shows unavailable notice on Google signup without sending a fake token", async () => {
+  const fetchSpy = vi.spyOn(globalThis, "fetch");
 
   render(<Signup labels={labels} />);
   fireEvent.click(button(labels.google));
 
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent(labels.errors.googleNotConfigured);
+  expect(fetchSpy).not.toHaveBeenCalled();
 });
 
 it("enables resend immediately after OTP lockout (429) and verifies with a fresh code", async () => {

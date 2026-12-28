@@ -527,6 +527,85 @@ export async function installBookingApiMock(page: Page): Promise<{
     }
 
     const holdMatch = /\/api\/v1\/booking\/holds\/([^/]+)$/.exec(path);
+    if (holdMatch && request.method() === "GET") {
+      const holdId = decodeURIComponent(holdMatch[1]!);
+      const record = holds.get(holdId);
+      if (!record) {
+        await fulfillJson(route, 404, {
+          status: "fail",
+          data: { code: "HOLD_NOT_FOUND", message: "Hold not found" },
+        });
+        return;
+      }
+      const tokenHeader =
+        request.headers()["x-hold-token"] ??
+        request.headers()["X-Hold-Token"] ??
+        null;
+      if (record.guestHoldToken && tokenHeader !== record.guestHoldToken) {
+        await fulfillJson(route, 404, {
+          status: "fail",
+          data: { code: "HOLD_NOT_FOUND", message: "Hold not found" },
+        });
+        return;
+      }
+      const expiresInMs = Math.max(
+        0,
+        Date.parse(record.expiresAt) - Date.now(),
+      );
+      await fulfillJson(route, 200, {
+        status: "success",
+        data: {
+          hold: {
+            id: record.id,
+            scope: record.scope,
+            organizationId: record.organizationId,
+            status: record.status,
+            service: record.payload.service ?? "pointToPoint",
+            timing: record.payload.timing ?? "scheduled",
+            pickupLocation: record.payload.pickupLocation ?? "",
+            dropoffLocation: record.payload.dropoffLocation ?? null,
+            hours: record.payload.hours ?? null,
+            scheduledAt: record.payload.scheduledAt ?? nowIso,
+            passengers: record.payload.passengers ?? 1,
+            luggage: record.payload.luggage ?? 0,
+            pricingKind: record.payload.packageId
+              ? "fixedPackage"
+              : "customQuote",
+            packageId: record.payload.packageId ?? null,
+            quotedFareCents: record.quotedFareCents,
+            currency: "USD",
+            contactName: record.payload.contactName ?? "",
+            contactEmail: record.payload.contactEmail ?? "",
+            contactPhone: record.payload.contactPhone ?? "",
+            passengerName:
+              record.payload.passengerName ?? record.payload.contactName ?? "",
+            passengerPhone: record.payload.passengerPhone ?? null,
+            isAirportPickup: Boolean(record.payload.isAirportPickup),
+            flightNumber: record.payload.flightNumber ?? null,
+            expiresAt: record.expiresAt,
+            expiresInMs,
+            vehicleClass: {
+              id: record.vehicleClass.id,
+              slug: record.vehicleClass.slug,
+              nameEn: record.vehicleClass.nameEn,
+              nameAr: record.vehicleClass.nameAr,
+              nameFr: record.vehicleClass.nameFr,
+            },
+            vehicleModel: record.vehicleModel
+              ? {
+                  id: record.vehicleModel.id,
+                  slug: record.vehicleModel.slug,
+                  displayName: record.vehicleModel.displayName,
+                  priceDeltaCents: record.vehicleModel.priceDeltaCents,
+                }
+              : null,
+            createdAt: nowIso,
+          },
+        },
+      });
+      return;
+    }
+
     if (holdMatch && request.method() === "DELETE") {
       const holdId = decodeURIComponent(holdMatch[1]!);
       state.releasedHoldIds.push(holdId);
@@ -605,6 +684,9 @@ export async function installBookingApiMock(page: Page): Promise<{
 
       const outcome = String(body.simulateOutcome ?? "success");
       if (outcome === "failure") {
+        hold.expiresAt = new Date(
+          Math.max(Date.parse(hold.expiresAt), Date.now() + 2 * 60 * 1000),
+        ).toISOString();
         await fulfillJson(route, 402, {
           status: "fail",
           data: {
@@ -616,6 +698,9 @@ export async function installBookingApiMock(page: Page): Promise<{
       }
 
       if (outcome === "cancellation") {
+        hold.expiresAt = new Date(
+          Math.max(Date.parse(hold.expiresAt), Date.now() + 2 * 60 * 1000),
+        ).toISOString();
         await fulfillJson(route, 409, {
           status: "fail",
           data: {

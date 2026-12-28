@@ -22,11 +22,17 @@ export const emptyDetails: Details = {
   flight: "",
 };
 export function issues(d: Details) {
+  const nameTrimmed = d.name.trim();
+  const passengerNameTrimmed = d.passengerName.trim();
   return {
-    name: !d.name.trim() && "required",
+    name: !nameTrimmed ? "required" : nameTrimmed.length < 2 && "badName",
     phone: !validPhone(d.phone) && "badPhone",
     email: !validEmail(d.email) && "badEmail",
-    passengerName: d.other && !d.passengerName.trim() && "required",
+    passengerName:
+      d.other &&
+      (!passengerNameTrimmed
+        ? "required"
+        : passengerNameTrimmed.length < 2 && "badName"),
     passengerPhone: d.other && !validPhone(d.passengerPhone) && "badPhone",
     flight:
       d.airport &&

@@ -53,7 +53,9 @@ type AccountLabels = AppMessages["account"];
 type ProfileLabels = AccountLabels["profile"];
 type ProfileCardLabels = ProfileLabels["profileCard"];
 type PasswordLabels = ProfileLabels["password"];
-export type AccountProfilePasswordLabels = Pick<AuthLabels, "show" | "hide">;
+export type AccountProfilePasswordLabels = Pick<AuthLabels, "show" | "hide"> & {
+  errors?: Pick<AuthLabels["errors"], "signOutFailed">;
+};
 export type AccountProfileLabels = Pick<AccountLabels, "profile">;
 
 export type AccountProfileData =
@@ -608,7 +610,10 @@ function AccountSecurityCard({
   }
 
   async function signOut() {
-    await session?.signOut();
+    const ok = await session?.signOut();
+    if (ok === false) {
+      return;
+    }
     clearBookingHandoff();
     router.replace("/login");
   }
@@ -889,6 +894,12 @@ function AccountSecurityCard({
         </section>
 
         <div className="flex flex-col gap-2.5 border-t border-border/70 pt-4 sm:flex-row sm:flex-wrap">
+          {session?.signOutError ? (
+            <Alert variant="danger" surface="light" className="w-full">
+              {passwordLabels.errors?.signOutFailed ??
+                "Could not sign out. Please try again."}
+            </Alert>
+          ) : null}
           <Link
             href="/forgot-password"
             data-profile-reset-link

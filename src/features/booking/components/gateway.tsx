@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import {
-  googleAuth,
   login,
   resendVerificationOtp,
   signup,
@@ -71,18 +70,14 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
     if (busy) return;
     setError(undefined);
     setApiErrorMessage(null);
+    if (operation === "google") {
+      setError("failed");
+      setApiErrorMessage(authLabels.errors.googleNotConfigured);
+      return;
+    }
     setBusy(true);
 
     try {
-      if (operation === "google") {
-        const res = await googleAuth({ idToken: "google-oauth-pending" });
-        if (!active.current) return;
-        session?.setAuthenticatedUser(res.user);
-        setBusy(false);
-        onAccess({ kind: "customer", email: res.user.email });
-        return;
-      }
-
       const rawPassword = password.current?.value ?? "";
       if (operation === "register") {
         const res = await signup({

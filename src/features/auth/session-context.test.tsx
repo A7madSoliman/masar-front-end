@@ -25,16 +25,27 @@ const corporateUser: AuthUser = {
 };
 
 function SessionProbe() {
-  const { user, status, hasCorporateAccess, memberships, signOut } =
-    useAuthSession();
+  const {
+    user,
+    status,
+    hasCorporateAccess,
+    memberships,
+    signOut,
+    signOutError,
+    setAuthenticatedUser,
+  } = useAuthSession();
   return (
     <div>
       <span data-testid="status">{status}</span>
       <span data-testid="email">{user?.email ?? "none"}</span>
       <span data-testid="corporate">{String(hasCorporateAccess)}</span>
       <span data-testid="count">{memberships.length}</span>
+      <span data-testid="sign-out-error">{String(Boolean(signOutError))}</span>
       <button type="button" onClick={() => void signOut()}>
         sign-out
+      </button>
+      <button type="button" onClick={() => setAuthenticatedUser(corporateUser)}>
+        login-corp
       </button>
     </div>
   );
@@ -121,5 +132,73 @@ describe("AuthSessionProvider", () => {
     expect(screen.getByTestId("email")).toHaveTextContent("none");
     expect(screen.getByTestId("corporate")).toHaveTextContent("false");
     expect(consoleErrorSpy).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session active and exposes signOutError when logout fails", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse({ status: "success", data: { user: corporateUser } }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            status: "fail",
+            data: { code: "NETWORK_ERROR", message: "Logout failed" },
+          },
+          500,
+        ),
+      );
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "sign-out" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("sign-out-error")).toHaveTextContent("true");
+    });
+    expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
+    expect(screen.getByTestId("email")).toHaveTextContent(
+      "layla@nukhba.example",
+    );
+  });
+
+  it("prevents a slow mount /me 401 from wiping a newer login", async () => {
+    let rejectMe!: (err: unknown) => void;
+    vi.spyOn(globalThis, "fetch").mockImplementationOnce(
+      () =>
+        new Promise<Response>((_, reject) => {
+          rejectMe = reject;
+        }),
+    );
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "login-corp" }));
+    expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
+    expect(screen.getByTestId("email")).toHaveTextContent(
+      "layla@nukhba.example",
+    );
+
+    // Resolve the stale in-flight /me with a 401 error after the fresh login.
+    rejectMe(new Error("late 401"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
+      expect(screen.getByTestId("email")).toHaveTextContent(
+        "layla@nukhba.example",
+      );
+    });
   });
 });

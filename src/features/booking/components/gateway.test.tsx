@@ -159,21 +159,14 @@ describe("Booking Gateway (BE-002 Auth Integration)", () => {
     });
   });
 
-  it("surfaces Google 501 GOOGLE_AUTH_NOT_CONFIGURED error cleanly", async () => {
-    vi.mocked(authApi.googleAuth).mockRejectedValueOnce(
-      new ApiClientError({
-        statusCode: 501,
-        code: "GOOGLE_AUTH_NOT_CONFIGURED",
-        message: "Not configured",
-      }),
-    );
-
+  it("shows unavailable notice for Google sign-in without calling googleAuth with a fake token", async () => {
     const access = setup();
     click(auth.google);
 
     await waitFor(() => {
       expect(screen.getByText(auth.errors.googleNotConfigured)).toBeVisible();
     });
+    expect(authApi.googleAuth).not.toHaveBeenCalled();
     expect(access).not.toHaveBeenCalled();
   });
 

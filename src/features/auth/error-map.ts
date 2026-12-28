@@ -1,6 +1,14 @@
 import { ApiClientError } from "@/lib/api/client";
 import type { AuthLabels } from "./simulation";
 
+export const MAX_PASSWORD_UTF8_BYTES = 72;
+
+const utf8Encoder = new TextEncoder();
+
+export function withinPasswordByteLimit(value: string): boolean {
+  return utf8Encoder.encode(value).length <= MAX_PASSWORD_UTF8_BYTES;
+}
+
 export function validFullName(value: string): boolean {
   const trimmed = value.trim();
   return trimmed.length >= 2 && trimmed.length <= 120;
@@ -9,7 +17,7 @@ export function validFullName(value: string): boolean {
 export function validStrongPassword(value: string): boolean {
   return (
     value.trim().length >= 8 &&
-    value.length <= 72 &&
+    withinPasswordByteLimit(value) &&
     /[A-Za-z]/.test(value) &&
     /\d/.test(value)
   );
@@ -35,15 +43,13 @@ export function mapAuthError(error: unknown, labels: AuthLabels): string {
       return labels.errors.rateLimited;
     case "GOOGLE_AUTH_NOT_CONFIGURED":
       return labels.errors.googleNotConfigured;
+    case "GOOGLE_ACCOUNT_CONFLICT":
+      return labels.errors.googleAccountConflict;
+    case "INVALID_GOOGLE_TOKEN":
+      return labels.errors.invalidGoogleToken;
     case "NETWORK_ERROR":
       return labels.errors.networkError;
     default:
-      if (error.statusCode === 401) {
-        return labels.errors.invalidCredentials;
-      }
-      if (error.statusCode === 409) {
-        return labels.errors.emailExists;
-      }
       if (error.statusCode === 429) {
         return labels.errors.rateLimited;
       }

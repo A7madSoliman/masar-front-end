@@ -13,12 +13,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import {
-  googleAuth,
-  resendVerificationOtp,
-  signup,
-  verifyEmail,
-} from "@/lib/api/auth";
+import { resendVerificationOtp, signup, verifyEmail } from "@/lib/api/auth";
 import type { AuthUser } from "@/lib/api/auth";
 import { Link } from "@/lib/i18n/navigation";
 import {
@@ -102,20 +97,11 @@ export function Signup({ labels }: { labels: AuthLabels }) {
     }
   }
 
-  async function startGoogleAuth() {
+  function startGoogleAuth() {
     if (busy) return;
     setErrors({});
-    setFormError(null);
-    setPhase("google");
-    try {
-      const response = await googleAuth({ idToken: "google-oauth-pending" });
-      session?.setAuthenticatedUser(response.user);
-      setVerifiedUser(response.user);
-      setPhase("success");
-    } catch (error) {
-      setFormError(mapAuthError(error, labels));
-      setPhase("failed");
-    }
+    setFormError(labels.errors.googleNotConfigured);
+    setPhase("failed");
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {

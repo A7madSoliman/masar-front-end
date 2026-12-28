@@ -14,10 +14,11 @@ import { cn } from "@/lib/utils";
  * Shared sticky obsidian header with brand mark, primary links, language switcher and mobile drawer.
  */
 export async function SiteHeader() {
-  const [tMeta, tSwitcher, tNav] = await Promise.all([
+  const [tMeta, tSwitcher, tNav, tAuthErrors] = await Promise.all([
     getTranslations("metadata"),
     getTranslations("languageSwitcher"),
     getTranslations("nav"),
+    getTranslations("auth.errors"),
   ]);
 
   const navItems = PRIMARY_NAV_ITEMS.map((item) => ({
@@ -62,6 +63,7 @@ export async function SiteHeader() {
             accountLabel={tNav("account")}
             dashboardLabel={tNav("dashboard")}
             signOutLabel={tNav("signOut")}
+            signOutFailedLabel={tAuthErrors("signOutFailed")}
           />
           <MobileNavDrawer
             languageLabel={tSwitcher("label")}
@@ -73,6 +75,7 @@ export async function SiteHeader() {
             accountLabel={tNav("account")}
             dashboardLabel={tNav("dashboard")}
             signOutLabel={tNav("signOut")}
+            signOutFailedLabel={tAuthErrors("signOutFailed")}
             bookNowLabel={tNav("bookNow")}
           />
         </div>

@@ -65,7 +65,11 @@ export type RevalidationResult =
       updatedQuote: VehicleQuote;
     }
   | { status: "unavailable" }
-  | { status: "error"; errorCode?: string };
+  | {
+      status: "error";
+      errorCode?: string;
+      fieldErrors?: Record<string, string[] | undefined>;
+    };
 
 export interface BookingHold {
   readonly holdId: string;
@@ -113,9 +117,14 @@ export interface ConfirmedBooking {
 
 export type SimulatedPaymentResult =
   | { status: "paid"; booking: ConfirmedBooking }
+  | {
+      status: "pending";
+      errorCode?: string;
+      reconciliationRequired?: boolean;
+    }
   | { status: "failed"; errorCode?: string; isNetworkError?: boolean }
   | { status: "cancelled"; errorCode?: string }
-  | { status: "expired" };
+  | { status: "expired"; errorCode?: string };
 
 export class BookingHoldRejectedError extends Error {
   readonly result: Exclude<RevalidationResult, { status: "valid" }>;
@@ -142,11 +151,24 @@ export type SubmitSimulatedPaymentService = (
   options?: CheckoutSimulationOptions,
 ) => Promise<SimulatedPaymentResult>;
 
+export type ReleaseBookingHoldResult =
+  "released" | "payment_in_progress" | "ignored" | "failed" | void;
+
 export type ReleaseBookingHoldService = (
   holdId: string,
   guestHoldToken?: string | null,
   options?: { keepalive?: boolean },
-) => Promise<void> | void;
+) => Promise<ReleaseBookingHoldResult> | ReleaseBookingHoldResult;
+
+export interface SyncedBookingHold {
+  status: "active" | "expired" | "released" | "consumed";
+  expiresAt: number;
+}
+
+export type SyncBookingHoldService = (
+  holdId: string,
+  guestHoldToken?: string | null,
+) => Promise<SyncedBookingHold | null>;
 
 function delay(ms: number): Promise<void> {
   return ms > 0

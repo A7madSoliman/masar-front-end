@@ -129,8 +129,8 @@ export function VehicleSelectionStep({
     const classLabel = item.localizedName ?? labels.classes[item.id];
     const formattedClassFare =
       item.fareCents !== undefined
-        ? formatUsdFromCents(item.fareCents, locale)
-        : formatIllustrativeUsd(item.amount, locale);
+        ? formatUsdFromCents(item.fareCents, locale, item.currency)
+        : formatIllustrativeUsd(item.amount, locale, item.currency);
 
     return (
       <article
@@ -235,8 +235,12 @@ export function VehicleSelectionStep({
                   selection.modelId === model.id;
                 const formattedModelFare =
                   model.fareCents !== undefined
-                    ? formatUsdFromCents(model.fareCents, locale)
-                    : formatIllustrativeUsd(model.amount, locale);
+                    ? formatUsdFromCents(model.fareCents, locale, item.currency)
+                    : formatIllustrativeUsd(
+                        model.amount,
+                        locale,
+                        item.currency,
+                      );
                 return (
                   <Button
                     key={model.id}

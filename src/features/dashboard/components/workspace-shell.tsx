@@ -26,6 +26,7 @@ export interface WorkspaceShellProps {
   labels: ShellLabels;
   languageLabel: string;
   locale: AppLocale;
+  signOutFailedLabel?: string;
 }
 
 function WorkspaceFrame({
@@ -34,6 +35,7 @@ function WorkspaceFrame({
   labels,
   languageLabel,
   locale,
+  signOutFailedLabel,
 }: WorkspaceShellProps) {
   const { role, setRole } = useWorkspaceRole();
   const pathname = usePathname();
@@ -77,6 +79,7 @@ function WorkspaceFrame({
           labels={labels}
           role={role}
           onRoleChange={setRole}
+          signOutFailedLabel={signOutFailedLabel}
         />
       </aside>
 
@@ -157,6 +160,7 @@ function WorkspaceFrame({
               onRoleChange={setRole}
               onNavigate={() => setMenuOpen(false)}
               showBrand={false}
+              signOutFailedLabel={signOutFailedLabel}
             />
           </div>
         </div>

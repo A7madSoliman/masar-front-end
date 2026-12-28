@@ -17,7 +17,7 @@ export interface VehicleQuote {
   modelName?: string;
   amount: number;
   fareCents?: number;
-  currency: "USD";
+  currency: string;
   pricingKind: PricingKind;
 }
 
@@ -44,7 +44,7 @@ export interface SimulatedVehicleClass {
   amount: number;
   /** Authoritative server-calculated fare in integer USD cents. */
   fareCents?: number;
-  currency: "USD";
+  currency: string;
   pricingKind: PricingKind;
   /** Specific models are only selectable for scheduled trips. */
   models: SimulatedVehicleModel[];
@@ -67,7 +67,7 @@ export type VehicleSearchResult =
   | {
       status: "ready";
       pricingKind: PricingKind;
-      currency: "USD";
+      currency: string;
       classes: SimulatedVehicleClass[];
     }
   | {

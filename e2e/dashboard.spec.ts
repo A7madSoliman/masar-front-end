@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { installAuthApiMock, MOCK_CORPORATE_USER } from "./helpers/auth-mock";
 
 const LOCALES = ["ar", "en", "fr"] as const;
 
@@ -28,12 +29,16 @@ test.describe("corporate workspace", () => {
   }
 
   test("signs out to the localized login page", async ({ page }) => {
+    const authMock = await installAuthApiMock(page, {
+      initialUser: MOCK_CORPORATE_USER,
+    });
     await page.goto("/en/dashboard");
-    await page.getByRole("link", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: "Sign out" }).click();
 
     await expect(page).toHaveURL(/\/en\/login$/);
     await expect(page.locator('input[type="email"]')).toBeVisible();
     await expect(page.getByRole("contentinfo")).toBeVisible();
+    expect(authMock.getCurrentUser()).toBeNull();
   });
 
   test("scopes admin and employee views", async ({ page }) => {

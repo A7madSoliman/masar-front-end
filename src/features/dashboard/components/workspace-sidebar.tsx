@@ -7,10 +7,11 @@ import {
   LogOut,
   ReceiptText,
   Users,
+  X,
 } from "lucide-react";
 import { BrandMark } from "@/components/layout/brand-mark";
 import type { AppMessages } from "@/lib/i18n/messages";
-import { Link, usePathname } from "@/lib/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { clearBookingHandoff } from "@/features/booking";
 import { useOptionalAuthSession } from "@/features/auth/session-context";
@@ -86,6 +87,7 @@ export interface WorkspaceSidebarProps {
   onRoleChange: (role: CorporateRole) => void;
   onNavigate?: () => void;
   showBrand?: boolean;
+  signOutFailedLabel?: string;
 }
 
 /**
@@ -98,9 +100,21 @@ export function WorkspaceSidebarContent({
   onRoleChange,
   onNavigate,
   showBrand = true,
+  signOutFailedLabel = "Could not sign out. Please try again.",
 }: WorkspaceSidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const session = useOptionalAuthSession();
+
+  const handleSignOut = async () => {
+    const ok = await session?.signOut();
+    if (ok === false) {
+      return;
+    }
+    clearBookingHandoff();
+    onNavigate?.();
+    router.replace("/login");
+  };
   const overviewActive = pathname === "/dashboard";
   const tripsActive = pathname === "/dashboard/trips";
   const expensesActive =
@@ -208,21 +222,35 @@ export function WorkspaceSidebarContent({
 
       <div className="shrink-0 space-y-4 border-t border-white/10 p-4">
         <RoleSwitcher labels={labels} role={role} onRoleChange={onRoleChange} />
-        <Link
-          href="/login"
-          onClick={() => {
-            void session?.signOut();
-            clearBookingHandoff();
-            onNavigate?.();
-          }}
-          className="flex min-h-11 items-center gap-3 rounded-[var(--radius-xs)] px-3 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+        {session?.signOutError ? (
+          <div
+            role="alert"
+            data-workspace-sign-out-error
+            className="flex items-center gap-2 rounded-[var(--radius-xs)] border border-danger-dark-border bg-danger-dark-bg px-3 py-2 text-xs text-danger-dark-fg"
+          >
+            <span className="min-w-0 flex-1">{signOutFailedLabel}</span>
+            <button
+              type="button"
+              aria-label={labels.closeMenu}
+              onClick={() => session.clearSignOutError?.()}
+              className="shrink-0 rounded p-0.5 text-danger-dark-fg/80 hover:text-danger-dark-fg"
+            >
+              <X aria-hidden="true" className="size-3.5" />
+            </button>
+          </div>
+        ) : null}
+        <button
+          type="button"
+          data-workspace-sign-out
+          onClick={() => void handleSignOut()}
+          className="flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-xs)] px-3 text-start text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
         >
           <LogOut
             aria-hidden="true"
             className="size-4.5 shrink-0 rtl:-scale-x-100"
           />
           <span>{labels.signOut}</span>
-        </Link>
+        </button>
       </div>
     </div>
   );

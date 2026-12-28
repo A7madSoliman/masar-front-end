@@ -31,6 +31,7 @@ function formatConfirmedAt(iso: string, locale: AppLocale): string {
   return new Intl.DateTimeFormat(INTL_LOCALE_BY_APP_LOCALE[locale], {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone: "Africa/Cairo",
   }).format(date);
 }
 
@@ -64,10 +65,10 @@ export function ConfirmationStep({
     : undefined;
   const formattedTotal =
     confirmation.fareCents !== undefined
-      ? formatUsdFromCents(confirmation.fareCents, locale)
+      ? formatUsdFromCents(confirmation.fareCents, locale, quote.currency)
       : quote.fareCents !== undefined
-        ? formatUsdFromCents(quote.fareCents, locale)
-        : formatIllustrativeUsd(quote.amount, locale);
+        ? formatUsdFromCents(quote.fareCents, locale, quote.currency)
+        : formatIllustrativeUsd(quote.amount, locale, quote.currency);
   const cardSummary = confirmation.cardLast4
     ? `${(confirmation.cardBrand ?? "Card").toUpperCase()} •••• ${confirmation.cardLast4}`
     : null;

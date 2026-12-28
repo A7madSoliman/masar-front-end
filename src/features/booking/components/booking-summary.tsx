@@ -77,8 +77,8 @@ export function BookingSummary({
           <dd className="wrap-anywhere font-semibold text-brand-primary">
             <bdi>
               {quote.fareCents !== undefined
-                ? formatUsdFromCents(quote.fareCents, locale)
-                : formatIllustrativeUsd(quote.amount, locale)}
+                ? formatUsdFromCents(quote.fareCents, locale, quote.currency)
+                : formatIllustrativeUsd(quote.amount, locale, quote.currency)}
             </bdi>{" "}
             <span className="text-xs font-normal text-foreground-muted">
               (
@@ -117,8 +117,8 @@ export function MobileSummaryBar({
   const [open, setOpen] = useState(false);
   const price = quote
     ? quote.fareCents !== undefined
-      ? formatUsdFromCents(quote.fareCents, locale)
-      : formatIllustrativeUsd(quote.amount, locale)
+      ? formatUsdFromCents(quote.fareCents, locale, quote.currency)
+      : formatIllustrativeUsd(quote.amount, locale, quote.currency)
     : labels.pricePending;
 
   return (

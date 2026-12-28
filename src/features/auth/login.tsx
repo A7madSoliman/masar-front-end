@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { googleAuth, login } from "@/lib/api/auth";
+import { login } from "@/lib/api/auth";
 import type { AuthUser } from "@/lib/api/auth";
 import { Link } from "@/lib/i18n/navigation";
 import {
@@ -83,20 +83,11 @@ export function Login({ labels }: { labels: AuthLabels }) {
     }
   }
 
-  async function startGoogleAuth() {
+  function startGoogleAuth() {
     if (busy) return;
     setErrors({});
-    setFormError(null);
-    setPhase("google");
-    try {
-      const response = await googleAuth({ idToken: "google-oauth-pending" });
-      setAuthenticatedUser(response.user);
-      session?.setAuthenticatedUser(response.user);
-      setPhase("success");
-    } catch (error) {
-      setFormError(mapAuthError(error, labels));
-      setPhase("failed");
-    }
+    setFormError(labels.errors.googleNotConfigured);
+    setPhase("failed");
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {

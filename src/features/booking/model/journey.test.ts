@@ -839,4 +839,72 @@ describe("checkout journey state machine", () => {
     expect(back.payment).toBe("idle");
     expect(back.revalidation).toEqual({ status: "loading" });
   });
+
+  it("rejects scheduled pickups older than the 5-minute Cairo skew allowance and spring-forward DST gaps", () => {
+    const nowMs = Date.parse("2028-07-10T09:00:00.000Z"); // 12:00 Africa/Cairo (+03:00)
+    const pastTrip = { ...trip, date: "2028-07-10", time: "11:54" };
+    const withinSkewTrip = { ...trip, date: "2028-07-10", time: "11:56" };
+    const springForwardGap = { ...trip, date: "2028-04-28", time: "00:30" };
+    expect(validateTrip(pastTrip, nowMs)).toEqual({ time: "scheduleInPast" });
+    expect(validateTrip(withinSkewTrip, nowMs)).toEqual({});
+    expect(
+      validateTrip(springForwardGap, Date.parse("2028-04-01T00:00:00.000Z")),
+    ).toEqual({ date: "invalidSchedule" });
+  });
+
+  it("locks back navigation and expiry during pending and reconciliationPending states and syncs hold expiry", () => {
+    const payment = atPayment();
+    const synced = journeyReducer(payment, {
+      type: "holdSynced",
+      holdId: sampleHold.holdId,
+      expiresAt: 1_850_000_000_000,
+    });
+    expect(synced.hold?.expiresAt).toBe(1_850_000_000_000);
+
+    // Restores an expired hold back to active when server reports an extended future expiry.
+    const locallyExpired = journeyReducer(synced, { type: "holdExpired" });
+    expect(locallyExpired.hold?.status).toBe("expired");
+    const recovered = journeyReducer(locallyExpired, {
+      type: "holdSynced",
+      holdId: sampleHold.holdId,
+      expiresAt: 1_860_000_000_000,
+      nowMs: 1_859_000_000_000,
+    });
+    expect(recovered.hold).toMatchObject({
+      status: "active",
+      expiresAt: 1_860_000_000_000,
+    });
+    // Past synced expiry keeps the hold expired.
+    expect(
+      journeyReducer(locallyExpired, {
+        type: "holdSynced",
+        holdId: sampleHold.holdId,
+        expiresAt: 1_858_000_000_000,
+        nowMs: 1_859_000_000_000,
+      }).hold?.status,
+    ).toBe("expired");
+
+    const processing = journeyReducer(synced, { type: "paymentStart" });
+    const pending = journeyReducer(processing, {
+      type: "paymentPending",
+      errorCode: "PAYMENT_GATEWAY_UNAVAILABLE",
+    });
+    expect(pending.payment).toBe("pending");
+    expect(journeyReducer(pending, { type: "back" })).toEqual(pending);
+    expect(journeyReducer(pending, { type: "holdExpired" })).toEqual(pending);
+
+    const reconciled = journeyReducer(processing, {
+      type: "paymentPending",
+      errorCode: "PAYMENT_RECONCILIATION_PENDING",
+      reconciliationRequired: true,
+    });
+    expect(reconciled.payment).toBe("reconciliationPending");
+    expect(journeyReducer(reconciled, { type: "paymentStart" })).toEqual(
+      reconciled,
+    );
+    expect(journeyReducer(reconciled, { type: "back" })).toEqual(reconciled);
+    expect(journeyReducer(reconciled, { type: "holdExpired" })).toEqual(
+      reconciled,
+    );
+  });
 });
