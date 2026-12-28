@@ -156,6 +156,22 @@ export function ReviewStep({
       </div>
     );
   } else if (revalidation.status === "error") {
+    const fieldErrorEntries = revalidation.fieldErrors
+      ? Object.entries(revalidation.fieldErrors).filter(
+          ([, messages]) => messages && messages.length > 0,
+        )
+      : [];
+    const hasScheduleError = revalidation.errorCode === "SCHEDULED_AT_IN_PAST";
+    const hasContactFieldError = fieldErrorEntries.some(([key]) =>
+      [
+        "contactName",
+        "contactEmail",
+        "contactPhone",
+        "passengerName",
+        "passengerPhone",
+        "flightNumber",
+      ].includes(key),
+    );
     statusContent = (
       <div className="space-y-4">
         <Alert variant="danger">
@@ -165,11 +181,31 @@ export function ReviewStep({
               ? mapBookingErrorCode(revalidation.errorCode, l)
               : l.reviewErrorBody}
           </AlertDescription>
+          {fieldErrorEntries.length > 0 && (
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">
+              {fieldErrorEntries.map(([field, messages]) => (
+                <li key={field}>
+                  <span className="font-medium">{field}:</span>{" "}
+                  {messages?.join(", ")}
+                </li>
+              ))}
+            </ul>
+          )}
         </Alert>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" variant="outline" onClick={onBack}>
             {l.back}
           </Button>
+          {hasScheduleError && (
+            <Button type="button" onClick={onEditTrip}>
+              {l.editTrip}
+            </Button>
+          )}
+          {hasContactFieldError && (
+            <Button type="button" onClick={onEditDetails}>
+              {`${l.edit} ${l.details}`}
+            </Button>
+          )}
           <Button type="button" onClick={onRetry}>
             {l.retry}
           </Button>
@@ -198,10 +234,12 @@ export function ReviewStep({
                   ? formatUsdFromCents(
                       revalidation.previousQuote.fareCents,
                       locale,
+                      revalidation.previousQuote.currency,
                     )
                   : formatIllustrativeUsd(
                       revalidation.previousQuote.amount,
                       locale,
+                      revalidation.previousQuote.currency,
                     )}
               </bdi>
             </dd>
@@ -236,10 +274,12 @@ export function ReviewStep({
                   ? formatUsdFromCents(
                       revalidation.updatedQuote.fareCents,
                       locale,
+                      revalidation.updatedQuote.currency,
                     )
                   : formatIllustrativeUsd(
                       revalidation.updatedQuote.amount,
                       locale,
+                      revalidation.updatedQuote.currency,
                     )}
               </bdi>
             </dd>
@@ -362,8 +402,16 @@ export function ReviewStep({
               <dd className="wrap-anywhere font-semibold text-brand-primary">
                 <bdi>
                   {quote.fareCents !== undefined
-                    ? formatUsdFromCents(quote.fareCents, locale)
-                    : formatIllustrativeUsd(quote.amount, locale)}
+                    ? formatUsdFromCents(
+                        quote.fareCents,
+                        locale,
+                        quote.currency,
+                      )
+                    : formatIllustrativeUsd(
+                        quote.amount,
+                        locale,
+                        quote.currency,
+                      )}
                 </bdi>{" "}
                 <span className="text-xs font-normal text-foreground-muted">
                   (

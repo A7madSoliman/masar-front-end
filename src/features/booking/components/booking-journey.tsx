@@ -41,6 +41,7 @@ import {
   revalidateBookingLive,
   searchBookingVehiclesLive,
   submitBookingPaymentLive,
+  syncBookingHoldLive,
 } from "../model/booking-api-adapter";
 import { consumeBookingHandoff, type PackageId } from "../model/handoff";
 import {
@@ -60,6 +61,7 @@ import {
   type SimulatedPaymentOutcome,
   type SubmitSimulatedPaymentInput,
   type SubmitSimulatedPaymentService,
+  type SyncBookingHoldService,
 } from "../model/checkout";
 import {
   buildVehicleSearchQuery,
@@ -120,6 +122,7 @@ export function BookingJourney({
     revalidate?: RevalidateBookingService;
     createHold?: CreateBookingHoldService;
     releaseHold?: ReleaseBookingHoldService;
+    syncHold?: SyncBookingHoldService;
     pay?: SubmitSimulatedPaymentService;
   };
 }) {
@@ -141,6 +144,8 @@ export function BookingJourney({
   const revalidateService = services.revalidate ?? revalidateBookingLive;
   const createHoldService = services.createHold ?? createBookingHoldLive;
   const releaseHoldService = services.releaseHold ?? releaseBookingHoldLive;
+  const syncHoldService =
+    services.syncHold ?? (services.pay ? undefined : syncBookingHoldLive);
   const payService = services.pay ?? submitBookingPaymentLive;
   const [attempted, setAttempted] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -149,9 +154,20 @@ export function BookingJourney({
   );
   const [holdCreating, setHoldCreating] = useState(false);
   const [renewingHold, setRenewingHold] = useState(false);
+  const [releasingBack, setReleasingBack] = useState(false);
   const searchRequestId = useRef(0);
   const revalidationRequestId = useRef(0);
   const paymentInFlight = useRef(false);
+  const paymentLocked =
+    payment === "processing" ||
+    payment === "pending" ||
+    payment === "reconciliationPending";
+  const stepRef = useRef(step);
+  const paymentStatusRef = useRef(payment);
+  const lastPaymentAttemptRef = useRef<{
+    outcome: SimulatedPaymentOutcome;
+    paymentMethod?: SubmitSimulatedPaymentInput["paymentMethod"];
+  }>({ outcome: "success" });
   const activeHoldRef = useRef<{
     holdId: string;
     guestHoldToken?: string | null;
@@ -165,6 +181,14 @@ export function BookingJourney({
   useEffect(() => {
     releaseHoldServiceRef.current = releaseHoldService;
   }, [releaseHoldService]);
+
+  useEffect(() => {
+    stepRef.current = step;
+  }, [step]);
+
+  useEffect(() => {
+    paymentStatusRef.current = payment;
+  }, [payment]);
 
   const releaseActiveHold = useCallback(() => {
     const current = activeHoldRef.current;
@@ -180,7 +204,7 @@ export function BookingJourney({
     (action: Action) => {
       if (
         action.type === "clearPackage" &&
-        (holdCreating || renewingHold || payment === "processing")
+        (holdCreating || renewingHold || paymentLocked)
       ) {
         return;
       }
@@ -198,13 +222,13 @@ export function BookingJourney({
           action.type === "newBooking" ||
           action.type === "hydrate" ||
           (action.type === "back" &&
-            payment !== "processing" &&
+            !paymentLocked &&
             !paymentInFlight.current);
         if (shouldRelease) releaseActiveHold();
       }
       dispatchState(action);
     },
-    [holdCreating, payment, releaseActiveHold, renewingHold],
+    [holdCreating, paymentLocked, releaseActiveHold, renewingHold],
   );
 
   useEffect(() => {
@@ -214,19 +238,41 @@ export function BookingJourney({
         : null;
   }, [hold]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const canReleaseOnLeave = () => {
       const current = activeHoldRef.current;
-      if (current) {
-        void releaseHoldServiceRef.current(
-          current.holdId,
-          current.guestHoldToken,
-          { keepalive: true },
-        );
+      if (!current) return false;
+      if (stepRef.current === "confirmation") return false;
+      const status = paymentStatusRef.current;
+      if (
+        paymentInFlight.current ||
+        status === "processing" ||
+        status === "pending" ||
+        status === "reconciliationPending"
+      ) {
+        return false;
       }
-    },
-    [],
-  );
+      return true;
+    };
+
+    const releaseOnLeave = () => {
+      if (!canReleaseOnLeave()) return;
+      const current = activeHoldRef.current;
+      if (!current) return;
+      activeHoldRef.current = null;
+      void releaseHoldServiceRef.current(
+        current.holdId,
+        current.guestHoldToken,
+        { keepalive: true },
+      );
+    };
+
+    window.addEventListener("pagehide", releaseOnLeave);
+    return () => {
+      window.removeEventListener("pagehide", releaseOnLeave);
+      releaseOnLeave();
+    };
+  }, []);
 
   // Hydrate authenticated Single Identity session into the booking draft without clobbering edits.
   useEffect(() => {
@@ -357,6 +403,10 @@ export function BookingJourney({
         organizationId: corporate ? corporate.organizationId : null,
       });
       pendingIdempotencyRef.current = null;
+      activeHoldRef.current = {
+        holdId: newHold.holdId,
+        guestHoldToken: newHold.guestHoldToken,
+      };
       action = { type: "holdCreated", hold: newHold };
     } catch (error) {
       action = {
@@ -389,6 +439,10 @@ export function BookingJourney({
         organizationId: corporate ? corporate.organizationId : null,
       });
       pendingIdempotencyRef.current = null;
+      activeHoldRef.current = {
+        holdId: newHold.holdId,
+        guestHoldToken: newHold.guestHoldToken,
+      };
       action = { type: "holdCreated", hold: newHold };
     } catch (error) {
       action = {
@@ -412,16 +466,77 @@ export function BookingJourney({
     return key;
   }
 
+  async function handleBackFromPayment() {
+    if (releasingBack || paymentLocked || paymentInFlight.current) return;
+    const current =
+      activeHoldRef.current ??
+      (hold?.status === "active"
+        ? { holdId: hold.holdId, guestHoldToken: hold.guestHoldToken }
+        : null);
+    if (!current) {
+      dispatchState({ type: "back" });
+      return;
+    }
+    setReleasingBack(true);
+    try {
+      const outcome = await releaseHoldServiceRef.current(
+        current.holdId,
+        current.guestHoldToken,
+        { keepalive: true },
+      );
+      if (outcome === "payment_in_progress") {
+        // Keep activeHoldRef and pendingIdempotencyRef intact while payment is in flight.
+        dispatchState({
+          type: "paymentPending",
+          errorCode: "PAYMENT_IN_PROGRESS",
+        });
+        return;
+      }
+      activeHoldRef.current = null;
+      pendingIdempotencyRef.current = null;
+      dispatchState({ type: "back" });
+    } finally {
+      setReleasingBack(false);
+    }
+  }
+
+  async function refreshHoldAfterOutcome(
+    holdId: string,
+    guestHoldToken?: string | null,
+  ) {
+    if (!syncHoldService) return;
+    const synced = await syncHoldService(holdId, guestHoldToken);
+    if (!synced) return;
+    if (activeHoldRef.current?.holdId !== holdId) return;
+    if (synced.status === "expired") {
+      dispatchState({ type: "holdExpired" });
+    } else if (synced.status === "active") {
+      dispatchState({
+        type: "holdSynced",
+        holdId,
+        expiresAt: synced.expiresAt,
+      });
+    }
+  }
+
   async function handlePay(
     outcome: SimulatedPaymentOutcome,
     paymentMethod?: SubmitSimulatedPaymentInput["paymentMethod"],
   ) {
-    if (paymentInFlight.current || payment === "processing") return;
+    if (
+      paymentInFlight.current ||
+      payment === "processing" ||
+      payment === "reconciliationPending"
+    ) {
+      return;
+    }
     if (!hold || hold.status !== "active") return;
+    lastPaymentAttemptRef.current = { outcome, paymentMethod };
     paymentInFlight.current = true;
     dispatch({ type: "paymentStart" });
     const idempotencyKey = resolveCheckoutIdempotencyKey(hold.holdId);
     let action: Action;
+    let shouldSyncHold = false;
     try {
       const result = await payService({
         holdId: hold.holdId,
@@ -444,16 +559,30 @@ export function BookingJourney({
             },
           },
         };
-      } else if (result.status === "failed") {
-        if (!result.isNetworkError) {
-          pendingIdempotencyRef.current = null;
-        }
+      } else if (result.status === "pending") {
+        // Preserve pendingIdempotencyRef so status check / retry reuses the exact same key.
         action = {
-          type: "paymentFailed",
+          type: "paymentPending",
           errorCode: result.errorCode,
+          reconciliationRequired: result.reconciliationRequired,
         };
+      } else if (result.status === "failed") {
+        if (result.isNetworkError) {
+          action = {
+            type: "paymentPending",
+            errorCode: result.errorCode ?? "NETWORK_ERROR",
+          };
+        } else {
+          pendingIdempotencyRef.current = null;
+          shouldSyncHold = result.errorCode === "PAYMENT_FAILED";
+          action = {
+            type: "paymentFailed",
+            errorCode: result.errorCode,
+          };
+        }
       } else if (result.status === "cancelled") {
         pendingIdempotencyRef.current = null;
+        shouldSyncHold = true;
         action = {
           type: "paymentCancelled",
           errorCode: result.errorCode,
@@ -465,9 +594,12 @@ export function BookingJourney({
     } catch {
       paymentInFlight.current = false;
       // Preserve pendingIdempotencyRef on unexpected/network error so retries reuse the same key safely.
-      action = { type: "paymentFailed", errorCode: "NETWORK_ERROR" };
+      action = { type: "paymentPending", errorCode: "NETWORK_ERROR" };
     }
     dispatch(action);
+    if (shouldSyncHold) {
+      void refreshHoldAfterOutcome(hold.holdId, hold.guestHoldToken);
+    }
   }
 
   const fields = activeFields(trip);
@@ -743,13 +875,17 @@ export function BookingJourney({
               ? mapBookingErrorCode(paymentErrorCode, labels)
               : null
           }
-          renewing={renewingHold}
+          renewing={renewingHold || releasingBack}
           onPay={(outcome, paymentMethod) =>
             void handlePay(outcome, paymentMethod)
           }
+          onCheckStatus={() => {
+            const attempt = lastPaymentAttemptRef.current;
+            void handlePay(attempt.outcome, attempt.paymentMethod);
+          }}
           onExpireNow={() => dispatch({ type: "holdExpired" })}
           onRenew={() => void handleRenewHold()}
-          onBack={() => dispatch({ type: "back" })}
+          onBack={() => void handleBackFromPayment()}
         />
       );
     }
@@ -875,7 +1011,7 @@ export function BookingJourney({
                 shape="pill"
                 variant={!corporate ? "primary" : "outline"}
                 aria-pressed={!corporate}
-                disabled={payment === "processing" || holdCreating}
+                disabled={paymentLocked || holdCreating}
                 onClick={() =>
                   dispatch({ type: "setCorporateContext", corporate: null })
                 }
@@ -893,7 +1029,7 @@ export function BookingJourney({
                     shape="pill"
                     variant={isSelected ? "primary" : "outline"}
                     aria-pressed={isSelected}
-                    disabled={payment === "processing" || holdCreating}
+                    disabled={paymentLocked || holdCreating}
                     onClick={() =>
                       dispatch({
                         type: "setCorporateContext",
@@ -952,7 +1088,7 @@ export function BookingJourney({
             type="button"
             size="sm"
             variant="outline"
-            disabled={holdCreating || renewingHold || payment === "processing"}
+            disabled={holdCreating || renewingHold || paymentLocked}
             onClick={() => dispatch({ type: "clearPackage" })}
           >
             {labels.clearPackage}

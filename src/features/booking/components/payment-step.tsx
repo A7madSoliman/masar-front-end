@@ -39,6 +39,7 @@ export function PaymentStep({
   errorMessage,
   renewing,
   onPay,
+  onCheckStatus,
   onExpireNow,
   onRenew,
   onBack,
@@ -52,6 +53,7 @@ export function PaymentStep({
     outcome: SimulatedPaymentOutcome,
     paymentMethod?: SubmitSimulatedPaymentInput["paymentMethod"],
   ) => void;
+  onCheckStatus?: () => void;
   onExpireNow: () => void;
   onRenew: () => void;
   onBack: () => void;
@@ -61,7 +63,10 @@ export function PaymentStep({
   const [cardLast4, setCardLast4] = useState("4242");
   const [now, setNow] = useState(() => Date.now());
   const processing = payment === "processing";
-  const expired = hold.status === "expired";
+  const pending = payment === "pending";
+  const reconciliationPending = payment === "reconciliationPending";
+  const paymentLocked = processing || pending || reconciliationPending;
+  const expired = hold.status === "expired" && !reconciliationPending;
   const busy = processing || renewing;
   const active = hold.status === "active";
   const remainingMs = active ? Math.max(0, hold.expiresAt - now) : 0;
@@ -69,7 +74,7 @@ export function PaymentStep({
     active &&
     remainingMs > 0 &&
     remainingMs <= SIMULATED_LOW_TIME_WARNING_MS &&
-    !processing;
+    !paymentLocked;
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -77,13 +82,13 @@ export function PaymentStep({
   }, [hold.holdId, hold.expiresAt]);
 
   useEffect(() => {
-    if (active && !processing && remainingMs <= 0) {
+    if (active && !paymentLocked && remainingMs <= 0) {
       onExpireNow();
     }
-  }, [active, processing, remainingMs, onExpireNow]);
+  }, [active, paymentLocked, remainingMs, onExpireNow]);
 
-  const controlsDisabled = busy || !active;
-  const payDisabled = busy || !active;
+  const controlsDisabled = busy || !active || pending || reconciliationPending;
+  const payDisabled = busy || !active || reconciliationPending;
   const outcomeOptions: {
     value: SimulatedPaymentOutcome;
     label: string;
@@ -237,6 +242,24 @@ export function PaymentStep({
           </Alert>
         )}
 
+        {pending && (
+          <Alert variant="warning" role="status">
+            <AlertTitle>{l.paymentPendingTitle}</AlertTitle>
+            <AlertDescription>
+              {errorMessage || l.paymentPendingBody}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {reconciliationPending && (
+          <Alert variant="warning" role="status">
+            <AlertTitle>{l.paymentReconciliationTitle}</AlertTitle>
+            <AlertDescription>
+              {errorMessage || l.paymentReconciliationBody}
+            </AlertDescription>
+          </Alert>
+        )}
+
         {payment === "failed" && (
           <Alert variant="danger">
             <AlertTitle>{l.paymentFailedTitle}</AlertTitle>
@@ -259,7 +282,7 @@ export function PaymentStep({
           <Button
             type="button"
             variant="outline"
-            disabled={busy}
+            disabled={busy || pending || reconciliationPending}
             onClick={onBack}
           >
             {l.back}
@@ -280,11 +303,17 @@ export function PaymentStep({
             disabled={payDisabled}
             loading={processing}
             loadingLabel={l.paymentProcessingTitle}
-            onClick={() => onPay(outcome, buildPaymentMethod())}
+            onClick={() =>
+              pending && onCheckStatus
+                ? onCheckStatus()
+                : onPay(outcome, buildPaymentMethod())
+            }
           >
-            {payment === "failed" || payment === "cancelled"
-              ? l.retryPayment
-              : l.payNow}
+            {pending
+              ? l.checkPaymentStatus
+              : payment === "failed" || payment === "cancelled"
+                ? l.retryPayment
+                : l.payNow}
           </Button>
         </div>
       </div>

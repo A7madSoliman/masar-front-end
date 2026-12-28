@@ -43,7 +43,11 @@ export type RevalidationState =
       accepted: boolean;
     }
   | { status: "unavailable" }
-  | { status: "error"; errorCode?: string };
+  | {
+      status: "error";
+      errorCode?: string;
+      fieldErrors?: Record<string, string[] | undefined>;
+    };
 
 export type HoldStatus = "active" | "expired" | "consumed";
 
@@ -58,7 +62,102 @@ export interface JourneyHold {
   organizationId?: string | null;
 }
 
-export type PaymentStatus = "idle" | "processing" | "failed" | "cancelled";
+export type PaymentStatus =
+  | "idle"
+  | "processing"
+  | "pending"
+  | "reconciliationPending"
+  | "failed"
+  | "cancelled";
+
+export const SCHEDULED_AT_PAST_SKEW_MS = 5 * 60 * 1000;
+const CAIRO_TIME_ZONE = "Africa/Cairo";
+
+const cairoPartsFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: CAIRO_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+function getTimeZoneOffsetMs(utcMs: number): number {
+  const parts = cairoPartsFormatter.formatToParts(new Date(utcMs));
+  const map: Record<string, number> = {};
+  for (const part of parts) {
+    if (part.type !== "literal") {
+      map[part.type] = Number(part.value);
+    }
+  }
+  const asUtc = Date.UTC(
+    map.year!,
+    map.month! - 1,
+    map.day!,
+    map.hour! === 24 ? 0 : map.hour!,
+    map.minute!,
+    map.second!,
+  );
+  return asUtc - utcMs;
+}
+
+/**
+ * Parses a calendar date (`YYYY-MM-DD`) and 24-hour wall-clock time (`HH:MM`)
+ * in the `Africa/Cairo` timezone into an epoch timestamp and explicit offset ISO string.
+ */
+export function parseCairoSchedule(
+  date: string,
+  time: string,
+): { epochMs: number; iso: string } | null {
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date.trim());
+  const timeMatch = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time.trim());
+  if (!dateMatch || !timeMatch) return null;
+
+  const year = Number(dateMatch[1]);
+  const month = Number(dateMatch[2]);
+  const day = Number(dateMatch[3]);
+  const hour = Number(timeMatch[1]);
+  const minute = Number(timeMatch[2]);
+
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    Number.isNaN(check.getTime()) ||
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  const wallUtcMs = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
+  // Two-pass resolution handles DST transitions accurately.
+  const firstOffset = getTimeZoneOffsetMs(wallUtcMs);
+  const firstGuess = wallUtcMs - firstOffset;
+  const secondOffset = getTimeZoneOffsetMs(firstGuess);
+  const epochMs = wallUtcMs - secondOffset;
+
+  const offsetMinutes = Math.round(secondOffset / 60_000);
+  const sign = offsetMinutes >= 0 ? "+" : "-";
+  const absOffset = Math.abs(offsetMinutes);
+  const offsetHours = String(Math.floor(absOffset / 60)).padStart(2, "0");
+  const offsetMins = String(absOffset % 60).padStart(2, "0");
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  return {
+    epochMs,
+    iso: `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}:00${sign}${offsetHours}:${offsetMins}`,
+  };
+}
+
+function isPaymentLocked(payment: PaymentStatus): boolean {
+  return (
+    payment === "processing" ||
+    payment === "pending" ||
+    payment === "reconciliationPending"
+  );
+}
 
 /** In-memory corporate entry context. Never persisted outside the journey. */
 export interface CorporateContext {
@@ -128,11 +227,16 @@ export function activeFields(trip: Trip): Field[] {
   return [...fields, "passengers", "luggage"];
 }
 
-export function validateTrip(trip: Trip) {
+export function validateTrip(trip: Trip, nowMs: number = Date.now()) {
   const errors: Partial<
     Record<
       Field,
-      "required" | "positive" | "passengerCount" | "count" | "invalidSchedule"
+      | "required"
+      | "positive"
+      | "passengerCount"
+      | "count"
+      | "invalidSchedule"
+      | "scheduleInPast"
     >
   > = {};
   for (const field of activeFields(trip)) {
@@ -162,6 +266,20 @@ export function validateTrip(trip: Trip) {
         errors[field] = "invalidSchedule";
     }
   }
+  if (
+    trip.timing === "scheduled" &&
+    !errors.date &&
+    !errors.time &&
+    trip.date.trim() &&
+    trip.time.trim()
+  ) {
+    const parsed = parseCairoSchedule(trip.date, trip.time);
+    if (!parsed) {
+      errors.date = "invalidSchedule";
+    } else if (parsed.epochMs < nowMs - SCHEDULED_AT_PAST_SKEW_MS) {
+      errors.time = "scheduleInPast";
+    }
+  }
   return errors;
 }
 
@@ -188,7 +306,13 @@ export type Action =
   | { type: "holdCreated"; hold: CheckoutHold }
   | { type: "renewalRejected"; result: RevalidationResult }
   | { type: "holdExpired" }
+  | { type: "holdSynced"; holdId: string; expiresAt: number }
   | { type: "paymentStart" }
+  | {
+      type: "paymentPending";
+      errorCode?: string;
+      reconciliationRequired?: boolean;
+    }
   | { type: "paymentFailed"; errorCode?: string }
   | { type: "paymentCancelled"; errorCode?: string }
   | { type: "paymentExpired" }
@@ -244,6 +368,7 @@ function applyRevalidation(
       revalidation: {
         status: "error",
         ...(result.errorCode ? { errorCode: result.errorCode } : {}),
+        ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}),
       },
     };
   }
@@ -309,7 +434,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       };
     }
     case "clearPackage":
-      if (state.payment === "processing") return state;
+      if (isPaymentLocked(state.payment)) return state;
       return {
         step: "trip",
         draft: {
@@ -474,7 +599,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       };
     }
     case "renewalRejected":
-      if (step !== "payment" || state.payment === "processing") return state;
+      if (step !== "payment" || isPaymentLocked(state.payment)) return state;
       return applyRevalidation(
         {
           ...state,
@@ -487,7 +612,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       );
     case "holdExpired":
       if (step !== "payment" || !state.hold) return state;
-      if (state.payment === "processing") return state;
+      if (isPaymentLocked(state.payment)) return state;
       if (state.hold.status !== "active") return state;
       return {
         ...state,
@@ -495,10 +620,55 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         payment: "idle",
         paymentErrorCode: null,
       };
+    case "holdSynced":
+      if (
+        !state.hold ||
+        state.hold.holdId !== action.holdId ||
+        state.hold.status !== "active"
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        hold: { ...state.hold, expiresAt: action.expiresAt },
+      };
     case "paymentStart":
-      if (step !== "payment" || state.payment === "processing") return state;
+      if (
+        step !== "payment" ||
+        state.payment === "processing" ||
+        state.payment === "reconciliationPending"
+      ) {
+        return state;
+      }
       if (!state.hold || state.hold.status !== "active") return state;
       return { ...state, payment: "processing", paymentErrorCode: null };
+    case "paymentPending":
+      if (step !== "payment") return state;
+      if (
+        state.payment !== "processing" &&
+        state.payment !== "pending" &&
+        state.payment !== "reconciliationPending" &&
+        !(
+          state.payment === "idle" && action.errorCode === "PAYMENT_IN_PROGRESS"
+        ) &&
+        !(
+          state.payment === "failed" &&
+          action.errorCode === "PAYMENT_IN_PROGRESS"
+        ) &&
+        !(
+          state.payment === "cancelled" &&
+          action.errorCode === "PAYMENT_IN_PROGRESS"
+        )
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        payment: action.reconciliationRequired
+          ? "reconciliationPending"
+          : "pending",
+        paymentErrorCode: action.errorCode ?? null,
+      };
     case "paymentFailed":
       return step === "payment" && state.payment === "processing"
         ? {
@@ -542,7 +712,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         confirmation: action.confirmation,
       };
     case "setCorporateContext": {
-      if (state.payment === "processing") return state;
+      if (isPaymentLocked(state.payment)) return state;
       const sameOrg =
         (state.corporate?.organizationId ?? null) ===
         (action.corporate?.organizationId ?? null);
@@ -673,7 +843,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
     case "back":
       if (step === "confirmation") return state;
       if (step === "payment") {
-        if (state.payment === "processing") return state;
+        if (isPaymentLocked(state.payment)) return state;
         return {
           ...state,
           step: "review",

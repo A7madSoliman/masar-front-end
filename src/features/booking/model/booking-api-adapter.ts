@@ -1,5 +1,6 @@
 import {
   createBookingHold,
+  getBookingHold,
   releaseBookingHold,
   revalidateBookingSelection,
   searchBookingFleet,
@@ -17,11 +18,14 @@ import {
   type BookingHold,
   type ConfirmedBooking,
   type CreateBookingHoldInput,
+  type ReleaseBookingHoldResult,
   type RevalidateBookingInput,
   type RevalidationResult,
   type SimulatedPaymentResult,
   type SubmitSimulatedPaymentInput,
+  type SyncedBookingHold,
 } from "./checkout";
+import { parseCairoSchedule } from "./journey";
 import {
   buildVehicleSearchQuery,
   type SimulatedVehicleClass,
@@ -67,41 +71,12 @@ export function resolveLocalizedClassName(
 }
 
 /**
- * Converts local calendar date (`YYYY-MM-DD`) and wall-clock time (`HH:MM`)
- * into an ISO-8601 datetime string with an explicit timezone offset (`±HH:MM`)
- * matching the backend Zod `datetime({ offset: true })` contract.
+ * Converts calendar date (`YYYY-MM-DD`) and wall-clock time (`HH:MM`)
+ * in `Africa/Cairo` into an ISO-8601 datetime string with an explicit offset
+ * (`+02:00` winter / `+03:00` summer DST), independent of host/browser `TZ`.
  */
 export function toScheduledAtIso(date: string, time: string): string | null {
-  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date.trim());
-  const timeMatch = /^(\d{2}):(\d{2})$/.exec(time.trim());
-  if (!dateMatch || !timeMatch) {
-    return null;
-  }
-
-  const year = Number(dateMatch[1]);
-  const month = Number(dateMatch[2]);
-  const day = Number(dateMatch[3]);
-  const hours = Number(timeMatch[1]);
-  const minutes = Number(timeMatch[2]);
-
-  const localDate = new Date(year, month - 1, day, hours, minutes, 0, 0);
-  if (
-    Number.isNaN(localDate.getTime()) ||
-    localDate.getFullYear() !== year ||
-    localDate.getMonth() !== month - 1 ||
-    localDate.getDate() !== day
-  ) {
-    return null;
-  }
-
-  const offsetMinutes = -localDate.getTimezoneOffset();
-  const sign = offsetMinutes >= 0 ? "+" : "-";
-  const absOffset = Math.abs(offsetMinutes);
-  const offsetHours = String(Math.floor(absOffset / 60)).padStart(2, "0");
-  const offsetMins = String(absOffset % 60).padStart(2, "0");
-
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${year}-${pad(month)}-${pad(day)}T${pad(hours)}:${pad(minutes)}:00${sign}${offsetHours}:${offsetMins}`;
+  return parseCairoSchedule(date, time)?.iso ?? null;
 }
 
 export function buildSearchFleetPayload(
@@ -221,6 +196,7 @@ export async function searchBookingVehiclesLive(
 
     const classes: SimulatedVehicleClass[] = response.classes.map((item) => {
       const classId = normalizeClassId(item.slug);
+      const currency = (item.currency || response.currency || "USD").trim();
       return {
         id: classId,
         imageSrc: resolveClassImageSrc(item.slug),
@@ -232,7 +208,7 @@ export async function searchBookingVehiclesLive(
         localizedName: resolveLocalizedClassName(item, locale),
         amount: item.fareCents / 100,
         fareCents: item.fareCents,
-        currency: "USD",
+        currency,
         pricingKind: item.pricingKind,
         models: item.models.map((model) => ({
           id: model.slug,
@@ -247,7 +223,7 @@ export async function searchBookingVehiclesLive(
     return {
       status: "ready",
       pricingKind: response.pricingKind,
-      currency: "USD",
+      currency: (response.currency || "USD").trim(),
       classes,
     };
   } catch (error) {
@@ -263,6 +239,16 @@ export async function searchBookingVehiclesLive(
     };
   }
 }
+
+const UNAVAILABLE_ERROR_CODES = new Set([
+  "VEHICLE_UNAVAILABLE",
+  "VEHICLE_CLASS_NOT_FOUND",
+  "VEHICLE_CLASS_INACTIVE",
+  "VEHICLE_MODEL_NOT_FOUND",
+  "VEHICLE_MODEL_CLASS_MISMATCH",
+  "VEHICLE_MODEL_UNAVAILABLE",
+  "CAPACITY_EXCEEDED",
+]);
 
 export async function revalidateBookingLive(
   input: RevalidateBookingInput,
@@ -285,7 +271,7 @@ export async function revalidateBookingLive(
         : {}),
       amount: response.fareCents / 100,
       fareCents: response.fareCents,
-      currency: "USD",
+      currency: (response.currency || "USD").trim(),
       pricingKind: response.pricingKind,
     };
 
@@ -303,14 +289,14 @@ export async function revalidateBookingLive(
       throw error;
     }
     if (error instanceof ApiClientError) {
-      if (
-        error.statusCode === 404 ||
-        error.statusCode === 409 ||
-        error.statusCode === 422
-      ) {
+      if (UNAVAILABLE_ERROR_CODES.has(error.code)) {
         return { status: "unavailable" };
       }
-      return { status: "error", errorCode: error.code };
+      return {
+        status: "error",
+        errorCode: error.code,
+        ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}),
+      };
     }
     return { status: "error", errorCode: "NETWORK_ERROR" };
   }
@@ -337,7 +323,7 @@ export async function createBookingHoldLive(
           : {}),
         amount: hold.quotedFareCents / 100,
         fareCents: hold.quotedFareCents,
-        currency: "USD",
+        currency: (hold.currency || "USD").trim(),
         pricingKind: hold.pricingKind,
       },
       expiresAt: Number.isNaN(expiresAtMs)
@@ -363,17 +349,13 @@ export async function createBookingHoldLive(
           errorCode: error.code,
         });
       }
-      if (
-        error.code === "VEHICLE_UNAVAILABLE" ||
-        error.code === "VEHICLE_CLASS_INACTIVE" ||
-        error.code === "VEHICLE_MODEL_UNAVAILABLE" ||
-        error.statusCode === 404
-      ) {
+      if (UNAVAILABLE_ERROR_CODES.has(error.code)) {
         throw new BookingHoldRejectedError({ status: "unavailable" });
       }
       throw new BookingHoldRejectedError({
         status: "error",
         errorCode: error.code,
+        ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}),
       });
     }
     throw new BookingHoldRejectedError({
@@ -387,29 +369,73 @@ export async function releaseBookingHoldLive(
   holdId: string,
   guestHoldToken?: string | null,
   options?: { keepalive?: boolean },
-): Promise<void> {
+): Promise<ReleaseBookingHoldResult> {
   try {
     await releaseBookingHold(holdId, guestHoldToken, options);
-  } catch {
+    return "released";
+  } catch (error) {
+    if (
+      error instanceof ApiClientError &&
+      error.code === "PAYMENT_IN_PROGRESS"
+    ) {
+      return "payment_in_progress";
+    }
     // Releasing an already-expired, consumed, or unreachable hold must never block UI navigation.
+    return "ignored";
   }
 }
 
-function isoDatePart(iso: string): string {
+export async function syncBookingHoldLive(
+  holdId: string,
+  guestHoldToken?: string | null,
+): Promise<SyncedBookingHold | null> {
+  try {
+    const response = await getBookingHold(holdId, guestHoldToken);
+    const expiresAtMs = Date.parse(response.hold.expiresAt);
+    return {
+      status: response.hold.status,
+      expiresAt: Number.isNaN(expiresAtMs)
+        ? Date.now() + response.hold.expiresInMs
+        : expiresAtMs,
+    };
+  } catch {
+    return null;
+  }
+}
+
+const cairoIsoPartsFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Africa/Cairo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function formatCairoParts(iso: string): Record<string, string> | null {
   const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return "";
-  const year = parsed.getFullYear();
-  const month = String(parsed.getMonth() + 1).padStart(2, "0");
-  const day = String(parsed.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  if (Number.isNaN(parsed.getTime())) return null;
+  const map: Record<string, string> = {};
+  for (const part of cairoIsoPartsFormatter.formatToParts(parsed)) {
+    if (part.type !== "literal") {
+      map[part.type] = part.value;
+    }
+  }
+  return map;
+}
+
+function isoDatePart(iso: string): string {
+  const parts = formatCairoParts(iso);
+  if (!parts) return "";
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 function isoTimePart(iso: string): string {
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return "";
-  const hours = String(parsed.getHours()).padStart(2, "0");
-  const minutes = String(parsed.getMinutes()).padStart(2, "0");
-  return `${hours}:${minutes}`;
+  const parts = formatCairoParts(iso);
+  if (!parts) return "";
+  const hour = parts.hour === "24" ? "00" : parts.hour;
+  return `${hour}:${parts.minute}`;
 }
 
 export async function submitBookingPaymentLive(
@@ -485,7 +511,7 @@ export async function submitBookingPaymentLive(
         ...(trip.vehicleModel ? { modelName: trip.vehicleModel } : {}),
         amount: trip.fareCents / 100,
         fareCents: trip.fareCents,
-        currency: "USD",
+        currency: (trip.currency || payment.currency || "USD").trim(),
         pricingKind: trip.pricingKind,
       },
       fareCents: trip.fareCents,
@@ -502,19 +528,43 @@ export async function submitBookingPaymentLive(
       if (error.statusCode === 410 || error.code === "HOLD_EXPIRED") {
         return { status: "expired" };
       }
+      if (error.code === "PAYMENT_RECONCILIATION_PENDING") {
+        return {
+          status: "pending",
+          errorCode: error.code,
+          reconciliationRequired: true,
+        };
+      }
+      if (error.code === "CHECKOUT_REFERENCE_EXHAUSTED") {
+        return {
+          status: "pending",
+          errorCode: error.code,
+          reconciliationRequired: true,
+        };
+      }
+      if (
+        error.code === "PAYMENT_IN_PROGRESS" ||
+        error.code === "PAYMENT_GATEWAY_UNAVAILABLE" ||
+        error.isNetworkError ||
+        error.statusCode >= 500
+      ) {
+        return {
+          status: "pending",
+          errorCode: error.code,
+        };
+      }
       if (error.code === "PAYMENT_CANCELLED") {
         return { status: "cancelled", errorCode: error.code };
       }
       return {
         status: "failed",
         errorCode: error.code,
-        isNetworkError: error.isNetworkError,
+        isNetworkError: false,
       };
     }
     return {
-      status: "failed",
+      status: "pending",
       errorCode: "NETWORK_ERROR",
-      isNetworkError: true,
     };
   }
 }
@@ -526,14 +576,33 @@ export function mapBookingErrorCode(
   switch (code) {
     case "HOLD_EXPIRED":
       return labels.errors.holdExpired;
+    case "HOLD_NOT_FOUND":
+    case "HOLD_FORBIDDEN":
+      return labels.errors.holdNotFound;
+    case "HOLD_RELEASED":
+      return labels.errors.holdReleased;
+    case "PAYMENT_IN_PROGRESS":
+      return labels.errors.paymentInProgress;
+    case "PAYMENT_GATEWAY_UNAVAILABLE":
+      return labels.errors.paymentGatewayUnavailable;
+    case "PAYMENT_RECONCILIATION_PENDING":
+      return labels.errors.paymentReconciliationPending;
+    case "CHECKOUT_REFERENCE_EXHAUSTED":
+      return labels.errors.checkoutReferenceExhausted;
+    case "TOO_MANY_ACTIVE_HOLDS":
+      return labels.errors.tooManyActiveHolds;
+    case "SCHEDULED_AT_IN_PAST":
+      return labels.errors.scheduledAtInPast;
+    case "VEHICLE_UNAVAILABLE":
+      return labels.errors.vehicleUnavailable;
+    case "VALIDATION_ERROR":
+      return labels.errors.validationError;
     case "PAYMENT_FAILED":
       return labels.errors.paymentFailed;
     case "PAYMENT_CANCELLED":
       return labels.errors.paymentCancelled;
     case "CORPORATE_MEMBERSHIP_REQUIRED":
       return labels.errors.corporateMembershipRequired;
-    case "HOLD_FORBIDDEN":
-      return labels.errors.holdForbidden;
     case "HOLD_ALREADY_CONSUMED":
       return labels.errors.holdAlreadyConsumed;
     case "IDEMPOTENCY_CONFLICT":
