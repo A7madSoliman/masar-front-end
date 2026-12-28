@@ -1,0 +1,190 @@
+import { describe, expect, it } from "vitest";
+import {
+  activeFields,
+  extractCairoIsoDate,
+  extractCairoIsoTime,
+  parseCairoSchedule,
+  SCHEDULED_AT_PAST_SKEW_MS,
+  validateTrip,
+} from "./cairo-schedule";
+import type { Trip } from "./trip";
+
+const baseTrip: Trip = {
+  service: "pointToPoint",
+  timing: "scheduled",
+  pickup: "Airport",
+  destination: "Hotel",
+  hours: "",
+  date: "2028-07-10",
+  time: "12:00",
+  passengers: "1",
+  luggage: "0",
+};
+
+describe("parseCairoSchedule", () => {
+  it("resolves winter wall times at +02:00", () => {
+    expect(parseCairoSchedule("2028-01-15", "10:30")).toEqual({
+      epochMs: Date.UTC(2028, 0, 15, 8, 30),
+      iso: "2028-01-15T10:30:00+02:00",
+    });
+  });
+
+  it("resolves summer DST wall times at +03:00", () => {
+    expect(parseCairoSchedule("2028-07-15", "10:30")).toEqual({
+      epochMs: Date.UTC(2028, 6, 15, 7, 30),
+      iso: "2028-07-15T10:30:00+03:00",
+    });
+  });
+
+  it("rejects non-existent spring-forward DST gap wall times", () => {
+    // Africa/Cairo springs forward on 2028-04-28 from 00:00 to 01:00.
+    expect(parseCairoSchedule("2028-04-28", "00:00")).toBeNull();
+    expect(parseCairoSchedule("2028-04-28", "00:30")).toBeNull();
+    expect(parseCairoSchedule("2028-04-28", "00:59")).toBeNull();
+    expect(parseCairoSchedule("2028-04-28", "01:00")).toEqual({
+      epochMs: Date.UTC(2028, 3, 27, 22, 0),
+      iso: "2028-04-28T01:00:00+03:00",
+    });
+  });
+
+  it("resolves fall-back repeated wall times at the standard +02:00 offset", () => {
+    // Africa/Cairo repeats 2028-10-26 23:00-23:59 when DST ends.
+    expect(parseCairoSchedule("2028-10-26", "22:30")).toEqual({
+      epochMs: Date.UTC(2028, 9, 26, 19, 30),
+      iso: "2028-10-26T22:30:00+03:00",
+    });
+    expect(parseCairoSchedule("2028-10-26", "23:30")).toEqual({
+      epochMs: Date.UTC(2028, 9, 26, 21, 30),
+      iso: "2028-10-26T23:30:00+02:00",
+    });
+  });
+
+  it("rejects malformed dates, times, and impossible calendar days", () => {
+    expect(parseCairoSchedule("2028-02-30", "10:30")).toBeNull();
+    expect(parseCairoSchedule("2028-13-01", "10:30")).toBeNull();
+    expect(parseCairoSchedule("2028-7-10", "10:30")).toBeNull();
+    expect(parseCairoSchedule("2028-07-10", "24:00")).toBeNull();
+    expect(parseCairoSchedule("2028-07-10", "9:00")).toBeNull();
+    expect(parseCairoSchedule("", "")).toBeNull();
+  });
+
+  it("accepts surrounding whitespace in date and time input", () => {
+    expect(parseCairoSchedule(" 2028-07-15 ", " 10:30 ")).toEqual({
+      epochMs: Date.UTC(2028, 6, 15, 7, 30),
+      iso: "2028-07-15T10:30:00+03:00",
+    });
+  });
+});
+
+describe("extractCairoIsoDate and extractCairoIsoTime", () => {
+  it("extracts Cairo date and time from offset ISO strings in winter", () => {
+    expect(extractCairoIsoDate("2028-01-15T10:30:00+02:00")).toBe("2028-01-15");
+    expect(extractCairoIsoTime("2028-01-15T10:30:00+02:00")).toBe("10:30");
+  });
+
+  it("extracts Cairo date and time from UTC instants in summer DST", () => {
+    // 2028-07-09T21:30:00.000Z is 2028-07-10 00:30 in Africa/Cairo (+03:00).
+    expect(extractCairoIsoDate("2028-07-09T21:30:00.000Z")).toBe("2028-07-10");
+    expect(extractCairoIsoTime("2028-07-09T21:30:00.000Z")).toBe("00:30");
+  });
+
+  it("normalizes Cairo midnight to hour 00", () => {
+    // 2028-01-14T22:00:00.000Z is 2028-01-15 00:00 in Africa/Cairo (+02:00).
+    expect(extractCairoIsoDate("2028-01-14T22:00:00.000Z")).toBe("2028-01-15");
+    expect(extractCairoIsoTime("2028-01-14T22:00:00.000Z")).toBe("00:00");
+  });
+
+  it("returns empty strings for invalid ISO timestamps", () => {
+    expect(extractCairoIsoDate("not-a-date")).toBe("");
+    expect(extractCairoIsoTime("not-a-date")).toBe("");
+  });
+});
+
+describe("SCHEDULED_AT_PAST_SKEW_MS", () => {
+  it("is a five-minute allowance", () => {
+    expect(SCHEDULED_AT_PAST_SKEW_MS).toBe(5 * 60 * 1000);
+  });
+
+  it("accepts a pickup exactly at the five-minute boundary and rejects one minute earlier", () => {
+    // 2028-07-10T09:00:00Z is 12:00 in Africa/Cairo (+03:00).
+    const nowMs = Date.parse("2028-07-10T09:00:00.000Z");
+    expect(validateTrip({ ...baseTrip, time: "11:56" }, nowMs)).toEqual({});
+    expect(validateTrip({ ...baseTrip, time: "11:55" }, nowMs)).toEqual({});
+    expect(validateTrip({ ...baseTrip, time: "11:54" }, nowMs)).toEqual({
+      time: "scheduleInPast",
+    });
+  });
+
+  it("applies the boundary in Cairo wall time during winter", () => {
+    // 2028-01-15T08:35:00Z is 10:35 in Africa/Cairo (+02:00).
+    const nowMs = Date.parse("2028-01-15T08:35:00.000Z");
+    expect(
+      validateTrip({ ...baseTrip, date: "2028-01-15", time: "10:30" }, nowMs),
+    ).toEqual({});
+    expect(
+      validateTrip({ ...baseTrip, date: "2028-01-15", time: "10:29" }, nowMs),
+    ).toEqual({
+      time: "scheduleInPast",
+    });
+  });
+});
+
+describe("validateTrip schedule rules", () => {
+  const nowMs = Date.parse("2028-01-01T00:00:00.000Z");
+
+  it("rejects non-existent spring-forward gap wall times as invalidSchedule", () => {
+    expect(
+      validateTrip({ ...baseTrip, date: "2028-04-28", time: "00:30" }, nowMs),
+    ).toEqual({ date: "invalidSchedule" });
+  });
+
+  it("rejects malformed dates and times as invalidSchedule", () => {
+    expect(validateTrip({ ...baseTrip, date: "2028-02-30" }, nowMs)).toEqual({
+      date: "invalidSchedule",
+    });
+    expect(validateTrip({ ...baseTrip, time: "24:00" }, nowMs)).toEqual({
+      time: "invalidSchedule",
+    });
+  });
+
+  it("requires scheduled date and time", () => {
+    expect(validateTrip({ ...baseTrip, date: "", time: "" }, nowMs)).toEqual({
+      date: "required",
+      time: "required",
+    });
+  });
+
+  it("ignores schedule fields for on-demand trips", () => {
+    expect(
+      validateTrip(
+        { ...baseTrip, timing: "onDemand", date: "not-a-date", time: "25:99" },
+        nowMs,
+      ),
+    ).toEqual({});
+  });
+
+  it("lists active fields per service and timing", () => {
+    expect(activeFields(baseTrip)).toEqual([
+      "pickup",
+      "destination",
+      "date",
+      "time",
+      "passengers",
+      "luggage",
+    ]);
+    expect(activeFields({ ...baseTrip, service: "hourly" })).toEqual([
+      "pickup",
+      "hours",
+      "date",
+      "time",
+      "passengers",
+      "luggage",
+    ]);
+    expect(activeFields({ ...baseTrip, timing: "onDemand" })).toEqual([
+      "pickup",
+      "destination",
+      "passengers",
+      "luggage",
+    ]);
+  });
+});

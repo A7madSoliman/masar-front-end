@@ -1,215 +1,39 @@
 import { validEmail } from "@/features/auth";
-import type {
-  BookingHold as CheckoutHold,
-  ConfirmedBooking,
-  RevalidationResult,
-} from "./checkout";
-import { emptyDetails, issues, type Access, type Details } from "./identity";
-import type { BookingHandoff, PackageId } from "./handoff";
-import type { Trip } from "./trip";
-import type { VehicleQuote, VehicleSelection } from "./vehicle-search";
+import type { RevalidationResult } from "./checkout";
+import { emptyDetails, issues, type Details } from "./identity";
+import { activeFields, validateTrip } from "./cairo-schedule";
+import {
+  freshCheckout,
+  initialJourney,
+  isPaymentLocked,
+  type Action,
+  type Journey,
+} from "./journey-types";
 
-export type { Service, Timing, Trip } from "./trip";
-export type { VehicleQuote, VehicleSelection } from "./vehicle-search";
-
-export interface BookingDraft {
-  trip: Trip;
-  access?: Access;
-  details?: Details;
-  packageId?: PackageId;
-  vehicle?: VehicleSelection;
-  quote?: VehicleQuote;
-}
-
-export const steps = [
-  "trip",
-  "vehicle",
-  "gateway",
-  "details",
-  "review",
-  "payment",
-  "confirmation",
-] as const;
-export type Step = (typeof steps)[number];
-
-export type RevalidationState =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "valid"; quote: VehicleQuote }
-  | {
-      status: "priceChanged";
-      previousQuote: VehicleQuote;
-      updatedQuote: VehicleQuote;
-      accepted: boolean;
-    }
-  | { status: "unavailable" }
-  | {
-      status: "error";
-      errorCode?: string;
-      fieldErrors?: Record<string, string[] | undefined>;
-    };
-
-export type HoldStatus = "active" | "expired" | "consumed";
-
-export interface JourneyHold {
-  status: HoldStatus;
-  holdId: string;
-  quote: VehicleQuote;
-  expiresAt: number;
-  guestHoldToken?: string | null;
-  quotedFareCents?: number;
-  scope?: "personal" | "corporate";
-  organizationId?: string | null;
-}
-
-export type PaymentStatus =
-  | "idle"
-  | "processing"
-  | "pending"
-  | "reconciliationPending"
-  | "failed"
-  | "cancelled";
-
-export const SCHEDULED_AT_PAST_SKEW_MS = 5 * 60 * 1000;
-const CAIRO_TIME_ZONE = "Africa/Cairo";
-
-const cairoPartsFormatter = new Intl.DateTimeFormat("en-US", {
-  timeZone: CAIRO_TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hourCycle: "h23",
-});
-
-function getTimeZoneOffsetMs(utcMs: number): number {
-  const parts = cairoPartsFormatter.formatToParts(new Date(utcMs));
-  const map: Record<string, number> = {};
-  for (const part of parts) {
-    if (part.type !== "literal") {
-      map[part.type] = Number(part.value);
-    }
-  }
-  const asUtc = Date.UTC(
-    map.year!,
-    map.month! - 1,
-    map.day!,
-    map.hour! === 24 ? 0 : map.hour!,
-    map.minute!,
-    map.second!,
-  );
-  return asUtc - utcMs;
-}
-
-/**
- * Parses a calendar date (`YYYY-MM-DD`) and 24-hour wall-clock time (`HH:MM`)
- * in the `Africa/Cairo` timezone into an epoch timestamp and explicit offset ISO string.
- */
-export function parseCairoSchedule(
-  date: string,
-  time: string,
-): { epochMs: number; iso: string } | null {
-  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date.trim());
-  const timeMatch = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time.trim());
-  if (!dateMatch || !timeMatch) return null;
-
-  const year = Number(dateMatch[1]);
-  const month = Number(dateMatch[2]);
-  const day = Number(dateMatch[3]);
-  const hour = Number(timeMatch[1]);
-  const minute = Number(timeMatch[2]);
-
-  const check = new Date(Date.UTC(year, month - 1, day));
-  if (
-    Number.isNaN(check.getTime()) ||
-    check.getUTCFullYear() !== year ||
-    check.getUTCMonth() !== month - 1 ||
-    check.getUTCDate() !== day
-  ) {
-    return null;
-  }
-
-  const wallUtcMs = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
-  // Two-pass resolution handles DST transitions accurately.
-  const firstOffset = getTimeZoneOffsetMs(wallUtcMs);
-  const firstGuess = wallUtcMs - firstOffset;
-  const secondOffset = getTimeZoneOffsetMs(firstGuess);
-  const epochMs = wallUtcMs - secondOffset;
-
-  // Reject non-existent spring-forward wall times by round-tripping through Africa/Cairo.
-  const verifyOffset = getTimeZoneOffsetMs(epochMs);
-  const formatted = cairoPartsFormatter.formatToParts(new Date(epochMs));
-  const roundTrip: Record<string, number> = {};
-  for (const part of formatted) {
-    if (part.type !== "literal") {
-      roundTrip[part.type] = Number(part.value);
-    }
-  }
-  const roundTripHour = roundTrip.hour === 24 ? 0 : roundTrip.hour;
-  if (
-    verifyOffset !== secondOffset ||
-    roundTrip.year !== year ||
-    roundTrip.month !== month ||
-    roundTrip.day !== day ||
-    roundTripHour !== hour ||
-    roundTrip.minute !== minute
-  ) {
-    return null;
-  }
-
-  const offsetMinutes = Math.round(verifyOffset / 60_000);
-  const sign = offsetMinutes >= 0 ? "+" : "-";
-  const absOffset = Math.abs(offsetMinutes);
-  const offsetHours = String(Math.floor(absOffset / 60)).padStart(2, "0");
-  const offsetMins = String(absOffset % 60).padStart(2, "0");
-  const pad = (n: number) => String(n).padStart(2, "0");
-
-  return {
-    epochMs,
-    iso: `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}:00${sign}${offsetHours}:${offsetMins}`,
-  };
-}
-
-function isPaymentLocked(payment: PaymentStatus): boolean {
-  return (
-    payment === "processing" ||
-    payment === "pending" ||
-    payment === "reconciliationPending"
-  );
-}
-
-/** In-memory corporate entry context. Never persisted outside the journey. */
-export interface CorporateContext {
-  organizationId: string;
-  organizationName: string;
-}
-
-export interface Journey {
-  step: Step;
-  draft: BookingDraft;
-  gatewayReturnTo?: "details";
-  revalidation: RevalidationState;
-  hold: JourneyHold | null;
-  payment: PaymentStatus;
-  paymentErrorCode?: string | null;
-  confirmation: ConfirmedBooking | null;
-  corporate: CorporateContext | null;
-}
-
-function freshCheckout(): Pick<
+export type {
+  Action,
+  BookingDraft,
+  CorporateContext,
+  HoldStatus,
   Journey,
-  "revalidation" | "hold" | "payment" | "paymentErrorCode" | "confirmation"
-> {
-  return {
-    revalidation: { status: "idle" },
-    hold: null,
-    payment: "idle",
-    paymentErrorCode: null,
-    confirmation: null,
-  };
-}
+  JourneyHold,
+  PaymentStatus,
+  RevalidationState,
+  Service,
+  Step,
+  Timing,
+  Trip,
+  VehicleQuote,
+  VehicleSelection,
+} from "./journey-types";
+export { initialJourney, steps } from "./journey-types";
+export type { Field } from "./cairo-schedule";
+export {
+  activeFields,
+  parseCairoSchedule,
+  SCHEDULED_AT_PAST_SKEW_MS,
+  validateTrip,
+} from "./cairo-schedule";
 
 function withoutGatewayReturn(state: Journey): Journey {
   if (state.gatewayReturnTo === undefined) return state;
@@ -217,144 +41,6 @@ function withoutGatewayReturn(state: Journey): Journey {
   delete next.gatewayReturnTo;
   return next;
 }
-
-export const initialJourney: Journey = {
-  step: "trip",
-  draft: {
-    trip: {
-      service: "pointToPoint",
-      timing: "scheduled",
-      pickup: "",
-      destination: "",
-      hours: "",
-      date: "",
-      time: "",
-      passengers: "1",
-      luggage: "0",
-    },
-  },
-  ...freshCheckout(),
-  corporate: null,
-};
-
-export type Field = Exclude<keyof Trip, "service" | "timing">;
-
-export function activeFields(trip: Trip): Field[] {
-  const fields: Field[] = [
-    "pickup",
-    trip.service === "hourly" ? "hours" : "destination",
-  ];
-  if (trip.timing === "scheduled") fields.push("date", "time");
-  return [...fields, "passengers", "luggage"];
-}
-
-export function validateTrip(trip: Trip, nowMs: number = Date.now()) {
-  const errors: Partial<
-    Record<
-      Field,
-      | "required"
-      | "positive"
-      | "passengerCount"
-      | "count"
-      | "invalidSchedule"
-      | "scheduleInPast"
-    >
-  > = {};
-  for (const field of activeFields(trip)) {
-    const value = trip[field].trim();
-    if (!value) errors[field] = "required";
-    else if (field === "passengers" || field === "luggage") {
-      if (
-        !/^\d+$/.test(value) ||
-        !Number.isSafeInteger(Number(value)) ||
-        (field === "passengers" && Number(value) < 1)
-      )
-        errors[field] = field === "passengers" ? "passengerCount" : "count";
-    } else if (
-      field === "hours" &&
-      (!Number.isFinite(Number(value)) || Number(value) <= 0)
-    )
-      errors[field] = "positive";
-    else if (field === "time" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(value))
-      errors[field] = "invalidSchedule";
-    else if (field === "date") {
-      const date = new Date(value + "T00:00:00Z");
-      if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-        isNaN(date.getTime()) ||
-        date.toISOString().slice(0, 10) !== value
-      )
-        errors[field] = "invalidSchedule";
-    }
-  }
-  if (
-    trip.timing === "scheduled" &&
-    !errors.date &&
-    !errors.time &&
-    trip.date.trim() &&
-    trip.time.trim()
-  ) {
-    const parsed = parseCairoSchedule(trip.date, trip.time);
-    if (!parsed) {
-      errors.date = "invalidSchedule";
-    } else if (parsed.epochMs < nowMs - SCHEDULED_AT_PAST_SKEW_MS) {
-      errors.time = "scheduleInPast";
-    }
-  }
-  return errors;
-}
-
-export type Action =
-  | { type: "access"; access: Access }
-  | { type: "details"; details: Details }
-  | { type: "edit"; changes: Partial<Trip> }
-  | {
-      type: "hydrate";
-      handoff: BookingHandoff;
-      packageDestination?: string;
-    }
-  | { type: "clearPackage" }
-  | {
-      type: "selectVehicle";
-      selection: VehicleSelection;
-      quote: VehicleQuote;
-      available: boolean;
-      eligibleForCapacity: boolean;
-    }
-  | { type: "revalidateStart" }
-  | { type: "revalidateResult"; result: RevalidationResult }
-  | { type: "acceptPriceChange"; accepted: boolean }
-  | { type: "holdCreated"; hold: CheckoutHold }
-  | { type: "renewalRejected"; result: RevalidationResult }
-  | { type: "holdExpired" }
-  | { type: "holdSynced"; holdId: string; expiresAt: number; nowMs?: number }
-  | { type: "paymentStart" }
-  | {
-      type: "paymentPending";
-      errorCode?: string;
-      reconciliationRequired?: boolean;
-    }
-  | { type: "paymentFailed"; errorCode?: string }
-  | { type: "paymentCancelled"; errorCode?: string }
-  | { type: "paymentExpired"; errorCode?: string }
-  | { type: "paymentConfirmed"; confirmation: ConfirmedBooking }
-  | { type: "setCorporateContext"; corporate: CorporateContext | null }
-  | {
-      type: "syncSessionAccess";
-      access: {
-        kind: "customer";
-        email: string;
-        fullName?: string;
-        phone?: string | null;
-      };
-    }
-  | { type: "changeVehicle" }
-  | { type: "editTrip" }
-  | { type: "editDetails" }
-  | { type: "openGateway" }
-  | { type: "newBooking" }
-  | { type: "next" }
-  | { type: "back" };
 
 function applyRevalidation(
   state: Journey,
