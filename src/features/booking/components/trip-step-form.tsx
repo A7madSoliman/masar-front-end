@@ -1,0 +1,243 @@
+"use client";
+
+import { useState, useSyncExternalStore } from "react";
+import {
+  CalendarDays,
+  Clock,
+  Flag,
+  Luggage,
+  MapPin,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import type { AppMessages } from "@/lib/i18n/messages";
+import { cn } from "@/lib/utils";
+import {
+  activeFields,
+  validateTrip,
+  type Action,
+  type Field,
+  type Trip,
+} from "../model/journey";
+
+type Labels = AppMessages["deferred"]["booking"]["journey"];
+
+const subscribe = () => () => {};
+const controls = {
+  pickup: { type: "text" },
+  destination: { type: "text" },
+  date: { type: "date" },
+  time: { type: "time" },
+  hours: { type: "number", step: "any" },
+  passengers: { type: "number", min: 1 },
+  luggage: { type: "number", min: 0 },
+} satisfies Record<Field, React.ComponentProps<"input">>;
+
+const fieldIcons: Record<Field, LucideIcon> = {
+  pickup: MapPin,
+  destination: Flag,
+  hours: Clock,
+  date: CalendarDays,
+  time: Clock,
+  passengers: Users,
+  luggage: Luggage,
+};
+
+export function TripStepForm({
+  labels,
+  trip,
+  dispatch,
+  runVehicleSearch,
+}: {
+  labels: Labels;
+  trip: Trip;
+  dispatch: (action: Action) => void;
+  runVehicleSearch: () => Promise<void>;
+}) {
+  const [attempted, setAttempted] = useState(false);
+  const hydrated = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  const fields = activeFields(trip);
+  const errors = validateTrip(trip);
+
+  function renderTripField(field: Field) {
+    const id = "trip-" + field;
+    const issue = attempted && errors[field];
+    const error = issue ? labels[issue] : undefined;
+    const Icon = fieldIcons[field];
+    return (
+      <FormField
+        key={field}
+        id={id}
+        label={labels[field]}
+        error={error}
+        required
+        className="min-w-0"
+      >
+        <Input
+          {...controls[field]}
+          {...getFieldA11yProps(id, { error })}
+          className="min-w-0"
+          required
+          surface="dark"
+          error={!!error}
+          startAdornment={<Icon aria-hidden="true" className="size-4" />}
+          value={trip[field]}
+          onChange={(event) =>
+            dispatch({
+              type: "edit",
+              changes: { [field]: event.target.value },
+            })
+          }
+        />
+      </FormField>
+    );
+  }
+
+  const routeFields = fields.filter(
+    (field) =>
+      field === "pickup" || field === "destination" || field === "hours",
+  );
+  const scheduleFields = fields.filter(
+    (field) => field === "date" || field === "time",
+  );
+  const peopleFields = fields.filter(
+    (field) => field === "passengers" || field === "luggage",
+  );
+  return (
+    <form
+      method="dialog"
+      noValidate
+      autoComplete="off"
+      className="space-y-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const first = fields.find((field) => errors[field]);
+        if (first) {
+          setAttempted(true);
+          event.currentTarget
+            .querySelector<HTMLInputElement>("#trip-" + first)
+            ?.focus();
+          return;
+        }
+        setAttempted(false);
+        dispatch({ type: "next" });
+        void runVehicleSearch();
+      }}
+    >
+      {!hydrated && (
+        <p className="rounded-[var(--radius-sm)] border border-border bg-surface-elevated p-4 text-sm text-foreground-muted">
+          {labels.noJs}
+        </p>
+      )}
+      <fieldset disabled={!hydrated} className="min-w-0 space-y-5">
+        <legend className="sr-only">{labels.trip}</legend>
+        <div className="grid gap-4 rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:grid-cols-2 sm:p-5">
+          <fieldset className="min-w-0">
+            <legend className="mb-2 text-sm font-medium text-foreground-strong">
+              {labels.service}
+            </legend>
+            <div className="inline-flex w-full rounded-[var(--radius-pill)] border border-border bg-surface p-1">
+              {(["pointToPoint", "hourly"] as const).map((service) => {
+                const active = trip.service === service;
+                return (
+                  <Button
+                    key={service}
+                    type="button"
+                    size="sm"
+                    shape="pill"
+                    variant={active ? "primary" : "ghost"}
+                    aria-pressed={active}
+                    className={cn(
+                      "min-w-0 flex-1",
+                      !active && "text-foreground-muted hover:text-foreground",
+                    )}
+                    onClick={() =>
+                      dispatch({ type: "edit", changes: { service } })
+                    }
+                  >
+                    {labels[service]}
+                  </Button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <fieldset className="min-w-0">
+            <legend className="mb-2 text-sm font-medium text-foreground-strong">
+              {labels.timing}
+            </legend>
+            <div className="inline-flex w-full rounded-[var(--radius-pill)] border border-border bg-surface p-1">
+              {(["scheduled", "onDemand"] as const).map((timing) => {
+                const active = trip.timing === timing;
+                return (
+                  <Button
+                    key={timing}
+                    type="button"
+                    size="sm"
+                    shape="pill"
+                    variant={active ? "primary" : "ghost"}
+                    aria-pressed={active}
+                    className={cn(
+                      "min-w-0 flex-1",
+                      !active && "text-foreground-muted hover:text-foreground",
+                    )}
+                    onClick={() =>
+                      dispatch({ type: "edit", changes: { timing } })
+                    }
+                  >
+                    {labels[timing]}
+                  </Button>
+                );
+              })}
+            </div>
+            {trip.timing === "onDemand" && (
+              <p className="mt-2 text-sm text-foreground-muted">
+                {labels.notice}
+              </p>
+            )}
+          </fieldset>
+        </div>
+
+        <fieldset className="min-w-0 rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:p-5">
+          <legend className="mb-3 text-sm font-semibold text-foreground-strong">
+            {labels.routeSection}
+          </legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {routeFields.map(renderTripField)}
+          </div>
+        </fieldset>
+
+        {scheduleFields.length > 0 && (
+          <fieldset className="min-w-0 rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:p-5">
+            <legend className="mb-3 text-sm font-semibold text-foreground-strong">
+              {labels.scheduleSection}
+            </legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {scheduleFields.map(renderTripField)}
+            </div>
+          </fieldset>
+        )}
+
+        <fieldset className="min-w-0 rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:p-5">
+          <legend className="mb-3 text-sm font-semibold text-foreground-strong">
+            {labels.peopleSection}
+          </legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {peopleFields.map(renderTripField)}
+          </div>
+        </fieldset>
+      </fieldset>
+      <div className="flex justify-end">
+        <Button type="submit" disabled={!hydrated} className="w-full sm:w-auto">
+          {labels.next}
+        </Button>
+      </div>
+    </form>
+  );
+}
