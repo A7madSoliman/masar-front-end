@@ -93,6 +93,9 @@ describe("booking-api-adapter (Audit Round 3)", () => {
     const summerIso = toScheduledAtIso("2028-07-15", "10:30");
     expect(summerIso).toBe("2028-07-15T10:30:00+03:00");
     expect(new Date(summerIso!).toISOString()).toBe("2028-07-15T07:30:00.000Z");
+
+    // Egypt spring-forward DST gap (2028-04-28 00:00 -> 01:00): non-existent wall time must return null.
+    expect(toScheduledAtIso("2028-04-28", "00:30")).toBeNull();
   });
 
   it("threads backend currency through search and confirmation instead of hard-coding USD", async () => {
@@ -279,7 +282,30 @@ describe("booking-api-adapter (Audit Round 3)", () => {
           reconciliationRequired: true,
         },
       },
-      { status: 410, code: "HOLD_EXPIRED", expected: { status: "expired" } },
+      {
+        status: 410,
+        code: "HOLD_EXPIRED",
+        expected: { status: "expired", errorCode: "HOLD_EXPIRED" },
+      },
+      {
+        status: 409,
+        code: "HOLD_RELEASED",
+        expected: { status: "expired", errorCode: "HOLD_RELEASED" },
+      },
+      {
+        status: 404,
+        code: "HOLD_NOT_FOUND",
+        expected: { status: "expired", errorCode: "HOLD_NOT_FOUND" },
+      },
+      {
+        status: 409,
+        code: "HOLD_ALREADY_CONSUMED",
+        expected: {
+          status: "pending",
+          errorCode: "HOLD_ALREADY_CONSUMED",
+          reconciliationRequired: true,
+        },
+      },
       {
         status: 402,
         code: "PAYMENT_FAILED",
@@ -385,6 +411,27 @@ describe("booking-api-adapter (Audit Round 3)", () => {
     expect(await releaseBookingHoldLive("hld-1", "tok-1")).toBe(
       "payment_in_progress",
     );
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        { status: "fail", data: { code: "HOLD_NOT_FOUND", message: "Gone" } },
+        404,
+      ),
+    );
+    expect(await releaseBookingHoldLive("hld-1", "tok-1")).toBe("ignored");
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        { status: "fail", data: { code: "INTERNAL_ERROR", message: "Boom" } },
+        500,
+      ),
+    );
+    expect(await releaseBookingHoldLive("hld-1", "tok-1")).toBe("failed");
+
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
+      new TypeError("Failed to fetch"),
+    );
+    expect(await releaseBookingHoldLive("hld-1", "tok-1")).toBe("failed");
 
     const syncFetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       jsonResponse({

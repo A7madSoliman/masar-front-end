@@ -124,7 +124,7 @@ export type SimulatedPaymentResult =
     }
   | { status: "failed"; errorCode?: string; isNetworkError?: boolean }
   | { status: "cancelled"; errorCode?: string }
-  | { status: "expired" };
+  | { status: "expired"; errorCode?: string };
 
 export class BookingHoldRejectedError extends Error {
   readonly result: Exclude<RevalidationResult, { status: "valid" }>;
@@ -152,7 +152,7 @@ export type SubmitSimulatedPaymentService = (
 ) => Promise<SimulatedPaymentResult>;
 
 export type ReleaseBookingHoldResult =
-  "released" | "payment_in_progress" | "ignored" | void;
+  "released" | "payment_in_progress" | "ignored" | "failed" | void;
 
 export type ReleaseBookingHoldService = (
   holdId: string,

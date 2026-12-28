@@ -4,15 +4,40 @@ import type * as NextNavigationModule from "next/navigation";
 import type { ReactNode } from "react";
 import type * as BookingModule from "@/features/booking";
 import type * as NavigationModule from "@/lib/i18n/navigation";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { WorkspaceShell } from "./workspace-shell";
 
-const { mockClearBookingHandoff, mockState } = vi.hoisted(() => ({
-  mockClearBookingHandoff: vi.fn(),
-  mockState: { pathname: "/dashboard" },
+const {
+  mockClearBookingHandoff,
+  mockReplace,
+  mockRouter,
+  mockSignOut,
+  mockClearSignOutError,
+  mockState,
+} = vi.hoisted(() => {
+  const replace = vi.fn();
+  return {
+    mockClearBookingHandoff: vi.fn(),
+    mockReplace: replace,
+    mockRouter: { replace },
+    mockSignOut: vi.fn().mockResolvedValue(true),
+    mockClearSignOutError: vi.fn(),
+    mockState: {
+      pathname: "/dashboard",
+      signOutError: false,
+    },
+  };
+});
+
+vi.mock("@/features/auth/session-context", () => ({
+  useOptionalAuthSession: () => ({
+    signOut: mockSignOut,
+    signOutError: mockState.signOutError,
+    clearSignOutError: mockClearSignOutError,
+  }),
 }));
 
 vi.mock("@/features/booking", async (importOriginal) => {
@@ -33,6 +58,7 @@ vi.mock("@/lib/i18n/navigation", async (importOriginal) => {
   return {
     ...actual,
     usePathname: () => mockState.pathname,
+    useRouter: () => mockRouter,
     Link: ({
       href,
       children,
@@ -50,7 +76,12 @@ vi.mock("@/lib/i18n/navigation", async (importOriginal) => {
 
 beforeEach(() => {
   mockState.pathname = "/dashboard";
+  mockState.signOutError = false;
   mockClearBookingHandoff.mockClear();
+  mockReplace.mockClear();
+  mockSignOut.mockReset();
+  mockSignOut.mockResolvedValue(true);
+  mockClearSignOutError.mockClear();
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: (query: string) => ({
@@ -74,6 +105,7 @@ function renderShell() {
         labels={en.dashboard.shell}
         languageLabel={en.languageSwitcher.label}
         locale="en"
+        signOutFailedLabel={en.auth.errors.signOutFailed}
       >
         <p>Overview content</p>
       </WorkspaceShell>
@@ -214,16 +246,38 @@ describe("WorkspaceShell", () => {
     ).not.toHaveAttribute("aria-disabled");
   });
 
-  it("signs out to the localized login route and clears corporate context", () => {
+  it("awaits signOut, clears corporate context, and navigates to /login on success", async () => {
     renderShell();
 
-    const signOut = screen.getByRole("link", {
+    const signOut = screen.getByRole("button", {
       name: en.dashboard.shell.signOut,
     });
-    expect(signOut).toHaveAttribute("href", "/login");
     fireEvent.click(signOut);
 
-    expect(mockClearBookingHandoff).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(mockSignOut).toHaveBeenCalledTimes(1);
+      expect(mockClearBookingHandoff).toHaveBeenCalledTimes(1);
+      expect(mockReplace).toHaveBeenCalledWith("/login");
+    });
+  });
+
+  it("stays on the dashboard and renders a localized alert when signOut fails", async () => {
+    mockSignOut.mockResolvedValueOnce(false);
+    mockState.signOutError = true;
+    renderShell();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: en.dashboard.shell.signOut }),
+    );
+
+    await waitFor(() => {
+      expect(mockSignOut).toHaveBeenCalledTimes(1);
+    });
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockClearBookingHandoff).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      en.auth.errors.signOutFailed,
+    );
   });
 
   it("never writes to Web Storage while rendering or switching roles", () => {

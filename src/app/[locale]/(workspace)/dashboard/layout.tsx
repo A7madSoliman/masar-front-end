@@ -30,7 +30,8 @@ export default async function DashboardLayout({
     getTranslations({ locale, namespace: "metadata" }),
     getTranslations({ locale, namespace: "languageSwitcher" }),
   ]);
-  const dashboard = (messages as AppMessages).dashboard;
+  const appMessages = messages as AppMessages;
+  const dashboard = appMessages.dashboard;
 
   return (
     <WorkspaceShell
@@ -38,6 +39,7 @@ export default async function DashboardLayout({
       labels={dashboard.shell}
       languageLabel={tLanguage("label")}
       locale={locale}
+      signOutFailedLabel={appMessages.auth.errors.signOutFailed}
     >
       {children}
     </WorkspaceShell>

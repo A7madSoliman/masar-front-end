@@ -138,7 +138,28 @@ export function parseCairoSchedule(
   const secondOffset = getTimeZoneOffsetMs(firstGuess);
   const epochMs = wallUtcMs - secondOffset;
 
-  const offsetMinutes = Math.round(secondOffset / 60_000);
+  // Reject non-existent spring-forward wall times by round-tripping through Africa/Cairo.
+  const verifyOffset = getTimeZoneOffsetMs(epochMs);
+  const formatted = cairoPartsFormatter.formatToParts(new Date(epochMs));
+  const roundTrip: Record<string, number> = {};
+  for (const part of formatted) {
+    if (part.type !== "literal") {
+      roundTrip[part.type] = Number(part.value);
+    }
+  }
+  const roundTripHour = roundTrip.hour === 24 ? 0 : roundTrip.hour;
+  if (
+    verifyOffset !== secondOffset ||
+    roundTrip.year !== year ||
+    roundTrip.month !== month ||
+    roundTrip.day !== day ||
+    roundTripHour !== hour ||
+    roundTrip.minute !== minute
+  ) {
+    return null;
+  }
+
+  const offsetMinutes = Math.round(verifyOffset / 60_000);
   const sign = offsetMinutes >= 0 ? "+" : "-";
   const absOffset = Math.abs(offsetMinutes);
   const offsetHours = String(Math.floor(absOffset / 60)).padStart(2, "0");
@@ -306,7 +327,7 @@ export type Action =
   | { type: "holdCreated"; hold: CheckoutHold }
   | { type: "renewalRejected"; result: RevalidationResult }
   | { type: "holdExpired" }
-  | { type: "holdSynced"; holdId: string; expiresAt: number }
+  | { type: "holdSynced"; holdId: string; expiresAt: number; nowMs?: number }
   | { type: "paymentStart" }
   | {
       type: "paymentPending";
@@ -315,7 +336,7 @@ export type Action =
     }
   | { type: "paymentFailed"; errorCode?: string }
   | { type: "paymentCancelled"; errorCode?: string }
-  | { type: "paymentExpired" }
+  | { type: "paymentExpired"; errorCode?: string }
   | { type: "paymentConfirmed"; confirmation: ConfirmedBooking }
   | { type: "setCorporateContext"; corporate: CorporateContext | null }
   | {
@@ -620,18 +641,32 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         payment: "idle",
         paymentErrorCode: null,
       };
-    case "holdSynced":
-      if (
-        !state.hold ||
-        state.hold.holdId !== action.holdId ||
-        state.hold.status !== "active"
-      ) {
+    case "holdSynced": {
+      if (!state.hold || state.hold.holdId !== action.holdId) {
         return state;
+      }
+      if (state.hold.status === "consumed") {
+        return state;
+      }
+      if (state.hold.status === "expired") {
+        const nowMs = action.nowMs ?? Date.now();
+        if (action.expiresAt <= nowMs) {
+          return state;
+        }
+        return {
+          ...state,
+          hold: {
+            ...state.hold,
+            status: "active",
+            expiresAt: action.expiresAt,
+          },
+        };
       }
       return {
         ...state,
         hold: { ...state.hold, expiresAt: action.expiresAt },
       };
+    }
     case "paymentStart":
       if (
         step !== "payment" ||
@@ -691,7 +726,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         ...state,
         hold: state.hold ? { ...state.hold, status: "expired" } : null,
         payment: "idle",
-        paymentErrorCode: "HOLD_EXPIRED",
+        paymentErrorCode: action.errorCode ?? "HOLD_EXPIRED",
       };
     case "paymentConfirmed":
       if (step !== "payment") return state;

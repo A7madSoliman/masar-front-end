@@ -365,6 +365,13 @@ export async function createBookingHoldLive(
   }
 }
 
+const TERMINAL_RELEASE_ERROR_CODES = new Set([
+  "HOLD_NOT_FOUND",
+  "HOLD_RELEASED",
+  "HOLD_EXPIRED",
+  "HOLD_ALREADY_CONSUMED",
+]);
+
 export async function releaseBookingHoldLive(
   holdId: string,
   guestHoldToken?: string | null,
@@ -374,14 +381,23 @@ export async function releaseBookingHoldLive(
     await releaseBookingHold(holdId, guestHoldToken, options);
     return "released";
   } catch (error) {
-    if (
-      error instanceof ApiClientError &&
-      error.code === "PAYMENT_IN_PROGRESS"
-    ) {
-      return "payment_in_progress";
+    if (error instanceof ApiClientError) {
+      if (error.code === "PAYMENT_IN_PROGRESS") {
+        return "payment_in_progress";
+      }
+      if (
+        TERMINAL_RELEASE_ERROR_CODES.has(error.code) ||
+        error.statusCode === 404 ||
+        error.statusCode === 410
+      ) {
+        return "ignored";
+      }
+      if (error.isNetworkError || error.statusCode >= 500) {
+        return "failed";
+      }
+      return "ignored";
     }
-    // Releasing an already-expired, consumed, or unreachable hold must never block UI navigation.
-    return "ignored";
+    return "failed";
   }
 }
 
@@ -525,17 +541,19 @@ export async function submitBookingPaymentLive(
     return { status: "paid", booking };
   } catch (error) {
     if (error instanceof ApiClientError) {
-      if (error.statusCode === 410 || error.code === "HOLD_EXPIRED") {
-        return { status: "expired" };
+      if (
+        error.statusCode === 410 ||
+        error.code === "HOLD_EXPIRED" ||
+        error.code === "HOLD_RELEASED" ||
+        error.code === "HOLD_NOT_FOUND"
+      ) {
+        return { status: "expired", errorCode: error.code };
       }
-      if (error.code === "PAYMENT_RECONCILIATION_PENDING") {
-        return {
-          status: "pending",
-          errorCode: error.code,
-          reconciliationRequired: true,
-        };
-      }
-      if (error.code === "CHECKOUT_REFERENCE_EXHAUSTED") {
+      if (
+        error.code === "PAYMENT_RECONCILIATION_PENDING" ||
+        error.code === "CHECKOUT_REFERENCE_EXHAUSTED" ||
+        error.code === "HOLD_ALREADY_CONSUMED"
+      ) {
         return {
           status: "pending",
           errorCode: error.code,

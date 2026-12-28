@@ -48,6 +48,9 @@ export default async function AccountProfilePage({
       passwordLabels={{
         show: messages.auth.show,
         hide: messages.auth.hide,
+        errors: {
+          signOutFailed: messages.auth.errors.signOutFailed,
+        },
       }}
     />
   );

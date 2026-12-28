@@ -37,6 +37,8 @@ export function PaymentStep({
   hold,
   payment,
   errorMessage,
+  releaseErrorMessage,
+  syncingHold = false,
   renewing,
   onPay,
   onCheckStatus,
@@ -48,6 +50,8 @@ export function PaymentStep({
   hold: JourneyHold;
   payment: PaymentStatus;
   errorMessage?: string | null;
+  releaseErrorMessage?: string | null;
+  syncingHold?: boolean;
   renewing: boolean;
   onPay: (
     outcome: SimulatedPaymentOutcome,
@@ -82,13 +86,15 @@ export function PaymentStep({
   }, [hold.holdId, hold.expiresAt]);
 
   useEffect(() => {
-    if (active && !paymentLocked && remainingMs <= 0) {
+    if (active && !paymentLocked && !syncingHold && remainingMs <= 0) {
       onExpireNow();
     }
-  }, [active, paymentLocked, remainingMs, onExpireNow]);
+  }, [active, paymentLocked, syncingHold, remainingMs, onExpireNow]);
 
   const controlsDisabled = busy || !active || pending || reconciliationPending;
-  const payDisabled = busy || !active || reconciliationPending;
+  const canCheckStatus = pending && Boolean(onCheckStatus);
+  const payDisabled =
+    busy || !active || reconciliationPending || (pending && !canCheckStatus);
   const outcomeOptions: {
     value: SimulatedPaymentOutcome;
     label: string;
@@ -231,7 +237,15 @@ export function PaymentStep({
         {expired && (
           <Alert variant="warning">
             <AlertTitle>{l.holdExpiredTitle}</AlertTitle>
-            <AlertDescription>{l.holdExpiredBody}</AlertDescription>
+            <AlertDescription>
+              {errorMessage || l.holdExpiredBody}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {releaseErrorMessage && (
+          <Alert variant="danger" role="alert">
+            <AlertDescription>{releaseErrorMessage}</AlertDescription>
           </Alert>
         )}
 
@@ -298,23 +312,25 @@ export function PaymentStep({
               {l.renewHold}
             </Button>
           )}
-          <Button
-            type="button"
-            disabled={payDisabled}
-            loading={processing}
-            loadingLabel={l.paymentProcessingTitle}
-            onClick={() =>
-              pending && onCheckStatus
-                ? onCheckStatus()
-                : onPay(outcome, buildPaymentMethod())
-            }
-          >
-            {pending
-              ? l.checkPaymentStatus
-              : payment === "failed" || payment === "cancelled"
-                ? l.retryPayment
-                : l.payNow}
-          </Button>
+          {(!pending || canCheckStatus) && (
+            <Button
+              type="button"
+              disabled={payDisabled}
+              loading={processing}
+              loadingLabel={l.paymentProcessingTitle}
+              onClick={() =>
+                pending && onCheckStatus
+                  ? onCheckStatus()
+                  : onPay(outcome, buildPaymentMethod())
+              }
+            >
+              {pending
+                ? l.checkPaymentStatus
+                : payment === "failed" || payment === "cancelled"
+                  ? l.retryPayment
+                  : l.payNow}
+            </Button>
+          )}
         </div>
       </div>
 

@@ -4,6 +4,7 @@ import type * as BookingModule from "@/features/booking";
 import type { ReactNode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import ar from "../../../../messages/ar.json";
 import en from "../../../../messages/en.json";
 import { ApiClientError } from "@/lib/api/client";
 import type { PersonalProfile } from "../model/profile";
@@ -21,6 +22,7 @@ const {
   mockChangeAccountPassword,
   mockSetAuthenticatedUser,
   mockSignOut,
+  mockAuthState,
 } = vi.hoisted(() => {
   const replace = vi.fn();
   return {
@@ -30,7 +32,8 @@ const {
     mockUpdateAccountProfile: vi.fn(),
     mockChangeAccountPassword: vi.fn(),
     mockSetAuthenticatedUser: vi.fn(),
-    mockSignOut: vi.fn().mockResolvedValue(undefined),
+    mockSignOut: vi.fn().mockResolvedValue(true),
+    mockAuthState: { signOutError: false },
   };
 });
 
@@ -57,6 +60,7 @@ vi.mock("@/features/auth/session-context", () => ({
     setAuthenticatedUser: mockSetAuthenticatedUser,
     refreshSession: vi.fn(),
     signOut: mockSignOut,
+    signOutError: mockAuthState.signOutError,
   }),
 }));
 
@@ -108,7 +112,9 @@ beforeEach(() => {
   mockUpdateAccountProfile.mockReset();
   mockChangeAccountPassword.mockReset();
   mockSetAuthenticatedUser.mockClear();
-  mockSignOut.mockClear();
+  mockSignOut.mockReset();
+  mockSignOut.mockResolvedValue(true);
+  mockAuthState.signOutError = false;
 });
 
 function ProfileProbe() {
@@ -337,5 +343,33 @@ describe("AccountProfile", () => {
 
     renderProfile({ data: { status: "error" } });
     expect(screen.getByRole("alert")).toHaveTextContent(copy.errorTitle);
+  });
+
+  it("renders localized Arabic sign-out failure alert and stays on profile when signOut fails", async () => {
+    mockSignOut.mockResolvedValueOnce(false);
+    mockAuthState.signOutError = true;
+    render(
+      <AccountProfileProvider initialProfile={BASE_PROFILE}>
+        <AccountProfile
+          labels={{ profile: ar.account.profile }}
+          passwordLabels={{
+            show: ar.auth.show,
+            hide: ar.auth.hide,
+            errors: { signOutFailed: ar.auth.errors.signOutFailed },
+          }}
+        />
+      </AccountProfileProvider>,
+    );
+
+    fireEvent.click(
+      document.querySelector("[data-profile-sign-out]") as HTMLElement,
+    );
+    await waitFor(() => {
+      expect(mockSignOut).toHaveBeenCalledTimes(1);
+    });
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      ar.auth.errors.signOutFailed,
+    );
   });
 });
