@@ -839,4 +839,45 @@ describe("checkout journey state machine", () => {
     expect(back.payment).toBe("idle");
     expect(back.revalidation).toEqual({ status: "loading" });
   });
+
+  it("rejects scheduled pickups older than the 5-minute Cairo skew allowance", () => {
+    const nowMs = Date.parse("2028-07-10T09:00:00.000Z"); // 12:00 Africa/Cairo (+03:00)
+    const pastTrip = { ...trip, date: "2028-07-10", time: "11:54" };
+    const withinSkewTrip = { ...trip, date: "2028-07-10", time: "11:56" };
+    expect(validateTrip(pastTrip, nowMs)).toEqual({ time: "scheduleInPast" });
+    expect(validateTrip(withinSkewTrip, nowMs)).toEqual({});
+  });
+
+  it("locks back navigation and expiry during pending and reconciliationPending states and syncs hold expiry", () => {
+    const payment = atPayment();
+    const synced = journeyReducer(payment, {
+      type: "holdSynced",
+      holdId: sampleHold.holdId,
+      expiresAt: 1_850_000_000_000,
+    });
+    expect(synced.hold?.expiresAt).toBe(1_850_000_000_000);
+
+    const processing = journeyReducer(synced, { type: "paymentStart" });
+    const pending = journeyReducer(processing, {
+      type: "paymentPending",
+      errorCode: "PAYMENT_GATEWAY_UNAVAILABLE",
+    });
+    expect(pending.payment).toBe("pending");
+    expect(journeyReducer(pending, { type: "back" })).toEqual(pending);
+    expect(journeyReducer(pending, { type: "holdExpired" })).toEqual(pending);
+
+    const reconciled = journeyReducer(processing, {
+      type: "paymentPending",
+      errorCode: "PAYMENT_RECONCILIATION_PENDING",
+      reconciliationRequired: true,
+    });
+    expect(reconciled.payment).toBe("reconciliationPending");
+    expect(journeyReducer(reconciled, { type: "paymentStart" })).toEqual(
+      reconciled,
+    );
+    expect(journeyReducer(reconciled, { type: "back" })).toEqual(reconciled);
+    expect(journeyReducer(reconciled, { type: "holdExpired" })).toEqual(
+      reconciled,
+    );
+  });
 });

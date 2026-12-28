@@ -182,25 +182,15 @@ it("shows corporate dashboard navigation on success for Single Identity corporat
   );
 });
 
-it("surfaces GOOGLE_AUTH_NOT_CONFIGURED (501) gracefully without fake login bypass", async () => {
-  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-    jsonResponse(
-      {
-        status: "fail",
-        data: {
-          code: "GOOGLE_AUTH_NOT_CONFIGURED",
-          message: "Google authentication is not configured on this server",
-        },
-      },
-      501,
-    ),
-  );
+it("shows unavailable notice for unconfigured Google sign-in without sending a fake token", async () => {
+  const fetchSpy = vi.spyOn(globalThis, "fetch");
 
   render(<Login labels={labels} />);
   fireEvent.click(button(labels.google));
 
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent(labels.errors.googleNotConfigured);
+  expect(fetchSpy).not.toHaveBeenCalled();
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
     labels.login.title,
   );

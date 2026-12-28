@@ -197,4 +197,57 @@ describe("PaymentStep", () => {
     expect(screen.getByRole("button", { name: l.back })).toBeDisabled();
     expect(props.onRenew).not.toHaveBeenCalled();
   });
+
+  it("locks controls and shows Check payment status for transient pending outcomes", () => {
+    const onCheckStatus = vi.fn();
+    render(
+      <PaymentStep
+        labels={l}
+        hold={makeHold()}
+        payment="pending"
+        errorMessage={l.errors.paymentGatewayUnavailable}
+        renewing={false}
+        onPay={vi.fn()}
+        onCheckStatus={onCheckStatus}
+        onExpireNow={vi.fn()}
+        onRenew={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(l.paymentPendingTitle)).toBeVisible();
+    expect(screen.getByText(l.errors.paymentGatewayUnavailable)).toBeVisible();
+    expect(screen.getByRole("button", { name: l.back })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: l.expireHoldNow }),
+    ).toBeDisabled();
+    const checkBtn = screen.getByRole("button", { name: l.checkPaymentStatus });
+    expect(checkBtn).toBeEnabled();
+    fireEvent.click(checkBtn);
+    expect(onCheckStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables Pay and hides Renew hold for non-retryable reconciliationPending outcomes", () => {
+    render(
+      <PaymentStep
+        labels={l}
+        hold={makeHold()}
+        payment="reconciliationPending"
+        errorMessage={l.errors.paymentReconciliationPending}
+        renewing={false}
+        onPay={vi.fn()}
+        onExpireNow={vi.fn()}
+        onRenew={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(l.paymentReconciliationTitle)).toBeVisible();
+    expect(
+      screen.getByText(l.errors.paymentReconciliationPending),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: l.payNow })).toBeDisabled();
+    expect(screen.getByRole("button", { name: l.back })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: l.renewHold }),
+    ).not.toBeInTheDocument();
+  });
 });

@@ -131,7 +131,7 @@ describe("BookingJourney", () => {
       target: { value: "Downtown Cairo" },
     });
     fireEvent.change(screen.getByLabelText(labels.date, { exact: false }), {
-      target: { value: "2026-12-22" },
+      target: { value: "2028-12-22" },
     });
     fireEvent.change(screen.getByLabelText(labels.time, { exact: false }), {
       target: { value: "10:00" },
@@ -246,7 +246,7 @@ describe("BookingJourney", () => {
       target: { value: "Downtown Cairo" },
     });
     fireEvent.change(screen.getByLabelText(labels.date, { exact: false }), {
-      target: { value: "2026-12-22" },
+      target: { value: "2028-12-22" },
     });
     fireEvent.change(screen.getByLabelText(labels.time, { exact: false }), {
       target: { value: "10:00" },
@@ -653,5 +653,201 @@ describe("BookingJourney", () => {
     expect(
       screen.getByRole("button", { name: labels.renewHold }),
     ).toBeEnabled();
+  });
+
+  it("preserves Idempotency-Key across transient pending/502, blocks back on 409 PAYMENT_IN_PROGRESS, syncs hold on decline, releases on pagehide, and locks reconciliationPending", async () => {
+    const revalidate: RevalidateBookingService = async (input) => ({
+      status: "valid",
+      quote: input.quote,
+    });
+    const extendedExpiresAt = Date.now() + 9 * 60 * 1000;
+    const createHold = vi.fn(async (input) => ({
+      holdId: "HLD-AUDIT-1",
+      quote: input.quote,
+      expiresAt: Date.now() + 60_000,
+      guestHoldToken: "guest-tok-audit",
+    }));
+    const releaseHold = vi.fn().mockResolvedValue("payment_in_progress");
+    const syncHold = vi.fn().mockResolvedValue({
+      status: "active" as const,
+      expiresAt: extendedExpiresAt,
+    });
+    const pay = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: "pending",
+        errorCode: "PAYMENT_GATEWAY_UNAVAILABLE",
+      })
+      .mockResolvedValueOnce({
+        status: "failed",
+        errorCode: "PAYMENT_FAILED",
+        isNetworkError: false,
+      })
+      .mockResolvedValueOnce({
+        status: "pending",
+        errorCode: "PAYMENT_RECONCILIATION_PENDING",
+        reconciliationRequired: true,
+      });
+
+    const { unmount } = render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+        services={{ revalidate, createHold, releaseHold, syncHold, pay }}
+      />,
+    );
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+
+    click(labels.onDemand);
+    fill(labels.pickup, "Airport");
+    fill(labels.destination, "Hotel");
+    click(labels.next);
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: labels.selectClass })[0]!,
+    );
+    click(labels.continueNextMilestone);
+    click(labels.guest);
+    fireEvent.change(document.getElementById("name")!, {
+      target: { value: "Omar Hassan" },
+    });
+    fireEvent.change(document.getElementById("phone")!, {
+      target: { value: "+201001234567" },
+    });
+    fireEvent.change(document.getElementById("email")!, {
+      target: { value: "omar@example.com" },
+    });
+    click(labels.check);
+    await waitFor(() => {
+      expect(screen.getByText(labels.revalidationReadyTitle)).toBeVisible();
+    });
+    click(labels.createHold);
+    await waitFor(() => {
+      expect(screen.getByText(labels.holdActiveLabel)).toBeVisible();
+    });
+
+    // 1. Back returns 409 PAYMENT_IN_PROGRESS -> stays on payment in pending state.
+    click(labels.back);
+    await waitFor(() => {
+      expect(screen.getByText(labels.paymentPendingTitle)).toBeVisible();
+    });
+    expect(screen.getByText(labels.errors.paymentInProgress)).toBeVisible();
+
+    // 2. Check payment status hits 502 pending, then pagehide must NOT release while pending.
+    click(labels.checkPaymentStatus);
+    await waitFor(() => {
+      expect(
+        screen.getByText(labels.errors.paymentGatewayUnavailable),
+      ).toBeVisible();
+    });
+    const releaseCallsBeforePagehide = releaseHold.mock.calls.length;
+    window.dispatchEvent(new Event("pagehide"));
+    expect(releaseHold).toHaveBeenCalledTimes(releaseCallsBeforePagehide);
+
+    // 3. Re-checking reuses the EXACT same Idempotency-Key and lands on PAYMENT_FAILED, triggering syncHold.
+    click(labels.checkPaymentStatus);
+    await waitFor(() => {
+      expect(screen.getByText(labels.errors.paymentFailed)).toBeVisible();
+    });
+    expect(pay.mock.calls[0]![0].idempotencyKey).toBe(
+      pay.mock.calls[1]![0].idempotencyKey,
+    );
+    await waitFor(() => {
+      expect(syncHold).toHaveBeenCalledWith("HLD-AUDIT-1", "guest-tok-audit");
+    });
+
+    // 4. Retry after definitive PAYMENT_FAILED rotates Idempotency-Key; reconciliationPending locks Pay and hides Renew.
+    click(labels.retryPayment);
+    await waitFor(() => {
+      expect(screen.getByText(labels.paymentReconciliationTitle)).toBeVisible();
+    });
+    expect(pay.mock.calls[2]![0].idempotencyKey).not.toBe(
+      pay.mock.calls[1]![0].idempotencyKey,
+    );
+    expect(screen.getByRole("button", { name: labels.payNow })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: labels.renewHold }),
+    ).not.toBeInTheDocument();
+
+    // 5. Unmount while reconciliationPending must NOT release the hold.
+    const releaseCallsBeforeUnmount = releaseHold.mock.calls.length;
+    unmount();
+    expect(releaseHold).toHaveBeenCalledTimes(releaseCallsBeforeUnmount);
+  });
+
+  it("releases an active idle hold with keepalive on pagehide", async () => {
+    const revalidate: RevalidateBookingService = async (input) => ({
+      status: "valid",
+      quote: input.quote,
+    });
+    const createHold = vi.fn(async (input) => ({
+      holdId: "HLD-LEAVE-1",
+      quote: input.quote,
+      expiresAt: Date.now() + 600_000,
+      guestHoldToken: "guest-tok-leave",
+    }));
+    const releaseHold = vi.fn().mockResolvedValue("released");
+
+    render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={instantSearch}
+        services={{ revalidate, createHold, releaseHold }}
+      />,
+    );
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+
+    click(labels.onDemand);
+    fill(labels.pickup, "Airport");
+    fill(labels.destination, "Hotel");
+    click(labels.next);
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: labels.selectClass })[0]!,
+    );
+    click(labels.continueNextMilestone);
+    click(labels.guest);
+    fireEvent.change(document.getElementById("name")!, {
+      target: { value: "Omar Hassan" },
+    });
+    fireEvent.change(document.getElementById("phone")!, {
+      target: { value: "+201001234567" },
+    });
+    fireEvent.change(document.getElementById("email")!, {
+      target: { value: "omar@example.com" },
+    });
+    click(labels.check);
+    await waitFor(() => {
+      expect(screen.getByText(labels.revalidationReadyTitle)).toBeVisible();
+    });
+    click(labels.createHold);
+    await waitFor(() => {
+      expect(screen.getByText(labels.holdActiveLabel)).toBeVisible();
+    });
+
+    window.dispatchEvent(new Event("pagehide"));
+    expect(releaseHold).toHaveBeenCalledWith("HLD-LEAVE-1", "guest-tok-leave", {
+      keepalive: true,
+    });
   });
 });

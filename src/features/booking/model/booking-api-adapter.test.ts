@@ -1,0 +1,421 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import en from "../../../../messages/en.json";
+import { ApiClientError } from "@/lib/api/client";
+import {
+  createBookingHoldLive,
+  mapBookingErrorCode,
+  releaseBookingHoldLive,
+  revalidateBookingLive,
+  searchBookingVehiclesLive,
+  submitBookingPaymentLive,
+  syncBookingHoldLive,
+  toScheduledAtIso,
+} from "./booking-api-adapter";
+import type { CreateBookingHoldInput } from "./checkout";
+
+const labels = en.deferred.booking.journey;
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+const baseInput: CreateBookingHoldInput = {
+  trip: {
+    service: "pointToPoint",
+    timing: "scheduled",
+    pickup: "Cairo Airport",
+    destination: "Zamalek",
+    hours: "",
+    date: "2028-07-10",
+    time: "12:00",
+    passengers: "2",
+    luggage: "1",
+  },
+  vehicle: { kind: "class", classId: "executive-sedan" },
+  quote: {
+    classId: "executive-sedan",
+    amount: 120,
+    fareCents: 12000,
+    currency: "USD",
+    pricingKind: "customQuote",
+  },
+  details: {
+    name: "Omar Hassan",
+    phone: "+201001234567",
+    email: "omar@example.com",
+    other: false,
+    passengerName: "",
+    passengerPhone: "",
+    airport: false,
+    flight: "",
+  },
+  expectedTotal: 120,
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("booking-api-adapter (Audit Round 3)", () => {
+  it("maps all PR #9 and reconciliation error codes to localized copy", () => {
+    const expectations: Array<[string, string]> = [
+      ["HOLD_NOT_FOUND", labels.errors.holdNotFound],
+      ["HOLD_FORBIDDEN", labels.errors.holdNotFound],
+      ["HOLD_RELEASED", labels.errors.holdReleased],
+      ["PAYMENT_IN_PROGRESS", labels.errors.paymentInProgress],
+      ["PAYMENT_GATEWAY_UNAVAILABLE", labels.errors.paymentGatewayUnavailable],
+      [
+        "PAYMENT_RECONCILIATION_PENDING",
+        labels.errors.paymentReconciliationPending,
+      ],
+      [
+        "CHECKOUT_REFERENCE_EXHAUSTED",
+        labels.errors.checkoutReferenceExhausted,
+      ],
+      ["TOO_MANY_ACTIVE_HOLDS", labels.errors.tooManyActiveHolds],
+      ["SCHEDULED_AT_IN_PAST", labels.errors.scheduledAtInPast],
+      ["VEHICLE_UNAVAILABLE", labels.errors.vehicleUnavailable],
+      ["VALIDATION_ERROR", labels.errors.validationError],
+    ];
+    for (const [code, expected] of expectations) {
+      expect(mapBookingErrorCode(code, labels)).toBe(expected);
+    }
+  });
+
+  it("converts Cairo winter (+02:00) and summer DST (+03:00) schedules to exact UTC instants regardless of host TZ", () => {
+    const winterIso = toScheduledAtIso("2028-01-15", "10:30");
+    expect(winterIso).toBe("2028-01-15T10:30:00+02:00");
+    expect(new Date(winterIso!).toISOString()).toBe("2028-01-15T08:30:00.000Z");
+
+    const summerIso = toScheduledAtIso("2028-07-15", "10:30");
+    expect(summerIso).toBe("2028-07-15T10:30:00+03:00");
+    expect(new Date(summerIso!).toISOString()).toBe("2028-07-15T07:30:00.000Z");
+  });
+
+  it("threads backend currency through search and confirmation instead of hard-coding USD", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({
+        status: "success",
+        data: {
+          resultStatus: "ready",
+          emptyReason: null,
+          pricingKind: "customQuote",
+          packageId: null,
+          currency: "EUR",
+          service: "pointToPoint",
+          timing: "scheduled",
+          scheduledAt: "2028-07-10T12:00:00+03:00",
+          quoteGeneratedAt: "2028-07-01T10:00:00.000Z",
+          classes: [
+            {
+              id: "cls-1",
+              slug: "executive-sedan",
+              nameEn: "Executive Sedan",
+              nameAr: "سيدان تنفيذية",
+              nameFr: "Berline exécutive",
+              maxPassengers: 3,
+              maxLuggage: 2,
+              eligibleForCapacity: true,
+              available: true,
+              availableUnits: 2,
+              fareCents: 15000,
+              fareBreakdown: {
+                baseCents: 15000,
+                routeFactorCents: 0,
+                packageSupplementCents: 0,
+                onDemandPremiumCents: 0,
+                modelDeltaCents: 0,
+                totalCents: 15000,
+              },
+              currency: "EUR",
+              pricingKind: "customQuote",
+              models: [],
+            },
+          ],
+        },
+      }),
+    );
+
+    const searchResult = await searchBookingVehiclesLive(
+      {
+        service: "pointToPoint",
+        timing: "scheduled",
+        pickup: "Cairo Airport",
+        destination: "Zamalek",
+        hours: null,
+        date: "2028-07-10",
+        time: "12:00",
+        passengers: 1,
+        luggage: 0,
+      },
+      "en",
+    );
+    expect(searchResult.status).toBe("ready");
+    if (searchResult.status === "ready") {
+      expect(searchResult.currency).toBe("EUR");
+      expect(searchResult.classes[0]?.currency).toBe("EUR");
+    }
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "success",
+          data: {
+            bookingReference: "MSR-20280710-0001",
+            confirmedAt: "2028-07-01T10:00:00.000Z",
+            paymentStatus: "paid",
+            idempotentReplay: false,
+            trip: {
+              id: "trip-1",
+              reference: "MSR-20280710-0001",
+              scope: "personal",
+              organizationId: null,
+              requesterMemberId: null,
+              requesterNameSnapshot: null,
+              status: "booked",
+              paymentStatus: "paid",
+              service: "pointToPoint",
+              timing: "scheduled",
+              pickupLocation: "Cairo Airport",
+              dropoffLocation: "Zamalek",
+              hours: null,
+              scheduledAt: "2028-07-10T09:00:00.000Z",
+              bookedAt: "2028-07-01T10:00:00.000Z",
+              vehicleClassSlug: "executive-sedan",
+              vehicleClassName: "Executive Sedan",
+              vehicleModel: null,
+              pricingKind: "customQuote",
+              packageId: null,
+              fareCents: 15000,
+              currency: "EGP",
+              contactName: "Omar Hassan",
+              contactEmail: "omar@example.com",
+              contactPhone: "+201001234567",
+              passengerName: "Omar Hassan",
+              passengerPhone: null,
+              isAirportPickup: false,
+              flightNumber: null,
+            },
+            payment: {
+              id: "pay-1",
+              tripId: "trip-1",
+              bookingHoldId: "hld-1",
+              idempotencyKey: "pay-key-12345678",
+              amountCents: 15000,
+              currency: "EGP",
+              status: "succeeded",
+              provider: "simulated",
+              providerReference: "ref_1",
+              paidAt: "2028-07-01T10:00:00.000Z",
+              card: null,
+            },
+            receipt: {
+              id: "rcp-1",
+              tripId: "trip-1",
+              paymentId: "pay-1",
+              receiptReference: "RCP-202807-0001",
+              amountCents: 15000,
+              currency: "EGP",
+              issuedAt: "2028-07-01T10:00:00.000Z",
+              snapshot: {},
+            },
+          },
+        },
+        201,
+      ),
+    );
+
+    const paid = await submitBookingPaymentLive({
+      holdId: "hld-1",
+      idempotencyKey: "pay-key-12345678",
+      outcome: "success",
+    });
+    expect(paid.status).toBe("paid");
+    if (paid.status === "paid") {
+      expect(paid.booking.quote.currency).toBe("EGP");
+      // 09:00 UTC in summer Cairo DST (+03:00) is 12:00 wall-clock time.
+      expect(paid.booking.trip.date).toBe("2028-07-10");
+      expect(paid.booking.trip.time).toBe("12:00");
+    }
+  });
+
+  it("classifies pending, 502, reconciliation, expired, failed, and cancelled payment responses accurately", async () => {
+    const cases: Array<{
+      status: number;
+      code: string;
+      expected: Record<string, unknown>;
+    }> = [
+      {
+        status: 409,
+        code: "PAYMENT_IN_PROGRESS",
+        expected: { status: "pending", errorCode: "PAYMENT_IN_PROGRESS" },
+      },
+      {
+        status: 502,
+        code: "PAYMENT_GATEWAY_UNAVAILABLE",
+        expected: {
+          status: "pending",
+          errorCode: "PAYMENT_GATEWAY_UNAVAILABLE",
+        },
+      },
+      {
+        status: 409,
+        code: "PAYMENT_RECONCILIATION_PENDING",
+        expected: {
+          status: "pending",
+          errorCode: "PAYMENT_RECONCILIATION_PENDING",
+          reconciliationRequired: true,
+        },
+      },
+      {
+        status: 503,
+        code: "CHECKOUT_REFERENCE_EXHAUSTED",
+        expected: {
+          status: "pending",
+          errorCode: "CHECKOUT_REFERENCE_EXHAUSTED",
+          reconciliationRequired: true,
+        },
+      },
+      { status: 410, code: "HOLD_EXPIRED", expected: { status: "expired" } },
+      {
+        status: 402,
+        code: "PAYMENT_FAILED",
+        expected: {
+          status: "failed",
+          errorCode: "PAYMENT_FAILED",
+          isNetworkError: false,
+        },
+      },
+      {
+        status: 409,
+        code: "PAYMENT_CANCELLED",
+        expected: { status: "cancelled", errorCode: "PAYMENT_CANCELLED" },
+      },
+    ];
+
+    for (const item of cases) {
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        jsonResponse(
+          { status: "fail", data: { code: item.code, message: item.code } },
+          item.status,
+        ),
+      );
+      const res = await submitBookingPaymentLive({
+        holdId: "hld-1",
+        idempotencyKey: "pay-key-12345678",
+        outcome: "success",
+      });
+      expect(res).toEqual(item.expected);
+    }
+  });
+
+  it("keeps 422 SCHEDULED_AT_IN_PAST as an error (not unavailable) and surfaces 422 field errors and 429 TOO_MANY_ACTIVE_HOLDS", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: {
+            code: "SCHEDULED_AT_IN_PAST",
+            message: "Scheduled pickup is in the past",
+          },
+        },
+        422,
+      ),
+    );
+    const reval = await revalidateBookingLive(baseInput);
+    expect(reval).toEqual({
+      status: "error",
+      errorCode: "SCHEDULED_AT_IN_PAST",
+    });
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: {
+            code: "VALIDATION_ERROR",
+            message: "Invalid fields",
+            fields: { contactName: ["Contact name is required"] },
+          },
+        },
+        400,
+      ),
+    );
+    await expect(createBookingHoldLive(baseInput)).rejects.toMatchObject({
+      result: {
+        status: "error",
+        errorCode: "VALIDATION_ERROR",
+        fieldErrors: { contactName: ["Contact name is required"] },
+      },
+    });
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: {
+            code: "TOO_MANY_ACTIVE_HOLDS",
+            message: "Too many active holds",
+          },
+        },
+        429,
+      ),
+    );
+    await expect(createBookingHoldLive(baseInput)).rejects.toMatchObject({
+      result: {
+        status: "error",
+        errorCode: "TOO_MANY_ACTIVE_HOLDS",
+      },
+    });
+  });
+
+  it("distinguishes 409 PAYMENT_IN_PROGRESS on release and sends X-Hold-Token on sync", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: { code: "PAYMENT_IN_PROGRESS", message: "In progress" },
+        },
+        409,
+      ),
+    );
+    expect(await releaseBookingHoldLive("hld-1", "tok-1")).toBe(
+      "payment_in_progress",
+    );
+
+    const syncFetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({
+        status: "success",
+        data: {
+          hold: {
+            id: "hld-1",
+            status: "active",
+            expiresAt: "2028-07-10T10:12:00.000Z",
+            expiresInMs: 120_000,
+          },
+        },
+      }),
+    );
+    const synced = await syncBookingHoldLive("hld-1", "guest-tok");
+    expect(synced).toEqual({
+      status: "active",
+      expiresAt: Date.parse("2028-07-10T10:12:00.000Z"),
+    });
+    const syncCall = syncFetchSpy.mock.calls.at(-1);
+    expect((syncCall?.[1]?.headers as Headers).get("X-Hold-Token")).toBe(
+      "guest-tok",
+    );
+
+    // Verify ApiClientError non-network 4xx is still mapped cleanly (sanity check).
+    expect(
+      new ApiClientError({
+        statusCode: 404,
+        code: "HOLD_NOT_FOUND",
+        message: "Missing",
+      }).code,
+    ).toBe("HOLD_NOT_FOUND");
+  });
+});
