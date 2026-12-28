@@ -31,11 +31,14 @@ export default async function AccountLayout({
     getTranslations({ locale, namespace: "languageSwitcher" }),
   ]);
 
+  const appMessages = messages as AppMessages;
+
   return (
     <AccountShell
       brand={tMetadata("brand")}
-      labels={(messages as AppMessages).account.shell}
+      labels={appMessages.account.shell}
       languageLabel={tLanguage("label")}
+      signOutFailedLabel={appMessages.auth.errors.signOutFailed}
     >
       {children}
     </AccountShell>

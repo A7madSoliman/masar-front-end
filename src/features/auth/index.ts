@@ -1,9 +1,11 @@
 export { GoogleAuthButton, PasswordInput } from "./controls";
 export {
+  MAX_PASSWORD_UTF8_BYTES,
   mapAuthError,
   mapAuthFieldErrors,
   validFullName,
   validStrongPassword,
+  withinPasswordByteLimit,
 } from "./error-map";
 export { OtpVerificationPanel } from "./otp";
 export {

@@ -33,6 +33,7 @@ export interface AccountShellProps {
   children: ReactNode;
   labels: ShellLabels;
   languageLabel: string;
+  signOutFailedLabel?: string;
 }
 
 function AccountSidebarContent({
@@ -40,11 +41,13 @@ function AccountSidebarContent({
   labels,
   onNavigate,
   showBrand = true,
+  signOutFailedLabel = "Could not sign out. Please try again.",
 }: {
   brand: string;
   labels: ShellLabels;
   onNavigate?: () => void;
   showBrand?: boolean;
+  signOutFailedLabel?: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -58,7 +61,10 @@ function AccountSidebarContent({
     (profile?.memberships.length ?? session?.memberships.length ?? 0) > 0;
 
   const signOut = async () => {
-    await session?.signOut();
+    const ok = await session?.signOut();
+    if (ok === false) {
+      return;
+    }
     clearBookingHandoff();
     onNavigate?.();
     router.replace("/login");
@@ -140,6 +146,16 @@ function AccountSidebarContent({
             <Building2 aria-hidden="true" className="size-4.5 shrink-0" />
             <span>{labels.corporateWorkspace}</span>
           </Link>
+        ) : null}
+
+        {session?.signOutError ? (
+          <p
+            role="alert"
+            data-account-sign-out-error
+            className="rounded-[var(--radius-xs)] border border-danger-dark-border bg-danger-dark-bg px-3 py-2 text-xs text-danger-dark-fg"
+          >
+            {signOutFailedLabel}
+          </p>
         ) : null}
 
         <button
@@ -245,6 +261,7 @@ function AccountShellFrame({
   children,
   labels,
   languageLabel,
+  signOutFailedLabel,
 }: AccountShellProps) {
   const { profile } = useAccountProfile();
   const session = useOptionalAuthSession();
@@ -280,7 +297,11 @@ function AccountShellFrame({
       className="surface-ivory flex min-h-dvh bg-surface-ivory text-foreground print:bg-white"
     >
       <aside className="hidden w-64 shrink-0 border-e border-workspace-gold bg-black lg:sticky lg:top-0 lg:block lg:h-dvh print:hidden">
-        <AccountSidebarContent brand={brand} labels={labels} />
+        <AccountSidebarContent
+          brand={brand}
+          labels={labels}
+          signOutFailedLabel={signOutFailedLabel}
+        />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -355,6 +376,7 @@ function AccountShellFrame({
               labels={labels}
               onNavigate={() => setMenuOpen(false)}
               showBrand={false}
+              signOutFailedLabel={signOutFailedLabel}
             />
           </div>
         </div>

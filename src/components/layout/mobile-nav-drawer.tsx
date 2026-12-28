@@ -20,6 +20,7 @@ export interface MobileNavDrawerProps {
   accountLabel: string;
   dashboardLabel: string;
   signOutLabel: string;
+  signOutFailedLabel?: string;
   bookNowLabel: string;
   languageLabel: string;
 }
@@ -36,6 +37,7 @@ export function MobileNavDrawer({
   accountLabel,
   dashboardLabel,
   signOutLabel,
+  signOutFailedLabel = "Could not sign out. Please try again.",
   bookNowLabel,
   languageLabel,
 }: MobileNavDrawerProps) {
@@ -129,14 +131,35 @@ export function MobileNavDrawer({
                     type="button"
                     variant="outline"
                     size="md"
-                    onClick={() => {
-                      closeDrawer();
-                      void session.signOut();
+                    onClick={async () => {
+                      const ok = await session.signOut();
+                      if (ok) {
+                        closeDrawer();
+                      }
                     }}
                     className="flex-1"
                   >
                     {signOutLabel}
                   </Button>
+                  {session.signOutError ? (
+                    <div
+                      role="alert"
+                      data-mobile-sign-out-error
+                      className="flex w-full items-center gap-2 rounded-[var(--radius-sm)] border border-danger-dark-border bg-danger-dark-bg px-3 py-2 text-xs text-danger-dark-fg"
+                    >
+                      <span className="min-w-0 flex-1">
+                        {signOutFailedLabel}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={closeMenuLabel}
+                        onClick={() => session.clearSignOutError?.()}
+                        className="shrink-0 rounded p-0.5 text-danger-dark-fg/80 hover:text-danger-dark-fg"
+                      >
+                        <X aria-hidden="true" className="size-3.5" />
+                      </button>
+                    </div>
+                  ) : null}
                 </>
               ) : (
                 <Link

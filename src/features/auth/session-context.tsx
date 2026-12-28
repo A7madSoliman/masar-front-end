@@ -27,7 +27,9 @@ export interface AuthSessionValue {
   ) => void;
   clearSessionIfMatches?: (expectedUserId: string) => boolean;
   refreshSession: () => Promise<AuthUser | null>;
-  signOut: () => Promise<void>;
+  signOut: () => Promise<boolean>;
+  signOutError?: boolean;
+  clearSignOutError?: () => void;
 }
 
 const AuthSessionContext = createContext<AuthSessionValue | null>(null);
@@ -46,61 +48,121 @@ function isAbortError(error: unknown): boolean {
 export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<AuthSessionStatus>("loading");
+  const [signOutError, setSignOutError] = useState(false);
   const activeUserIdRef = useRef<string | null>(null);
+  const sessionVersionRef = useRef(0);
+  const activeMeControllerRef = useRef<AbortController | null>(null);
+
+  const abortInFlightMe = useCallback(() => {
+    activeMeControllerRef.current?.abort();
+    activeMeControllerRef.current = null;
+  }, []);
 
   const commitUser = useCallback((nextUser: AuthUser | null) => {
     activeUserIdRef.current = nextUser?.id ?? null;
     setUser(nextUser);
     setStatus(nextUser ? "authenticated" : "unauthenticated");
+    if (nextUser) {
+      setSignOutError(false);
+    }
   }, []);
 
   const hydrate = useCallback(
     async (signal?: AbortSignal) => {
+      const version = ++sessionVersionRef.current;
+      abortInFlightMe();
+      const controller = new AbortController();
+      activeMeControllerRef.current = controller;
+
+      const onExternalAbort = () => controller.abort();
+      if (signal) {
+        if (signal.aborted) {
+          controller.abort();
+        } else {
+          signal.addEventListener("abort", onExternalAbort, { once: true });
+        }
+      }
+
       try {
-        const response = await getMe(signal);
-        if (signal?.aborted) {
+        const response = await getMe(controller.signal);
+        if (
+          controller.signal.aborted ||
+          sessionVersionRef.current !== version
+        ) {
           return null;
         }
         commitUser(response.user);
         return response.user;
       } catch (error) {
-        if (signal?.aborted || isAbortError(error)) {
+        if (
+          controller.signal.aborted ||
+          isAbortError(error) ||
+          sessionVersionRef.current !== version
+        ) {
           return null;
         }
         // Treat 401 or unreachable API cleanly as unauthenticated with no console noise.
         commitUser(null);
         return null;
+      } finally {
+        if (signal) {
+          signal.removeEventListener("abort", onExternalAbort);
+        }
+        if (activeMeControllerRef.current === controller) {
+          activeMeControllerRef.current = null;
+        }
       }
     },
-    [commitUser],
+    [abortInFlightMe, commitUser],
   );
 
   useEffect(() => {
+    const version = ++sessionVersionRef.current;
+    abortInFlightMe();
     const controller = new AbortController();
+    activeMeControllerRef.current = controller;
     getMe(controller.signal)
       .then((response) => {
-        if (controller.signal.aborted) {
+        if (
+          controller.signal.aborted ||
+          sessionVersionRef.current !== version
+        ) {
           return;
         }
         commitUser(response.user);
       })
       .catch((error) => {
-        if (controller.signal.aborted || isAbortError(error)) {
+        if (
+          controller.signal.aborted ||
+          isAbortError(error) ||
+          sessionVersionRef.current !== version
+        ) {
           return;
         }
         // Treat 401 or unreachable API cleanly as unauthenticated with no console noise.
         commitUser(null);
+      })
+      .finally(() => {
+        if (activeMeControllerRef.current === controller) {
+          activeMeControllerRef.current = null;
+        }
       });
     return () => {
       controller.abort();
+      if (activeMeControllerRef.current === controller) {
+        activeMeControllerRef.current = null;
+      }
     };
-  }, [commitUser]);
+  }, [abortInFlightMe, commitUser]);
 
   const setAuthenticatedUser = useCallback(
     (nextUser: AuthUser | null) => {
+      sessionVersionRef.current += 1;
+      abortInFlightMe();
+      setSignOutError(false);
       commitUser(nextUser);
     },
-    [commitUser],
+    [abortInFlightMe, commitUser],
   );
 
   const updateAuthenticatedUserIfMatches = useCallback(
@@ -126,22 +188,38 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       if (activeUserIdRef.current !== expectedUserId) {
         return false;
       }
+      sessionVersionRef.current += 1;
+      abortInFlightMe();
+      setSignOutError(false);
       commitUser(null);
       return true;
     },
-    [commitUser],
+    [abortInFlightMe, commitUser],
   );
 
   const refreshSession = useCallback(() => hydrate(), [hydrate]);
 
-  const signOut = useCallback(async () => {
-    commitUser(null);
+  const clearSignOutError = useCallback(() => {
+    setSignOutError(false);
+  }, []);
+
+  const signOut = useCallback(async (): Promise<boolean> => {
+    const version = ++sessionVersionRef.current;
+    abortInFlightMe();
+    setSignOutError(false);
     try {
       await logout({ keepalive: true });
+      if (sessionVersionRef.current === version) {
+        commitUser(null);
+      }
+      return true;
     } catch {
-      // Cookie clearing failure should never trap the user in a signed-in UI state.
+      if (sessionVersionRef.current === version) {
+        setSignOutError(true);
+      }
+      return false;
     }
-  }, [commitUser]);
+  }, [abortInFlightMe, commitUser]);
 
   const memberships = useMemo(() => user?.memberships ?? [], [user]);
   const hasCorporateAccess = memberships.length > 0;
@@ -157,6 +235,8 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       clearSessionIfMatches,
       refreshSession,
       signOut,
+      signOutError,
+      clearSignOutError,
     }),
     [
       user,
@@ -168,6 +248,8 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       clearSessionIfMatches,
       refreshSession,
       signOut,
+      signOutError,
+      clearSignOutError,
     ],
   );
 
