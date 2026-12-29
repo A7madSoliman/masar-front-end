@@ -21,12 +21,12 @@ export default function OpenGraphImage() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: "64px 72px",
-        background:
-          "radial-gradient(circle at 82% 20%, rgba(219, 184, 130, 0.24) 0%, rgba(19, 16, 13, 0.92) 45%, #000000 100%)",
-        backgroundColor: "#000000",
+        backgroundImage:
+          "linear-gradient(135deg, #261d12 0%, #120e0a 42%, #050505 78%, #000000 100%)",
+        backgroundColor: "#050505",
         color: "#ffffff",
         fontFamily: "sans-serif",
-        border: "2px solid rgba(219, 184, 130, 0.28)",
+        border: "2px solid rgba(219, 184, 130, 0.3)",
       }}
     >
       <div
