@@ -1,6 +1,5 @@
 "use client";
 
-import type { Route } from "next";
 import { Building2, MailCheck, UserRound } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -50,7 +49,7 @@ export function NoCorporateAccessState({ labels }: { labels: NoAccessLabels }) {
 
       <CardFooter className="flex-col items-stretch gap-2 pt-5 sm:flex-row sm:items-center">
         <Link
-          href={"/dashboard/accept-invite" as Route}
+          href="/dashboard/accept-invite"
           data-no-access-accept-invite
           className={cn(
             buttonVariants({ variant: "primary", size: "md", shape: "pill" }),

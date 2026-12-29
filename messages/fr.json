@@ -1131,6 +1131,33 @@
         "backToOverview": "Retour à la vue d’ensemble",
         "viewTrips": "Voir les trajets"
       }
+    },
+    "acceptInvite": {
+      "metaTitle": "Accepter une invitation entreprise",
+      "metaDescription": "Reliez votre compte MASAR à votre organisation à l’aide de votre jeton d’invitation.",
+      "title": "Accepter une invitation entreprise",
+      "description": "Saisissez votre jeton d’invitation pour rejoindre votre organisation sur MASAR.",
+      "signedInNote": "Les invitations sont liées à votre adresse e-mail vérifiée ({email}).",
+      "signInTitle": "Connectez-vous pour accepter votre invitation",
+      "signInDescription": "Connectez-vous avec l’adresse e-mail qui a reçu cette invitation entreprise, ou créez un compte MASAR avec cette adresse.",
+      "signInAction": "Se connecter",
+      "signUpAction": "Créer un compte",
+      "tokenLabel": "Jeton d’invitation",
+      "tokenHint": "Collez le jeton d’invitation de 64 caractères reçu de votre organisation.",
+      "tokenPlaceholder": "Collez votre jeton d’invitation",
+      "submit": "Accepter l’invitation",
+      "submitting": "Adhésion en cours…",
+      "backToAccount": "Accéder au compte personnel",
+      "goToDashboard": "Accéder au tableau de bord",
+      "errors": {
+        "tokenRequired": "Saisissez votre jeton d’invitation.",
+        "invalidOrExpired": "Ce jeton d’invitation est invalide ou a expiré.",
+        "emailVerificationRequired": "Veuillez vérifier votre adresse e-mail avant d’accepter une invitation.",
+        "alreadyActive": "Votre compte est déjà membre actif de cette organisation.",
+        "rateLimited": "Trop de tentatives d’acceptation. Veuillez réessayer plus tard.",
+        "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+        "generic": "Impossible d’accepter cette invitation. Vérifiez le jeton et réessayez."
+      }
     }
   },
   "account": {

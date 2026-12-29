@@ -1131,6 +1131,33 @@
         "backToOverview": "Back to overview",
         "viewTrips": "View trips"
       }
+    },
+    "acceptInvite": {
+      "metaTitle": "Accept corporate invitation",
+      "metaDescription": "Link your MASAR account to a corporate organization using your invitation token.",
+      "title": "Accept corporate invitation",
+      "description": "Enter your corporate invitation token to join your organization on MASAR.",
+      "signedInNote": "Invitations are linked to your verified Single Identity email ({email}).",
+      "signInTitle": "Sign in to accept your invitation",
+      "signInDescription": "Sign in with the email address that received this corporate invitation, or create a MASAR account with that email.",
+      "signInAction": "Sign in",
+      "signUpAction": "Create account",
+      "tokenLabel": "Invitation token",
+      "tokenHint": "Paste the 64-character invitation token from your organization's invite.",
+      "tokenPlaceholder": "Paste your invitation token",
+      "submit": "Accept invitation",
+      "submitting": "Joining organization…",
+      "backToAccount": "Go to personal account",
+      "goToDashboard": "Go to corporate dashboard",
+      "errors": {
+        "tokenRequired": "Enter your invitation token.",
+        "invalidOrExpired": "This invitation token is invalid or has expired.",
+        "emailVerificationRequired": "Verify your email address before accepting a corporate invitation.",
+        "alreadyActive": "Your account is already an active member of this organization.",
+        "rateLimited": "Too many invitation attempts. Please try again later.",
+        "networkError": "Unable to reach the server. Check your connection and try again.",
+        "generic": "We couldn't accept this invitation. Check the token and try again."
+      }
     }
   },
   "account": {

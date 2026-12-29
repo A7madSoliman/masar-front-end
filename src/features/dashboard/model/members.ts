@@ -57,9 +57,7 @@ function isCorporateRole(value: unknown): value is CorporateRole {
  * PR #44 3-80 character bounds for the optional full name while leaving
  * duplicate detection authoritatively to `POST /api/v1/corporate/members/invite`.
  */
-export function validateInviteMemberInput(
-  input: InviteMemberInput,
-):
+export function validateInviteMemberInput(input: InviteMemberInput):
   | {
       ok: true;
       payload: { email: string; role: CorporateRole; fullName?: string };
