@@ -37,7 +37,7 @@ interface TripsListProps {
   trips: readonly CorporateTrip[];
   labels: TripsLabels;
   locale: AppLocale;
-  onViewDetails: (tripId: string) => void;
+  onViewDetails: (trip: CorporateTrip) => void;
 }
 
 function TripsTable({
@@ -126,7 +126,7 @@ function TripsTable({
                 {trip.from}
               </td>
               <td className="max-w-[12rem] px-4 py-3 text-foreground">
-                {trip.to ?? "—"}
+                {trip.to ?? labels.table.noDropoff}
               </td>
               <td className="px-4 py-3">
                 <TripStatusBadge status={trip.status} labels={labels.status} />
@@ -146,7 +146,7 @@ function TripsTable({
                   aria-label={fillTemplate(labels.table.detailsFor, {
                     reference: trip.reference,
                   })}
-                  onClick={() => onViewDetails(trip.id)}
+                  onClick={() => onViewDetails(trip)}
                   className="min-h-11 px-3 text-xs"
                 >
                   <Eye aria-hidden="true" className="size-3.5" />
@@ -194,7 +194,9 @@ function TripsMobileList({
             </p>
             <p className="flex flex-wrap gap-x-1.5">
               <span className="text-foreground-muted">{labels.table.to}</span>
-              <span className="text-foreground">{trip.to ?? "—"}</span>
+              <span className="text-foreground">
+                {trip.to ?? labels.table.noDropoff}
+              </span>
             </p>
           </div>
 
@@ -216,7 +218,7 @@ function TripsMobileList({
             aria-label={fillTemplate(labels.card.viewDetailsFor, {
               reference: trip.reference,
             })}
-            onClick={() => onViewDetails(trip.id)}
+            onClick={() => onViewDetails(trip)}
             className="min-h-11 w-full px-4 text-sm"
           >
             <Eye aria-hidden="true" className="size-4" />

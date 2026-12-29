@@ -50,7 +50,9 @@ function RouteCell({
       </p>
       <p className="flex flex-wrap gap-x-1.5">
         <span className="text-foreground-muted">{labels.table.to}</span>
-        <span className="text-foreground">{trip.to ?? "—"}</span>
+        <span className="text-foreground">
+          {trip.to ?? labels.table.noDropoff}
+        </span>
       </p>
     </div>
   );

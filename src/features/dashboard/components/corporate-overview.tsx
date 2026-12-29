@@ -1,31 +1,25 @@
 "use client";
 
-import { Activity, CheckCircle2, Route, Wallet } from "lucide-react";
+import { Activity, CheckCircle2, RotateCcw, Route, Wallet } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatUsdFromCents } from "@/features/booking";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { formatUsdFromCents } from "@/features/booking";
+import {
+  useCorporateOverview,
+  type OverviewData,
+} from "../hooks/use-corporate-overview";
 import { formatCount, formatStatementMonth } from "../model/format";
-import { TRIPS } from "../model/fixtures";
-import { scopedTrips, summarizeTrips } from "../model/selectors";
-import type { CorporateTrip } from "../model/types";
 import { KpiGrid, KpiGridSkeleton, type KpiItem } from "./overview-kpi-grid";
 import { RecentTripsCard } from "./recent-trips-card";
 import { useCorporateWorkspace } from "./workspace-context";
 
 type OverviewLabels = AppMessages["dashboard"]["overview"];
 
-export type OverviewData =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ready"; trips: readonly CorporateTrip[] };
-
-export const DEFAULT_OVERVIEW_DATA: OverviewData = {
-  status: "ready",
-  trips: TRIPS,
-};
+export type { OverviewData };
 
 function OverviewHeader({
   labels,
@@ -67,24 +61,28 @@ function RecentTripsSkeleton() {
 }
 
 /**
- * Role-aware corporate overview. Renders loading, error and empty states so the
- * view can be wired to a real async API without changing its presentation.
+ * Role-aware corporate overview backed by `GET /api/v1/corporate/overview`.
+ * Admins receive 4 KPIs (including monthly paid spend); employees receive 3
+ * personal KPIs without financial spend totals.
  */
 export function CorporateOverview({
   labels,
   locale,
-  data = DEFAULT_OVERVIEW_DATA,
+  data,
 }: {
   labels: OverviewLabels;
   locale: AppLocale;
   data?: OverviewData;
 }) {
   const { role } = useCorporateWorkspace();
-  const effectiveRole = role ?? "employee";
-  const isAdmin = effectiveRole === "admin";
-  const monthLabel = formatStatementMonth(locale);
+  const { activeData, handleRetry } = useCorporateOverview({ data });
+  const isAdmin = role === "admin";
+  const monthLabel =
+    activeData.status === "ready"
+      ? formatStatementMonth(locale, activeData.month)
+      : formatStatementMonth(locale);
 
-  if (data.status === "loading") {
+  if (activeData.status === "loading") {
     return (
       <div className="space-y-5">
         <OverviewHeader labels={labels} monthLabel={monthLabel} />
@@ -99,20 +97,36 @@ export function CorporateOverview({
     );
   }
 
-  if (data.status === "error") {
+  if (activeData.status === "error") {
     return (
       <div className="space-y-5">
         <OverviewHeader labels={labels} monthLabel={monthLabel} />
-        <Alert variant="danger" surface="light">
-          <AlertTitle>{labels.errorTitle}</AlertTitle>
-          <AlertDescription>{labels.errorDescription}</AlertDescription>
-        </Alert>
+        <div className="space-y-4">
+          <Alert variant="danger" surface="light">
+            <AlertTitle>{labels.errorTitle}</AlertTitle>
+            <AlertDescription>{labels.errorDescription}</AlertDescription>
+          </Alert>
+          {data === undefined ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              shape="pill"
+              data-corporate-overview-retry
+              onClick={handleRetry}
+              className="min-h-11"
+            >
+              <RotateCcw aria-hidden="true" className="size-4" />
+              <span>{labels.retry}</span>
+            </Button>
+          ) : null}
+        </div>
       </div>
     );
   }
 
-  const trips = scopedTrips(effectiveRole, data.trips);
-  const summary = summarizeTrips(trips);
+  const { summary, recentTrips } = activeData;
+  const showSpendKpi = isAdmin && summary.monthlyPaidSpendCents !== undefined;
 
   const kpis: KpiItem[] = [
     {
@@ -138,26 +152,29 @@ export function CorporateOverview({
     },
   ];
 
-  if (isAdmin) {
+  if (showSpendKpi && summary.monthlyPaidSpendCents !== undefined) {
     kpis.push({
       key: "spend",
       icon: Wallet,
       label: labels.kpi.monthlySpend,
-      value: formatUsdFromCents(summary.monthlyPaidSpendCents, locale),
+      value: formatUsdFromCents(
+        summary.monthlyPaidSpendCents,
+        locale,
+        summary.currency,
+      ),
       hint: labels.kpi.paidOnline,
     });
   }
 
   return (
-    <div className="space-y-5">
+    <div data-corporate-overview className="space-y-5">
       <OverviewHeader labels={labels} monthLabel={monthLabel} />
       <KpiGrid
         items={kpis}
         label={labels.kpi.label}
-        className={isAdmin ? "xl:grid-cols-4" : "xl:grid-cols-3"}
+        className={showSpendKpi ? "xl:grid-cols-4" : "xl:grid-cols-3"}
       />
-      <RecentTripsCard trips={trips} labels={labels} locale={locale} />
-      <p className="text-xs text-foreground-subtle">{labels.simulationNote}</p>
+      <RecentTripsCard trips={recentTrips} labels={labels} locale={locale} />
     </div>
   );
 }

@@ -756,6 +756,7 @@
         "passenger": "Passager",
         "from": "De",
         "to": "Vers",
+        "noDropoff": "Selon itinéraire",
         "status": "Statut",
         "fare": "Tarif payé",
         "details": "Détails",
@@ -791,10 +792,22 @@
       "noMatchesDescription": "Essayez un autre mois, statut ou terme de recherche, ou réinitialisez les filtres.",
       "errorTitle": "Impossible de charger vos trajets",
       "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
+      "retry": "Réessayer",
+      "pagination": {
+        "label": "Pagination des trajets",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "pageOf": "Page {page} sur {totalPages}"
+      },
       "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée.",
       "detail": {
         "title": "Détails du trajet",
         "close": "Fermer les détails du trajet",
+        "loading": "Chargement des détails du trajet…",
+        "errorTitle": "Impossible de charger ce trajet",
+        "errorDescription": "Réessayez dans un instant ou fermez ce panneau puis rouvrez le trajet.",
+        "notFoundTitle": "Trajet indisponible",
+        "notFoundDescription": "Ce trajet est introuvable dans votre organisation active.",
         "reference": "Référence",
         "receiptReference": "Référence du reçu",
         "tripStatus": "Statut du trajet",
@@ -840,6 +853,7 @@
         "fare": "Tarif payé",
         "from": "De",
         "to": "Vers",
+        "noDropoff": "Selon itinéraire",
         "bookedBy": "Réservé par {name}"
       },
       "status": {
@@ -853,6 +867,7 @@
       "emptyDescription": "Les trajets de votre entreprise apparaîtront ici après la première réservation.",
       "errorTitle": "Impossible de charger vos trajets",
       "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
+      "retry": "Réessayer",
       "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée."
     },
     "expenses": {

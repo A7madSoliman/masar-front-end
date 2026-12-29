@@ -756,6 +756,7 @@
         "passenger": "Passenger",
         "from": "From",
         "to": "To",
+        "noDropoff": "As directed",
         "status": "Trip status",
         "fare": "Paid fare",
         "details": "Details",
@@ -791,10 +792,22 @@
       "noMatchesDescription": "Try another month, status or search term, or reset the filters.",
       "errorTitle": "We couldn't load your trips",
       "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR account manager.",
+      "retry": "Try again",
+      "pagination": {
+        "label": "Trips pagination",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page} of {totalPages}"
+      },
       "simulationNote": "Simulated corporate data. No real bookings, payments or personal data are shown.",
       "detail": {
         "title": "Trip details",
         "close": "Close trip details",
+        "loading": "Loading trip details…",
+        "errorTitle": "We couldn't load this trip",
+        "errorDescription": "Try again in a moment or close this panel and reopen the trip.",
+        "notFoundTitle": "Trip unavailable",
+        "notFoundDescription": "This trip could not be found in your active organization.",
         "reference": "Trip reference",
         "receiptReference": "Receipt reference",
         "tripStatus": "Trip status",
@@ -840,6 +853,7 @@
         "fare": "Paid fare",
         "from": "From",
         "to": "To",
+        "noDropoff": "As directed",
         "bookedBy": "Booked by {name}"
       },
       "status": {
@@ -853,6 +867,7 @@
       "emptyDescription": "Your organization's trips will appear here after the first booking.",
       "errorTitle": "We couldn't load your trips",
       "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR account manager.",
+      "retry": "Try again",
       "simulationNote": "Simulated corporate data. No real bookings, payments or personal data are shown."
     },
     "expenses": {
