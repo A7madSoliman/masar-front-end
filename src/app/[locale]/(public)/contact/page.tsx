@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ContactPageView } from "@/features/marketing/contact/contact-page-view";
+import type { InquiryTopicApi } from "@/lib/api/inquiries";
 import { getLocaleAlternates } from "@/lib/i18n/metadata";
 import { routing } from "@/lib/i18n/routing";
 
@@ -39,8 +40,8 @@ export default async function ContactPage({
 
   setRequestLocale(locale);
 
-  const topic =
-    typeof resolvedSearch.topic === "string" ? resolvedSearch.topic : undefined;
+  const topic: InquiryTopicApi =
+    resolvedSearch.topic === "corporate" ? "corporate" : "general";
 
-  return <ContactPageView topic={topic} />;
+  return <ContactPageView locale={locale} topic={topic} />;
 }

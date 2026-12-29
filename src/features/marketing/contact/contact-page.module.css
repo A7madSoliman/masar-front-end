@@ -325,6 +325,150 @@
   outline-offset: 3px;
 }
 
+.submitButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* ── Inline Inquiry Confirmation Card ─────────────────────────────────────── */
+
+.confirmationCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 8px 8px;
+  text-align: center;
+}
+
+.confirmationBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #f9f1e2;
+  border: 1px solid rgb(195 151 84 / 0.45);
+  color: #81603c;
+}
+
+.confirmationCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 460px;
+}
+
+.confirmationTitle {
+  margin: 0;
+  scroll-margin-top: calc(var(--site-header-height) + 96px);
+  font-family: var(--masar-font-display);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #090909;
+}
+
+.confirmationTitle:focus-visible {
+  outline: 2px solid #81603c;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.confirmationDescription {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.6;
+  color: #606568;
+}
+
+.referenceBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: #f4f6fa;
+  border: 1px solid rgb(195 151 84 / 0.35);
+}
+
+.referenceLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #606568;
+}
+
+.referenceValue {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--masar-font-sans);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: #090909;
+}
+
+.confirmationActions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .confirmationActions {
+    flex-direction: row;
+  }
+}
+
+.confirmationPrimary,
+.confirmationSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0%;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: 24px;
+  font-family: var(--masar-font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.confirmationPrimary {
+  border: 0;
+  color: #000000;
+}
+
+.confirmationSecondary {
+  border: 1.5px solid #d1d5db;
+  background: #ffffff;
+  color: #090909;
+  transition:
+    background var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+.confirmationSecondary:hover {
+  background: #f4f6fa;
+  border-color: #81603c;
+}
+
+.confirmationPrimary:focus-visible,
+.confirmationSecondary:focus-visible {
+  outline: 2px solid #81603c;
+  outline-offset: 3px;
+}
+
 /* ── Portrait + Channels Column ───────────────────────────────────────────── */
 
 .visualColumn {
@@ -431,170 +575,6 @@
   color: #606568;
 }
 
-/* ── Accessible Native Modal Dialog ───────────────────────────────────────── */
-
-.dialog {
-  width: min(600px, calc(100vw - 32px));
-  max-width: none;
-  max-height: calc(100dvh - 32px);
-  margin: auto;
-  padding: 40px 24px 32px;
-  border: 0.5px solid #d9d9d9;
-  border-radius: 16px;
-  background: #ffffff;
-  color: #090909;
-  box-shadow: 0 2px 18px rgb(0 0 0 / 0.18);
-  overflow-y: auto;
-}
-
-.dialog[open] {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.dialog:modal {
-  overscroll-behavior: contain;
-}
-
-.dialog::backdrop {
-  background: rgb(0 0 0 / 0.52);
-  backdrop-filter: blur(2px);
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
-.dialogClose {
-  position: absolute;
-  top: 14px;
-  inset-inline-end: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid rgb(134 139 137 / 0.25);
-  border-radius: 50%;
-  background: #f4f6fa;
-  color: #191c1d;
-  font-size: 1.25rem;
-  line-height: 1;
-  cursor: pointer;
-  transition: background var(--duration-fast) var(--ease-standard);
-}
-
-.dialogClose:hover {
-  background: #e8ecf3;
-}
-
-.dialogClose:focus-visible {
-  outline: 2px solid #81603c;
-  outline-offset: 2px;
-}
-
-.dialogBody {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 28px;
-  width: 100%;
-  padding-top: 8px;
-  text-align: center;
-}
-
-/* Original 7-layer Figma support-agent illustration */
-.illustration {
-  position: relative;
-  width: min(280px, 100%);
-  aspect-ratio: 1;
-  flex-shrink: 0;
-  overflow: hidden;
-  transform: scaleX(-1);
-}
-
-.illLayer {
-  position: absolute;
-  display: block;
-}
-
-.illBg {
-  inset: 6.23% 6.26% 51.12% 8.15%;
-}
-
-.illPlant {
-  inset: 54.46% 79.65% 11.74% 3.33%;
-}
-
-.illChair {
-  inset: 61.82% 5.65% 11.63% 69.6%;
-}
-
-.illCharacter {
-  inset: 28.32% 8.06% 11.52% 39.66%;
-}
-
-.illBubble {
-  inset: 15.86% 42.92% 64.4% 36.75%;
-}
-
-.illTable {
-  inset: 88.38% 3.6% 11.52% 5.6%;
-}
-
-.illDevice {
-  inset: 38.54% 20.63% 11.43% 19.01%;
-}
-
-.illImg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.dialogCopy {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  max-width: 460px;
-}
-
-.dialogTitle {
-  margin: 0;
-  font-family: var(--masar-font-display);
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1.35;
-  color: #090909;
-}
-
-.dialogNotice {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.55;
-  color: #606568;
-}
-
-.dialogAction {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 48px;
-  border-radius: 24px;
-  color: #000000;
-  font-family: var(--masar-font-sans);
-  font-size: 1.125rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.dialogAction:focus-visible {
-  outline: 2px solid #81603c;
-  outline-offset: 3px;
-}
-
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 
 @media (min-width: 1024px) {
@@ -639,14 +619,6 @@
   .portraitStage {
     height: 360px;
   }
-
-  .illustration {
-    width: min(220px, 100%);
-  }
-
-  .dialog {
-    padding: 36px 20px 24px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -655,7 +627,7 @@
     animation: none;
   }
 
-  .dialogClose,
+  .confirmationSecondary,
   .input,
   .textarea {
     transition: none;
