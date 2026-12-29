@@ -158,8 +158,11 @@ describe("AccountProfile", () => {
       "Nour Hassan",
     );
     expect(inputData<HTMLInputElement>("[data-profile-phone]")).toHaveValue(
-      "+201001234567",
+      "1001234567",
     );
+    expect(
+      screen.getByRole("combobox", { name: copy.profileCard.countryCode }),
+    ).toHaveValue("+20");
     expect(
       inputData<HTMLInputElement>("[data-profile-phone]"),
     ).not.toHaveAttribute("required");

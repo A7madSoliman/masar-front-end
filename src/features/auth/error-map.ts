@@ -1,26 +1,66 @@
 import { ApiClientError } from "@/lib/api/client";
+import {
+  MAX_PASSWORD_UTF8_BYTES,
+  classifyServerValidationMessage,
+  isValidFullName,
+  isValidStrongPassword,
+  withinPasswordByteLimit,
+  type FullNameValidationError,
+  type LoginPasswordValidationError,
+  type StrongPasswordValidationError,
+} from "@/lib/validation/fields";
 import type { AuthLabels } from "./simulation";
 
-export const MAX_PASSWORD_UTF8_BYTES = 72;
-
-const utf8Encoder = new TextEncoder();
-
-export function withinPasswordByteLimit(value: string): boolean {
-  return utf8Encoder.encode(value).length <= MAX_PASSWORD_UTF8_BYTES;
-}
+export { MAX_PASSWORD_UTF8_BYTES, withinPasswordByteLimit };
 
 export function validFullName(value: string): boolean {
-  const trimmed = value.trim();
-  return trimmed.length >= 2 && trimmed.length <= 120;
+  return isValidFullName(value);
 }
 
 export function validStrongPassword(value: string): boolean {
-  return (
-    value.trim().length >= 8 &&
-    withinPasswordByteLimit(value) &&
-    /[A-Za-z]/.test(value) &&
-    /\d/.test(value)
-  );
+  return isValidStrongPassword(value);
+}
+
+export function formatFullNameError(
+  error: FullNameValidationError,
+  labels: AuthLabels,
+): string {
+  switch (error) {
+    case "required":
+      return labels.fullNameRequired;
+    case "tooShort":
+      return labels.fullNameTooShort;
+    case "tooLong":
+      return labels.fullNameTooLong;
+  }
+}
+
+export function formatLoginPasswordError(
+  error: LoginPasswordValidationError,
+  labels: AuthLabels,
+): string {
+  switch (error) {
+    case "required":
+      return labels.passwordRequired;
+    case "tooLong":
+      return labels.passwordTooLong;
+    case "tooShort":
+      return labels.badPassword;
+  }
+}
+
+export function formatStrongPasswordError(
+  error: StrongPasswordValidationError,
+  labels: AuthLabels,
+): string {
+  switch (error) {
+    case "required":
+      return labels.passwordRequired;
+    case "tooLong":
+      return labels.passwordTooLong;
+    case "weak":
+      return labels.weakPassword;
+  }
 }
 
 export function mapAuthError(error: unknown, labels: AuthLabels): string {
@@ -86,7 +126,7 @@ export function mapAuthFieldErrors<TField extends string>(
       continue;
     }
     const field = targetKey as TField;
-    mapped[field] = localizedValidationFallback(rawKey, labels);
+    mapped[field] = localizedValidationFallback(rawKey, messages, labels);
   }
 
   return mapped;
@@ -94,17 +134,23 @@ export function mapAuthFieldErrors<TField extends string>(
 
 function localizedValidationFallback(
   rawKey: string,
+  messages: readonly string[],
   labels: AuthLabels,
 ): string {
+  const kind = classifyServerValidationMessage(messages);
   switch (rawKey) {
     case "fullName":
-      return labels.badFullName;
+      if (kind === "required") return labels.fullNameRequired;
+      if (kind === "tooLong") return labels.fullNameTooLong;
+      return labels.fullNameTooShort;
     case "email":
       return labels.badEmail;
     case "phone":
-      return labels.badPhone;
+      return kind === "required" ? labels.phoneRequired : labels.badPhone;
     case "password":
     case "newPassword":
+      if (kind === "required") return labels.passwordRequired;
+      if (kind === "tooLong") return labels.passwordTooLong;
       return labels.weakPassword;
     case "code":
       return labels.invalidCode;

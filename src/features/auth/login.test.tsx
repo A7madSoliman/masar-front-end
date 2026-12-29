@@ -90,14 +90,19 @@ it("validates email and password inline and lets the user inspect the password",
   render(<Login labels={labels} />);
   fireEvent.click(button(labels.login.submit));
   expect(screen.getByText(labels.badEmail)).toBeVisible();
-  expect(screen.getByText(labels.badPassword)).toBeVisible();
+  expect(screen.getByText(labels.passwordRequired)).toBeVisible();
   expect(document.getElementById("email")).toHaveFocus();
 
   fill("email", "user@example.com");
+  fill("password", "short");
   fireEvent.click(button(labels.login.submit));
   expect(screen.queryByText(labels.badEmail)).toBeNull();
   expect(screen.getByText(labels.badPassword)).toBeVisible();
   expect(document.getElementById("password")).toHaveFocus();
+
+  fill("password", `${"ب".repeat(36)}a1`);
+  fireEvent.click(button(labels.login.submit));
+  expect(screen.getByText(labels.passwordTooLong)).toBeVisible();
 
   fireEvent.click(button(labels.show));
   expect(document.getElementById("password")).toHaveAttribute("type", "text");

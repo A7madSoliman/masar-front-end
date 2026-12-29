@@ -307,8 +307,12 @@ for (const locale of LOCALES) {
 
     const fullName = page.locator("[data-profile-full-name]");
     const phone = page.locator("[data-profile-phone]");
+    const phoneCountry = page.getByRole("combobox", {
+      name: copy.profileCard.countryCode,
+    });
     await expect(fullName).toHaveValue(E2E_DEFAULT_PROFILE.fullName);
-    await expect(phone).toHaveValue(E2E_DEFAULT_PROFILE.phone!);
+    await expect(phoneCountry).toHaveValue("+20");
+    await expect(phone).toHaveValue("100 123 4567");
     await expect(page.locator("[data-profile-email]")).toHaveAttribute(
       "readonly",
       "",

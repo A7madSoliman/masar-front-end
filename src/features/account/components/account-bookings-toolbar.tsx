@@ -70,10 +70,10 @@ export function BookingsFilterToolbar({
       aria-label={copy.filters.label}
       className="flex min-w-0 flex-1 flex-wrap items-end gap-3 xl:justify-end"
     >
-      <div className="w-full space-y-1 sm:w-auto">
+      <div className="w-full space-y-2 sm:w-auto">
         <label
           htmlFor={statusId}
-          className="block text-xs font-medium text-foreground-muted"
+          className="block text-xs leading-[1.5] font-medium text-foreground-muted"
         >
           {copy.filters.status}
         </label>
@@ -108,10 +108,10 @@ export function BookingsFilterToolbar({
         </div>
       </div>
 
-      <div className="w-full space-y-1 sm:w-auto">
+      <div className="w-full space-y-2 sm:w-auto">
         <label
           htmlFor={sortId}
-          className="block text-xs font-medium text-foreground-muted"
+          className="block text-xs leading-[1.5] font-medium text-foreground-muted"
         >
           {copy.filters.sort}
         </label>
@@ -144,10 +144,10 @@ export function BookingsFilterToolbar({
         </div>
       </div>
 
-      <div className="w-full space-y-1 sm:min-w-[14rem] sm:flex-1 xl:w-[19rem] xl:flex-none">
+      <div className="w-full space-y-2 sm:min-w-[14rem] sm:flex-1 xl:w-[19rem] xl:flex-none">
         <label
           htmlFor={searchId}
-          className="block text-xs font-medium text-foreground-muted"
+          className="block text-xs leading-[1.5] font-medium text-foreground-muted"
         >
           {copy.filters.search}
         </label>

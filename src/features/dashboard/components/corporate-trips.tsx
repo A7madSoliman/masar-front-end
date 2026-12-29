@@ -192,10 +192,10 @@ export function CorporateTrips({
               aria-label={labels.filters.label}
               className="flex min-w-0 flex-1 flex-wrap items-end gap-3 xl:justify-end"
             >
-              <div className="w-full space-y-1 sm:w-auto">
+              <div className="w-full space-y-2 sm:w-auto">
                 <label
                   htmlFor={monthId}
-                  className="block text-xs font-medium text-foreground-muted"
+                  className="block text-xs leading-[1.5] font-medium text-foreground-muted"
                 >
                   {labels.filters.month}
                 </label>
@@ -231,10 +231,10 @@ export function CorporateTrips({
                 </div>
               </div>
 
-              <div className="w-full space-y-1 sm:w-auto">
+              <div className="w-full space-y-2 sm:w-auto">
                 <label
                   htmlFor={statusId}
-                  className="block text-xs font-medium text-foreground-muted"
+                  className="block text-xs leading-[1.5] font-medium text-foreground-muted"
                 >
                   {labels.filters.status}
                 </label>
@@ -271,10 +271,10 @@ export function CorporateTrips({
                 </div>
               </div>
 
-              <div className="w-full space-y-1 sm:min-w-[13rem] sm:flex-1 xl:w-[15.5rem] xl:flex-none">
+              <div className="w-full space-y-2 sm:min-w-[13rem] sm:flex-1 xl:w-[15.5rem] xl:flex-none">
                 <label
                   htmlFor={searchId}
-                  className="block text-xs font-medium text-foreground-muted"
+                  className="block text-xs leading-[1.5] font-medium text-foreground-muted"
                 >
                   {labels.filters.search}
                 </label>

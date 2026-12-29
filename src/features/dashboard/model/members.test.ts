@@ -265,6 +265,24 @@ describe("member invitation lifecycle", () => {
     expect(omitted.members[1]!.id).toBe("usr_nukhba_invite_01");
   });
 
+  it("validates optional full name bounds (3-80) when provided", () => {
+    expect(
+      inviteMember(MEMBERS, {
+        fullName: "Ab",
+        email: "short.name@nukhba.example",
+        role: "employee",
+      }),
+    ).toEqual({ ok: false, error: "fullNameTooShort" });
+
+    expect(
+      inviteMember(MEMBERS, {
+        fullName: "A".repeat(81),
+        email: "long.name@nukhba.example",
+        role: "employee",
+      }),
+    ).toEqual({ ok: false, error: "fullNameTooLong" });
+  });
+
   it("rejects invalid email syntax before creating a member", () => {
     for (const email of [
       "",

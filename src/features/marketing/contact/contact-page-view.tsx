@@ -130,8 +130,14 @@ export async function ContactPageView({ topic }: { topic?: string }) {
                     popupClose: t("popupClose"),
                     validation: {
                       nameRequired: t("validation.nameRequired"),
+                      nameTooShort: t("validation.nameTooShort"),
+                      nameTooLong: t("validation.nameTooLong"),
                       emailInvalid: t("validation.emailInvalid"),
                       phoneRequired: t("validation.phoneRequired"),
+                      phoneInvalid: t("validation.phoneInvalid"),
+                      phoneInvalidForCountry: t(
+                        "validation.phoneInvalidForCountry",
+                      ),
                       messageRequired: t("validation.messageRequired"),
                     },
                   }}

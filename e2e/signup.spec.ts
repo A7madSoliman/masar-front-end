@@ -7,12 +7,13 @@ import { installAuthApiMock } from "./helpers/auth-mock";
 const fullName = "Nadia Mansour";
 const email = "private-signup@example.com";
 const phone = "1009876543";
+const francePhone = "612345678";
 const password = "SignupDemo123";
 
-async function fillForm(page: Page, address = email) {
+async function fillForm(page: Page, address = email, phoneValue = phone) {
   await page.locator("#fullName").fill(fullName);
   await page.locator("#email").fill(address);
-  await page.locator("#phone").fill(phone);
+  await page.locator("#phone").fill(phoneValue);
   await page.locator("#password").fill(password);
   await page.locator("#confirmPassword").fill(password);
 }
@@ -38,13 +39,16 @@ for (const [locale, labels] of Object.entries({ en: en.auth, ar: ar.auth })) {
     const heading = main.getByRole("heading", { level: 1 });
     await expect(heading).toContainText(labels.welcome);
     await expect(heading).toContainText(labels.welcomeLead);
+    await expect(heading).not.toContainText(
+      locale === "ar" ? "تسجيل الدخول" : "Sign in",
+    );
 
     const country = main.getByRole("combobox", { name: labels.country });
     await expect(country).toHaveValue("+20");
     await country.selectOption("+33");
     await checkWidth(page);
 
-    await fillForm(page);
+    await fillForm(page, email, francePhone);
     await main
       .getByRole("button", { name: labels.create, exact: true })
       .click();
@@ -70,11 +74,44 @@ for (const [locale, labels] of Object.entries({ en: en.auth, ar: ar.auth })) {
     const stored = await page.evaluate(() =>
       JSON.stringify([localStorage, sessionStorage]),
     );
-    for (const value of [fullName, email, phone, password, "123456"]) {
+    for (const value of [fullName, email, francePhone, password, "123456"]) {
       expect(stored).not.toContain(value);
     }
   });
 }
+
+test("Arabic signup labels keep >= 8px clearance above active error borders and focus rings", async ({
+  page,
+}) => {
+  await installAuthApiMock(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ar/signup");
+  await page.evaluate(() => document.fonts.ready);
+
+  await page.getByRole("button", { name: ar.auth.create, exact: true }).click();
+
+  const fullNameInput = page.locator("#fullName");
+  await expect(fullNameInput).toHaveAttribute("aria-invalid", "true");
+  await expect(fullNameInput).toBeFocused();
+
+  for (const fieldId of [
+    "fullName",
+    "email",
+    "phone",
+    "password",
+    "confirmPassword",
+  ]) {
+    const gap = await page.evaluate((id) => {
+      const label = document.querySelector(`label[for="${id}"]`);
+      const input = document.getElementById(id);
+      if (!label || !input) return -1;
+      const labelRect = label.getBoundingClientRect();
+      const inputRect = input.getBoundingClientRect();
+      return Math.round(inputRect.top - labelRect.bottom);
+    }, fieldId);
+    expect(gap, `Clearance for #${fieldId}`).toBeGreaterThanOrEqual(8);
+  }
+});
 
 test("signup card fits above the fold at 1440x900 across all locales", async ({
   page,

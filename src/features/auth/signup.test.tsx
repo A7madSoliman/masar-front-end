@@ -106,18 +106,32 @@ it("renders full name, email, phone, password and confirm fields cleanly", () =>
   );
 });
 
-it("validates full name, strong password and mismatched confirmation client-side", () => {
+it("validates full name (3-80), country-aware phone, strong password, and over-limit password client-side", () => {
   render(<Signup labels={labels} />);
-  fill("fullName", "A");
+  fill("fullName", "Ab");
   fill("email", "user@example.com");
-  fill("phone", "1001234567");
+  fill("phone", "123456");
   fill("password", "onlyletters");
   fill("confirmPassword", "different");
   fireEvent.click(button(labels.create));
 
-  expect(screen.getByText(labels.badFullName)).toBeVisible();
+  expect(screen.getByText(labels.fullNameTooShort)).toBeVisible();
+  expect(
+    screen.getByText(labels.phoneInvalidForCountry.replace("{digits}", "10")),
+  ).toBeVisible();
   expect(screen.getByText(labels.weakPassword)).toBeVisible();
   expect(screen.getByText(labels.mismatch)).toBeVisible();
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  // Over 80 chars name + over 72 UTF-8 bytes password show plain contextual messages
+  fill("fullName", "A".repeat(81));
+  fill("phone", "01001234567");
+  fill("password", `${"ب".repeat(36)}a1`);
+  fill("confirmPassword", `${"ب".repeat(36)}a1`);
+  fireEvent.click(button(labels.create));
+
+  expect(screen.getByText(labels.fullNameTooLong)).toBeVisible();
+  expect(screen.getByText(labels.passwordTooLong)).toBeVisible();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

@@ -578,7 +578,7 @@ test.describe("MASAR Marketing Website", () => {
     );
 
     await page.getByLabel(/Full name/).fill("Omar Hassan");
-    await page.getByLabel(/Work email/).fill("omar@example.com");
+    await page.getByLabel(/Email address/).fill("omar@example.com");
     await page.getByLabel(/Phone number/).fill("+201001234567");
     await page
       .getByLabel(/Message/)

@@ -104,9 +104,12 @@ export function AccountSecurityCard({
   const currentError = fieldErrors.currentPassword;
   const newError = fieldErrors.newPassword;
   const confirmError = fieldErrors.confirmPassword;
+  const visibleNewPasswordHint = newError
+    ? undefined
+    : passwordCopy.newPasswordHint;
   const currentA11y = getFieldA11yProps(currentId, { error: currentError });
   const newA11y = getFieldA11yProps(newId, {
-    hint: passwordCopy.newPasswordHint,
+    hint: visibleNewPasswordHint,
     error: newError,
   });
   const confirmA11y = getFieldA11yProps(confirmId, { error: confirmError });
@@ -406,7 +409,7 @@ export function AccountSecurityCard({
               <FormField
                 id={newId}
                 label={passwordCopy.newPassword}
-                hint={passwordCopy.newPasswordHint}
+                hint={visibleNewPasswordHint}
                 error={newError}
                 required
                 surface="light"

@@ -27,9 +27,14 @@ const LABELS: ContactFormLabels = {
   requiresJavaScript: "Enable JavaScript to preview.",
   popupClose: "Close dialog",
   validation: {
-    nameRequired: "Please enter your name.",
+    nameRequired: "Please enter your full name.",
+    nameTooShort: "Full name must be at least 3 characters.",
+    nameTooLong: "Full name must be at most 80 characters.",
     emailInvalid: "Please enter a valid email.",
-    phoneRequired: "Please enter a valid phone number.",
+    phoneRequired: "Please enter your phone number.",
+    phoneInvalid: "Enter a valid phone number between 8 and 15 digits.",
+    phoneInvalidForCountry:
+      "Enter a valid {digits}-digit phone number for the selected country code.",
     messageRequired: "Please enter at least 10 characters.",
   },
 };
@@ -43,9 +48,10 @@ function renderForm() {
 }
 
 describe("ContactInquiryForm", () => {
-  it("marks invalid fields, renders error alerts, and focuses the first invalid field", () => {
+  it("marks invalid fields, renders error alerts with icons, hides phone hint while error is active, and focuses the first invalid field", () => {
     renderForm();
 
+    expect(screen.getByText(LABELS.phoneHint)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Send inquiry" }));
 
     const nameInput = screen.getByLabelText(/Full name/);
@@ -59,24 +65,55 @@ describe("ContactInquiryForm", () => {
     expect(messageInput).toHaveAttribute("aria-invalid", "true");
     expect(document.activeElement).toBe(nameInput);
 
+    // Phone hint hides while phone error is active
+    expect(screen.queryByText(LABELS.phoneHint)).not.toBeInTheDocument();
+
     const alerts = screen.getAllByRole("alert");
     expect(alerts).toHaveLength(4);
+    for (const alert of alerts) {
+      expect(alert.querySelector("svg")).not.toBeNull();
+    }
     expect(document.querySelector("dialog")).not.toHaveAttribute("open");
   });
 
-  it.each(["abcde", "----.", "12 34"])(
-    "rejects invalid phone input %s",
+  it.each(["abcde", "----.", "12 34", "12345", "123456"])(
+    "rejects invalid Egypt phone input %s",
     (value) => {
       renderForm();
       const phone = screen.getByLabelText(/Phone number/);
       fireEvent.change(phone, { target: { value } });
       fireEvent.click(screen.getByRole("button", { name: "Send inquiry" }));
       expect(phone).toHaveAttribute("aria-invalid", "true");
-      expect(phone).toHaveAccessibleDescription(
-        LABELS.phoneHint + " " + LABELS.validation.phoneRequired,
-      );
+      expect(screen.queryByText(LABELS.phoneHint)).not.toBeInTheDocument();
+      const expected = /^\d[\d\s]*$/.test(value)
+        ? LABELS.validation.phoneInvalidForCountry.replace("{digits}", "10")
+        : LABELS.validation.phoneInvalid;
+      expect(phone).toHaveAccessibleDescription(expected);
     },
   );
+
+  it("validates 3-80 full name bounds and accepts leading-0 Egypt numbers", () => {
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText(/Full name/), {
+      target: { value: "Ab" },
+    });
+    fireEvent.change(screen.getByLabelText(/Email address/), {
+      target: { value: "salma@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/Phone number/), {
+      target: { value: "01001234567" },
+    });
+    fireEvent.change(screen.getByLabelText(/Message/), {
+      target: { value: "Corporate transfer inquiry from Cairo Airport." },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Send inquiry" }));
+    expect(screen.getByText(LABELS.validation.nameTooShort)).toBeVisible();
+    expect(screen.getByLabelText(/Phone number/)).not.toHaveAttribute(
+      "aria-invalid",
+    );
+  });
 
   it("opens and closes the honest pre-launch preview dialog when all inputs are valid", () => {
     renderForm();

@@ -8,7 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import type { AppMessages } from "@/lib/i18n/messages";
+import {
+  formatPhoneError,
+  splitInternationalPhone,
+  validatePhoneNumber,
+} from "@/lib/validation/phone";
 import {
   isUnauthorizedApiError,
   mapProfileApiError,
@@ -67,8 +73,10 @@ export function ProfileInformationCard({
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
 
+  const initialPhone = splitInternationalPhone(profile.phone ?? "");
   const [fullName, setFullName] = useState(profile.fullName);
-  const [phone, setPhone] = useState(profile.phone ?? "");
+  const [countryCode, setCountryCode] = useState(initialPhone.countryCode);
+  const [phone, setPhone] = useState(initialPhone.localNumber);
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<ProfileField, string>>
   >({});
@@ -86,9 +94,10 @@ export function ProfileInformationCard({
 
   const fullNameError = fieldErrors.fullName;
   const phoneError = fieldErrors.phone;
+  const visiblePhoneHint = phoneError ? undefined : copy.phoneOptionalHint;
   const fullNameA11y = getFieldA11yProps(nameId, { error: fullNameError });
   const phoneA11y = getFieldA11yProps(phoneId, {
-    hint: copy.phoneOptionalHint,
+    hint: visiblePhoneHint,
     error: phoneError,
   });
 
@@ -102,17 +111,39 @@ export function ProfileInformationCard({
     event.preventDefault();
     if (saving) return;
 
-    const validationErrors = validateProfileUpdate({ fullName, phone });
+    const validationErrors = validateProfileUpdate({
+      fullName,
+      phone,
+      countryCode,
+    });
     const firstInvalid = PROFILE_FIELD_ORDER.find(
       (field) => validationErrors[field],
     );
 
     if (firstInvalid) {
+      let nextPhoneError = profileErrorText(
+        validationErrors.phone,
+        copy.errors,
+      );
+      if (validationErrors.phone && phone.trim()) {
+        const phoneResult = validatePhoneNumber(phone, {
+          countryCode,
+          required: false,
+        });
+        if (!phoneResult.ok) {
+          nextPhoneError = formatPhoneError(phoneResult, {
+            required: copy.errors.phoneInvalid,
+            invalid: copy.errors.phoneInvalid,
+            invalidForCountry: copy.errors.phoneInvalidForCountry,
+            tooLong: copy.errors.phoneTooLong,
+          });
+        }
+      }
       setSaved(false);
       setFormError(null);
       setFieldErrors({
         fullName: profileErrorText(validationErrors.fullName, copy.errors),
-        phone: profileErrorText(validationErrors.phone, copy.errors),
+        phone: nextPhoneError,
       });
       if (firstInvalid === "fullName") {
         nameRef.current?.focus();
@@ -128,12 +159,14 @@ export function ProfileInformationCard({
     setSaving(true);
 
     try {
-      const updated = await saveProfile({ fullName, phone });
+      const updated = await saveProfile({ fullName, phone, countryCode });
       if (!isMountedRef.current) {
         return;
       }
+      const nextPhone = splitInternationalPhone(updated.phone ?? "");
       setFullName(updated.fullName);
-      setPhone(updated.phone ?? "");
+      setCountryCode(nextPhone.countryCode);
+      setPhone(nextPhone.localNumber);
       setSaved(true);
     } catch (error) {
       if (!isMountedRef.current || isUnauthorizedApiError(error)) {
@@ -224,21 +257,24 @@ export function ProfileInformationCard({
           <FormField
             id={phoneId}
             label={copy.phone}
-            hint={copy.phoneOptionalHint}
+            hint={visiblePhoneHint}
             error={phoneError}
             surface="light"
           >
-            <Input
+            <PhoneInput
               ref={phoneRef}
               {...phoneA11y}
               data-profile-phone
-              type="tel"
               maxLength={MAX_PROFILE_PHONE_LENGTH}
-              dir="ltr"
-              autoComplete="tel"
-              inputMode="tel"
+              autoComplete="tel-national"
               enterKeyHint="done"
               disabled={saving}
+              countryCode={countryCode}
+              onCountryCodeChange={(nextCode) => {
+                setCountryCode(nextCode);
+                clearFieldError("phone");
+              }}
+              countryLabel={copy.countryCode}
               value={phone}
               error={Boolean(phoneError)}
               onChange={(event) => {
@@ -247,7 +283,7 @@ export function ProfileInformationCard({
               }}
               surface="light"
               shape="pill"
-              className="h-12 min-h-12 px-4 py-2 text-base"
+              className="h-12 min-h-12 py-2 text-base"
             />
           </FormField>
 

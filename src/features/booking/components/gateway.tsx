@@ -13,15 +13,20 @@ import {
   GoogleAuthButton,
   PasswordInput,
   OtpVerificationPanel,
+  formatFullNameError,
+  formatLoginPasswordError,
+  formatStrongPasswordError,
   mapAuthError,
   useOptionalAuthSession,
   validEmail,
-  validFullName,
-  validPassword,
-  validStrongPassword,
   type AuthLabels,
   type Customer,
 } from "@/features/auth";
+import {
+  validateFullName,
+  validateLoginPassword,
+  validateStrongPassword,
+} from "@/lib/validation/fields";
 import type { Access } from "../model/identity";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
@@ -41,9 +46,11 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<
-    "badFullName" | "badEmail" | "badPassword" | "failed"
+    | { field: "fullName"; message: string }
+    | { field: "email"; message: string }
+    | { field: "password"; message: string }
+    | { field: "form"; message: string }
   >();
-  const [apiErrorMessage, setApiErrorMessage] = useState<string | null>(null);
   const [pendingCustomer, setPendingCustomer] = useState<Customer>();
   const [busy, setBusy] = useState(false);
   const password = useRef<HTMLInputElement>(null);
@@ -54,7 +61,7 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
   // Move focus in the layout phase so it lands in the same commit that
   // re-enables the fieldset and renders the error/returned form.
   useLayoutEffect(() => {
-    if (error === "failed" || returning.current) username.current?.focus();
+    if (error?.field === "form" || returning.current) username.current?.focus();
     returning.current = false;
   }, [error, pendingCustomer]);
 
@@ -69,10 +76,11 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
   async function authenticate(operation: Operation) {
     if (busy) return;
     setError(undefined);
-    setApiErrorMessage(null);
     if (operation === "google") {
-      setError("failed");
-      setApiErrorMessage(authLabels.errors.googleNotConfigured);
+      setError({
+        field: "form",
+        message: authLabels.errors.googleNotConfigured,
+      });
       return;
     }
     setBusy(true);
@@ -107,20 +115,18 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
     } catch (err) {
       if (!active.current) return;
       setBusy(false);
-      setError("failed");
-      setApiErrorMessage(mapAuthError(err, authLabels));
+      setError({ field: "form", message: mapAuthError(err, authLabels) });
     }
   }
 
-  const fullNameError =
-    error === "badFullName" ? authLabels.badFullName : undefined;
-  const emailError = error === "badEmail" ? l.badEmail : undefined;
-  const passError =
-    error === "badPassword"
-      ? register
-        ? authLabels.weakPassword
-        : l.badPassword
-      : undefined;
+  const fullNameError = error?.field === "fullName" ? error.message : undefined;
+  const emailError = error?.field === "email" ? error.message : undefined;
+  const passError = error?.field === "password" ? error.message : undefined;
+  const passwordHint = passError
+    ? undefined
+    : register
+      ? authLabels.weakPassword
+      : l.badPassword;
 
   return (
     <div className="space-y-5">
@@ -158,28 +164,45 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
             onSubmit={(e) => {
               e.preventDefault();
               if (busy) return;
-              if (register && !validFullName(fullName)) {
-                setError("badFullName");
-                setApiErrorMessage(null);
-                fullNameInput.current?.focus();
-                return;
+              if (register) {
+                const nameIssue = validateFullName(fullName, {
+                  required: true,
+                });
+                if (nameIssue) {
+                  setError({
+                    field: "fullName",
+                    message: formatFullNameError(nameIssue, authLabels),
+                  });
+                  fullNameInput.current?.focus();
+                  return;
+                }
               }
               if (!validEmail(email)) {
-                setError("badEmail");
-                setApiErrorMessage(null);
+                setError({ field: "email", message: l.badEmail });
                 username.current?.focus();
                 return;
               }
               const rawPassword = password.current?.value ?? "";
-              if (
-                register
-                  ? !validStrongPassword(rawPassword)
-                  : !validPassword(rawPassword)
-              ) {
-                setError("badPassword");
-                setApiErrorMessage(null);
-                password.current?.focus();
-                return;
+              if (register) {
+                const strongIssue = validateStrongPassword(rawPassword);
+                if (strongIssue) {
+                  setError({
+                    field: "password",
+                    message: formatStrongPasswordError(strongIssue, authLabels),
+                  });
+                  password.current?.focus();
+                  return;
+                }
+              } else {
+                const loginIssue = validateLoginPassword(rawPassword);
+                if (loginIssue) {
+                  setError({
+                    field: "password",
+                    message: formatLoginPasswordError(loginIssue, authLabels),
+                  });
+                  password.current?.focus();
+                  return;
+                }
               }
               void authenticate(register ? "register" : "login");
             }}
@@ -214,7 +237,6 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
                     onChange={(e) => {
                       setFullName(e.target.value);
                       setError(undefined);
-                      setApiErrorMessage(null);
                     }}
                   />
                 </FormField>
@@ -232,12 +254,14 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
                   type="email"
                   dir="ltr"
                   autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   required
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
                     setError(undefined);
-                    setApiErrorMessage(null);
                   }}
                 />
               </FormField>
@@ -246,7 +270,7 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
                 required
                 label={l.password}
                 error={passError}
-                hint={register ? authLabels.weakPassword : l.badPassword}
+                hint={passwordHint}
               >
                 <PasswordInput
                   labels={authLabels}
@@ -255,21 +279,20 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
                   ref={password}
                   {...getFieldA11yProps("password", {
                     error: passError,
-                    hint: register ? authLabels.weakPassword : l.badPassword,
+                    hint: passwordHint,
                   })}
                   required
                   minLength={8}
                   autoComplete={register ? "new-password" : "current-password"}
                   onChange={() => {
                     setError(undefined);
-                    setApiErrorMessage(null);
                   }}
                 />
               </FormField>
 
-              {error === "failed" && (
+              {error?.field === "form" && (
                 <p role="alert" className="text-sm text-danger-dark-fg">
-                  {apiErrorMessage ?? l.failed}
+                  {error.message || l.failed}
                 </p>
               )}
               <Button type="submit" className="w-full">
@@ -283,7 +306,6 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
                 onClick={() => {
                   setRegister(!register);
                   setError(undefined);
-                  setApiErrorMessage(null);
                   username.current?.focus();
                 }}
               >

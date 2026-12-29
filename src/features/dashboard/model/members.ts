@@ -1,3 +1,4 @@
+import { validateFullName } from "@/lib/validation/fields";
 import { MEMBERS, ORGANIZATION, TRIPS } from "./fixtures";
 import type {
   CorporateMember,
@@ -132,6 +133,8 @@ export function isLastActiveAdmin(
 }
 
 export type MemberMutationError =
+  | "fullNameTooShort"
+  | "fullNameTooLong"
   | "invalidEmail"
   | "invalidRole"
   | "duplicateActive"
@@ -226,6 +229,15 @@ export function inviteMember(
   members: readonly CorporateMember[],
   input: InviteMemberInput,
 ): MemberMutationResult {
+  const fullName = input.fullName?.trim() ?? "";
+  const fullNameIssue = validateFullName(fullName, { required: false });
+  if (fullNameIssue === "tooShort") {
+    return { ok: false, error: "fullNameTooShort" };
+  }
+  if (fullNameIssue === "tooLong") {
+    return { ok: false, error: "fullNameTooLong" };
+  }
+
   const email = normalizeMemberEmail(input.email);
 
   if (!EMAIL_PATTERN.test(email)) {
@@ -243,7 +255,6 @@ export function inviteMember(
     return { ok: false, error: duplicateError(duplicate.status) };
   }
 
-  const fullName = input.fullName?.trim() ?? "";
   const newMember: CorporateMember = {
     id: nextInviteMemberId(members),
     organizationId: ORGANIZATION.id,

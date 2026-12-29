@@ -251,7 +251,7 @@ export function OtpVerificationPanel({
             <h2
               id="otp-title"
               className={cn(
-                "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-[22px] leading-[30px] font-bold sm:text-[26px] sm:leading-[34px]",
+                "text-[22px] leading-[30px] font-bold sm:text-[26px] sm:leading-[34px]",
                 dark ? "text-foreground-strong" : "text-[#08040b]",
               )}
             >
@@ -259,7 +259,7 @@ export function OtpVerificationPanel({
             </h2>
             <p
               className={cn(
-                "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] max-w-[440px] text-sm leading-5 sm:text-[15px] sm:leading-[22px]",
+                "max-w-[440px] text-sm leading-5 sm:text-[15px] sm:leading-[22px]",
                 dark ? "text-foreground-muted" : "text-[#5a5a5abf]",
               )}
             >
@@ -330,7 +330,7 @@ export function OtpVerificationPanel({
                   id="otp-error"
                   role="alert"
                   className={cn(
-                    "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5",
+                    "text-sm leading-5 font-medium",
                     dark ? "text-danger-dark-fg" : "text-danger-fg",
                   )}
                 >
@@ -339,7 +339,7 @@ export function OtpVerificationPanel({
               ) : feedback?.kind === "resent" ? (
                 <p
                   className={cn(
-                    "[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5",
+                    "text-sm leading-5",
                     dark ? "text-foreground-muted" : "text-[#868b89]",
                   )}
                 >

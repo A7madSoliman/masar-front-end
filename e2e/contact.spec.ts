@@ -73,6 +73,12 @@ test.describe("Contact page and preview popup", () => {
       const nameInput = main.getByLabel(contact.fields.nameLabel);
       await expect(nameInput).toHaveAttribute("aria-invalid", "true");
       await expect(nameInput).toBeFocused();
+      await expect(page.locator("#contact-phone-hint")).toHaveCount(0);
+      await expect(page.locator("#contact-phone-error")).toBeVisible();
+      await expect(page.locator("#contact-message")).toHaveCSS(
+        "resize",
+        "none",
+      );
       await expect(page.locator("dialog")).not.toHaveAttribute("open", "");
 
       // Valid submission opens native modal dialog
@@ -83,7 +89,7 @@ test.describe("Contact page and preview popup", () => {
         .selectOption("+33");
       await main
         .getByLabel(contact.fields.phoneLabel)
-        .fill(locale === "ar" ? "١٠٠ ١٢٣ ٤٥٦٧" : "1001234567");
+        .fill(locale === "ar" ? "٦١٢ ٣٤٥ ٦٧٨" : "612345678");
       await main
         .getByLabel(contact.fields.messageLabel)
         .fill("Executive transfer inquiry for airport arrival and meetings.");
@@ -163,7 +169,7 @@ test.describe("Contact page and preview popup", () => {
     await page
       .getByLabel(ar.contact.fields.emailLabel)
       .fill("ahmad@masar.test");
-    await page.getByLabel(ar.contact.fields.phoneLabel).fill("1001234567");
+    await page.getByLabel(ar.contact.fields.phoneLabel).fill("٠١٠٠ ١٢٣ ٤٥٦٧");
     await page
       .getByLabel(ar.contact.fields.messageLabel)
       .fill("استفسار عن خدمة توصيل تنفيذية من المطار.");

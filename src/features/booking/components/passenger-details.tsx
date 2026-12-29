@@ -4,7 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import type { AppMessages } from "@/lib/i18n/messages";
+import {
+  combinePhoneValue,
+  formatPhoneError,
+  splitInternationalPhone,
+  validatePhoneNumber,
+} from "@/lib/validation/phone";
 import { cn } from "@/lib/utils";
 import { issues, type Access, type Details } from "../model/identity";
 
@@ -28,16 +35,92 @@ export function PassengerDetails({
   next: () => void;
 }) {
   const [checked, setChecked] = useState(false);
+  const [contactCountry, setContactCountry] = useState(
+    () => splitInternationalPhone(d.phone).countryCode,
+  );
+  const [passengerCountry, setPassengerCountry] = useState(
+    () => splitInternationalPhone(d.passengerPhone).countryCode,
+  );
   const errors = issues(d);
   function change(patch: Partial<Details>) {
     setChecked(false);
     update({ ...d, ...patch });
   }
+
+  function renderPhoneField(
+    key: "phone" | "passengerPhone",
+    autoComplete: string,
+  ) {
+    const fallbackCode = key === "phone" ? contactCountry : passengerCountry;
+    const setFallbackCode =
+      key === "phone" ? setContactCountry : setPassengerCountry;
+    const rawValue = d[key];
+    const parsed = splitInternationalPhone(rawValue, fallbackCode);
+    const activeCode = rawValue.trim().startsWith("+")
+      ? parsed.countryCode
+      : fallbackCode;
+    const localValue = rawValue.trim().startsWith("+")
+      ? parsed.localNumber
+      : rawValue;
+
+    const phoneResult = validatePhoneNumber(localValue, {
+      countryCode: activeCode,
+      required: true,
+    });
+    const error =
+      checked && !phoneResult.ok
+        ? formatPhoneError(phoneResult, {
+            required: l.phoneRequired,
+            invalid: l.badPhone,
+            invalidForCountry: l.phoneInvalidForCountry,
+          })
+        : undefined;
+
+    return (
+      <FormField
+        id={key}
+        label={l[key]}
+        required
+        error={error}
+        className="min-w-0"
+      >
+        <PhoneInput
+          {...getFieldA11yProps(key, { error })}
+          required
+          autoComplete={autoComplete}
+          error={Boolean(error)}
+          surface="dark"
+          shape="rounded"
+          countryCode={activeCode}
+          onCountryCodeChange={(nextCode) => {
+            setFallbackCode(nextCode);
+            if (localValue.trim()) {
+              change({ [key]: combinePhoneValue(nextCode, localValue) });
+            }
+          }}
+          countryLabel={l.countryCode}
+          value={localValue}
+          onChange={(e) => {
+            const combined = combinePhoneValue(activeCode, e.target.value);
+            if (combined.startsWith("+")) {
+              const split = splitInternationalPhone(combined, activeCode);
+              setFallbackCode(split.countryCode);
+            }
+            change({ [key]: combined });
+          }}
+        />
+      </FormField>
+    );
+  }
+
   function field(
     key: keyof typeof errors,
     type = "text",
     autoComplete = "off",
   ) {
+    if (key === "phone" || key === "passengerPhone") {
+      return renderPhoneField(key, autoComplete);
+    }
     const issue = errors[key];
     const error = checked && issue ? l[issue] : undefined;
     const required = key !== "flight";
@@ -55,6 +138,9 @@ export function PassengerDetails({
           type={type}
           dir={type === "text" ? "auto" : "ltr"}
           autoComplete={autoComplete}
+          autoCapitalize={type === "email" ? "none" : undefined}
+          autoCorrect={type === "email" ? "off" : undefined}
+          spellCheck={type === "email" ? false : undefined}
           error={!!error}
           surface="dark"
           value={d[key]}
@@ -77,6 +163,30 @@ export function PassengerDetails({
             .querySelector<HTMLInputElement>("#" + invalid[0])
             ?.focus();
           return;
+        }
+        const normalizedContact = validatePhoneNumber(d.phone, {
+          countryCode: contactCountry,
+          required: true,
+        });
+        const normalizedPassenger = d.other
+          ? validatePhoneNumber(d.passengerPhone, {
+              countryCode: passengerCountry,
+              required: true,
+            })
+          : null;
+        if (
+          normalizedContact.ok &&
+          (normalizedContact.e164 !== d.phone ||
+            (normalizedPassenger?.ok &&
+              normalizedPassenger.e164 !== d.passengerPhone))
+        ) {
+          update({
+            ...d,
+            phone: normalizedContact.e164,
+            ...(normalizedPassenger?.ok
+              ? { passengerPhone: normalizedPassenger.e164 }
+              : {}),
+          });
         }
         next();
       }}
@@ -137,7 +247,7 @@ export function PassengerDetails({
         </legend>
         <div className="grid gap-4 sm:grid-cols-2">
           {field("name", "text", "section-contact name")}
-          {field("phone", "tel", "section-contact tel")}
+          {field("phone", "tel", "section-contact tel-national")}
           <div className="sm:col-span-2">
             {field("email", "email", "section-contact email")}
           </div>
@@ -151,7 +261,7 @@ export function PassengerDetails({
           </legend>
           <div className="grid gap-4 sm:grid-cols-2">
             {field("passengerName", "text", "section-passenger name")}
-            {field("passengerPhone", "tel", "section-passenger tel")}
+            {field("passengerPhone", "tel", "section-passenger tel-national")}
           </div>
         </fieldset>
       )}

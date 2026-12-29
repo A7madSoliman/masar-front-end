@@ -19,9 +19,9 @@ it("validates email and formatted phone numbers at the digit limits", () => {
   expect(validEmail("user@example.com")).toBe(true);
   for (const value of ["", "a@b", "ab.com", "a b@example.com"])
     expect(validEmail(value)).toBe(false);
-  for (const value of ["123456", "+20 (100) 123-4567", "123456789012345"])
+  for (const value of ["12345678", "+20 (100) 123-4567", "123456789012345"])
     expect(validPhone(value)).toBe(true);
-  for (const value of ["", "12345", "1234567890123456", "123456x"])
+  for (const value of ["", "12345", "1234567", "1234567890123456", "12345678x"])
     expect(validPhone(value)).toBe(false);
 });
 

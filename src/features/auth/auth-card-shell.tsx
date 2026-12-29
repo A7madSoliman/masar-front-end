@@ -12,9 +12,9 @@ const statusHeading =
   "text-[22px] leading-[30px] font-semibold text-black sm:text-[26px] sm:leading-[34px] sm:font-bold";
 
 const authLabelLayout =
-  "[&>label]:inline-flex [&>label]:items-center [&>label]:text-sm [&>label]:leading-5 [&>label]:font-medium [&>label]:text-black sm:[&>label]:text-[15px] sm:[&>label]:leading-[22px] [&>label>span]:block [&>label>span]:[text-box-trim:trim-both] [&>label>span]:[text-box-edge:cap_alphabetic]";
+  "[&>label]:inline-flex [&>label]:items-center [&>label]:text-sm [&>label]:leading-[1.5] [&>label]:font-medium [&>label]:text-black";
 const authControlLayout =
-  "h-10 min-h-0 rounded-[100px] border-transparent bg-[#f4f6fa] px-3.5 py-0 text-base leading-5 text-[#191c1d] placeholder:text-[#868b89] hover:border-transparent focus:border-transparent rtl:text-right sm:h-11";
+  "h-10 min-h-0 rounded-[100px] border-transparent bg-[#f4f6fa] px-3.5 py-0 text-base leading-5 text-[#191c1d] placeholder:text-[#868b89] hover:border-transparent focus:border-transparent rtl:text-right sm:h-[42px]";
 
 export function authFieldProps(id: string, label: string, error?: string) {
   return {
@@ -22,7 +22,7 @@ export function authFieldProps(id: string, label: string, error?: string) {
     label,
     surface: "light" as const,
     error,
-    className: cn("gap-1.5", authLabelLayout),
+    className: authLabelLayout,
   };
 }
 
@@ -53,7 +53,7 @@ export function AuthPageShell({ children }: { children: ReactNode }) {
     <main
       id="main-content"
       tabIndex={-1}
-      className="relative isolate overflow-hidden bg-black px-4 pt-6 pb-8 sm:px-6 sm:pt-6 sm:pb-12"
+      className="relative isolate overflow-hidden bg-black px-4 pt-5 pb-8 sm:px-6 sm:pt-4 sm:pb-12"
     >
       <div
         aria-hidden="true"

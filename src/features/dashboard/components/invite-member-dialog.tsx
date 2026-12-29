@@ -19,6 +19,10 @@ function getErrorMessage(
   labels: InviteDialogLabels["errors"],
 ): string {
   switch (error) {
+    case "fullNameTooShort":
+      return labels.fullNameTooShort;
+    case "fullNameTooLong":
+      return labels.fullNameTooLong;
     case "invalidEmail":
       return labels.invalidEmail;
     case "duplicateActive":
@@ -49,6 +53,7 @@ function InviteMemberForm({
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<CorporateRole>("employee");
+  const [nameError, setNameError] = useState<string | undefined>();
   const [emailError, setEmailError] = useState<string | undefined>();
   const [roleError, setRoleError] = useState<string | undefined>();
   const nameId = useId();
@@ -58,13 +63,19 @@ function InviteMemberForm({
   const emailRef = useRef<HTMLInputElement>(null);
   const roleRef = useRef<HTMLSelectElement>(null);
 
-  const nameA11y = getFieldA11yProps(nameId, { hint: copy.fullNameHint });
+  const visibleNameHint = nameError ? undefined : copy.fullNameHint;
+  const visibleEmailHint = emailError ? undefined : copy.emailHint;
+  const visibleRoleHint = roleError ? undefined : copy.roleHint;
+  const nameA11y = getFieldA11yProps(nameId, {
+    hint: visibleNameHint,
+    error: nameError,
+  });
   const emailA11y = getFieldA11yProps(emailId, {
-    hint: copy.emailHint,
+    hint: visibleEmailHint,
     error: emailError,
   });
   const roleA11y = getFieldA11yProps(roleId, {
-    hint: copy.roleHint,
+    hint: visibleRoleHint,
     error: roleError,
   });
 
@@ -74,7 +85,13 @@ function InviteMemberForm({
 
     if (!result.ok) {
       const message = getErrorMessage(result.error, copy.errors);
-      if (result.error === "invalidRole") {
+      if (
+        result.error === "fullNameTooShort" ||
+        result.error === "fullNameTooLong"
+      ) {
+        setNameError(message);
+        nameRef.current?.focus();
+      } else if (result.error === "invalidRole") {
         setRoleError(message);
         roleRef.current?.focus();
       } else {
@@ -111,7 +128,8 @@ function InviteMemberForm({
               </span>
             </>
           }
-          hint={copy.fullNameHint}
+          hint={visibleNameHint}
+          error={nameError}
           surface="light"
         >
           <Input
@@ -122,7 +140,11 @@ function InviteMemberForm({
             autoComplete="name"
             autoFocus
             value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
+            error={Boolean(nameError)}
+            onChange={(event) => {
+              setFullName(event.target.value);
+              if (nameError) setNameError(undefined);
+            }}
             surface="light"
             shape="pill"
             className="h-12 min-h-12 px-4 py-2 text-base"
@@ -132,7 +154,7 @@ function InviteMemberForm({
         <FormField
           id={emailId}
           label={copy.email}
-          hint={copy.emailHint}
+          hint={visibleEmailHint}
           error={emailError}
           required
           surface="light"
@@ -165,7 +187,7 @@ function InviteMemberForm({
         <FormField
           id={roleId}
           label={copy.role}
-          hint={copy.roleHint}
+          hint={visibleRoleHint}
           error={roleError}
           surface="light"
         >

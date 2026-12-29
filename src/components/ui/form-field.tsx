@@ -61,7 +61,12 @@ export function FormField({
   const { hintId, errorId } = getFieldIds(id);
 
   return (
-    <div className={cn("flex flex-col gap-2 text-start", className)}>
+    <div
+      className={cn(
+        "flex flex-col gap-[var(--masar-field-label-gap)] text-start",
+        className,
+      )}
+    >
       <Label htmlFor={id} required={required}>
         {label}
       </Label>
