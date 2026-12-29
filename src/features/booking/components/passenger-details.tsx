@@ -99,6 +99,7 @@ export function PassengerDetails({
             }
           }}
           countryLabel={l.countryCode}
+          placeholder={l.phonePlaceholder}
           value={localValue}
           onChange={(e) => {
             const combined = combinePhoneValue(activeCode, e.target.value);

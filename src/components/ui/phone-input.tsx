@@ -40,6 +40,10 @@ export function PhoneInput({
   const activeCode = countryCode ?? defaultCountryCode;
   const hasActiveCode = countries.some((item) => item.code === activeCode);
   const selectId = countrySelectId ?? (id ? `${id}-country` : undefined);
+  const isDark = surface === "dark";
+  const optionClassName = isDark
+    ? "bg-[#14171C] text-[#F5F5F7]"
+    : "bg-white text-[#111315]";
 
   return (
     <div className="relative w-full">
@@ -71,15 +75,23 @@ export function PhoneInput({
             onChange={(event) => onCountryCodeChange?.(event.target.value)}
             className={cn(
               "pointer-events-auto h-8 cursor-pointer appearance-none rounded-full bg-transparent ps-1.5 pe-5 text-sm leading-[22px] font-medium tabular-nums",
-              surface === "dark" ? "text-foreground" : "text-[#101010]",
+              isDark
+                ? "[color-scheme:dark] text-foreground"
+                : "[color-scheme:light] text-[#101010]",
               disabled && "cursor-not-allowed opacity-55",
             )}
           >
             {!hasActiveCode && activeCode ? (
-              <option value={activeCode}>{activeCode}</option>
+              <option value={activeCode} className={optionClassName}>
+                {activeCode}
+              </option>
             ) : null}
             {countries.map((country) => (
-              <option key={country.code} value={country.code}>
+              <option
+                key={country.code}
+                value={country.code}
+                className={optionClassName}
+              >
                 {country.code}
               </option>
             ))}
@@ -88,7 +100,7 @@ export function PhoneInput({
             aria-hidden="true"
             className={cn(
               "pointer-events-none absolute end-0.5 size-4",
-              surface === "dark" ? "text-foreground-muted" : "text-[#101010]",
+              isDark ? "text-foreground-muted" : "text-[#101010]",
             )}
           />
         </span>

@@ -16,7 +16,7 @@ const LABELS: ContactFormLabels = {
   countryCode: "Country code",
   phoneLabel: "Phone number",
   phoneHint: "Include country code",
-  phonePlaceholder: "+20 ...",
+  phonePlaceholder: "Phone number",
   messageLabel: "Message",
   messagePlaceholder: "Share your route or request",
   submit: "Send inquiry",
@@ -58,6 +58,8 @@ describe("ContactInquiryForm", () => {
     const emailInput = screen.getByLabelText(/Email address/);
     const phoneInput = screen.getByLabelText(/Phone number/);
     const messageInput = screen.getByLabelText(/Message/);
+
+    expect(phoneInput).toHaveAttribute("placeholder", "Phone number");
 
     expect(nameInput).toHaveAttribute("aria-invalid", "true");
     expect(emailInput).toHaveAttribute("aria-invalid", "true");

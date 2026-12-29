@@ -275,6 +275,7 @@ export function ProfileInformationCard({
                 clearFieldError("phone");
               }}
               countryLabel={copy.countryCode}
+              placeholder={copy.phonePlaceholder}
               value={phone}
               error={Boolean(phoneError)}
               onChange={(event) => {

@@ -193,6 +193,7 @@
 /* ── Form Card ────────────────────────────────────────────────────────────── */
 
 .formCard {
+  color-scheme: light;
   background: #ffffff;
   color: #090909;
   border-radius: 20px;
