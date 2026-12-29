@@ -3,6 +3,7 @@ import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
 import { installAuthApiMock } from "./helpers/auth-mock";
+import { installInquiryApiMock } from "./helpers/inquiry-mock";
 
 const MARKETING_ROUTES = [
   "/",
@@ -541,9 +542,11 @@ test.describe("MASAR Marketing Website", () => {
     }
   });
 
-  test("Hero Booking Bar toggles mode and Contact form shows validation and honest preview notice", async ({
+  test("Hero Booking Bar toggles mode and Contact form validates and submits live inquiries", async ({
     page,
   }) => {
+    await installAuthApiMock(page);
+    await installInquiryApiMock(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/ar");
@@ -571,7 +574,7 @@ test.describe("MASAR Marketing Website", () => {
     await expect(page).toHaveURL(/\/en\/booking$/);
 
     await page.goto("/en/contact");
-    await page.getByRole("button", { name: "Preview inquiry" }).click();
+    await page.getByRole("button", { name: en.contact.submit }).click();
     await expect(page.getByLabel(/Full name/)).toHaveAttribute(
       "aria-invalid",
       "true",
@@ -583,9 +586,10 @@ test.describe("MASAR Marketing Website", () => {
     await page
       .getByLabel(/Message/)
       .fill("Interested in monthly corporate chauffeur allocation.");
-    await page.getByRole("button", { name: "Preview inquiry" }).click();
+    await page.getByRole("button", { name: en.contact.submit }).click();
 
-    await expect(page.getByText("Contact form preview mode")).toBeVisible();
+    await expect(page.getByText(en.contact.confirmation.title)).toBeVisible();
+    await expect(page.getByText("INQ-20261229-0001")).toBeVisible();
   });
 
   test("Service Pillars section matches desktop and mobile geometry with reduced motion", async ({

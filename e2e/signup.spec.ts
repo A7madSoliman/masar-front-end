@@ -178,3 +178,38 @@ test("existing customers reach the localized login page", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/\/en\/login$/);
 });
+
+test("OTP resend surfaces localized 503 EMAIL_DELIVERY_UNAVAILABLE retry alert", async ({
+  page,
+}) => {
+  const authMock = await installAuthApiMock(page, {
+    resendEmailUnavailable: true,
+  });
+  const labels = en.auth;
+  await page.goto("/en/signup");
+  await fillForm(page);
+  await page.getByRole("button", { name: labels.create, exact: true }).click();
+
+  const modal = page.getByRole("dialog", { name: labels.verificationTitle });
+  await expect(modal).toBeVisible();
+
+  // Trigger OTP lockout so early resend unlocks immediately
+  await page.keyboard.type("999999");
+  await modal.getByRole("button", { name: labels.verify }).click();
+  await expect(modal.getByRole("alert")).toContainText(labels.errors.otpLocked);
+
+  const resend = modal.getByRole("button", { name: labels.resend });
+  await expect(resend).toBeEnabled();
+  await resend.click();
+  await expect(modal.getByRole("alert")).toContainText(
+    labels.errors.emailDeliveryUnavailable,
+  );
+  await expect(resend).toBeEnabled();
+
+  // Recovery when SMTP becomes available again
+  authMock.setResendEmailUnavailable(false);
+  await resend.click();
+  await expect(modal.locator("[data-otp-feedback]")).toContainText(
+    labels.resent,
+  );
+});

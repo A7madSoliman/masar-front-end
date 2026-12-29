@@ -35,6 +35,7 @@ export const MOCK_CORPORATE_USER: AuthUser = {
 export interface AuthMockOptions {
   initialUser?: AuthUser | null;
   otpCode?: string;
+  resendEmailUnavailable?: boolean;
 }
 
 function corsHeaders(route: Route): Record<string, string> {
@@ -72,9 +73,11 @@ export async function installAuthApiMock(
 ): Promise<{
   getCurrentUser: () => AuthUser | null;
   setCurrentUser: (user: AuthUser | null) => void;
+  setResendEmailUnavailable: (value: boolean) => void;
 }> {
   let currentUser: AuthUser | null = options.initialUser ?? null;
   const expectedOtp = options.otpCode ?? "123456";
+  let resendEmailUnavailable = options.resendEmailUnavailable ?? false;
 
   await page.route("**/api/v1/auth/**", async (route) => {
     const request = route.request();
@@ -165,6 +168,16 @@ export async function installAuthApiMock(
       request.method() === "POST"
     ) {
       const code = typeof body.code === "string" ? body.code : "";
+      if (code === "999999") {
+        await fulfillJson(route, 429, {
+          status: "fail",
+          data: {
+            code: "OTP_MAX_ATTEMPTS_EXCEEDED",
+            message: "Maximum verification attempts exceeded",
+          },
+        });
+        return;
+      }
       if (!currentUser || code !== expectedOtp) {
         await fulfillJson(route, 400, {
           status: "fail",
@@ -191,6 +204,14 @@ export async function installAuthApiMock(
       path.endsWith("/api/v1/auth/verify-email/resend") &&
       request.method() === "POST"
     ) {
+      if (resendEmailUnavailable) {
+        await fulfillJson(route, 503, {
+          status: "error",
+          code: "EMAIL_DELIVERY_UNAVAILABLE",
+          message: "Unable to send email right now. Please try again shortly.",
+        });
+        return;
+      }
       await fulfillJson(route, 200, {
         status: "success",
         data: {
@@ -280,6 +301,9 @@ export async function installAuthApiMock(
     getCurrentUser: () => currentUser,
     setCurrentUser: (user: AuthUser | null) => {
       currentUser = user;
+    },
+    setResendEmailUnavailable: (value: boolean) => {
+      resendEmailUnavailable = value;
     },
   };
 }
