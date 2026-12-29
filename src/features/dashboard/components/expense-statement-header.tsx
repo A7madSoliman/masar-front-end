@@ -177,7 +177,7 @@ export function MetadataCard({
                   data-organization-tax-id
                   className="font-medium tracking-wide"
                 >
-                  {ORGANIZATION.taxId}
+                  {ORGANIZATION.taxId ?? "—"}
                 </bdi>
               </dd>
             </div>

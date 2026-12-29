@@ -2,7 +2,7 @@ import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { formatIllustrativeUsd } from "@/features/booking";
+import { formatUsdFromCents } from "@/features/booking";
 import { fillTemplate } from "../model/format";
 import type { CorporateTrip } from "../model/types";
 import { TripStatusBadge } from "./trip-status-badge";
@@ -18,7 +18,7 @@ function TripsPassengerCell({
   labels: TripsLabels;
   stacked?: boolean;
 }) {
-  const bookedForSomeoneElse = trip.requesterId !== trip.passengerId;
+  const bookedForSomeoneElse = trip.bookedForSomeoneElse;
   return (
     <div className={stacked ? "space-y-0.5" : undefined}>
       <p className="font-medium text-foreground">{trip.passengerName}</p>
@@ -126,14 +126,14 @@ function TripsTable({
                 {trip.from}
               </td>
               <td className="max-w-[12rem] px-4 py-3 text-foreground">
-                {trip.to}
+                {trip.to ?? "—"}
               </td>
               <td className="px-4 py-3">
                 <TripStatusBadge status={trip.status} labels={labels.status} />
               </td>
               <td className="px-4 py-3 text-end font-semibold text-foreground whitespace-nowrap">
                 <bdi dir="ltr">
-                  {formatIllustrativeUsd(trip.fareUsd, locale)}
+                  {formatUsdFromCents(trip.fareCents, locale, trip.currency)}
                 </bdi>
               </td>
               <td className="px-4 py-3 text-end">
@@ -194,14 +194,16 @@ function TripsMobileList({
             </p>
             <p className="flex flex-wrap gap-x-1.5">
               <span className="text-foreground-muted">{labels.table.to}</span>
-              <span className="text-foreground">{trip.to}</span>
+              <span className="text-foreground">{trip.to ?? "—"}</span>
             </p>
           </div>
 
           <div className="flex items-center justify-between gap-3 border-t border-border/70 pt-3 text-sm">
             <span className="text-foreground-muted">{labels.table.fare}</span>
             <span className="font-semibold text-foreground">
-              <bdi dir="ltr">{formatIllustrativeUsd(trip.fareUsd, locale)}</bdi>
+              <bdi dir="ltr">
+                {formatUsdFromCents(trip.fareCents, locale, trip.currency)}
+              </bdi>
             </span>
           </div>
 

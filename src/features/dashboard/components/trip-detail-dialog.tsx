@@ -5,7 +5,7 @@ import { CheckCircle2, Info, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { formatIllustrativeUsd } from "@/features/booking";
+import { formatUsdFromCents } from "@/features/booking";
 import { formatTripDateTime } from "../model/format";
 import type { CorporateTrip } from "../model/types";
 import { TripStatusBadge } from "./trip-status-badge";
@@ -56,9 +56,7 @@ export function TripDetailDialog({
     }
   }, [open]);
 
-  const bookedForSomeoneElse = Boolean(
-    trip && trip.requesterId !== trip.passengerId,
-  );
+  const bookedForSomeoneElse = Boolean(trip?.bookedForSomeoneElse);
 
   return (
     <dialog
@@ -143,7 +141,7 @@ export function TripDetailDialog({
                       dir="ltr"
                       className="text-sm font-semibold tracking-wide text-foreground"
                     >
-                      {trip.receiptReference}
+                      {trip.receiptReference ?? "—"}
                     </bdi>
                   </dd>
                 </div>
@@ -153,7 +151,11 @@ export function TripDetailDialog({
                   </dt>
                   <dd className="mt-1 text-base font-semibold text-foreground">
                     <bdi dir="ltr">
-                      {formatIllustrativeUsd(trip.fareUsd, locale)}
+                      {formatUsdFromCents(
+                        trip.fareCents,
+                        locale,
+                        trip.currency,
+                      )}
                     </bdi>
                   </dd>
                 </div>
@@ -177,7 +179,9 @@ export function TripDetailDialog({
                     <dt className="text-xs font-medium text-foreground-muted">
                       {labels.detail.to}
                     </dt>
-                    <dd className="text-sm text-foreground">{trip.to}</dd>
+                    <dd className="text-sm text-foreground">
+                      {trip.to ?? "—"}
+                    </dd>
                   </div>
                 </dl>
               </section>

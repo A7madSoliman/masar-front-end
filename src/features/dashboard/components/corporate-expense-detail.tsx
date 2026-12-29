@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DirectionalIcon } from "@/components/ui/directional-icon";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatIllustrativeUsd } from "@/features/booking";
+import { formatUsdFromCents } from "@/features/booking";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { Link } from "@/lib/i18n/navigation";
 import type { AppLocale } from "@/lib/i18n/routing";
@@ -51,9 +51,6 @@ function ReconciledTotals({
   locale: AppLocale;
 }) {
   const headingId = useId();
-  const cancelledFareUsd = statement.trips
-    .filter((trip) => trip.status === "cancelled")
-    .reduce((sum, trip) => sum + trip.fareUsd, 0);
 
   return (
     <section aria-labelledby={headingId}>
@@ -104,7 +101,11 @@ function ReconciledTotals({
             />
             <span>
               {fillTemplate(labels.detail.totals.cancelledNote, {
-                amount: formatIllustrativeUsd(cancelledFareUsd, locale),
+                amount: formatUsdFromCents(
+                  statement.cancelledFareCents,
+                  locale,
+                  statement.currency,
+                ),
                 count: formatCount(statement.cancelledCount, locale),
               })}
             </span>
@@ -135,7 +136,11 @@ function ReconciledTotals({
             className="text-2xl font-semibold text-brand-link tabular-nums sm:text-3xl"
           >
             <bdi dir="ltr">
-              {formatIllustrativeUsd(statement.totalPaidUsd, locale)}
+              {formatUsdFromCents(
+                statement.totalPaidCents,
+                locale,
+                statement.currency,
+              )}
             </bdi>
           </p>
         </div>

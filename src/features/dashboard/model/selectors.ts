@@ -44,7 +44,7 @@ export interface TripSummary {
   totalTrips: number;
   activeTrips: number;
   completedTrips: number;
-  monthlyPaidSpendUsd: number;
+  monthlyPaidSpendCents: number;
 }
 
 export const BOOKING_MONTHS = [STATEMENT_MONTH, "2026-11"] as const;
@@ -167,7 +167,7 @@ export function filterTrips(
       trip.passengerName,
       trip.requesterName,
       trip.from,
-      trip.to,
+      trip.to ?? "",
     ].some((value) => value.toLowerCase().includes(query));
   });
 }
@@ -197,15 +197,15 @@ export function summarizeTrips(trips: readonly CorporateTrip[]): TripSummary {
       activeTrips: summary.activeTrips + (isActiveStatus(trip.status) ? 1 : 0),
       completedTrips:
         summary.completedTrips + (trip.status === "completed" ? 1 : 0),
-      monthlyPaidSpendUsd:
-        summary.monthlyPaidSpendUsd +
-        (trip.paymentStatus === "paid" ? trip.fareUsd : 0),
+      monthlyPaidSpendCents:
+        summary.monthlyPaidSpendCents +
+        (trip.paymentStatus === "paid" ? trip.fareCents : 0),
     }),
     {
       totalTrips: 0,
       activeTrips: 0,
       completedTrips: 0,
-      monthlyPaidSpendUsd: 0,
+      monthlyPaidSpendCents: 0,
     },
   );
 }
@@ -268,11 +268,20 @@ function buildExpenseStatement(
     ...bounds,
     cycle: month === STATEMENT_MONTH ? "current" : "closed",
     paymentStatus: "paid",
+    currency: "USD",
     tripCount: trips.length,
     completedCount: trips.filter((trip) => trip.status === "completed").length,
     cancelledCount: trips.filter((trip) => trip.status === "cancelled").length,
-    totalPaidUsd: trips.reduce(
-      (sum, trip) => sum + (trip.paymentStatus === "paid" ? trip.fareUsd : 0),
+    totalPaidCents: trips.reduce(
+      (sum, trip) => sum + (trip.paymentStatus === "paid" ? trip.fareCents : 0),
+      0,
+    ),
+    cancelledFareCents: trips.reduce(
+      (sum, trip) =>
+        sum +
+        (trip.paymentStatus === "paid" && trip.status === "cancelled"
+          ? trip.fareCents
+          : 0),
       0,
     ),
     trips,

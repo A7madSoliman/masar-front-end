@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { formatIllustrativeUsd } from "@/features/booking";
+import { formatUsdFromCents } from "@/features/booking";
 import { formatCount, formatStatementMonth } from "../model/format";
 import { TRIPS } from "../model/fixtures";
 import { scopedTrips, summarizeTrips } from "../model/selectors";
@@ -142,7 +142,7 @@ export function CorporateOverview({
       key: "spend",
       icon: Wallet,
       label: labels.kpi.monthlySpend,
-      value: formatIllustrativeUsd(summary.monthlyPaidSpendUsd, locale),
+      value: formatUsdFromCents(summary.monthlyPaidSpendCents, locale),
       hint: labels.kpi.paidOnline,
     });
   }

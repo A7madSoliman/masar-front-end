@@ -11,5 +11,6 @@ export {
   type SearchHandoff,
 } from "./model/handoff";
 export { formatIllustrativeUsd, formatUsdFromCents } from "./model/format";
+export { normalizeClassId } from "./model/booking-adapter-helpers";
 export type { Service, Timing } from "./model/trip";
 export type { VehicleClassId } from "./model/vehicle-search";

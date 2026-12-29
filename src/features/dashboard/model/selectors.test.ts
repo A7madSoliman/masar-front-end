@@ -32,9 +32,9 @@ describe("corporate workspace model", () => {
       expect(trip.organizationId).toBe(ORGANIZATION.id);
       expect(trip.paymentStatus).toBe("paid");
       expect(isTripReference(trip.reference)).toBe(true);
-      expect(Number.isInteger(trip.fareUsd)).toBe(true);
-      expect(trip.fareUsd).toBeGreaterThanOrEqual(120);
-      expect(trip.fareUsd).toBeLessThanOrEqual(285);
+      expect(Number.isInteger(trip.fareCents)).toBe(true);
+      expect(trip.fareCents).toBeGreaterThanOrEqual(12000);
+      expect(trip.fareCents).toBeLessThanOrEqual(28500);
     }
   });
 
@@ -73,13 +73,13 @@ describe("corporate workspace model", () => {
       totalTrips: 10,
       activeTrips: 4,
       completedTrips: 5,
-      monthlyPaidSpendUsd: 2050,
+      monthlyPaidSpendCents: 205000,
     });
     expect(employee).toEqual({
       totalTrips: 3,
       activeTrips: 1,
       completedTrips: 2,
-      monthlyPaidSpendUsd: 570,
+      monthlyPaidSpendCents: 57000,
     });
 
     for (const trips of [scopedTrips("admin"), scopedTrips("employee")]) {
@@ -93,8 +93,8 @@ describe("corporate workspace model", () => {
       expect(summary.completedTrips).toBe(
         statuses.filter((status) => status === "completed").length,
       );
-      expect(summary.monthlyPaidSpendUsd).toBe(
-        trips.reduce((sum, trip) => sum + trip.fareUsd, 0),
+      expect(summary.monthlyPaidSpendCents).toBe(
+        trips.reduce((sum, trip) => sum + trip.fareCents, 0),
       );
       expect(summary.totalTrips).toBe(
         summary.activeTrips +
@@ -107,8 +107,7 @@ describe("corporate workspace model", () => {
   it("keeps requester and passenger distinct for executive bookings", () => {
     const bookedForOthers = TRIPS.filter(
       (trip) =>
-        trip.requesterId !== trip.passengerId &&
-        trip.bookedAt.startsWith(STATEMENT_MONTH),
+        trip.bookedForSomeoneElse && trip.bookedAt.startsWith(STATEMENT_MONTH),
     );
     expect(bookedForOthers.length).toBeGreaterThan(0);
     expect(
@@ -131,13 +130,13 @@ describe("corporate workspace model", () => {
       expect(["executive-sedan", "luxury-sedan", "executive-suv"]).toContain(
         trip.vehicleClassId,
       );
-      if (trip.vehicleModel !== undefined) {
+      if (trip.vehicleModel !== null) {
         expect(trip.vehicleModel.length).toBeGreaterThan(0);
       }
     }
 
-    expect(TRIPS.some((trip) => trip.vehicleModel !== undefined)).toBe(true);
-    expect(TRIPS.some((trip) => trip.vehicleModel === undefined)).toBe(true);
+    expect(TRIPS.some((trip) => trip.vehicleModel !== null)).toBe(true);
+    expect(TRIPS.some((trip) => trip.vehicleModel === null)).toBe(true);
     expect(TRIPS.some((trip) => trip.service === "hourly")).toBe(true);
     expect(TRIPS.some((trip) => trip.service === "pointToPoint")).toBe(true);
   });
@@ -289,7 +288,8 @@ describe("corporate expense statements", () => {
       tripCount: 10,
       completedCount: 5,
       cancelledCount: 1,
-      totalPaidUsd: 2050,
+      totalPaidCents: 205000,
+      cancelledFareCents: 12000,
     });
     expect(november).toMatchObject({
       id: "STM-2026-11",
@@ -303,7 +303,8 @@ describe("corporate expense statements", () => {
       tripCount: 1,
       completedCount: 1,
       cancelledCount: 0,
-      totalPaidUsd: 140,
+      totalPaidCents: 14000,
+      cancelledFareCents: 0,
     });
     expect(december!.trips.map((trip) => trip.reference)).toEqual(
       statementTrips().map((trip) => trip.reference),
@@ -324,7 +325,7 @@ describe("corporate expense statements", () => {
     )!;
 
     const adminSummary = workspaceSummary("admin");
-    expect(adminSummary.monthlyPaidSpendUsd).toBe(december.totalPaidUsd);
+    expect(adminSummary.monthlyPaidSpendCents).toBe(december.totalPaidCents);
     expect(adminSummary.totalTrips).toBe(december.tripCount);
 
     for (const [month, statement] of [
@@ -336,8 +337,8 @@ describe("corporate expense statements", () => {
         month,
       });
       expect(trips).toHaveLength(statement.tripCount);
-      expect(trips.reduce((sum, trip) => sum + trip.fareUsd, 0)).toBe(
-        statement.totalPaidUsd,
+      expect(trips.reduce((sum, trip) => sum + trip.fareCents, 0)).toBe(
+        statement.totalPaidCents,
       );
       expect(trips.filter((trip) => trip.status === "completed")).toHaveLength(
         statement.completedCount,
@@ -354,13 +355,15 @@ describe("corporate expense statements", () => {
     expect(allTrips).toHaveLength(
       statements.reduce((sum, statement) => sum + statement.tripCount, 0),
     );
-    expect(allTrips.reduce((sum, trip) => sum + trip.fareUsd, 0)).toBe(
-      statements.reduce((sum, statement) => sum + statement.totalPaidUsd, 0),
+    expect(allTrips.reduce((sum, trip) => sum + trip.fareCents, 0)).toBe(
+      statements.reduce((sum, statement) => sum + statement.totalPaidCents, 0),
     );
   });
 
   it("finds statements by ID and ignores unknown identifiers", () => {
-    expect(findExpenseStatementById("STM-2026-12")?.totalPaidUsd).toBe(2050);
+    expect(findExpenseStatementById("STM-2026-12")?.totalPaidCents).toBe(
+      205000,
+    );
     expect(findExpenseStatementById("STM-2026-11")?.cycle).toBe("closed");
     expect(findExpenseStatementById("STM-9999-99")).toBeUndefined();
   });

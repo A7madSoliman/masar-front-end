@@ -1,5 +1,4 @@
 import type { AppLocale } from "@/lib/i18n/routing";
-import { STATEMENT_MONTH } from "./fixtures";
 
 export {
   fillTemplate,
@@ -14,15 +13,31 @@ const INTL_LOCALE_BY_APP_LOCALE: Record<AppLocale, string> = {
   fr: "fr-FR-u-nu-latn",
 };
 
+/** Returns the UTC `YYYY-MM` string for a given instant (defaults to now). */
+export function getCurrentUtcMonth(now: Date = new Date()): string {
+  const year = now.getUTCFullYear();
+  const month = String(now.getUTCMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
 /**
- * Formats the statement month with the active locale. Uses UTC so the label is
- * identical on every machine and in every timezone.
+ * Formats a `YYYY-MM` statement month with the active locale. Uses UTC so the
+ * label is identical on every machine and in every timezone.
  */
 export function formatStatementMonth(
   locale: AppLocale,
-  month: string = STATEMENT_MONTH,
+  month: string = getCurrentUtcMonth(),
 ): string {
   const [year, monthNumber] = month.split("-").map(Number);
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(monthNumber) ||
+    monthNumber! < 1 ||
+    monthNumber! > 12
+  ) {
+    return month;
+  }
+
   return new Intl.DateTimeFormat(locale, {
     month: "long",
     year: "numeric",
@@ -36,7 +51,7 @@ export function formatStatementMonth(
  */
 export function formatStatementPeriodRange(
   locale: AppLocale,
-  month: string = STATEMENT_MONTH,
+  month: string = getCurrentUtcMonth(),
 ): string {
   const [year, monthNumber] = month.split("-").map(Number);
   if (

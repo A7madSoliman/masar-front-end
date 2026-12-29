@@ -255,14 +255,21 @@ export function inviteMember(
     return { ok: false, error: duplicateError(duplicate.status) };
   }
 
+  const invitedAt = nextInvitedAt(members);
   const newMember: CorporateMember = {
     id: nextInviteMemberId(members),
     organizationId: ORGANIZATION.id,
+    userId: null,
     name: fullName || email,
+    displayName: fullName || null,
     email,
     role: input.role,
     status: "pending",
-    invitedAt: nextInvitedAt(members),
+    tripCount: 0,
+    isLastActiveAdmin: false,
+    invitedAt,
+    joinedAt: null,
+    createdAt: invitedAt,
   };
 
   return { ok: true, members: [newMember, ...members] };
