@@ -32,7 +32,7 @@ export default async function SignupPage({
   const { auth } = await getMessages({ locale });
   return (
     <AuthPageShell>
-      <Signup labels={auth} />
+      <Signup labels={auth} locale={locale} />
     </AuthPageShell>
   );
 }

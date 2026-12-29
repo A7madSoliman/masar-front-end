@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { login } from "@/lib/api/auth";
+import { googleAuth, login } from "@/lib/api/auth";
 import type { AuthUser } from "@/lib/api/auth";
-import { Link } from "@/lib/i18n/navigation";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import {
   AuthCardPrompt,
   AuthCardShell,
@@ -17,7 +17,8 @@ import {
   authControlProps,
   authFieldProps,
 } from "./auth-card-shell";
-import { GoogleAuthButton, PasswordInput } from "./controls";
+import { PasswordInput } from "./controls";
+import { GoogleSignInControl } from "./google-sign-in-control";
 import {
   formatLoginPasswordError,
   mapAuthError,
@@ -26,6 +27,7 @@ import {
 import { useOptionalAuthSession } from "./session-context";
 import { validEmail } from "./simulation";
 import type { AuthLabels } from "./simulation";
+import { useAuthReturnPath } from "./use-auth-return-path";
 import { validateLoginPassword } from "@/lib/validation/fields";
 
 const subscribe = () => () => {};
@@ -36,13 +38,21 @@ type Phase = "editing" | "login" | "google" | "failed" | "success";
 const loginHeading =
   "text-[22px] leading-[30px] font-semibold tracking-[-0.02em] sm:text-[26px] sm:leading-[34px] sm:font-bold sm:tracking-normal";
 
-export function Login({ labels }: { labels: AuthLabels }) {
+export function Login({
+  labels,
+  locale = "en",
+}: {
+  labels: AuthLabels;
+  locale?: string;
+}) {
   const hydrated = useSyncExternalStore(
     subscribe,
     () => true,
     () => false,
   );
   const session = useOptionalAuthSession();
+  const router = useRouter();
+  const { returnPath, rawNext } = useAuthReturnPath(locale);
   const [phase, setPhase] = useState<Phase>("editing");
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -71,6 +81,10 @@ export function Login({ labels }: { labels: AuthLabels }) {
       });
       setAuthenticatedUser(response.user);
       session?.setAuthenticatedUser(response.user);
+      if (returnPath) {
+        router.replace(returnPath);
+        return;
+      }
       setPhase("success");
     } catch (error) {
       const fieldErrors = mapAuthFieldErrors<Field>(
@@ -88,10 +102,30 @@ export function Login({ labels }: { labels: AuthLabels }) {
     }
   }
 
-  function startGoogleAuth() {
+  async function submitGoogleAuth(idToken: string) {
     if (busy) return;
     setErrors({});
-    setFormError(labels.errors.googleNotConfigured);
+    setFormError(null);
+    setPhase("google");
+    try {
+      const response = await googleAuth({ idToken });
+      setAuthenticatedUser(response.user);
+      session?.setAuthenticatedUser(response.user);
+      if (returnPath) {
+        router.replace(returnPath);
+        return;
+      }
+      setPhase("success");
+    } catch (error) {
+      setFormError(mapAuthError(error, labels));
+      setPhase("failed");
+    }
+  }
+
+  function handleGoogleError(message: string) {
+    if (busy) return;
+    setErrors({});
+    setFormError(message);
     setPhase("failed");
   }
 
@@ -138,7 +172,11 @@ export function Login({ labels }: { labels: AuthLabels }) {
           <AuthCardPrompt>
             {labels.login.noAccount}{" "}
             <Link
-              href="/signup"
+              href={
+                rawNext
+                  ? { pathname: "/signup", query: { next: rawNext } }
+                  : "/signup"
+              }
               className="font-bold text-brand-secondary hover:underline"
             >
               {labels.login.createAccount}
@@ -232,12 +270,14 @@ export function Login({ labels }: { labels: AuthLabels }) {
               <div className="flex w-full items-center gap-3 text-xs leading-4 text-[#868b89] before:h-px before:flex-1 before:bg-[#e5e7eb] after:h-px after:flex-1 after:bg-[#e5e7eb] sm:text-sm sm:leading-5">
                 {labels.or}
               </div>
-              <GoogleAuthButton
+              <GoogleSignInControl
                 labels={labels}
+                locale={locale}
                 surface="light"
                 busy={busy}
                 className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
-                onClick={() => void startGoogleAuth()}
+                onCredential={(idToken) => submitGoogleAuth(idToken)}
+                onError={handleGoogleError}
               />
             </div>
           </fieldset>

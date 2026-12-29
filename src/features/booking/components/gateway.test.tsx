@@ -56,7 +56,9 @@ describe("Booking Gateway (BE-002 Auth Integration)", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.useRealTimers();
+    delete window.google;
   });
 
   it("allows retry after 401 failure and signs in via POST /api/v1/auth/login", async () => {
@@ -160,6 +162,7 @@ describe("Booking Gateway (BE-002 Auth Integration)", () => {
   });
 
   it("shows unavailable notice for Google sign-in without calling googleAuth with a fake token", async () => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "");
     const access = setup();
     click(auth.google);
 
@@ -168,6 +171,41 @@ describe("Booking Gateway (BE-002 Auth Integration)", () => {
     });
     expect(authApi.googleAuth).not.toHaveBeenCalled();
     expect(access).not.toHaveBeenCalled();
+  });
+
+  it("authenticates via configured GIS callback and calls onAccess", async () => {
+    vi.stubEnv(
+      "NEXT_PUBLIC_GOOGLE_CLIENT_ID",
+      "test-client.apps.googleusercontent.com",
+    );
+    let capturedCallback!: (response: { credential?: string }) => void;
+    window.google = {
+      accounts: {
+        id: {
+          initialize: (config) => {
+            capturedCallback = config.callback;
+          },
+          renderButton: () => {},
+        },
+      },
+    };
+    vi.mocked(authApi.googleAuth).mockResolvedValueOnce({ user: mockUser });
+
+    const access = setup();
+    await waitFor(() => {
+      expect(capturedCallback).toBeTypeOf("function");
+    });
+
+    capturedCallback({ credential: "gateway-gis-token" });
+    await waitFor(() => {
+      expect(authApi.googleAuth).toHaveBeenCalledWith({
+        idToken: "gateway-gis-token",
+      });
+      expect(access).toHaveBeenCalledExactlyOnceWith({
+        kind: "customer",
+        email: mockUser.email,
+      });
+    });
   });
 
   it("locks controls while login request is in flight", async () => {

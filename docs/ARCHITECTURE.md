@@ -125,13 +125,16 @@ Use Tailwind CSS v4 logical properties so layouts mirror automatically between `
   - Executes three parallel jobs: `Quality checks` (`pnpm install --frozen-lockfile`, `pnpm peers check`, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`), `Build and E2E` (`pnpm build`, Chromium installation with system dependencies, `pnpm test:e2e`, failure-only artifact upload) and `Dependency audit` (`pnpm audit`).
 - **Implemented `main` branch protection**: The active GitHub ruleset (`Protect main branch`) enforces pull requests, merge commits only, stale review dismissal on push, up-to-date branches and all three required GitHub Actions checks (`Quality checks`, `Build and E2E`, `Dependency audit`) with zero bypass actors. Force pushes, branch deletion, squash/rebase merges, auto-merge, automatic branch cleanup and linear history are disabled. Requiring zero GitHub approvals accommodates the sole owner while preserving independent review and explicit human approval of the final revision under the [workflow](WORKFLOW.md).
 
-## Proposed environment and configuration boundaries
+## Implemented environment, same-origin proxy and production hardening
 
-No environment variables or runtime configuration modules are implemented yet. When configuration needs arise, apply these conventions:
-
-- `NEXT_PUBLIC_*` variables are inlined into the browser bundle and must never hold secrets, credentials or private endpoints. Access them statically (`process.env.NEXT_PUBLIC_*`) so Next.js inlines them reliably.
-- Unprefixed variables are server-only (`src/app/`, Route Handlers, `proxy.ts`, `next.config.ts`).
-- `.env*` files remain Git-ignored and live at the repository root (Next.js does not load `.env*` from `src/`). Add a tracked `.env.example` template, a typed environment access module and lint guards against scattered `process.env` reads once the first real environment variable is introduced.
+- `src/lib/config/backend-proxy.ts` centralizes `resolveBackendInternalUrl`, `buildBackendRewrites` (`/api/:path*`, `/health`, `/ready`), and `buildSecurityHeaders` (baseline headers plus `Strict-Transport-Security: max-age=63072000; includeSubDomains` when `NODE_ENV === "production"`). `next.config.ts` fails fast on malformed non-empty `BACKEND_INTERNAL_URL`. Baseline CSP (`frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`) and unset `Cross-Origin-Opener-Policy` stay compatible with Google Identity Services popups.
+- `src/proxy.ts` excludes `/health`, `/ready`, and `/opengraph-image` at segment boundaries and derives the `NEXT_LOCALE` `secure` flag from `url.protocol === "https:"` or the first entry of `x-forwarded-proto`.
+- `src/lib/api/client.ts` (`getApiBaseUrl()`) treats `NEXT_PUBLIC_API_BASE_URL="/"` and unset production env as `""` (same-origin relative URLs), falling back to `http://localhost:4000` only in development/test.
+- `src/lib/auth/google-gsi.ts` and `src/features/auth/google-sign-in-control.tsx` integrate Google Identity Services lazily across `/login`, `/signup`, and `/booking` gateway with zero new npm packages.
+- `src/lib/auth/invite-handoff.ts` and `src/lib/auth/return-path.ts` preserve a validated 64-hex corporate invite token strictly inside `sessionStorage` for logged-out invitees only, thread a strict allowlisted `?next=` return path via `useAuthReturnPath`, prefill on return (explicit click required), and clear on acceptance, `MEMBER_ALREADY_ACTIVE`, dismissal, input clear, or sign-out.
+- `src/lib/site-url.ts`, `src/app/sitemap.ts` (27 public URLs), `src/app/robots.ts`, `src/app/opengraph-image.tsx` (`next/og` 1200×630 PNG), and `src/app/[locale]/layout.tsx` (`metadataBase`, `openGraph` without shared `url`, `twitter`) provide production SEO and LinkedIn previews while keeping local builds crash-free (`http://localhost:3000` fallback).
+- `src/features/booking/model/payment-simulation.ts` gates `[data-payment-simulation-controls]` and the `simulateOutcome` field behind `NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATION` (default `false` in production, `true` in dev/test) while preserving the honest sandbox disclosure banner.
+- All `NEXT_PUBLIC_*` variables and `rewrites()` are evaluated at build time and documented in [`.env.example`](../.env.example) and [`README.md`](../README.md).
 
 ## Approved service boundary and REST integration
 

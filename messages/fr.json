@@ -375,26 +375,26 @@
       "noticeBody": "Projet en attente de validation juridique",
       "sections": {
         "oneTitle": "Utilisation du site",
-        "oneBody": "Vous pouvez consulter les services, les destinations et les offres de MASAR pour les entreprises. Le site est en version de démonstration. Les pages de réservation et de connexion ne permettent pas de réserver un véhicule, de payer ou de se connecter à un compte.",
+        "oneBody": "Dans cette version portfolio v1.0 de MASAR, vous pouvez consulter les services, créer un compte ou vous connecter par e-mail ou avec Google, réserver des trajets personnels ou entreprise, gérer les membres et envoyer des demandes. Le paiement fonctionne en bac à sable sans débit réel.",
         "twoTitle": "Tarifs et disponibilité",
-        "twoBody": "Le montant de 120 USD affiché pour chaque formule sur la page d’accueil est donné à titre d’exemple. Il ne fixe pas le prix de votre trajet. Choisir une formule ouvre la démonstration sans vérifier la disponibilité des véhicules ni calculer le tarif du parcours.",
+        "twoBody": "Le montant de 120 USD affiché pour chaque formule sur la page d’accueil est indicatif. Lors de la réservation, la disponibilité et les tarifs ajustés sont calculés en direct avant la création d’une option temporaire. Aucun paiement réel n’est prélevé dans cette version v1.0.",
         "threeTitle": "Demandes de devis",
         "threeBody": "Le lien de demande de devis pour les entreprises ouvre la page de contact. Avec JavaScript activé, vous pouvez envoyer une demande et recevoir un numéro de référence confirmant son enregistrement. L’envoi d’une demande ne vaut ni devis ferme ni confirmation de trajet."
       }
     },
     "privacy": {
       "metaTitle": "Politique de confidentialité",
-      "metaDescription": "Préférence linguistique et formulaires de la démonstration MASAR. Projet en attente de validation juridique.",
+      "metaDescription": "Comment MASAR v1.0 gère les cookies, comptes, réservations, la connexion Google et les demandes. Projet en attente de validation juridique.",
       "title": "Politique de confidentialité",
       "noticeTitle": "Aperçu",
       "noticeBody": "Projet en attente de validation juridique",
       "sections": {
-        "oneTitle": "Votre langue de navigation",
-        "oneBody": "Lorsque vous ouvrez une page, le site mémorise la langue indiquée dans son adresse à l’aide du cookie NEXT_LOCALE. Ce cookie a une durée de vie maximale d’un an. Si l’adresse ne précise pas de langue, le site utilise cette préférence ou, à défaut, l’arabe.",
-        "twoTitle": "Formulaire de contact",
-        "twoBody": "Lorsque vous envoyez le formulaire de contact avec JavaScript activé, votre nom, votre adresse e-mail, votre numéro de téléphone et votre message sont transmis à MASAR pour enregistrer et traiter votre demande, et un numéro de référence vous est attribué. Vos données ne sont ni stockées dans le navigateur ni ajoutées à l’adresse de la page.",
-        "threeTitle": "Réservation et connexion",
-        "threeBody": "Avec JavaScript actif, le formulaire d’accueil ouvre la démonstration sans envoyer vos données ni les inclure dans l’adresse. Sans JavaScript, le formulaire ne peut pas être envoyé et n’ajoute aucun champ de trajet à l’adresse. Utilisez des données fictives. La démonstration ne permet ni de réserver ni de se connecter."
+        "oneTitle": "Langue de navigation et session",
+        "oneBody": "Le site mémorise votre langue dans le cookie NEXT_LOCALE pendant un an maximum et utilise un cookie HttpOnly sécurisé nommé masar_session pour maintenir votre session connectée.",
+        "twoTitle": "Formulaire de contact et e-mails",
+        "twoBody": "Lorsque vous envoyez le formulaire de contact avec JavaScript activé, votre nom, votre e-mail, votre téléphone et votre message sont transmis à MASAR afin d’enregistrer et de traiter votre demande avec un numéro de référence. Les codes de vérification, réinitialisations et invitations entreprise sont envoyés par SMTP.",
+        "threeTitle": "Comptes, Google et réservations",
+        "threeBody": "Avec la connexion Google, votre jeton d’identité Google est vérifié côté serveur. Le paiement en bac à sable n’enregistre que des métadonnées de carte fictives (réseau et 4 derniers chiffres) sans demander ni stocker de numéro complet ou de CVV. Si un visiteur déconnecté ouvre une invitation entreprise, le jeton est conservé temporairement dans sessionStorage pour cet onglet uniquement puis supprimé après acceptation, effacement ou déconnexion."
       }
     }
   },
@@ -681,6 +681,7 @@
       "otpCooldown": "Veuillez patienter avant de demander un nouveau code.",
       "emailDeliveryUnavailable": "Impossible d’envoyer l’e-mail de vérification pour le moment. Veuillez réessayer dans un instant.",
       "googleNotConfigured": "La connexion Google n’est pas disponible pour le moment.",
+      "googleLoadFailed": "Impossible de charger la connexion Google pour le moment. Vérifiez votre connexion ou utilisez votre e-mail.",
       "googleAccountConflict": "Cet e-mail est déjà lié à une autre méthode de connexion. Connectez-vous avec votre e-mail et votre mot de passe.",
       "invalidGoogleToken": "La connexion Google n’a pas pu être vérifiée. Veuillez réessayer.",
       "signOutFailed": "Impossible de se déconnecter. Veuillez réessayer.",
@@ -1157,6 +1158,8 @@
       "signInDescription": "Connectez-vous avec l’adresse e-mail qui a reçu cette invitation entreprise, ou créez un compte MASAR avec cette adresse.",
       "signInAction": "Se connecter",
       "signUpAction": "Créer un compte",
+      "savedTokenNotice": "Votre jeton d’invitation est temporairement conservé pour cet onglet afin d’être prérempli à votre retour.",
+      "clearSavedToken": "Effacer le jeton enregistré",
       "tokenLabel": "Jeton d’invitation",
       "tokenHint": "Collez le jeton d’invitation de 64 caractères reçu de votre organisation.",
       "tokenPlaceholder": "Collez votre jeton d’invitation",

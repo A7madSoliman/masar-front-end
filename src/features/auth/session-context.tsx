@@ -12,6 +12,7 @@ import {
 import type { ReactNode } from "react";
 import { getMe, logout } from "@/lib/api/auth";
 import type { ActiveOrganizationMembership, AuthUser } from "@/lib/api/auth";
+import { clearInviteToken } from "@/lib/auth/invite-handoff";
 
 export type AuthSessionStatus = "loading" | "authenticated" | "unauthenticated";
 
@@ -209,6 +210,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     setSignOutError(false);
     try {
       await logout({ keepalive: true });
+      clearInviteToken();
       if (sessionVersionRef.current === version) {
         commitUser(null);
       }

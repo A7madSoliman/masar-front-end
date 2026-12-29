@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { getSiteUrl } from "../src/lib/site-url";
 
 test.use({ locale: "en-US" });
 
@@ -73,22 +74,23 @@ test.describe("Internationalization foundation", () => {
         "content",
         item.description,
       );
+      const siteUrl = getSiteUrl();
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
-        `/${item.locale}`,
+        `${siteUrl}/${item.locale}`,
       );
       await expect(
         page.locator('link[rel="alternate"][hreflang="ar"]'),
-      ).toHaveAttribute("href", "/ar");
+      ).toHaveAttribute("href", `${siteUrl}/ar`);
       await expect(
         page.locator('link[rel="alternate"][hreflang="en"]'),
-      ).toHaveAttribute("href", "/en");
+      ).toHaveAttribute("href", `${siteUrl}/en`);
       await expect(
         page.locator('link[rel="alternate"][hreflang="fr"]'),
-      ).toHaveAttribute("href", "/fr");
+      ).toHaveAttribute("href", `${siteUrl}/fr`);
       await expect(
         page.locator('link[rel="alternate"][hreflang="x-default"]'),
-      ).toHaveAttribute("href", "/ar");
+      ).toHaveAttribute("href", `${siteUrl}/ar`);
     }
   });
 

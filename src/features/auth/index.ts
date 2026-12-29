@@ -1,4 +1,5 @@
 export { GoogleAuthButton, PasswordInput, PhoneInput } from "./controls";
+export { GoogleSignInControl } from "./google-sign-in-control";
 export {
   MAX_PASSWORD_UTF8_BYTES,
   formatFullNameError,

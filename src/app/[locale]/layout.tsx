@@ -5,7 +5,18 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import "@/app/globals.css";
 import { AuthSessionProvider } from "@/features/auth/session-context";
 import { fontVariablesClassName } from "@/lib/fonts";
-import { getLocaleDirection, routing } from "@/lib/i18n/routing";
+import {
+  getLocaleDirection,
+  routing,
+  type AppLocale,
+} from "@/lib/i18n/routing";
+import { getSiteUrl } from "@/lib/site-url";
+
+const OPEN_GRAPH_LOCALE: Record<AppLocale, string> = {
+  ar: "ar_EG",
+  en: "en_US",
+  fr: "fr_FR",
+};
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -21,13 +32,41 @@ export async function generateMetadata({
   }
 
   const t = await getTranslations({ locale, namespace: "metadata" });
+  const ogLocale = OPEN_GRAPH_LOCALE[locale];
+  const alternateLocale = routing.locales
+    .filter((candidate) => candidate !== locale)
+    .map((candidate) => OPEN_GRAPH_LOCALE[candidate]);
 
   return {
+    metadataBase: new URL(getSiteUrl()),
     title: {
       default: t("title"),
       template: `%s | ${t("brand")}`,
     },
     description: t("description"),
+    openGraph: {
+      type: "website",
+      siteName: t("brand"),
+      title: t("title"),
+      description: t("description"),
+      locale: ogLocale,
+      alternateLocale,
+      images: [
+        {
+          url: "/opengraph-image",
+          width: 1200,
+          height: 630,
+          alt: t("title"),
+          type: "image/png",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: t("title"),
+      description: t("description"),
+      images: ["/opengraph-image"],
+    },
   };
 }
 

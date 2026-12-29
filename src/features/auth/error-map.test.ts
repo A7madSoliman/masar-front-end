@@ -59,6 +59,29 @@ describe("auth error-map and UTF-8 password byte limits", () => {
     expect(
       mapAuthError(
         new ApiClientError({
+          statusCode: 400,
+          code: "VALIDATION_ERROR",
+          message: "Request validation failed",
+          fieldErrors: { idToken: ["Google ID token is required"] },
+        }),
+        labels,
+      ),
+    ).toBe(labels.errors.invalidGoogleToken);
+
+    expect(
+      mapAuthError(
+        new ApiClientError({
+          statusCode: 500,
+          code: "USER_LOAD_FAILED",
+          message: "Failed to load user account",
+        }),
+        labels,
+      ),
+    ).toBe(labels.errors.generic);
+
+    expect(
+      mapAuthError(
+        new ApiClientError({
           statusCode: 409,
           code: "UNKNOWN_CONFLICT",
           message: "Nope",

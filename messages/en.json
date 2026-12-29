@@ -375,26 +375,26 @@
       "noticeBody": "Draft pending legal approval",
       "sections": {
         "oneTitle": "What you can do on this site",
-        "oneBody": "Browse MASAR’s services, destinations and corporate travel options. The site is a preview. You can explore the booking and sign-in pages, but you cannot reserve a vehicle, make a payment or sign in to an account.",
+        "oneBody": "In this v1.0 portfolio release of MASAR, you can browse services, create an account or sign in with email or Google, book personal or corporate trips, manage corporate memberships, and submit inquiries. Checkout runs in sandbox mode with zero real card charges.",
         "twoTitle": "Prices and availability",
-        "twoBody": "The USD 120 shown on the home page is a sample price for each package. It does not confirm a fare for your journey. Selecting a package opens the booking preview without checking vehicle availability or calculating a price for your route.",
+        "twoBody": "The USD 120 shown on the home page is an illustrative starting price per package. During booking, live availability and route-adjusted fares are calculated before creating a temporary hold. No real payment is charged in this v1.0 release.",
         "threeTitle": "Requests and quotes",
         "threeBody": "The corporate quote link opens the contact page. With JavaScript enabled, you can submit an inquiry and receive a reference number confirming receipt. Submitting an inquiry does not issue a binding quote or confirm a trip."
       }
     },
     "privacy": {
       "metaTitle": "Privacy Policy",
-      "metaDescription": "How the MASAR preview handles language preferences and form entries. Draft pending legal approval.",
+      "metaDescription": "How MASAR v1.0 handles cookies, accounts, bookings, Google sign-in and inquiries. Draft pending legal approval.",
       "title": "Privacy Policy",
       "noticeTitle": "Preview",
       "noticeBody": "Draft pending legal approval",
       "sections": {
-        "oneTitle": "Your language preference",
-        "oneBody": "When you open a localized page, the site uses a cookie named NEXT_LOCALE to remember the language in the address. The cookie lasts up to one year. When you visit an address without a language prefix, the site uses that preference or defaults to Arabic.",
-        "twoTitle": "Contact form",
-        "twoBody": "When you submit the contact form with JavaScript enabled, your name, email address, phone number and message are sent to MASAR so our team can record and respond to your inquiry, and a reference number is returned. Your entries are not stored in browser storage or placed in the page address.",
-        "threeTitle": "Booking and sign-in",
-        "threeBody": "With JavaScript active, the home page form opens the booking preview without sending or including your entries in the page address. Without JavaScript, the form cannot be submitted and does not serialize trip fields into the address. Use sample details only. The preview cannot create a booking or sign you in."
+        "oneTitle": "Language preference and session cookies",
+        "oneBody": "The site stores your selected language in a NEXT_LOCALE cookie for up to one year and uses a secure HttpOnly masar_session cookie to keep you signed in across requests.",
+        "twoTitle": "Contact form and email delivery",
+        "twoBody": "When you submit the contact form with JavaScript enabled, your name, email address, phone number and message are sent to MASAR so our team can record and respond to your inquiry with a reference number. Verification codes, password resets and corporate invitations are delivered via SMTP email.",
+        "threeTitle": "Accounts, Google sign-in and bookings",
+        "threeBody": "When you sign in with Google, your Google ID token is verified server-side. Sandbox checkout stores only safe card metadata (brand and last 4 digits) and never asks for or persists full card numbers or CVVs. When a logged-out visitor opens a corporate invite link, the token is held briefly in sessionStorage for that tab only and cleared upon acceptance, dismissal or sign-out."
       }
     }
   },
@@ -681,6 +681,7 @@
       "otpCooldown": "Please wait before requesting a new verification code.",
       "emailDeliveryUnavailable": "We could not send the verification email right now. Please try again shortly.",
       "googleNotConfigured": "Google sign-in is not currently available.",
+      "googleLoadFailed": "Unable to load Google sign-in right now. Check your connection or sign in with email.",
       "googleAccountConflict": "This email is already linked to a different sign-in method. Sign in with your email and password.",
       "invalidGoogleToken": "Google sign-in could not be verified. Please try again.",
       "signOutFailed": "Could not sign out. Please try again.",
@@ -1157,6 +1158,8 @@
       "signInDescription": "Sign in with the email address that received this corporate invitation, or create a MASAR account with that email.",
       "signInAction": "Sign in",
       "signUpAction": "Create account",
+      "savedTokenNotice": "Your invitation token is temporarily saved for this browser tab so it is prefilled when you return.",
+      "clearSavedToken": "Clear saved token",
       "tokenLabel": "Invitation token",
       "tokenHint": "Paste the 64-character invitation token from your organization's invite.",
       "tokenPlaceholder": "Paste your invitation token",

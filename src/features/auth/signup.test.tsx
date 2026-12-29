@@ -13,7 +13,28 @@ import en from "../../../messages/en.json";
 import { OtpVerificationPanel } from "./otp";
 import { Signup } from "./signup";
 
-vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
+const mockReplace = vi.fn();
+vi.mock("@/lib/i18n/navigation", () => ({
+  useRouter: () => ({ replace: mockReplace }),
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string | { pathname: string; query?: Record<string, string> };
+    children: React.ReactNode;
+  }) => {
+    const resolved =
+      typeof href === "string"
+        ? href
+        : `${href.pathname}${href.query ? `?${new URLSearchParams(href.query).toString()}` : ""}`;
+    return (
+      <a href={resolved} {...rest}>
+        {children}
+      </a>
+    );
+  },
+}));
 
 const labels = en.auth;
 const password = "SignupDemo123";
@@ -77,8 +98,12 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  delete window.google;
+  mockReplace.mockReset();
+  window.history.replaceState(null, "", "/");
   Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
   Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
@@ -169,7 +194,9 @@ it("submits signup, verifies OTP against backend API, and surfaces 409 conflicts
     name: labels.verificationTitle,
   });
   expect(within(dialog).getByText(labels.brand)).toBeVisible();
-  expect(digit(1)).toHaveFocus();
+  await waitFor(() => {
+    expect(digit(1)).toHaveFocus();
+  });
 
   expect(fetchSpy).toHaveBeenCalledWith(
     expect.stringMatching(/\/api\/v1\/auth\/signup$/),
@@ -205,6 +232,7 @@ it("submits signup, verifies OTP against backend API, and surfaces 409 conflicts
 });
 
 it("shows unavailable notice on Google signup without sending a fake token", async () => {
+  vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "");
   const fetchSpy = vi.spyOn(globalThis, "fetch");
 
   render(<Signup labels={labels} />);
@@ -213,6 +241,51 @@ it("shows unavailable notice on Google signup without sending a fake token", asy
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent(labels.errors.googleNotConfigured);
   expect(fetchSpy).not.toHaveBeenCalled();
+});
+
+it("completes configured GIS Google signup and skips OTP verification", async () => {
+  vi.stubEnv(
+    "NEXT_PUBLIC_GOOGLE_CLIENT_ID",
+    "test-client.apps.googleusercontent.com",
+  );
+  let capturedCallback!: (response: { credential?: string }) => void;
+  window.google = {
+    accounts: {
+      id: {
+        initialize: (config) => {
+          capturedCallback = config.callback;
+        },
+        renderButton: () => {},
+      },
+    },
+  };
+
+  const fetchSpy = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: verifiedUser } }, 200),
+    );
+
+  render(<Signup labels={labels} />);
+  await waitFor(() => {
+    expect(capturedCallback).toBeTypeOf("function");
+  });
+
+  capturedCallback({ credential: "gis-signup-token" });
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.success,
+    );
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(fetchSpy).toHaveBeenCalledWith(
+    expect.stringMatching(/\/api\/v1\/auth\/google$/),
+    expect.objectContaining({
+      method: "POST",
+      credentials: "include",
+      body: JSON.stringify({ idToken: "gis-signup-token" }),
+    }),
+  );
 });
 
 it("enables resend immediately after OTP lockout (429) and verifies with a fresh code", async () => {
@@ -336,4 +409,36 @@ it("keeps legacy timer and checkCode fallback for unmigrated /booking gateway", 
   paste("123456");
   fireEvent.click(button(labels.verify));
   expect(verified).toHaveBeenCalledTimes(1);
+});
+
+it("preserves safe ?next= invite return path across login link and redirects after OTP verification", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    `/fr/signup?next=${encodeURIComponent("/fr/dashboard/accept-invite")}`,
+  );
+  vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: createdUser } }, 201),
+    )
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: verifiedUser } }, 200),
+    );
+
+  render(<Signup labels={labels} locale="fr" />);
+  expect(screen.getByRole("link", { name: labels.loginLink })).toHaveAttribute(
+    "href",
+    `/login?next=${encodeURIComponent("/fr/dashboard/accept-invite")}`,
+  );
+
+  register();
+  const dialog = await screen.findByRole("dialog", {
+    name: labels.verificationTitle,
+  });
+  paste("123456");
+  fireEvent.click(within(dialog).getByRole("button", { name: labels.verify }));
+
+  await waitFor(() => {
+    expect(mockReplace).toHaveBeenCalledWith("/dashboard/accept-invite");
+  });
 });

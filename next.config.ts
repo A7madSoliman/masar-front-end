@@ -1,22 +1,15 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import {
+  buildBackendRewrites,
+  buildSecurityHeaders,
+  resolveBackendInternalUrl,
+} from "./src/lib/config/backend-proxy";
 
 const withNextIntl = createNextIntlPlugin("./src/lib/i18n/request.ts");
-
-const securityHeaders = [
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "X-Frame-Options", value: "DENY" },
-  {
-    key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=()",
-  },
-  {
-    key: "Content-Security-Policy",
-    value:
-      "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
-  },
-];
+const securityHeaders = buildSecurityHeaders({
+  production: process.env.NODE_ENV === "production",
+});
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -28,6 +21,12 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
     ];
+  },
+  async rewrites() {
+    const backendOrigin = resolveBackendInternalUrl(
+      process.env.BACKEND_INTERNAL_URL,
+    );
+    return buildBackendRewrites(backendOrigin);
   },
 };
 

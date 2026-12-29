@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import { LOCALE_COOKIE_NAME } from "@/lib/i18n/routing";
-import { proxy } from "@/proxy";
+import { config, proxy } from "@/proxy";
 
 describe("locale proxy routing and persistence", () => {
   it("defaults unprefixed requests to Arabic even with English Accept-Language", () => {
@@ -135,6 +135,58 @@ describe("locale proxy routing and persistence", () => {
     for (const request of cases) {
       const response = proxy(request);
       expect(response.cookies.get(LOCALE_COOKIE_NAME)).toBeUndefined();
+    }
+  });
+
+  it("derives secure cookie flag from the first x-forwarded-proto value", () => {
+    const proxiedHttps = new NextRequest("http://127.0.0.1:3000/en", {
+      headers: {
+        "sec-fetch-dest": "document",
+        "x-forwarded-proto": "https, http",
+      },
+    });
+    expect(proxy(proxiedHttps).cookies.get(LOCALE_COOKIE_NAME)?.secure).toBe(
+      true,
+    );
+
+    const proxiedHttp = new NextRequest("http://127.0.0.1:3000/en", {
+      headers: {
+        "sec-fetch-dest": "document",
+        "x-forwarded-proto": "http, https",
+      },
+    });
+    expect(proxy(proxiedHttp).cookies.get(LOCALE_COOKIE_NAME)?.secure).toBe(
+      false,
+    );
+  });
+
+  it("excludes /health, /ready, /opengraph-image, and /api at segment boundaries", () => {
+    const pattern = new RegExp(`^${config.matcher[0]}$`);
+    const excluded = [
+      "/health",
+      "/health/",
+      "/ready",
+      "/ready/",
+      "/opengraph-image",
+      "/opengraph-image/",
+      "/api/v1/auth/me",
+      "/sitemap.xml",
+      "/robots.txt",
+    ];
+    for (const path of excluded) {
+      expect(pattern.test(path), `Expected ${path} to be excluded`).toBe(false);
+    }
+
+    const included = [
+      "/",
+      "/ar",
+      "/en/login",
+      "/health-check",
+      "/readyz",
+      "/opengraph-image-custom",
+    ];
+    for (const path of included) {
+      expect(pattern.test(path), `Expected ${path} to be matched`).toBe(true);
     }
   });
 });

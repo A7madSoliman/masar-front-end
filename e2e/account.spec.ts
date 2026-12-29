@@ -15,6 +15,11 @@ import {
   E2E_ADMIN_USER,
   setupCorporateSession,
 } from "./helpers/corporate-mock";
+import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installMockGoogleGsi(page);
+});
 
 const MESSAGES = { ar, en, fr } as const;
 const LOCALES = ["ar", "en", "fr"] as const;

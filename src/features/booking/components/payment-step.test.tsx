@@ -53,6 +53,7 @@ describe("PaymentStep", () => {
     vi.setSystemTime(start);
   });
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.useRealTimers();
   });
 
@@ -249,5 +250,24 @@ describe("PaymentStep", () => {
     expect(
       screen.queryByRole("button", { name: l.renewHold }),
     ).not.toBeInTheDocument();
+  });
+
+  it("hides simulation outcome controls in production default while keeping the sandbox disclosure banner", () => {
+    vi.stubEnv("NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATION", "");
+    vi.stubEnv("NODE_ENV", "production");
+    const props = setup();
+    expect(screen.getByText(l.simulationCheckoutNotice)).toBeVisible();
+    expect(
+      props.container.querySelector("[data-payment-simulation-controls]"),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: l.expireHoldNow }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: l.payNow }));
+    expect(props.onPay).toHaveBeenCalledWith("success", {
+      type: "card",
+      brand: "visa",
+      last4: "4242",
+    });
   });
 });

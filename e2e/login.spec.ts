@@ -4,6 +4,11 @@ import en from "../messages/en.json";
 import fr from "../messages/fr.json";
 import { installAccountApiMock } from "./helpers/account-mock";
 import { installAuthApiMock, MOCK_CORPORATE_USER } from "./helpers/auth-mock";
+import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installMockGoogleGsi(page);
+});
 
 const email = "private-login@example.com";
 const password = "LoginDemo123";
@@ -70,11 +75,23 @@ test("email login succeeds via BE-002 API without leaking credentials in URL or 
 test("Google login surfaces GOOGLE_AUTH_NOT_CONFIGURED (501) gracefully in French", async ({
   page,
 }) => {
-  await installAuthApiMock(page);
   const labels = fr.auth;
+  await installMockGoogleGsi(page, { buttonLabel: labels.google });
+  await installAuthApiMock(page);
   await page.goto("/fr/login");
   const main = page.getByRole("main");
-  await main.getByRole("button", { name: labels.google }).click();
+  const mode = await main
+    .locator("[data-google-signin-mode]")
+    .getAttribute("data-google-signin-mode");
+  if (mode === "gis") {
+    await expect(main.locator("[data-google-signin-mode]")).toHaveAttribute(
+      "data-google-signin-status",
+      "ready",
+    );
+    await main.locator("[data-google-gsi-mock-button]").click();
+  } else {
+    await main.getByRole("button", { name: labels.google }).click();
+  }
   await expect(main.getByRole("alert")).toContainText(
     labels.errors.googleNotConfigured,
   );

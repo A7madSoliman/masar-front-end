@@ -13,9 +13,14 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { resendVerificationOtp, signup, verifyEmail } from "@/lib/api/auth";
+import {
+  googleAuth,
+  resendVerificationOtp,
+  signup,
+  verifyEmail,
+} from "@/lib/api/auth";
 import type { AuthUser } from "@/lib/api/auth";
-import { Link } from "@/lib/i18n/navigation";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import {
   AuthCardPrompt,
   AuthCardShell,
@@ -23,7 +28,8 @@ import {
   authControlProps,
   authFieldProps,
 } from "./auth-card-shell";
-import { GoogleAuthButton, PasswordInput, PhoneInput } from "./controls";
+import { PasswordInput, PhoneInput } from "./controls";
+import { GoogleSignInControl } from "./google-sign-in-control";
 import {
   formatFullNameError,
   formatStrongPasswordError,
@@ -34,6 +40,7 @@ import { OtpVerificationPanel } from "./otp";
 import { useOptionalAuthSession } from "./session-context";
 import { passwordsMatch, validEmail } from "./simulation";
 import type { AuthLabels } from "./simulation";
+import { useAuthReturnPath } from "./use-auth-return-path";
 import {
   validateFullName,
   validateStrongPassword,
@@ -50,13 +57,21 @@ type Errors = Partial<Record<Field, string>>;
 type Phase =
   "editing" | "register" | "google" | "failed" | "verification" | "success";
 
-export function Signup({ labels }: { labels: AuthLabels }) {
+export function Signup({
+  labels,
+  locale = "en",
+}: {
+  labels: AuthLabels;
+  locale?: string;
+}) {
   const hydrated = useSyncExternalStore(
     subscribe,
     () => true,
     () => false,
   );
   const session = useOptionalAuthSession();
+  const router = useRouter();
+  const { returnPath, rawNext } = useAuthReturnPath(locale);
   const [phase, setPhase] = useState<Phase>("editing");
   const [countryCode, setCountryCode] = useState<string>(
     DEFAULT_PHONE_COUNTRY_CODE,
@@ -67,6 +82,7 @@ export function Signup({ labels }: { labels: AuthLabels }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const emailInput = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const closingForSuccessRef = useRef(false);
   const busy = phase === "register" || phase === "google";
   const success = phase === "success";
 
@@ -92,6 +108,7 @@ export function Signup({ labels }: { labels: AuthLabels }) {
       const response = await signup(payload);
       session?.setAuthenticatedUser(response.user);
       setVerifiedUser(response.user);
+      closingForSuccessRef.current = false;
       setPhase("verification");
     } catch (error) {
       const fieldErrors = mapAuthFieldErrors<Field>(
@@ -109,10 +126,30 @@ export function Signup({ labels }: { labels: AuthLabels }) {
     }
   }
 
-  function startGoogleAuth() {
+  async function submitGoogleAuth(idToken: string) {
     if (busy) return;
     setErrors({});
-    setFormError(labels.errors.googleNotConfigured);
+    setFormError(null);
+    setPhase("google");
+    try {
+      const response = await googleAuth({ idToken });
+      session?.setAuthenticatedUser(response.user);
+      setVerifiedUser(response.user);
+      if (returnPath) {
+        router.replace(returnPath);
+        return;
+      }
+      setPhase("success");
+    } catch (error) {
+      setFormError(mapAuthError(error, labels));
+      setPhase("failed");
+    }
+  }
+
+  function handleGoogleError(message: string) {
+    if (busy) return;
+    setErrors({});
+    setFormError(message);
     setPhase("failed");
   }
 
@@ -206,7 +243,11 @@ export function Signup({ labels }: { labels: AuthLabels }) {
             <AuthCardPrompt>
               {labels.existing}{" "}
               <Link
-                href="/login"
+                href={
+                  rawNext
+                    ? { pathname: "/login", query: { next: rawNext } }
+                    : "/login"
+                }
                 className="font-bold text-brand-secondary hover:underline"
               >
                 {labels.loginLink}
@@ -299,12 +340,14 @@ export function Signup({ labels }: { labels: AuthLabels }) {
                 <div className="flex w-full items-center gap-3 text-xs leading-4 text-[#868b89] before:h-px before:flex-1 before:bg-[#e5e7eb] after:h-px after:flex-1 after:bg-[#e5e7eb] sm:text-sm sm:leading-5">
                   {labels.or}
                 </div>
-                <GoogleAuthButton
+                <GoogleSignInControl
                   labels={labels}
+                  locale={locale}
                   surface="light"
                   busy={busy}
                   className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
-                  onClick={() => void startGoogleAuth()}
+                  onCredential={(idToken) => submitGoogleAuth(idToken)}
+                  onError={handleGoogleError}
                 />
               </div>
             </fieldset>
@@ -318,6 +361,10 @@ export function Signup({ labels }: { labels: AuthLabels }) {
         aria-labelledby="otp-title"
         className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[520px] overflow-y-auto overscroll-contain rounded-[20px] border-0 bg-white p-0 text-[#191c1d] shadow-[0_2px_7.5px_rgba(0,0,0,0.05)] backdrop:bg-black/75 sm:rounded-[16px] sm:border-[0.5px] sm:border-solid sm:border-[#d9d9d9] sm:px-8 sm:py-7"
         onClose={() => {
+          if (closingForSuccessRef.current) {
+            closingForSuccessRef.current = false;
+            return;
+          }
           if (phase === "verification") {
             setPhase("editing");
             emailInput.current?.focus();
@@ -338,7 +385,12 @@ export function Signup({ labels }: { labels: AuthLabels }) {
               await resendVerificationOtp();
             }}
             onVerified={() => {
+              closingForSuccessRef.current = true;
               dialog.current?.close();
+              if (returnPath) {
+                router.replace(returnPath);
+                return;
+              }
               setPhase("success");
             }}
           />

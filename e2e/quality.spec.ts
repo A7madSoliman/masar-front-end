@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
+import { getSiteUrl } from "../src/lib/site-url";
 import { installAccountApiMock } from "./helpers/account-mock";
 import { installAuthApiMock, MOCK_PERSONAL_USER } from "./helpers/auth-mock";
 import {
@@ -9,6 +10,11 @@ import {
   E2E_MEMBER_PENDING_ID,
   setupCorporateSession,
 } from "./helpers/corporate-mock";
+import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installMockGoogleGsi(page);
+});
 
 const MESSAGES = { ar, en, fr } as const;
 
@@ -28,6 +34,7 @@ const SECURITY_HEADERS = {
   "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
   "content-security-policy":
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  "strict-transport-security": "max-age=63072000; includeSubDomains",
 } as const;
 
 const LANDMARK_ROUTES = [
@@ -76,10 +83,22 @@ test("serves all baseline security headers on production responses", async ({
       expect(headers[name], `${path} ${name}`).toBe(value);
     }
     expect(headers["x-powered-by"], path).toBeUndefined();
+    expect(headers["cross-origin-opener-policy"], path).toBeUndefined();
   }
 });
 
-test("serves robots.txt with private route exclusions and no invented sitemap", async ({
+test("does not locale-redirect /health or /ready probe paths", async ({
+  request,
+}) => {
+  for (const path of ["/health", "/ready"]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).not.toBe(307);
+    expect(response.status(), path).not.toBe(308);
+    expect(response.headers()["location"], path).toBeUndefined();
+  }
+});
+
+test("serves robots.txt with private route exclusions and validated sitemap URL", async ({
   request,
 }) => {
   const response = await request.get("/robots.txt");
@@ -90,7 +109,77 @@ test("serves robots.txt with private route exclusions and no invented sitemap", 
   for (const rule of PRIVATE_ROUTE_RULES) {
     expect(body).toContain(`Disallow: ${rule}`);
   }
-  expect(body).not.toContain("Sitemap:");
+  expect(body).toContain(`Sitemap: ${getSiteUrl()}/sitemap.xml`);
+});
+
+test("serves localized sitemap.xml with 27 public URLs and zero private routes", async ({
+  request,
+}) => {
+  const response = await request.get("/sitemap.xml");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("xml");
+  const xml = await response.text();
+  const locs = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g)).map(
+    (match) => match[1]!,
+  );
+  expect(locs).toHaveLength(27);
+  expect(locs).toContain(`${getSiteUrl()}/ar`);
+  expect(locs).toContain(`${getSiteUrl()}/en/booking`);
+  expect(locs).toContain(`${getSiteUrl()}/fr/privacy`);
+  for (const loc of locs) {
+    expect(loc).not.toMatch(
+      /\/(login|signup|forgot-password|dashboard|account|design-system)\b/,
+    );
+  }
+});
+
+test("serves OpenGraph PNG card and social preview meta tags on public pages", async ({
+  page,
+  request,
+}) => {
+  const ogImage = await request.get("/opengraph-image");
+  expect(ogImage.status()).toBe(200);
+  expect(ogImage.headers()["content-type"]).toContain("image/png");
+
+  for (const [locale, expectedOgLocale] of [
+    ["ar", "ar_EG"],
+    ["en", "en_US"],
+  ] as const) {
+    await page.goto(`/${locale}`);
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute(
+      "content",
+      "website",
+    );
+    await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
+      "content",
+      expectedOgLocale,
+    );
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      MESSAGES[locale].metadata.title,
+    );
+    await expect(
+      page.locator('meta[property="og:description"]'),
+    ).toHaveAttribute("content", MESSAGES[locale].metadata.description);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      new RegExp(`${getSiteUrl()}/opengraph-image`),
+    );
+    await expect(
+      page.locator('meta[property="og:image:width"]'),
+    ).toHaveAttribute("content", "1200");
+    await expect(
+      page.locator('meta[property="og:image:height"]'),
+    ).toHaveAttribute("content", "630");
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      "content",
+      "summary_large_image",
+    );
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+      "content",
+      new RegExp(`${getSiteUrl()}/opengraph-image`),
+    );
+  }
 });
 
 test("marks authentication, workspace and account pages noindex, nofollow", async ({

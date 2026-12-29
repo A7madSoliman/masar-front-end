@@ -45,5 +45,10 @@ export default async function DashboardAcceptInvitePage({
   setRequestLocale(locale);
   const messages = (await getMessages({ locale })) as AppMessages;
 
-  return <InviteAcceptance labels={messages.dashboard.acceptInvite} />;
+  return (
+    <InviteAcceptance
+      labels={messages.dashboard.acceptInvite}
+      locale={locale}
+    />
+  );
 }

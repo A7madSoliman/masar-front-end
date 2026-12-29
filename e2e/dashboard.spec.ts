@@ -10,6 +10,7 @@ import {
   E2E_VALID_INVITE_TOKEN,
   setupCorporateSession,
 } from "./helpers/corporate-mock";
+import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
 
 const LOCALES = ["ar", "en", "fr"] as const;
 
@@ -20,6 +21,10 @@ const PRIMARY_NAV = {
 } as const;
 
 test.describe("corporate workspace", () => {
+  test.beforeEach(async ({ page }) => {
+    await installMockGoogleGsi(page);
+  });
+
   test("redirects unauthenticated visitors to login without calling corporate endpoints", async ({
     page,
   }) => {

@@ -9,6 +9,8 @@ export interface BookingMockState {
     guestHoldToken: string | null;
   }>;
   expireNextPayment: boolean;
+  failNextPayment: boolean;
+  cancelNextPayment: boolean;
 }
 
 const PACKAGE_BASE_CENTS: Record<string, number> = {
@@ -193,12 +195,16 @@ interface StoredHold {
 export async function installBookingApiMock(page: Page): Promise<{
   state: BookingMockState;
   expireNextPayment: () => void;
+  failNextPayment: () => void;
+  cancelNextPayment: () => void;
 }> {
   const state: BookingMockState = {
     releasedHoldIds: [],
     holdRequests: [],
     paymentRequests: [],
     expireNextPayment: false,
+    failNextPayment: false,
+    cancelNextPayment: false,
   };
 
   let holdSeq = 0;
@@ -682,7 +688,17 @@ export async function installBookingApiMock(page: Page): Promise<{
         return;
       }
 
-      const outcome = String(body.simulateOutcome ?? "success");
+      const outcome = state.failNextPayment
+        ? "failure"
+        : state.cancelNextPayment
+          ? "cancellation"
+          : String(body.simulateOutcome ?? "success");
+      if (state.failNextPayment) {
+        state.failNextPayment = false;
+      }
+      if (state.cancelNextPayment) {
+        state.cancelNextPayment = false;
+      }
       if (outcome === "failure") {
         hold.expiresAt = new Date(
           Math.max(Date.parse(hold.expiresAt), Date.now() + 2 * 60 * 1000),
@@ -824,6 +840,12 @@ export async function installBookingApiMock(page: Page): Promise<{
     state,
     expireNextPayment: () => {
       state.expireNextPayment = true;
+    },
+    failNextPayment: () => {
+      state.failNextPayment = true;
+    },
+    cancelNextPayment: () => {
+      state.cancelNextPayment = true;
     },
   };
 }

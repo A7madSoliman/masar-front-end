@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import {
+  googleAuth,
   login,
   resendVerificationOtp,
   signup,
@@ -10,7 +11,7 @@ import {
 } from "@/lib/api/auth";
 import type { AppMessages } from "@/lib/i18n/messages";
 import {
-  GoogleAuthButton,
+  GoogleSignInControl,
   PasswordInput,
   OtpVerificationPanel,
   formatFullNameError,
@@ -36,11 +37,18 @@ type Operation = "google" | "login" | "register";
 type Props = {
   authLabels: AuthLabels;
   labels: Labels;
+  locale?: string;
   back: () => void;
   onAccess: (access: Access) => void;
 };
 
-export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
+export function Gateway({
+  authLabels,
+  labels: l,
+  locale = "en",
+  back,
+  onAccess,
+}: Props) {
   const session = useOptionalAuthSession();
   const [register, setRegister] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -73,10 +81,10 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
     };
   }, []);
 
-  async function authenticate(operation: Operation) {
+  async function authenticate(operation: Operation, idToken?: string) {
     if (busy) return;
     setError(undefined);
-    if (operation === "google") {
+    if (operation === "google" && !idToken) {
       setError({
         field: "form",
         message: authLabels.errors.googleNotConfigured,
@@ -86,6 +94,14 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
     setBusy(true);
 
     try {
+      if (operation === "google" && idToken) {
+        const res = await googleAuth({ idToken });
+        if (!active.current) return;
+        session?.setAuthenticatedUser(res.user);
+        setBusy(false);
+        onAccess({ kind: "customer", email: res.user.email });
+        return;
+      }
       const rawPassword = password.current?.value ?? "";
       if (operation === "register") {
         const res = await signup({
@@ -312,11 +328,13 @@ export function Gateway({ authLabels, labels: l, back, onAccess }: Props) {
                 {register ? l.login : l.register}
               </Button>
               {!register && (
-                <GoogleAuthButton
+                <GoogleSignInControl
                   surface="dark"
                   labels={authLabels}
+                  locale={locale}
                   busy={busy}
-                  onClick={() => void authenticate("google")}
+                  onCredential={(idToken) => authenticate("google", idToken)}
+                  onError={(message) => setError({ field: "form", message })}
                 />
               )}
               <Button

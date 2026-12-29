@@ -32,10 +32,18 @@ export const MOCK_CORPORATE_USER: AuthUser = {
   ],
 };
 
+export interface AuthMockGoogleError {
+  status: number;
+  code: string;
+  message: string;
+}
+
 export interface AuthMockOptions {
   initialUser?: AuthUser | null;
   otpCode?: string;
   resendEmailUnavailable?: boolean;
+  googleUser?: AuthUser | null;
+  googleError?: AuthMockGoogleError | null;
 }
 
 function corsHeaders(route: Route): Record<string, string> {
@@ -74,10 +82,16 @@ export async function installAuthApiMock(
   getCurrentUser: () => AuthUser | null;
   setCurrentUser: (user: AuthUser | null) => void;
   setResendEmailUnavailable: (value: boolean) => void;
+  setGoogleUser: (user: AuthUser | null) => void;
+  setGoogleError: (error: AuthMockGoogleError | null) => void;
+  getGoogleRequests: () => Array<Record<string, unknown>>;
 }> {
   let currentUser: AuthUser | null = options.initialUser ?? null;
   const expectedOtp = options.otpCode ?? "123456";
   let resendEmailUnavailable = options.resendEmailUnavailable ?? false;
+  let googleUser: AuthUser | null = options.googleUser ?? null;
+  let googleError: AuthMockGoogleError | null = options.googleError ?? null;
+  const googleRequests: Array<Record<string, unknown>> = [];
 
   await page.route("**/api/v1/auth/**", async (route) => {
     const request = route.request();
@@ -281,6 +295,25 @@ export async function installAuthApiMock(
     }
 
     if (path.endsWith("/api/v1/auth/google") && request.method() === "POST") {
+      googleRequests.push(body);
+      if (googleError) {
+        await fulfillJson(route, googleError.status, {
+          status: "fail",
+          data: {
+            code: googleError.code,
+            message: googleError.message,
+          },
+        });
+        return;
+      }
+      if (googleUser) {
+        currentUser = googleUser;
+        await fulfillJson(route, 200, {
+          status: "success",
+          data: { user: currentUser },
+        });
+        return;
+      }
       await fulfillJson(route, 501, {
         status: "fail",
         data: {
@@ -305,5 +338,12 @@ export async function installAuthApiMock(
     setResendEmailUnavailable: (value: boolean) => {
       resendEmailUnavailable = value;
     },
+    setGoogleUser: (user: AuthUser | null) => {
+      googleUser = user;
+    },
+    setGoogleError: (error: AuthMockGoogleError | null) => {
+      googleError = error;
+    },
+    getGoogleRequests: () => [...googleRequests],
   };
 }

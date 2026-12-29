@@ -170,6 +170,39 @@ describe("AuthSessionProvider", () => {
     );
   });
 
+  it("clears any preserved corporate invite token on successful sign-out", async () => {
+    const { INVITE_TOKEN_STORAGE_KEY, saveInviteToken } =
+      await import("@/lib/auth/invite-handoff");
+    saveInviteToken("f".repeat(64));
+
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse({ status: "success", data: { user: corporateUser } }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          status: "success",
+          data: { message: "Signed out successfully" },
+        }),
+      );
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "sign-out" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("unauthenticated");
+    });
+    expect(window.sessionStorage.getItem(INVITE_TOKEN_STORAGE_KEY)).toBeNull();
+  });
+
   it("prevents a slow mount /me 401 from wiping a newer login", async () => {
     let rejectMe!: (err: unknown) => void;
     vi.spyOn(globalThis, "fetch").mockImplementationOnce(

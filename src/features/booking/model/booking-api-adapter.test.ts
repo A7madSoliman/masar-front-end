@@ -56,6 +56,7 @@ const baseInput: CreateBookingHoldInput = {
 };
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -464,5 +465,30 @@ describe("booking-api-adapter (Audit Round 3)", () => {
         message: "Missing",
       }).code,
     ).toBe("HOLD_NOT_FOUND");
+  });
+
+  it("omits simulateOutcome from payment payload when simulation is disabled in production", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATION", "");
+    vi.stubEnv("NODE_ENV", "production");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: { code: "PAYMENT_FAILED", message: "Declined" },
+        },
+        402,
+      ),
+    );
+
+    await submitBookingPaymentLive({
+      holdId: "hld-prod-1",
+      idempotencyKey: "pay-key-prod-12345",
+      outcome: "failure",
+    });
+
+    const sentBody = JSON.parse(
+      String(fetchSpy.mock.calls[0]?.[1]?.body ?? "{}"),
+    ) as Record<string, unknown>;
+    expect(sentBody).not.toHaveProperty("simulateOutcome");
   });
 });

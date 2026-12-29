@@ -4,6 +4,11 @@ import en from "../messages/en.json";
 import fr from "../messages/fr.json";
 import { installAuthApiMock, MOCK_CORPORATE_USER } from "./helpers/auth-mock";
 import { installBookingApiMock } from "./helpers/booking-mock";
+import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installMockGoogleGsi(page);
+});
 
 for (const [locale, messages] of Object.entries({ ar, en, fr })) {
   const labels = messages.deferred.booking.journey;
@@ -134,7 +139,8 @@ for (const locale of ["ar", "en", "fr"] as const) {
   }) => {
     test.setTimeout(90_000);
     await installAuthApiMock(page);
-    const { state, expireNextPayment } = await installBookingApiMock(page);
+    const { state, expireNextPayment, failNextPayment, cancelNextPayment } =
+      await installBookingApiMock(page);
     const l = { ar, en, fr }[locale].deferred.booking.journey;
     const main = page.locator("main");
     const button = (name: string) =>
@@ -237,28 +243,36 @@ for (const locale of ["ar", "en", "fr"] as const) {
     await expect(main.getByText(l.holdActiveLabel)).toBeVisible();
     await expect(button(l.payNow)).toBeEnabled();
 
-    // Cancellation and failure both keep the active hold intact and rotate Idempotency-Key.
-    await button(l.paymentCancellationOption).click();
+    // Production build hides simulation outcome controls while keeping sandbox notice visible.
+    await expect(main.getByText(l.simulationCheckoutNotice)).toBeVisible();
+    await expect(
+      main.locator("[data-payment-simulation-controls]"),
+    ).toHaveCount(0);
+
+    // Server-injected cancellation and failure both keep the active hold intact and rotate Idempotency-Key.
+    cancelNextPayment();
     await button(l.payNow).click();
     await expect(main.getByText(l.errors.paymentCancelled)).toBeVisible();
     await expect(main.getByText(l.holdActiveLabel)).toBeVisible();
 
-    await button(l.paymentFailureOption).click();
+    failNextPayment();
     await button(l.retryPayment).click();
     await expect(main.getByText(l.errors.paymentFailed)).toBeVisible();
     await expect(main.getByText(l.holdActiveLabel)).toBeVisible();
 
-    await button(l.paymentSuccessOption).click();
     await button(l.retryPayment).click();
     await expect(
       main.getByRole("heading", { name: l.confirmation }),
     ).toBeFocused();
     await expectNoOverflow("confirmation");
 
-    // Verify Idempotency-Key was rotated after definitive decline/cancel outcomes and guest X-Hold-Token sent.
+    // Verify Idempotency-Key was rotated, guest X-Hold-Token sent, and simulateOutcome omitted.
     const keys = state.paymentRequests.map((req) => req.idempotencyKey);
     expect(new Set(keys).size).toBe(keys.length);
     expect(state.paymentRequests.every((req) => req.guestHoldToken)).toBe(true);
+    expect(
+      state.paymentRequests.every((req) => !("simulateOutcome" in req.body)),
+    ).toBe(true);
 
     // Receipt renders authoritative MSR- and RCP- references.
     const referenceLocator = main
