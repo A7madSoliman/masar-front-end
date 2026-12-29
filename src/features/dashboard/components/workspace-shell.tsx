@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOptionalAuthSession } from "@/features/auth/session-context";
 import { clearBookingHandoff, stageBookingHandoff } from "@/features/booking";
+import { STATEMENT_ID_REGEX } from "@/lib/api/corporate";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
 import type { AppLocale } from "@/lib/i18n/routing";
@@ -34,13 +35,28 @@ export interface WorkspaceShellProps {
 }
 
 const ACCEPT_INVITE_PATH = "/dashboard/accept-invite";
+const EXPENSES_DETAIL_PREFIX = "/dashboard/expenses/";
+
+function isMalformedExpenseDetailPath(pathname: string): boolean {
+  if (!pathname.startsWith(EXPENSES_DETAIL_PREFIX)) {
+    return false;
+  }
+  const segment = pathname.slice(EXPENSES_DETAIL_PREFIX.length);
+  return (
+    segment.length > 0 &&
+    !segment.includes("/") &&
+    !STATEMENT_ID_REGEX.test(segment)
+  );
+}
 
 function WorkspaceSessionLoadingShell({
   brand,
   labels,
+  fallbackContent,
 }: {
   brand: string;
   labels: ShellLabels;
+  fallbackContent?: ReactNode;
 }) {
   return (
     <div
@@ -66,16 +82,20 @@ function WorkspaceSessionLoadingShell({
           <p role="status" className="sr-only">
             {labels.checkingSession}
           </p>
-          <Skeleton className="h-8 w-56" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton
-                key={index}
-                className="h-[120px] w-full rounded-[12px]"
-              />
-            ))}
-          </div>
-          <Skeleton className="h-64 w-full rounded-[12px]" />
+          {fallbackContent ?? (
+            <>
+              <Skeleton className="h-8 w-56" />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {Array.from({ length: 4 }, (_, index) => (
+                  <Skeleton
+                    key={index}
+                    className="h-[120px] w-full rounded-[12px]"
+                  />
+                ))}
+              </div>
+              <Skeleton className="h-64 w-full rounded-[12px]" />
+            </>
+          )}
         </main>
       </div>
     </div>
@@ -353,7 +373,13 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
 
   if (sessionStatus === "loading") {
     return (
-      <WorkspaceSessionLoadingShell brand={props.brand} labels={props.labels} />
+      <WorkspaceSessionLoadingShell
+        brand={props.brand}
+        labels={props.labels}
+        fallbackContent={
+          isMalformedExpenseDetailPath(pathname) ? props.children : undefined
+        }
+      />
     );
   }
 

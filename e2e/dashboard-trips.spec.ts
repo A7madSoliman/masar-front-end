@@ -2,6 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
+import {
+  E2E_ADMIN_USER,
+  E2E_EMPLOYEE_USER,
+  E2E_MULTI_ORG_USER,
+  E2E_ORG_SECONDARY_ID,
+  setupCorporateSession,
+} from "./helpers/corporate-mock";
 
 const MESSAGES = { ar, en, fr } as const;
 const LOCALES = ["ar", "en", "fr"] as const;
@@ -26,6 +33,7 @@ async function expectFilterSelectLabelsToFit(page: Page) {
       .evaluateAll((options) =>
         options.map((option) => (option as HTMLOptionElement).value),
       );
+    expect(values.length).toBeGreaterThan(1);
 
     for (const value of values) {
       await select.selectOption(value);
@@ -64,20 +72,21 @@ async function expectFilterSelectLabelsToFit(page: Page) {
       expect(fit.left).toBeGreaterThanOrEqual(0);
       expect(fit.right).toBeLessThanOrEqual(fit.viewportWidth);
     }
+
+    await select.selectOption("all");
   }
 }
 
 test.describe("corporate trips and trip detail", () => {
-  test("preserves the simulated employee role between Overview and Trips", async ({
+  test("scopes employee Overview and Trips views consistently across navigation", async ({
     page,
   }) => {
+    await setupCorporateSession(page, E2E_EMPLOYEE_USER);
     await page.goto("/en/dashboard");
     const aside = page.locator("aside");
 
-    await aside.locator("[data-role-option='employee']").click();
-    await expect(
-      aside.locator("[data-role-option='employee']"),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-kpi-card]")).toHaveCount(3);
+    await expect(page.locator("[data-trip-row]")).toHaveCount(3);
 
     await aside.locator("[data-workspace-nav-item='trips'] a").click();
     await expect(page).toHaveURL(/\/en\/dashboard\/trips$/);
@@ -85,16 +94,14 @@ test.describe("corporate trips and trip detail", () => {
       page.getByText(en.dashboard.shell.tripsSubtitle),
     ).toBeVisible();
     await expect(
-      aside.locator("[data-role-option='employee']"),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(
       page.getByRole("heading", {
         level: 1,
         name: en.dashboard.trips.employeeTitle,
       }),
     ).toBeVisible();
-    await expect(page.locator("[data-trip-count]")).toHaveText("3");
-    await expect(page.locator("[data-trip-row]")).toHaveCount(3);
+    await expect(page.locator("[data-trip-month]")).toHaveValue("all");
+    await expect(page.locator("[data-trip-count]")).toHaveText("4");
+    await expect(page.locator("[data-trip-row]")).toHaveCount(4);
     await expect(
       aside.locator("[data-workspace-nav-item='trips'] a"),
     ).toHaveAttribute("aria-current", "page");
@@ -102,30 +109,41 @@ test.describe("corporate trips and trip detail", () => {
     await aside.locator("[data-workspace-nav-item='overview'] a").click();
     await expect(page).toHaveURL(/\/en\/dashboard$/);
     await expect(page.getByText(/Monthly overview/)).toBeVisible();
-    await expect(
-      aside.locator("[data-role-option='employee']"),
-    ).toHaveAttribute("aria-pressed", "true");
 
     await page
       .getByRole("link", { name: en.dashboard.overview.viewAllTrips })
       .click();
     await expect(page).toHaveURL(/\/en\/dashboard\/trips$/);
-    await expect(
-      aside.locator("[data-role-option='employee']"),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("[data-trip-count]")).toHaveText("3");
-    await expect(page.locator("[data-trip-row]")).toHaveCount(3);
+    await expect(page.locator("[data-trip-count]")).toHaveText("4");
+    await expect(page.locator("[data-trip-row]")).toHaveCount(4);
     await expectCleanTripsUrl(page, "en");
   });
 
-  test("filters by month, status and in-memory search without touching the URL or storage", async ({
+  test("paginates and filters by month, status, and server search without touching URL or storage", async ({
     page,
   }) => {
+    await setupCorporateSession(page, E2E_ADMIN_USER);
     await page.goto("/en/dashboard/trips");
     const count = page.locator("[data-trip-count]");
-    await expect(count).toHaveText("10");
-
     const month = page.locator("[data-trip-month]");
+    const status = page.locator("[data-trip-status-filter]");
+    const search = page.locator("[data-trip-search]");
+
+    await expect(month).toHaveValue("all");
+    await expect(count).toHaveText("11");
+    await expect(page.locator("[data-trip-row]")).toHaveCount(10);
+    await expect(
+      page.locator("[data-workspace-pagination='trips']"),
+    ).toBeVisible();
+
+    await page.locator("[data-pagination-next='trips']").click();
+    await expect(page.locator("[data-trip-row]")).toHaveCount(1);
+    await expect(page.locator("[data-trip-row]").first()).toContainText(
+      "MSR-20261125-0011",
+    );
+    await page.locator("[data-pagination-prev='trips']").click();
+    await expect(page.locator("[data-trip-row]")).toHaveCount(10);
+
     await month.selectOption("2026-11");
     await expect(count).toHaveText("1");
     await expect(page.locator("[data-trip-row]")).toHaveCount(1);
@@ -133,11 +151,9 @@ test.describe("corporate trips and trip detail", () => {
       "MSR-20261125-0011",
     );
 
-    await month.selectOption("all");
-    await expect(count).toHaveText("11");
-
     await month.selectOption("2026-12");
-    const status = page.locator("[data-trip-status-filter]");
+    await expect(count).toHaveText("10");
+
     await status.selectOption("cancelled");
     await expect(count).toHaveText("1");
     await expect(page.locator("[data-trip-row]")).toContainText(
@@ -145,7 +161,6 @@ test.describe("corporate trips and trip detail", () => {
     );
 
     await status.selectOption("all");
-    const search = page.locator("[data-trip-search]");
     await search.fill("north coast");
     await expect(count).toHaveText("1");
     await expect(page.locator("[data-trip-row]")).toContainText(
@@ -160,19 +175,19 @@ test.describe("corporate trips and trip detail", () => {
     await expect(
       page.getByText(en.dashboard.trips.noMatchesTitle),
     ).toBeVisible();
-    await page
-      .getByRole("button", { name: en.dashboard.trips.filters.reset })
-      .click();
-    await expect(count).toHaveText("10");
+    await page.locator("[data-trip-reset]").click();
+    await expect(count).toHaveText("11");
     await expect(search).toHaveValue("");
-    await expect(month).toHaveValue("2026-12");
+    await expect(month).toHaveValue("all");
     await expectCleanTripsUrl(page, "en");
   });
 
-  test("opens an accessible detail sheet, restores focus on Escape and closes when role access is revoked", async ({
+  test("loads live trip detail, restores focus on Escape, and remounts cleanly on org switch", async ({
     page,
   }) => {
+    await setupCorporateSession(page, E2E_MULTI_ORG_USER);
     await page.goto("/en/dashboard/trips");
+    await expect(page.locator("[data-trip-count]")).toHaveText("11");
 
     const row = page
       .locator("[data-trip-row]")
@@ -213,39 +228,27 @@ test.describe("corporate trips and trip detail", () => {
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
 
-    const otherRow = page
-      .locator("[data-trip-row]")
-      .filter({ hasText: "MSR-20261222-0010" });
-    await otherRow.locator("[data-trip-details-trigger]").click();
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("Karim Haddad");
-
-    // The modal makes outside controls inert, so simulate an external role
-    // change directly in the page to prove unauthorized detail auto-closes.
+    // Switch to secondary organization (employee role, 1 hourly trip with null dropoff).
     await page
-      .locator("aside [data-role-option='employee']")
-      .evaluate((element) => {
-        element.dispatchEvent(
-          new MouseEvent("click", { bubbles: true, cancelable: true }),
-        );
-      });
-    await expect(dialog).toBeHidden();
-    await expect(page.locator("[data-trip-count]")).toHaveText("3");
+      .locator("aside [data-org-switcher]")
+      .selectOption(E2E_ORG_SECONDARY_ID);
     await expect(
       page.getByRole("heading", {
         level: 1,
         name: en.dashboard.trips.employeeTitle,
       }),
     ).toBeVisible();
-
+    await expect(page.locator("[data-trip-count]")).toHaveText("1");
     await page
-      .locator("aside [data-role-option='admin']")
-      .evaluate((element) => {
-        element.dispatchEvent(
-          new MouseEvent("click", { bubbles: true, cancelable: true }),
-        );
-      });
-    await expect(page.locator("[data-trip-count]")).toHaveText("10");
+      .locator("[data-trip-row]")
+      .first()
+      .locator("[data-trip-details-trigger]")
+      .click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("MSR-20261219-0101");
+    await expect(dialog).toContainText("Garden City");
+    await expect(dialog).toContainText("$190");
+    await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expectCleanTripsUrl(page, "en");
   });
@@ -254,6 +257,7 @@ test.describe("corporate trips and trip detail", () => {
     test(`keeps every month and status filter label unclipped in ${locale}`, async ({
       page,
     }) => {
+      await setupCorporateSession(page, E2E_ADMIN_USER);
       await page.emulateMedia({ reducedMotion: "reduce" });
 
       for (const viewport of [
@@ -262,6 +266,7 @@ test.describe("corporate trips and trip detail", () => {
       ]) {
         await page.setViewportSize(viewport);
         await page.goto(`/${locale}/dashboard/trips`);
+        await expect(page.locator("[data-trip-count]")).toHaveText("11");
 
         await expectFilterSelectLabelsToFit(page);
         const widths = await page.evaluate(() => ({
@@ -279,6 +284,7 @@ test.describe("corporate trips and trip detail", () => {
       page,
     }) => {
       const labels = MESSAGES[locale].dashboard.trips;
+      await setupCorporateSession(page, E2E_ADMIN_USER);
       await page.setViewportSize({ width: 375, height: 812 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(`/${locale}/dashboard/trips`);
@@ -309,6 +315,7 @@ test.describe("corporate trips and trip detail", () => {
 
       const dialog = page.getByRole("dialog", { name: labels.detail.title });
       await expect(dialog).toBeVisible();
+      await expect(dialog).toContainText("MSR-20261222-0010");
       const panelBox = await page
         .locator("dialog[open] > div")
         .first()

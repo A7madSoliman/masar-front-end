@@ -4,6 +4,11 @@ import en from "../messages/en.json";
 import fr from "../messages/fr.json";
 import { installAccountApiMock } from "./helpers/account-mock";
 import { installAuthApiMock, MOCK_PERSONAL_USER } from "./helpers/auth-mock";
+import {
+  E2E_ADMIN_USER,
+  E2E_MEMBER_PENDING_ID,
+  setupCorporateSession,
+} from "./helpers/corporate-mock";
 
 const MESSAGES = { ar, en, fr } as const;
 
@@ -40,6 +45,7 @@ const LANDMARK_ROUTES = [
   "/ar/dashboard/trips",
   "/fr/dashboard/expenses",
   "/en/dashboard/members",
+  "/en/dashboard/accept-invite",
   "/ar/account",
   "/fr/account/bookings",
   "/en/account/profile",
@@ -97,6 +103,7 @@ test("marks authentication, workspace and account pages noindex, nofollow", asyn
     "/en/signup",
     "/fr/forgot-password",
     "/ar/dashboard",
+    "/en/dashboard/accept-invite",
     "/en/account",
     "/fr/account/bookings",
     "/ar/account/profile",
@@ -112,7 +119,7 @@ test("marks authentication, workspace and account pages noindex, nofollow", asyn
 test("keeps one h1 and one main landmark across representative routes", async ({
   page,
 }) => {
-  await installAuthApiMock(page, { initialUser: MOCK_PERSONAL_USER });
+  await setupCorporateSession(page, E2E_ADMIN_USER);
   await installAccountApiMock(page);
   for (const route of LANDMARK_ROUTES) {
     await page.goto(route);
@@ -153,16 +160,22 @@ test("recovers focus to the invite action when cancelling empties a filtered mem
   page,
 }) => {
   const labels = en.dashboard.members;
+  await setupCorporateSession(page, E2E_ADMIN_USER);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/en/dashboard/members");
+  await expect(page.locator("[data-member-count]")).toHaveText("6");
   await page.locator("[data-member-status-filter]").selectOption("pending");
-  const pendingId = "usr_nukhba_pending_01";
+  await expect(page.locator("[data-member-count]")).toHaveText("1");
   await page
-    .locator(`[data-member-row="${pendingId}"] [data-member-actions-trigger]`)
+    .locator(
+      `[data-member-row="${E2E_MEMBER_PENDING_ID}"] [data-member-actions-trigger]`,
+    )
     .click();
   await page
-    .locator(`[data-member-menu="${pendingId}"] [data-member-action="cancel"]`)
+    .locator(
+      `[data-member-menu="${E2E_MEMBER_PENDING_ID}"] [data-member-action="cancel"]`,
+    )
     .click();
 
   await expect(page.locator("[data-member-row]")).toHaveCount(0);
@@ -175,8 +188,10 @@ test("recovers focus to the invite action when cancelling empties a filtered mem
 test("prints dark ink on a white surface for the expenses hero", async ({
   page,
 }) => {
+  await setupCorporateSession(page, E2E_ADMIN_USER);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/ar/dashboard/expenses");
+  await expect(page.locator("[data-expense-hero]")).toBeVisible();
   await page.emulateMedia({ media: "print" });
   const hero = page.locator("[data-expense-hero]");
   await expect(hero).toBeVisible();
@@ -214,7 +229,7 @@ test("prints dark ink on a white surface for the expenses hero", async ({
 test("renders Arabic overview pickup terminology and singular count copy consistently", async ({
   page,
 }) => {
-  await installAuthApiMock(page, { initialUser: MOCK_PERSONAL_USER });
+  await setupCorporateSession(page, E2E_ADMIN_USER);
   await installAccountApiMock(page);
   await page.goto("/ar/account");
   await expect(page.locator("[data-account-overview]")).toBeVisible();
@@ -230,6 +245,7 @@ test("renders Arabic overview pickup terminology and singular count copy consist
   );
 
   await page.goto("/en/dashboard/trips");
+  await expect(page.locator("[data-trip-count]")).toHaveText("11");
   await page.locator("[data-trip-status-filter]").selectOption("completed");
   await page.locator("[data-trip-month]").selectOption("2026-11");
   await expect(page.locator("[data-trip-count]")).toHaveAttribute(
@@ -238,6 +254,7 @@ test("renders Arabic overview pickup terminology and singular count copy consist
   );
 
   await page.goto("/fr/dashboard/trips");
+  await expect(page.locator("[data-trip-count]")).toHaveText("11");
   await page.locator("[data-trip-status-filter]").selectOption("cancelled");
   await page.locator("[data-trip-month]").selectOption("2026-12");
   await expect(page.locator("[data-trip-count]")).toHaveAttribute(

@@ -2,6 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
+import {
+  E2E_ADMIN_USER,
+  E2E_EMPLOYEE_USER,
+  setupCorporateSession,
+} from "./helpers/corporate-mock";
 
 const MESSAGES = { ar, en, fr } as const;
 const LOCALES = ["ar", "en", "fr"] as const;
@@ -95,6 +100,7 @@ for (const locale of LOCALES) {
     page,
   }) => {
     const labels = MESSAGES[locale].dashboard.expenses;
+    await setupCorporateSession(page, E2E_ADMIN_USER);
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     for (const viewport of [
@@ -120,6 +126,7 @@ for (const locale of LOCALES) {
       await expect(
         page.getByRole("heading", { level: 1, name: labels.title }),
       ).toBeVisible();
+      await expect(page.locator("[data-expense-hero]")).toBeVisible();
       if (viewport.width >= 1024) {
         await expect(
           page.getByText(MESSAGES[locale].dashboard.shell.expensesSubtitle),
@@ -137,7 +144,6 @@ for (const locale of LOCALES) {
         await expect(page.locator("[data-statement-row]").first()).toBeHidden();
       }
 
-      await expect(page.locator("[data-expense-hero]")).toBeVisible();
       await expect(page.locator("[data-expense-paid-spend]")).toHaveText(
         overviewSpend ?? "",
       );
@@ -163,10 +169,11 @@ for (const locale of LOCALES) {
     }
   });
 
-  test(`filters periods and in-memory search without clipping labels or touching URL/storage in ${locale}`, async ({
+  test(`filters periods and server search without clipping labels or touching URL/storage in ${locale}`, async ({
     page,
   }) => {
     const labels = MESSAGES[locale].dashboard.expenses;
+    await setupCorporateSession(page, E2E_ADMIN_USER);
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     for (const viewport of [
@@ -197,11 +204,8 @@ for (const locale of LOCALES) {
       await expect(count).toHaveText("2");
       await expect(period).toHaveValue("all");
 
-      const localizedNovLabel = (
-        await period.locator("option[value='2026-11']").textContent()
-      )?.trim();
-      expect(localizedNovLabel).toBeTruthy();
-      await search.fill(localizedNovLabel ?? "");
+      // BE-006 matches statement IDs, YYYY-MM month strings, and English month labels.
+      await search.fill("2026-11");
       await expect(count).toHaveText("1");
       await expect(page.locator("[data-statement-row]")).toContainText(
         "STM-2026-11",
@@ -231,9 +235,11 @@ for (const locale of LOCALES) {
     page,
   }) => {
     const labels = MESSAGES[locale].dashboard.expenses;
+    await setupCorporateSession(page, E2E_ADMIN_USER);
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/${locale}/dashboard/expenses`);
+    await expect(page.locator("[data-statement-row]")).toHaveCount(2);
 
     await page
       .locator("[data-statement-row]")
@@ -279,6 +285,7 @@ for (const locale of LOCALES) {
       .getByRole("link", { name: labels.title })
       .click();
     await expect(page).toHaveURL(new RegExp(`/${locale}/dashboard/expenses$`));
+    await expect(page.locator("[data-statement-row]")).toHaveCount(2);
 
     await page
       .locator("[data-statement-row]")
@@ -304,6 +311,7 @@ for (const locale of LOCALES) {
     page,
   }) => {
     const labels = MESSAGES[locale].dashboard.expenses;
+    await setupCorporateSession(page, E2E_ADMIN_USER);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.emulateMedia({ reducedMotion: "reduce" });
 
@@ -329,14 +337,16 @@ for (const locale of LOCALES) {
     await expectCleanExpensesUrl(page, locale, "/STM-2026-12");
   });
 
-  test(`returns a localized workspace 404 for an unknown statement in ${locale}`, async ({
+  test(`returns workspace 404 for malformed statement IDs and unavailable state for missing valid periods in ${locale}`, async ({
     page,
   }) => {
     const labels = MESSAGES[locale].dashboard.expenses;
-    const response = await page.goto(
+    await setupCorporateSession(page, E2E_ADMIN_USER);
+
+    const malformedResponse = await page.goto(
       `/${locale}/dashboard/expenses/STM-9999-99`,
     );
-    expect(response?.status()).toBe(404);
+    expect(malformedResponse?.status()).toBe(404);
     await expect(page.locator("[data-expense-not-found]")).toBeVisible();
     await expect(
       page.getByRole("heading", { level: 1, name: labels.notFound.title }),
@@ -348,19 +358,29 @@ for (const locale of LOCALES) {
     await page.getByRole("link", { name: labels.notFound.back }).click();
     await expect(page).toHaveURL(new RegExp(`/${locale}/dashboard/expenses$`));
     await expect(page.locator("[data-expense-hero]")).toBeVisible();
-    await expectCleanExpensesUrl(page, locale);
+
+    const missingPeriodResponse = await page.goto(
+      `/${locale}/dashboard/expenses/STM-2025-01`,
+    );
+    expect(missingPeriodResponse?.status()).toBe(200);
+    await expect(page.locator("[data-statement-empty]")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: labels.detail.emptyTitle }),
+    ).toBeVisible();
+    await expectCleanExpensesUrl(page, locale, "/STM-2025-01");
   });
 
-  test(`restricts expenses list and detail after switching to employee in ${locale}`, async ({
+  test(`restricts expenses list and detail for employees with zero statement API fetches in ${locale}`, async ({
     page,
   }) => {
+    const { corporateMock } = await setupCorporateSession(
+      page,
+      E2E_EMPLOYEE_USER,
+    );
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const aside = page.locator("aside");
 
     await page.goto(`/${locale}/dashboard/expenses`);
-    await expect(page.locator("[data-expense-paid-spend]")).toBeVisible();
-    await aside.locator("[data-role-option='employee']").click();
     await expect(page.locator("[data-expenses-restricted]")).toBeVisible();
     await expect(page.locator("[data-expense-hero]")).toHaveCount(0);
     await expect(page.locator("[data-expense-paid-spend]")).toHaveCount(0);
@@ -372,8 +392,6 @@ for (const locale of LOCALES) {
     await expectCleanExpensesUrl(page, locale);
 
     await page.goto(`/${locale}/dashboard/expenses/STM-2026-12`);
-    await expect(page.locator("[data-statement-total]")).toBeVisible();
-    await aside.locator("[data-role-option='employee']").click();
     await expect(page.locator("[data-expenses-restricted]")).toBeVisible();
     await expect(page.locator("[data-statement-total]")).toHaveCount(0);
     await expect(page.locator("[data-statement-trip-row]")).toHaveCount(0);
@@ -384,12 +402,18 @@ for (const locale of LOCALES) {
     await expect(page.locator("main")).not.toContainText("Nadia Rashed");
     await expectNoHorizontalOverflow(page);
     await expectCleanExpensesUrl(page, locale, "/STM-2026-12");
+
+    const statementRequests = corporateMock
+      .getRecordedRequests()
+      .filter((req) => req.path.includes("/statements"));
+    expect(statementRequests).toHaveLength(0);
   });
 
   test(`prints a clean statement letterhead and semantic table in ${locale}`, async ({
     page,
   }) => {
     const labels = MESSAGES[locale].dashboard.expenses;
+    await setupCorporateSession(page, E2E_ADMIN_USER);
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/${locale}/dashboard/expenses/STM-2026-12`);

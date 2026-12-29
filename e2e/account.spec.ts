@@ -11,6 +11,10 @@ import {
   MOCK_CORPORATE_USER,
   MOCK_PERSONAL_USER,
 } from "./helpers/auth-mock";
+import {
+  E2E_ADMIN_USER,
+  setupCorporateSession,
+} from "./helpers/corporate-mock";
 
 const MESSAGES = { ar, en, fr } as const;
 const LOCALES = ["ar", "en", "fr"] as const;
@@ -501,9 +505,11 @@ test("opens authoritative receipt dialog, prints formal receipt sheet with card 
 test("clears a staged corporate handoff before opening a personal booking", async ({
   page,
 }) => {
-  await setupAuthenticatedAccount(page);
+  await setupCorporateSession(page, E2E_ADMIN_USER);
+  await installAccountApiMock(page);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/en/dashboard");
+  await expect(page.locator("[data-corporate-overview]")).toBeVisible();
   await page.locator("[data-create-trip]").click();
   await expect(page).toHaveURL(/\/en\/booking$/);
   await expect(page.locator("[data-corporate-context]")).toBeVisible();
