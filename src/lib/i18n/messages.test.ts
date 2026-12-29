@@ -72,6 +72,13 @@ describe("translation message catalogs", () => {
             `ar:${key} must use unified Western Arabic numerals (0-9)`,
           ).toBe(false);
         }
+
+        if (key.endsWith(".phonePlaceholder")) {
+          expect(
+            /\d/.test(value),
+            `${locale}:${key} must use localized text rather than digit examples`,
+          ).toBe(false);
+        }
       }
     }
   });

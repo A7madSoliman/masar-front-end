@@ -73,6 +73,14 @@ test.describe("Contact page and preview popup", () => {
       const nameInput = main.getByLabel(contact.fields.nameLabel);
       await expect(nameInput).toHaveAttribute("aria-invalid", "true");
       await expect(nameInput).toBeFocused();
+      await expect(page.locator("#contact-phone")).toHaveAttribute(
+        "placeholder",
+        contact.fields.phonePlaceholder,
+      );
+      await expect(page.locator("#contact-phone-country")).toHaveCSS(
+        "color-scheme",
+        "light",
+      );
       await expect(page.locator("#contact-phone-hint")).toHaveCount(0);
       await expect(page.locator("#contact-phone-error")).toBeVisible();
       await expect(page.locator("#contact-message")).toHaveCSS(

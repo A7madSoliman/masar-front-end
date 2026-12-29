@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Textarea } from "@/components/ui/textarea";
 
 describe("Form primitives", () => {
@@ -55,5 +56,43 @@ describe("Form primitives", () => {
 
     fireEvent.click(checkbox);
     expect(checkbox).toBeChecked();
+  });
+
+  it("applies explicit color-scheme and high-contrast option classes on PhoneInput for light and dark surfaces", () => {
+    const { rerender } = render(
+      <PhoneInput
+        id="contact-phone"
+        surface="light"
+        countryCode="+20"
+        countryLabel="Country code"
+        placeholder="Phone number"
+      />,
+    );
+
+    const lightSelect = screen.getByRole("combobox", { name: "Country code" });
+    expect(lightSelect).toHaveClass("[color-scheme:light]");
+    const lightOptions = Array.from(lightSelect.querySelectorAll("option"));
+    expect(lightOptions.length).toBeGreaterThanOrEqual(11);
+    for (const option of lightOptions) {
+      expect(option).toHaveClass("bg-white", "text-[#111315]");
+    }
+
+    rerender(
+      <PhoneInput
+        id="booking-phone"
+        surface="dark"
+        countryCode="+49"
+        countryLabel="Country code"
+        placeholder="Phone number"
+      />,
+    );
+
+    const darkSelect = screen.getByRole("combobox", { name: "Country code" });
+    expect(darkSelect).toHaveClass("[color-scheme:dark]");
+    const darkOptions = Array.from(darkSelect.querySelectorAll("option"));
+    expect(darkOptions[0]).toHaveValue("+49");
+    for (const option of darkOptions) {
+      expect(option).toHaveClass("bg-[#14171C]", "text-[#F5F5F7]");
+    }
   });
 });

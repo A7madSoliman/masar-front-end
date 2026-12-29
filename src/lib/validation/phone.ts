@@ -2,7 +2,6 @@ export interface PhoneCountryRule {
   readonly code: string;
   readonly localDigits: number;
   readonly stripLeadingZero: boolean;
-  readonly exampleLocal: string;
 }
 
 export const DEFAULT_PHONE_COUNTRY_CODE = "+20";
@@ -11,72 +10,17 @@ export const MIN_INTERNATIONAL_PHONE_DIGITS = 8;
 export const MAX_INTERNATIONAL_PHONE_DIGITS = 15;
 
 export const SUPPORTED_PHONE_COUNTRIES: readonly PhoneCountryRule[] = [
-  {
-    code: "+20",
-    localDigits: 10,
-    stripLeadingZero: true,
-    exampleLocal: "100 123 4567",
-  },
-  {
-    code: "+966",
-    localDigits: 9,
-    stripLeadingZero: true,
-    exampleLocal: "50 123 4567",
-  },
-  {
-    code: "+971",
-    localDigits: 9,
-    stripLeadingZero: true,
-    exampleLocal: "50 123 4567",
-  },
-  {
-    code: "+965",
-    localDigits: 8,
-    stripLeadingZero: false,
-    exampleLocal: "5012 3456",
-  },
-  {
-    code: "+974",
-    localDigits: 8,
-    stripLeadingZero: false,
-    exampleLocal: "5012 3456",
-  },
-  {
-    code: "+973",
-    localDigits: 8,
-    stripLeadingZero: false,
-    exampleLocal: "3612 3456",
-  },
-  {
-    code: "+968",
-    localDigits: 8,
-    stripLeadingZero: false,
-    exampleLocal: "9123 4567",
-  },
-  {
-    code: "+962",
-    localDigits: 9,
-    stripLeadingZero: true,
-    exampleLocal: "79 123 4567",
-  },
-  {
-    code: "+33",
-    localDigits: 9,
-    stripLeadingZero: true,
-    exampleLocal: "6 12 34 56 78",
-  },
-  {
-    code: "+44",
-    localDigits: 10,
-    stripLeadingZero: true,
-    exampleLocal: "7700 900123",
-  },
-  {
-    code: "+1",
-    localDigits: 10,
-    stripLeadingZero: false,
-    exampleLocal: "202 555 0148",
-  },
+  { code: "+20", localDigits: 10, stripLeadingZero: true },
+  { code: "+966", localDigits: 9, stripLeadingZero: true },
+  { code: "+971", localDigits: 9, stripLeadingZero: true },
+  { code: "+965", localDigits: 8, stripLeadingZero: false },
+  { code: "+974", localDigits: 8, stripLeadingZero: false },
+  { code: "+973", localDigits: 8, stripLeadingZero: false },
+  { code: "+968", localDigits: 8, stripLeadingZero: false },
+  { code: "+962", localDigits: 9, stripLeadingZero: true },
+  { code: "+33", localDigits: 9, stripLeadingZero: true },
+  { code: "+44", localDigits: 10, stripLeadingZero: true },
+  { code: "+1", localDigits: 10, stripLeadingZero: false },
 ] as const;
 
 const COUNTRIES_BY_PREFIX_LENGTH: readonly PhoneCountryRule[] = [
