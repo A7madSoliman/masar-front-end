@@ -101,12 +101,12 @@ export function PassengerDetails({
           countryLabel={l.countryCode}
           value={localValue}
           onChange={(e) => {
-            const nextInput = e.target.value;
-            if (nextInput.trim().startsWith("+")) {
-              const split = splitInternationalPhone(nextInput, activeCode);
+            const combined = combinePhoneValue(activeCode, e.target.value);
+            if (combined.startsWith("+")) {
+              const split = splitInternationalPhone(combined, activeCode);
               setFallbackCode(split.countryCode);
             }
-            change({ [key]: combinePhoneValue(activeCode, nextInput) });
+            change({ [key]: combined });
           }}
         />
       </FormField>

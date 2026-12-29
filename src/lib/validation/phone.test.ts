@@ -229,6 +229,12 @@ describe("country-aware phone validation and E.164 normalization", () => {
     expect(combinePhoneValue("+20", "")).toBe("");
     expect(combinePhoneValue("+20", "+33612345678")).toBe("+33612345678");
     expect(combinePhoneValue("+20", "1001234567")).toBe("+201001234567");
+    expect(combinePhoneValue("+20", "00201001234567")).toBe("+201001234567");
+    expect(combinePhoneValue("+20", "00966501234567")).toBe("+966501234567");
+    expect(combinePhoneValue("+20", "٠٠٢٠١٠٠١٢٣٤٥٦٧")).toBe("+201001234567");
+    expect(combinePhoneValue("+20", "00 20 100 123 4567")).toBe(
+      "+20 100 123 4567",
+    );
 
     const invalidEgypt = validatePhoneNumber("12345", { countryCode: "+20" });
     expect(invalidEgypt.ok).toBe(false);

@@ -174,7 +174,8 @@ export function splitInternationalPhone(
 
 /**
  * Combines a selected dial code and local input cleanly without doubling a
- * pasted `+` international prefix. Returns `""` when the local input is blank.
+ * pasted `+` or `00` international prefix (including Arabic-Indic/Persian digits).
+ * Returns `""` when the local input is blank.
  */
 export function combinePhoneValue(
   countryCode: string,
@@ -184,8 +185,12 @@ export function combinePhoneValue(
   if (!trimmed) {
     return "";
   }
-  if (trimmed.startsWith("+")) {
-    return trimmed;
+  const normalized = normalizePhoneDigits(trimmed);
+  if (normalized.startsWith("+")) {
+    return normalized;
+  }
+  if (/^00\s*\d/.test(normalized)) {
+    return `+${normalized.slice(2).trimStart()}`;
   }
   return `${countryCode}${trimmed}`;
 }
