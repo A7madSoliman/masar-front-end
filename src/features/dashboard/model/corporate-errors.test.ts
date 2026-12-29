@@ -29,6 +29,7 @@ const INVITE_LABELS = {
 const ACTION_LABELS = {
   lastActiveAdmin: "Last active admin",
   resendCooldown: "Wait before resending",
+  emailDeliveryUnavailable: "Email delivery unavailable",
   invalidTransition: "Invalid state",
   memberNotFound: "Member not found",
   rateLimited: "Rate limited",
@@ -205,6 +206,20 @@ describe("corporate-errors", () => {
         ACTION_LABELS,
       ),
     ).toEqual({ message: ACTION_LABELS.resendCooldown, shouldRefetch: false });
+
+    expect(
+      mapMemberActionApiError(
+        new ApiClientError({
+          statusCode: 503,
+          code: "EMAIL_DELIVERY_UNAVAILABLE",
+          message: "Unable to send email right now. Please try again shortly.",
+        }),
+        ACTION_LABELS,
+      ),
+    ).toEqual({
+      message: ACTION_LABELS.emailDeliveryUnavailable,
+      shouldRefetch: false,
+    });
 
     expect(
       mapMemberActionApiError(

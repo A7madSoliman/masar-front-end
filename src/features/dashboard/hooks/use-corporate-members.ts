@@ -12,6 +12,7 @@ import {
   resendCorporateMemberInvite,
 } from "@/lib/api/corporate-members";
 import type { AppMessages } from "@/lib/i18n/messages";
+import type { AppLocale } from "@/lib/i18n/routing";
 import type { MemberAction } from "../components/member-action-menu";
 import { useCorporateWorkspace } from "../components/workspace-context";
 import { adaptCorporateMember } from "../model/corporate-api-adapter";
@@ -66,10 +67,12 @@ const EMPTY_SUMMARY: CorporateMemberSummary = {
  */
 export function useCorporateMembers({
   labels,
+  locale,
   data,
   onCancelPendingFocus,
 }: {
   labels: MembersLabels;
+  locale: AppLocale;
   data?: MembersData;
   onCancelPendingFocus: (nextMemberId: string | null) => void;
 }) {
@@ -241,9 +244,12 @@ export function useCorporateMembers({
       const requestUserId = sessionRef.current?.user?.id ?? null;
       setActionError(null);
       try {
-        const response = await inviteCorporateMember(payload, {
-          organizationId: requestOrganizationId,
-        });
+        const response = await inviteCorporateMember(
+          { ...payload, locale },
+          {
+            organizationId: requestOrganizationId,
+          },
+        );
         if (!isMountedRef.current) {
           return { ok: true };
         }
@@ -279,6 +285,7 @@ export function useCorporateMembers({
       isMountedRef,
       labels.announcements.invited,
       labels.inviteDialog.errors,
+      locale,
       page,
       requestOrganizationId,
       sessionRef,

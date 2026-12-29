@@ -270,6 +270,48 @@ it("enables resend immediately after OTP lockout (429) and verifies with a fresh
   });
 });
 
+it("surfaces localized retry message when OTP resend fails with 503 EMAIL_DELIVERY_UNAVAILABLE", async () => {
+  const { ApiClientError } = await import("@/lib/api/client");
+  const onVerifyCode = vi
+    .fn<(code: string) => Promise<void>>()
+    .mockRejectedValueOnce(
+      new ApiClientError({
+        statusCode: 429,
+        code: "OTP_MAX_ATTEMPTS_EXCEEDED",
+        message: "Max attempts exceeded",
+      }),
+    );
+  const onResendCode = vi.fn<() => Promise<void>>().mockRejectedValueOnce(
+    new ApiClientError({
+      statusCode: 503,
+      code: "EMAIL_DELIVERY_UNAVAILABLE",
+      message: "Unable to send email right now. Please try again shortly.",
+    }),
+  );
+
+  render(
+    <OtpVerificationPanel
+      labels={labels}
+      surface="light"
+      onVerifyCode={onVerifyCode}
+      onResendCode={onResendCode}
+      onVerified={vi.fn()}
+    />,
+  );
+
+  paste("000000");
+  fireEvent.click(button(labels.verify));
+  await screen.findByRole("alert");
+
+  fireEvent.click(button(labels.resend));
+  await waitFor(() => {
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      labels.errors.emailDeliveryUnavailable,
+    );
+  });
+  expect(button(labels.resend)).toBeEnabled();
+});
+
 it("keeps legacy timer and checkCode fallback for unmigrated /booking gateway", async () => {
   vi.useFakeTimers();
   const verified = vi.fn();

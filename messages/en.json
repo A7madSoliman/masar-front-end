@@ -679,6 +679,7 @@
       "rateLimited": "Too many attempts. Please wait a moment and try again.",
       "otpLocked": "Maximum verification attempts exceeded. Please request a new code.",
       "otpCooldown": "Please wait before requesting a new verification code.",
+      "emailDeliveryUnavailable": "We could not send the verification email right now. Please try again shortly.",
       "googleNotConfigured": "Google sign-in is not currently available.",
       "googleAccountConflict": "This email is already linked to a different sign-in method. Sign in with your email and password.",
       "invalidGoogleToken": "Google sign-in could not be verified. Please try again.",
@@ -1096,6 +1097,7 @@
       "errors": {
         "lastActiveAdmin": "At least one active corporate admin is required for this organization.",
         "resendCooldown": "Please wait a moment before resending this invitation.",
+        "emailDeliveryUnavailable": "We could not send the invitation email right now. Please try again shortly.",
         "invalidTransition": "This member's status changed. The roster has been refreshed.",
         "memberNotFound": "This member could not be found. The roster has been refreshed.",
         "rateLimited": "Too many requests right now. Please try again in a few minutes.",

@@ -77,6 +77,7 @@ function AdminMembers({
     runMemberAction,
   } = useCorporateMembers({
     labels,
+    locale,
     data,
     onCancelPendingFocus: scheduleCancelFocus,
   });

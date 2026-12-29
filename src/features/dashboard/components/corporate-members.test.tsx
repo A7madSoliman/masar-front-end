@@ -383,6 +383,7 @@ describe("CorporateMembers", () => {
         email: "nour.adel@nukhba.example",
         role: "employee",
         fullName: "Nour Adel",
+        locale: "en",
       },
       { organizationId: undefined },
     );
@@ -419,6 +420,13 @@ describe("CorporateMembers", () => {
           statusCode: 429,
           code: "INVITE_RESEND_COOLDOWN",
           message: "Please wait",
+        }),
+      )
+      .mockRejectedValueOnce(
+        new ApiClientError({
+          statusCode: 503,
+          code: "EMAIL_DELIVERY_UNAVAILABLE",
+          message: "Unable to send email right now. Please try again shortly.",
         }),
       );
 
@@ -475,6 +483,26 @@ describe("CorporateMembers", () => {
         container.querySelector("[data-member-action-error]"),
       ).toHaveTextContent(labels.errors.resendCooldown);
     });
+
+    // Resend email delivery unavailable 503 (keeps roster intact without refetch)
+    const fetchesBeforeDeliveryError =
+      mockListCorporateMembers.mock.calls.length;
+    openRowMenu(container, TEST_MEMBER_PENDING_ID);
+    fireEvent.click(
+      within(
+        document.querySelector(
+          `[data-member-menu="${TEST_MEMBER_PENDING_ID}"]`,
+        ) as HTMLElement,
+      ).getByRole("menuitem", { name: labels.actions.resend }),
+    );
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-member-action-error]"),
+      ).toHaveTextContent(labels.errors.emailDeliveryUnavailable);
+    });
+    expect(mockListCorporateMembers.mock.calls.length).toBe(
+      fetchesBeforeDeliveryError,
+    );
 
     // Cancel last item on page 2 -> decrements to page 1 and restores focus cleanly
     openRowMenu(container, TEST_MEMBER_PENDING_ID);
