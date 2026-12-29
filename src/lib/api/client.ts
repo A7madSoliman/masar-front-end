@@ -66,8 +66,13 @@ export interface BackendHealthStatus {
 
 export function getApiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
-  const baseUrl = configured || DEFAULT_API_BASE_URL;
-  return baseUrl.replace(/\/+$/, "");
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  if (process.env.NODE_ENV === "production") {
+    return "";
+  }
+  return DEFAULT_API_BASE_URL;
 }
 
 function isAbortError(error: unknown): boolean {

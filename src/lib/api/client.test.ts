@@ -20,12 +20,37 @@ afterEach(() => {
 });
 
 describe("API client foundation", () => {
-  it("resolves default and configured API base URLs without trailing slashes", () => {
+  it("resolves default, same-origin, production, and configured API base URLs", () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
+    vi.stubEnv("NODE_ENV", "test");
     expect(getApiBaseUrl()).toBe(DEFAULT_API_BASE_URL);
+
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "/");
+    expect(getApiBaseUrl()).toBe("");
+
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "///");
+    expect(getApiBaseUrl()).toBe("");
+
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(getApiBaseUrl()).toBe("");
 
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.masar.example///");
     expect(getApiBaseUrl()).toBe("https://api.masar.example");
+  });
+
+  it("issues relative same-origin requests when NEXT_PUBLIC_API_BASE_URL is '/'", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "/");
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        mockJsonResponse({ status: "success", data: { user: null } }, 200),
+      );
+
+    await apiRequest("/api/v1/auth/me");
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(url).toBe("/api/v1/auth/me");
+    expect(init?.credentials).toBe("include");
   });
 
   it("sends credentials: include and unwraps JSend success envelopes", async () => {

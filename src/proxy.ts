@@ -42,12 +42,17 @@ export function proxy(request: NextRequest) {
     !prefetch &&
     preference !== prefix
   ) {
+    const forwardedProto = request.headers
+      .get("x-forwarded-proto")
+      ?.split(",")[0]
+      ?.trim()
+      .toLowerCase();
     response.cookies.set(LOCALE_COOKIE_NAME, prefix, {
       path: "/",
       maxAge: LOCALE_COOKIE_MAX_AGE,
       sameSite: "lax",
       httpOnly: true,
-      secure: url.protocol === "https:",
+      secure: url.protocol === "https:" || forwardedProto === "https",
     });
     response.headers.set("Cache-Control", "private, no-store");
   }
@@ -56,6 +61,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!(?:api|trpc|_next|_vercel)(?:/|$)|.*\\.(?:ico|png|jpe?g|svg|webp|avif|gif|css|js|woff2?|txt|xml|webmanifest)$).*)",
+    "/((?!(?:api|trpc|_next|_vercel|health|ready|opengraph-image)(?:/|$)|.*\\.(?:ico|png|jpe?g|svg|webp|avif|gif|css|js|woff2?|txt|xml|webmanifest)$).*)",
   ],
 };

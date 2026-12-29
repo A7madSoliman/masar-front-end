@@ -28,6 +28,7 @@ const SECURITY_HEADERS = {
   "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
   "content-security-policy":
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  "strict-transport-security": "max-age=63072000; includeSubDomains",
 } as const;
 
 const LANDMARK_ROUTES = [
@@ -76,6 +77,18 @@ test("serves all baseline security headers on production responses", async ({
       expect(headers[name], `${path} ${name}`).toBe(value);
     }
     expect(headers["x-powered-by"], path).toBeUndefined();
+    expect(headers["cross-origin-opener-policy"], path).toBeUndefined();
+  }
+});
+
+test("does not locale-redirect /health or /ready probe paths", async ({
+  request,
+}) => {
+  for (const path of ["/health", "/ready"]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).not.toBe(307);
+    expect(response.status(), path).not.toBe(308);
+    expect(response.headers()["location"], path).toBeUndefined();
   }
 });
 
