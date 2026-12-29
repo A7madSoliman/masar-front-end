@@ -3,15 +3,39 @@
 import type * as NextNavigationModule from "next/navigation";
 import type { ReactNode } from "react";
 import type * as BookingModule from "@/features/booking";
+import type { ActiveOrganizationMembership, AuthUser } from "@/lib/api/auth";
 import type * as NavigationModule from "@/lib/i18n/navigation";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
+import { useCorporateWorkspace } from "./workspace-context";
 import { WorkspaceShell } from "./workspace-shell";
+
+const ORG_ADMIN_ID = "11111111-1111-4111-8111-111111111111";
+const ORG_EMPLOYEE_ID = "22222222-2222-4222-8222-222222222222";
+
+const ADMIN_MEMBERSHIP: ActiveOrganizationMembership = {
+  memberId: "33333333-3333-4333-8333-333333333333",
+  organizationId: ORG_ADMIN_ID,
+  organizationName: "Nukhba Executive Group",
+  role: "admin",
+  status: "active",
+  joinedAt: "2026-11-01T09:00:00.000Z",
+};
+
+const EMPLOYEE_MEMBERSHIP: ActiveOrganizationMembership = {
+  memberId: "44444444-4444-4444-8444-444444444444",
+  organizationId: ORG_EMPLOYEE_ID,
+  organizationName: "Cairo Meridian Holdings",
+  role: "employee",
+  status: "active",
+  joinedAt: "2026-11-10T09:00:00.000Z",
+};
 
 const {
   mockClearBookingHandoff,
+  mockStageBookingHandoff,
   mockReplace,
   mockRouter,
   mockSignOut,
@@ -21,28 +45,64 @@ const {
   const replace = vi.fn();
   return {
     mockClearBookingHandoff: vi.fn(),
+    mockStageBookingHandoff: vi.fn(),
     mockReplace: replace,
     mockRouter: { replace },
     mockSignOut: vi.fn().mockResolvedValue(true),
     mockClearSignOutError: vi.fn(),
     mockState: {
       pathname: "/dashboard",
+      status: "authenticated" as
+        "loading" | "authenticated" | "unauthenticated",
+      memberships: [
+        {
+          memberId: "33333333-3333-4333-8333-333333333333",
+          organizationId: "11111111-1111-4111-8111-111111111111",
+          organizationName: "Nukhba Executive Group",
+          role: "admin",
+          status: "active",
+          joinedAt: "2026-11-01T09:00:00.000Z",
+        },
+      ] as ActiveOrganizationMembership[],
       signOutError: false,
     },
   };
 });
 
 vi.mock("@/features/auth/session-context", () => ({
-  useOptionalAuthSession: () => ({
-    signOut: mockSignOut,
-    signOutError: mockState.signOutError,
-    clearSignOutError: mockClearSignOutError,
-  }),
+  useOptionalAuthSession: () => {
+    const user: AuthUser | null =
+      mockState.status === "authenticated"
+        ? {
+            id: "99999999-9999-4999-8999-999999999999",
+            email: "layla@nukhba.example",
+            fullName: "Layla Mansour",
+            phone: null,
+            emailVerified: true,
+            emailVerifiedAt: "2026-11-01T09:00:00.000Z",
+            createdAt: "2026-11-01T09:00:00.000Z",
+            memberships: mockState.memberships,
+          }
+        : null;
+    return {
+      user,
+      status: mockState.status,
+      memberships: user ? mockState.memberships : [],
+      hasCorporateAccess: Boolean(user && mockState.memberships.length > 0),
+      signOut: mockSignOut,
+      signOutError: mockState.signOutError,
+      clearSignOutError: mockClearSignOutError,
+    };
+  },
 }));
 
 vi.mock("@/features/booking", async (importOriginal) => {
   const actual = await importOriginal<typeof BookingModule>();
-  return { ...actual, clearBookingHandoff: mockClearBookingHandoff };
+  return {
+    ...actual,
+    clearBookingHandoff: mockClearBookingHandoff,
+    stageBookingHandoff: mockStageBookingHandoff,
+  };
 });
 
 vi.mock("next/navigation", async (importOriginal) => {
@@ -74,10 +134,26 @@ vi.mock("@/lib/i18n/navigation", async (importOriginal) => {
   };
 });
 
+function WorkspaceContextProbe() {
+  const ctx = useCorporateWorkspace();
+  return (
+    <div data-testid="ctx-probe">
+      <span data-testid="ctx-org-id">{ctx.organizationId ?? "none"}</span>
+      <span data-testid="ctx-header-org">
+        {ctx.requestOrganizationId ?? "auto"}
+      </span>
+      <span data-testid="ctx-role">{ctx.role ?? "none"}</span>
+    </div>
+  );
+}
+
 beforeEach(() => {
   mockState.pathname = "/dashboard";
+  mockState.status = "authenticated";
+  mockState.memberships = [ADMIN_MEMBERSHIP];
   mockState.signOutError = false;
   mockClearBookingHandoff.mockClear();
+  mockStageBookingHandoff.mockClear();
   mockReplace.mockClear();
   mockSignOut.mockReset();
   mockSignOut.mockResolvedValue(true);
@@ -97,7 +173,7 @@ beforeEach(() => {
   });
 });
 
-function renderShell() {
+function renderShell(children: ReactNode = <WorkspaceContextProbe />) {
   return render(
     <NextIntlClientProvider locale="en" messages={{}}>
       <WorkspaceShell
@@ -107,14 +183,80 @@ function renderShell() {
         locale="en"
         signOutFailedLabel={en.auth.errors.signOutFailed}
       >
-        <p>Overview content</p>
+        {children}
       </WorkspaceShell>
     </NextIntlClientProvider>,
   );
 }
 
 describe("WorkspaceShell", () => {
-  it("renders the organization greeting, month and full admin navigation", () => {
+  it("renders a loading skeleton shell while session hydration is in progress", () => {
+    mockState.status = "loading";
+    const { container } = renderShell();
+
+    expect(
+      container.querySelector("[data-workspace-auth-loading]"),
+    ).not.toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      en.dashboard.shell.checkingSession,
+    );
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("redirects unauthenticated visitors to /login without rendering workspace chrome", async () => {
+    mockState.status = "unauthenticated";
+    const { container } = renderShell();
+
+    expect(container.querySelector("[data-workspace-shell]")).toBeNull();
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/login");
+    });
+  });
+
+  it("exempts /dashboard/accept-invite from unauthenticated redirect and NoCorporateAccessState", () => {
+    mockState.pathname = "/dashboard/accept-invite";
+    mockState.status = "unauthenticated";
+    const unauthView = renderShell(<p>Accept invite form</p>);
+    expect(screen.getByText("Accept invite form")).toBeVisible();
+    expect(mockReplace).not.toHaveBeenCalled();
+    unauthView.unmount();
+
+    mockState.status = "authenticated";
+    mockState.memberships = [];
+    renderShell(<p>Accept invite form</p>);
+    expect(screen.getByText("Accept invite form")).toBeVisible();
+    expect(
+      document.querySelector("[data-corporate-no-access]"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders NoCorporateAccessState when an authenticated user has zero active memberships", () => {
+    mockState.memberships = [];
+    const { container } = renderShell();
+
+    expect(
+      container.querySelector("[data-corporate-no-access]"),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: en.dashboard.shell.noAccess.title,
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", {
+        name: en.dashboard.shell.noAccess.acceptInvite,
+      }),
+    ).toHaveAttribute("href", "/dashboard/accept-invite");
+    expect(
+      screen.getByRole("link", {
+        name: en.dashboard.shell.noAccess.personalAccount,
+      }),
+    ).toHaveAttribute("href", "/account");
+    expect(container.querySelector("[data-workspace-nav-item]")).toBeNull();
+  });
+
+  it("renders single-org admin navigation, omits org switcher and X-Organization-Id, and exposes Personal Account link", () => {
     const { container } = renderShell();
 
     expect(screen.getByText("Welcome, Nukhba Executive Group")).toBeVisible();
@@ -122,113 +264,32 @@ describe("WorkspaceShell", () => {
     expect(
       container.querySelectorAll("[data-workspace-nav-item]"),
     ).toHaveLength(4);
+    expect(container.querySelector("[data-org-switcher]")).toBeNull();
+    expect(screen.getByTestId("ctx-header-org")).toHaveTextContent("auto");
+    expect(screen.getByTestId("ctx-role")).toHaveTextContent("admin");
     expect(
-      screen.getByRole("link", { name: en.dashboard.shell.overview }),
-    ).toHaveAttribute("aria-current", "page");
-    const trips = screen.getByRole("link", { name: en.dashboard.shell.trips });
-    expect(trips).toHaveAttribute("href", "/dashboard/trips");
-    expect(trips).not.toHaveAttribute("aria-disabled");
-    expect(
-      container.querySelector("[data-workspace-nav-item='expenses'] a"),
-    ).toHaveAttribute("href", "/dashboard/expenses");
-    const members = container.querySelector(
-      "[data-workspace-nav-item='members'] a",
-    );
-    expect(members).not.toBeNull();
-    expect(members).toHaveAttribute("href", "/dashboard/members");
-    expect(members).not.toHaveAttribute("aria-disabled");
+      container.querySelector("[data-workspace-personal-link]"),
+    ).toHaveAttribute("href", "/account");
+    expect(container.querySelector("[data-role-option]")).toBeNull();
   });
 
-  it("marks the live Trips route active and shows its neutral topbar subtitle", () => {
-    mockState.pathname = "/dashboard/trips";
+  it("stages live organization metadata in booking handoff on Create new trip", () => {
+    const { container } = renderShell();
+    const createTrip = container.querySelector("[data-create-trip]")!;
+    fireEvent.click(createTrip);
+
+    expect(mockStageBookingHandoff).toHaveBeenCalledWith({
+      kind: "corporate",
+      organizationId: ORG_ADMIN_ID,
+      organizationName: "Nukhba Executive Group",
+    });
+  });
+
+  it("narrows navigation to two items for single-org employee membership", () => {
+    mockState.memberships = [EMPLOYEE_MEMBERSHIP];
     const { container } = renderShell();
 
-    const trips = screen.getByRole("link", { name: en.dashboard.shell.trips });
-    expect(trips).toHaveAttribute("aria-current", "page");
-    expect(
-      screen.getByRole("link", { name: en.dashboard.shell.overview }),
-    ).not.toHaveAttribute("aria-current");
-    expect(screen.getByText(en.dashboard.shell.tripsSubtitle)).toBeVisible();
-    expect(screen.queryByText(/Monthly overview/)).not.toBeInTheDocument();
-    expect(
-      container.querySelectorAll("[data-workspace-nav-item]"),
-    ).toHaveLength(4);
-  });
-
-  it("marks the live Members link active with a neutral topbar subtitle", () => {
-    mockState.pathname = "/dashboard/members";
-    const { container } = renderShell();
-
-    const members = screen.getByRole("link", {
-      name: en.dashboard.shell.members,
-    });
-    expect(members).toHaveAttribute("href", "/dashboard/members");
-    expect(members).toHaveAttribute("aria-current", "page");
-    expect(members).toHaveAttribute("data-active", "true");
-    expect(members.className).toContain("bg-brand-secondary");
-    expect(screen.getByText(en.dashboard.shell.membersSubtitle)).toBeVisible();
-    expect(screen.queryByText(/Monthly overview/)).not.toBeInTheDocument();
-    expect(
-      container.querySelector("[data-workspace-nav-item='expenses'] a"),
-    ).not.toHaveAttribute("aria-current");
-    expect(screen.queryByText("Soon")).not.toBeInTheDocument();
-    expect(container.querySelector("[aria-disabled='true']")).toBeNull();
-  });
-
-  it("marks the live Expenses link on the list and nested detail with a neutral topbar subtitle", () => {
-    mockState.pathname = "/dashboard/expenses";
-    const listView = renderShell();
-
-    const listExpenses = listView.getByRole("link", {
-      name: en.dashboard.shell.expenses,
-    });
-    expect(listExpenses).toHaveAttribute("href", "/dashboard/expenses");
-    expect(listExpenses).toHaveAttribute("aria-current", "page");
-    expect(listExpenses).toHaveAttribute("data-active", "true");
-    expect(listExpenses.className).toContain("bg-brand-secondary");
-    expect(
-      listView.getByText(en.dashboard.shell.expensesSubtitle),
-    ).toBeVisible();
-    expect(listView.queryByText(/Monthly overview/)).not.toBeInTheDocument();
-
-    const members = listView.container.querySelector(
-      "[data-workspace-nav-item='members'] a",
-    );
-    expect(members).not.toBeNull();
-    expect(members).toHaveAttribute("href", "/dashboard/members");
-    expect(members).not.toHaveAttribute("aria-disabled");
-    expect(members).not.toHaveAttribute("aria-current");
-    listView.unmount();
-
-    mockState.pathname = "/dashboard/expenses/STM-2026-12";
-    const detailView = renderShell();
-    const detailExpenses = detailView.getByRole("link", {
-      name: en.dashboard.shell.expenses,
-    });
-
-    expect(detailExpenses).toHaveAttribute("href", "/dashboard/expenses");
-    expect(detailExpenses).toHaveAttribute("data-active", "true");
-    expect(detailExpenses).not.toHaveAttribute("aria-current");
-    expect(detailExpenses.className).toContain("bg-brand-secondary");
-    expect(
-      detailView.getByText(en.dashboard.shell.expensesSubtitle),
-    ).toBeVisible();
-    expect(detailView.queryByText(/Monthly overview/)).not.toBeInTheDocument();
-    expect(
-      detailView.getByRole("link", { name: en.dashboard.shell.trips }),
-    ).not.toHaveAttribute("aria-current");
-  });
-
-  it("narrows navigation to the employee scope when the simulated role changes", () => {
-    const { container } = renderShell();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: en.dashboard.shell.roleEmployee }),
-    );
-
-    expect(
-      screen.getByRole("button", { name: en.dashboard.shell.roleEmployee }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Welcome, Cairo Meridian Holdings")).toBeVisible();
     expect(
       container.querySelectorAll("[data-workspace-nav-item]"),
     ).toHaveLength(2);
@@ -239,20 +300,62 @@ describe("WorkspaceShell", () => {
       container.querySelector("[data-workspace-nav-item='members']"),
     ).toBeNull();
     expect(
-      container.querySelector("[data-workspace-nav-item='trips'] a"),
-    ).toHaveAttribute("href", "/dashboard/trips");
-    expect(
-      screen.getByRole("link", { name: en.dashboard.shell.trips }),
-    ).not.toHaveAttribute("aria-disabled");
+      container.querySelector("[data-workspace-role-badge]"),
+    ).toHaveTextContent(en.dashboard.shell.roleEmployee);
   });
 
-  it("awaits signOut, clears corporate context, and navigates to /login on success", async () => {
+  it("shows the dark-surface organization switcher for multi-org users, sends X-Organization-Id, and writes nothing to storage", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    mockState.memberships = [ADMIN_MEMBERSHIP, EMPLOYEE_MEMBERSHIP];
+    const { container } = renderShell();
+
+    const switcher = container.querySelector<HTMLSelectElement>(
+      "aside [data-org-switcher]",
+    )!;
+    expect(switcher).not.toBeNull();
+    expect(switcher.value).toBe(ORG_ADMIN_ID);
+    expect(screen.getByTestId("ctx-header-org")).toHaveTextContent(
+      ORG_ADMIN_ID,
+    );
+    expect(
+      container.querySelectorAll("aside [data-workspace-nav-item]"),
+    ).toHaveLength(4);
+
+    fireEvent.change(switcher, { target: { value: ORG_EMPLOYEE_ID } });
+
+    expect(screen.getByText("Welcome, Cairo Meridian Holdings")).toBeVisible();
+    expect(screen.getByTestId("ctx-header-org")).toHaveTextContent(
+      ORG_EMPLOYEE_ID,
+    );
+    expect(screen.getByTestId("ctx-role")).toHaveTextContent("employee");
+    expect(
+      container.querySelectorAll("aside [data-workspace-nav-item]"),
+    ).toHaveLength(2);
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("shows route-specific neutral subtitles for trips, expenses, and members", () => {
+    mockState.pathname = "/dashboard/trips";
+    const tripsView = renderShell();
+    expect(screen.getByText(en.dashboard.shell.tripsSubtitle)).toBeVisible();
+    tripsView.unmount();
+
+    mockState.pathname = "/dashboard/expenses/STM-2026-12";
+    const expenseView = renderShell();
+    expect(screen.getByText(en.dashboard.shell.expensesSubtitle)).toBeVisible();
+    expenseView.unmount();
+
+    mockState.pathname = "/dashboard/members";
+    renderShell();
+    expect(screen.getByText(en.dashboard.shell.membersSubtitle)).toBeVisible();
+  });
+
+  it("awaits signOut, clears corporate context, and redirects to /login on success", async () => {
     renderShell();
 
-    const signOut = screen.getByRole("button", {
-      name: en.dashboard.shell.signOut,
-    });
-    fireEvent.click(signOut);
+    fireEvent.click(
+      screen.getByRole("button", { name: en.dashboard.shell.signOut }),
+    );
 
     await waitFor(() => {
       expect(mockSignOut).toHaveBeenCalledTimes(1);
@@ -278,19 +381,5 @@ describe("WorkspaceShell", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       en.auth.errors.signOutFailed,
     );
-  });
-
-  it("never writes to Web Storage while rendering or switching roles", () => {
-    const setItem = vi.spyOn(Storage.prototype, "setItem");
-    renderShell();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: en.dashboard.shell.roleEmployee }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: en.dashboard.shell.roleAdmin }),
-    );
-
-    expect(setItem).not.toHaveBeenCalled();
   });
 });

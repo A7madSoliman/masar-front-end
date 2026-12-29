@@ -3,79 +3,74 @@
 import { useId } from "react";
 import {
   CarFront,
+  ChevronDown,
   LayoutDashboard,
   LogOut,
   ReceiptText,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
 import { BrandMark } from "@/components/layout/brand-mark";
+import { fieldControlVariants } from "@/components/ui/field-control";
+import { useOptionalAuthSession } from "@/features/auth/session-context";
+import { clearBookingHandoff } from "@/features/booking";
+import type {
+  ActiveOrganizationMembership,
+  CorporateRole,
+} from "@/lib/api/auth";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { clearBookingHandoff } from "@/features/booking";
-import { useOptionalAuthSession } from "@/features/auth/session-context";
-import { getMemberForRole } from "../model/selectors";
-import type { CorporateRole } from "../model/types";
 
 type ShellLabels = AppMessages["dashboard"]["shell"];
 
-function RoleSwitcher({
+function OrganizationSwitcher({
   labels,
-  role,
-  onRoleChange,
+  memberships,
+  activeOrganizationId,
+  onSelectOrganization,
 }: {
   labels: ShellLabels;
-  role: CorporateRole;
-  onRoleChange: (role: CorporateRole) => void;
+  memberships: readonly ActiveOrganizationMembership[];
+  activeOrganizationId: string;
+  onSelectOrganization: (organizationId: string) => void;
 }) {
-  const labelId = useId();
-  const member = getMemberForRole(role);
+  const selectId = useId();
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <span
-          id={labelId}
-          className="text-[11px] font-medium tracking-wide text-white/50 uppercase"
-        >
-          {labels.roleLabel}
-        </span>
-        <span className="truncate text-[11px] text-brand-primary">
-          {member.name}
-        </span>
-      </div>
-      <div
-        role="group"
-        aria-labelledby={labelId}
-        className="grid grid-cols-2 gap-1 rounded-[var(--radius-xs)] border border-white/15 bg-white/5 p-1"
+    <div className="space-y-2" data-org-switcher-group>
+      <label
+        htmlFor={selectId}
+        className="block text-[11px] leading-[1.5] font-medium tracking-wide text-white/65 uppercase"
       >
-        {(
-          [
-            ["admin", labels.roleAdmin],
-            ["employee", labels.roleEmployee],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            data-role-option={value}
-            aria-pressed={role === value}
-            onClick={() => onRoleChange(value)}
-            className={cn(
-              "min-h-11 rounded-[calc(var(--radius-xs)-2px)] px-1 text-[11px] font-medium transition-colors",
-              role === value
-                ? "bg-brand-primary text-brand-ink"
-                : "text-white/65 hover:bg-white/10 hover:text-white",
-            )}
-          >
-            {label}
-          </button>
-        ))}
+        {labels.organizationLabel}
+      </label>
+      <div className="relative">
+        <select
+          id={selectId}
+          data-org-switcher
+          value={activeOrganizationId}
+          onChange={(event) => onSelectOrganization(event.target.value)}
+          className={cn(
+            fieldControlVariants({ surface: "dark", shape: "rounded" }),
+            "h-11 min-h-11 w-full appearance-none ps-3 pe-9 text-sm",
+          )}
+        >
+          {memberships.map((membership) => (
+            <option
+              key={membership.organizationId}
+              value={membership.organizationId}
+            >
+              {membership.organizationName}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden="true"
+          className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-white/70"
+        />
       </div>
-      <p className="text-[11px] leading-relaxed text-white/65">
-        {labels.roleNote}
-      </p>
     </div>
   );
 }
@@ -84,7 +79,9 @@ export interface WorkspaceSidebarProps {
   brand: string;
   labels: ShellLabels;
   role: CorporateRole;
-  onRoleChange: (role: CorporateRole) => void;
+  memberships: readonly ActiveOrganizationMembership[];
+  activeOrganizationId: string;
+  onSelectOrganization: (organizationId: string) => void;
   onNavigate?: () => void;
   showBrand?: boolean;
   signOutFailedLabel?: string;
@@ -97,7 +94,9 @@ export function WorkspaceSidebarContent({
   brand,
   labels,
   role,
-  onRoleChange,
+  memberships,
+  activeOrganizationId,
+  onSelectOrganization,
   onNavigate,
   showBrand = true,
   signOutFailedLabel = "Could not sign out. Please try again.",
@@ -115,6 +114,7 @@ export function WorkspaceSidebarContent({
     onNavigate?.();
     router.replace("/login");
   };
+
   const overviewActive = pathname === "/dashboard";
   const tripsActive = pathname === "/dashboard/trips";
   const expensesActive =
@@ -122,6 +122,8 @@ export function WorkspaceSidebarContent({
     pathname.startsWith("/dashboard/expenses/");
   const expensesListActive = pathname === "/dashboard/expenses";
   const membersActive = pathname === "/dashboard/members";
+  const memberName = session?.user?.fullName ?? "";
+  const roleLabel = role === "admin" ? labels.roleAdmin : labels.roleEmployee;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -220,37 +222,78 @@ export function WorkspaceSidebarContent({
         </ul>
       </nav>
 
-      <div className="shrink-0 space-y-4 border-t border-white/10 p-4">
-        <RoleSwitcher labels={labels} role={role} onRoleChange={onRoleChange} />
-        {session?.signOutError ? (
-          <div
-            role="alert"
-            data-workspace-sign-out-error
-            className="flex items-center gap-2 rounded-[var(--radius-xs)] border border-danger-dark-border bg-danger-dark-bg px-3 py-2 text-xs text-danger-dark-fg"
-          >
-            <span className="min-w-0 flex-1">{signOutFailedLabel}</span>
-            <button
-              type="button"
-              aria-label={labels.closeMenu}
-              onClick={() => session.clearSignOutError?.()}
-              className="shrink-0 rounded p-0.5 text-danger-dark-fg/80 hover:text-danger-dark-fg"
-            >
-              <X aria-hidden="true" className="size-3.5" />
-            </button>
-          </div>
-        ) : null}
-        <button
-          type="button"
-          data-workspace-sign-out
-          onClick={() => void handleSignOut()}
-          className="flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-xs)] px-3 text-start text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-        >
-          <LogOut
-            aria-hidden="true"
-            className="size-4.5 shrink-0 rtl:-scale-x-100"
+      <div className="shrink-0 space-y-3 border-t border-white/10 p-4">
+        {memberships.length > 1 ? (
+          <OrganizationSwitcher
+            labels={labels}
+            memberships={memberships}
+            activeOrganizationId={activeOrganizationId}
+            onSelectOrganization={(orgId) => {
+              onSelectOrganization(orgId);
+              onNavigate?.();
+            }}
           />
-          <span>{labels.signOut}</span>
-        </button>
+        ) : null}
+
+        <div
+          data-workspace-identity
+          className="rounded-[var(--radius-xs)] border border-white/10 bg-white/5 px-3 py-2.5"
+        >
+          {memberName ? (
+            <p className="truncate text-xs font-semibold text-white">
+              {memberName}
+            </p>
+          ) : null}
+          <p
+            data-workspace-role-badge
+            className="mt-0.5 truncate text-[11px] font-medium text-brand-primary"
+          >
+            {roleLabel}
+          </p>
+        </div>
+
+        <div className="space-y-1">
+          <Link
+            href="/account"
+            data-workspace-personal-link
+            onClick={onNavigate}
+            className="flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-xs)] px-3 text-start text-sm font-medium text-workspace-gold-soft transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <UserRound aria-hidden="true" className="size-4.5 shrink-0" />
+            <span>{labels.personalAccount}</span>
+          </Link>
+
+          {session?.signOutError ? (
+            <div
+              role="alert"
+              data-workspace-sign-out-error
+              className="flex items-center gap-2 rounded-[var(--radius-xs)] border border-danger-dark-border bg-danger-dark-bg px-3 py-2 text-xs text-danger-dark-fg"
+            >
+              <span className="min-w-0 flex-1">{signOutFailedLabel}</span>
+              <button
+                type="button"
+                aria-label={labels.closeMenu}
+                onClick={() => session.clearSignOutError?.()}
+                className="shrink-0 rounded p-0.5 text-danger-dark-fg/80 hover:text-danger-dark-fg"
+              >
+                <X aria-hidden="true" className="size-3.5" />
+              </button>
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            data-workspace-sign-out
+            onClick={() => void handleSignOut()}
+            className="flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-xs)] px-3 text-start text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <LogOut
+              aria-hidden="true"
+              className="size-4.5 shrink-0 rtl:-scale-x-100"
+            />
+            <span>{labels.signOut}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

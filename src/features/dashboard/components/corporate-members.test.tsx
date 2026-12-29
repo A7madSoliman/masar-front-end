@@ -1,16 +1,13 @@
 // @vitest-environment jsdom
 
+import { useState, type ReactNode } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import fr from "../../../../messages/fr.json";
 import { MEMBERS } from "../model/fixtures";
 import { CorporateMembers, type MembersData } from "./corporate-members";
-import {
-  WorkspaceRoleProvider,
-  useWorkspaceRole,
-} from "./workspace-role-context";
+import { CorporateWorkspaceProvider } from "./workspace-context";
 
 vi.mock("@/lib/i18n/navigation", () => ({
   Link: ({
@@ -68,10 +65,29 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 
-function RoleHarness({ children }: { children: ReactNode }) {
-  const { setRole } = useWorkspaceRole();
+function makeMembership(role: "admin" | "employee") {
+  return [
+    {
+      memberId: "33333333-3333-4333-8333-333333333333",
+      organizationId: "11111111-1111-4111-8111-111111111111",
+      organizationName: "Nukhba Executive Group",
+      role,
+      status: "active" as const,
+      joinedAt: "2026-11-01T09:00:00.000Z",
+    },
+  ];
+}
+
+function RoleHarness({
+  initialRole,
+  children,
+}: {
+  initialRole: "admin" | "employee";
+  children: ReactNode;
+}) {
+  const [role, setRole] = useState<"admin" | "employee">(initialRole);
   return (
-    <>
+    <CorporateWorkspaceProvider initialMemberships={makeMembership(role)}>
       <button type="button" onClick={() => setRole("employee")}>
         Switch to employee
       </button>
@@ -79,7 +95,7 @@ function RoleHarness({ children }: { children: ReactNode }) {
         Switch to admin
       </button>
       {children}
-    </>
+    </CorporateWorkspaceProvider>
   );
 }
 
@@ -92,16 +108,17 @@ function renderMembers({
   data?: MembersData;
   withRoleHarness?: boolean;
 } = {}) {
-  return render(
-    <WorkspaceRoleProvider initialRole={role}>
-      {withRoleHarness ? (
-        <RoleHarness>
-          <CorporateMembers labels={labels} locale="en" data={data} />
-        </RoleHarness>
-      ) : (
+  if (withRoleHarness) {
+    return render(
+      <RoleHarness initialRole={role}>
         <CorporateMembers labels={labels} locale="en" data={data} />
-      )}
-    </WorkspaceRoleProvider>,
+      </RoleHarness>,
+    );
+  }
+  return render(
+    <CorporateWorkspaceProvider initialMemberships={makeMembership(role)}>
+      <CorporateMembers labels={labels} locale="en" data={data} />
+    </CorporateWorkspaceProvider>,
   );
 }
 
@@ -199,13 +216,13 @@ describe("CorporateMembers", () => {
 
   it("inflects singular and plural result counts in English and French", () => {
     const enSingular = render(
-      <WorkspaceRoleProvider initialRole="admin">
+      <CorporateWorkspaceProvider initialMemberships={makeMembership("admin")}>
         <CorporateMembers
           labels={en.dashboard.members}
           locale="en"
           data={{ status: "ready", members: MEMBERS.slice(0, 1) }}
         />
-      </WorkspaceRoleProvider>,
+      </CorporateWorkspaceProvider>,
     );
     expect(
       enSingular.container.querySelector("[data-member-count]"),
@@ -213,13 +230,13 @@ describe("CorporateMembers", () => {
     enSingular.unmount();
 
     const frSingular = render(
-      <WorkspaceRoleProvider initialRole="admin">
+      <CorporateWorkspaceProvider initialMemberships={makeMembership("admin")}>
         <CorporateMembers
           labels={fr.dashboard.members}
           locale="fr"
           data={{ status: "ready", members: MEMBERS.slice(0, 1) }}
         />
-      </WorkspaceRoleProvider>,
+      </CorporateWorkspaceProvider>,
     );
     expect(
       frSingular.container.querySelector("[data-member-count]"),
@@ -233,13 +250,13 @@ describe("CorporateMembers", () => {
     enPlural.unmount();
 
     const frPlural = render(
-      <WorkspaceRoleProvider initialRole="admin">
+      <CorporateWorkspaceProvider initialMemberships={makeMembership("admin")}>
         <CorporateMembers
           labels={fr.dashboard.members}
           locale="fr"
           data={{ status: "ready", members: MEMBERS }}
         />
-      </WorkspaceRoleProvider>,
+      </CorporateWorkspaceProvider>,
     );
     expect(
       frPlural.container.querySelector("[data-member-count]"),

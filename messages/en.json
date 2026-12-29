@@ -716,13 +716,22 @@
       "openMenu": "Open workspace menu",
       "closeMenu": "Close workspace menu",
       "menuTitle": "Workspace menu",
-      "signOut": "Sign out",
-      "roleLabel": "Simulation role",
+      "checkingSession": "Checking your corporate session…",
+      "personalAccount": "Personal account",
+      "organizationLabel": "Organization",
+      "organizationContextNotice": "Select the organization you want to manage.",
       "roleAdmin": "Corporate admin",
       "roleEmployee": "Corporate employee",
-      "roleNote": "Frontend preview only. Backend authorization enforces tenant and role boundaries.",
+      "signOut": "Sign out",
       "expensesSubtitle": "Expenses · Prepaid monthly statements",
-      "membersSubtitle": "Members · Team access and invitations"
+      "membersSubtitle": "Members · Team access and invitations",
+      "noAccess": {
+        "title": "No active corporate workspace",
+        "description": "Your account is signed in, but it does not have an active corporate membership yet.",
+        "note": "If your organization invited you, accept your invitation using your invitation token. Your personal MASAR bookings remain available in your personal account.",
+        "acceptInvite": "Accept corporate invitation",
+        "personalAccount": "Go to personal account"
+      }
     },
     "trips": {
       "metaTitle": "Corporate trips",

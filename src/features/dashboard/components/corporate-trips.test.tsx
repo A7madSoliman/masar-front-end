@@ -1,16 +1,13 @@
 // @vitest-environment jsdom
 
+import { useState, type ReactNode } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import fr from "../../../../messages/fr.json";
 import { TRIPS } from "../model/fixtures";
 import { CorporateTrips, type TripsData } from "./corporate-trips";
-import {
-  WorkspaceRoleProvider,
-  useWorkspaceRole,
-} from "./workspace-role-context";
+import { CorporateWorkspaceProvider } from "./workspace-context";
 
 const labels = en.dashboard.trips;
 
@@ -49,10 +46,29 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 
-function RoleHarness({ children }: { children: ReactNode }) {
-  const { setRole } = useWorkspaceRole();
+function makeMembership(role: "admin" | "employee") {
+  return [
+    {
+      memberId: "33333333-3333-4333-8333-333333333333",
+      organizationId: "11111111-1111-4111-8111-111111111111",
+      organizationName: "Nukhba Executive Group",
+      role,
+      status: "active" as const,
+      joinedAt: "2026-11-01T09:00:00.000Z",
+    },
+  ];
+}
+
+function RoleHarness({
+  initialRole,
+  children,
+}: {
+  initialRole: "admin" | "employee";
+  children: ReactNode;
+}) {
+  const [role, setRole] = useState<"admin" | "employee">(initialRole);
   return (
-    <>
+    <CorporateWorkspaceProvider initialMemberships={makeMembership(role)}>
       <button type="button" onClick={() => setRole("employee")}>
         Switch to employee
       </button>
@@ -60,7 +76,7 @@ function RoleHarness({ children }: { children: ReactNode }) {
         Switch to admin
       </button>
       {children}
-    </>
+    </CorporateWorkspaceProvider>
   );
 }
 
@@ -73,16 +89,17 @@ function renderTrips({
   data?: TripsData;
   withRoleHarness?: boolean;
 } = {}) {
-  return render(
-    <WorkspaceRoleProvider initialRole={role}>
-      {withRoleHarness ? (
-        <RoleHarness>
-          <CorporateTrips labels={labels} locale="en" data={data} />
-        </RoleHarness>
-      ) : (
+  if (withRoleHarness) {
+    return render(
+      <RoleHarness initialRole={role}>
         <CorporateTrips labels={labels} locale="en" data={data} />
-      )}
-    </WorkspaceRoleProvider>,
+      </RoleHarness>,
+    );
+  }
+  return render(
+    <CorporateWorkspaceProvider initialMemberships={makeMembership(role)}>
+      <CorporateTrips labels={labels} locale="en" data={data} />
+    </CorporateWorkspaceProvider>,
   );
 }
 
@@ -131,13 +148,13 @@ describe("CorporateTrips", () => {
 
   it("inflects singular and plural result counts in English and French", () => {
     const oneTrip = render(
-      <WorkspaceRoleProvider initialRole="admin">
+      <CorporateWorkspaceProvider initialMemberships={makeMembership("admin")}>
         <CorporateTrips
           labels={en.dashboard.trips}
           locale="en"
           data={{ status: "ready", trips: [TRIPS[0]!] }}
         />
-      </WorkspaceRoleProvider>,
+      </CorporateWorkspaceProvider>,
     );
     expect(
       oneTrip.container.querySelector("[data-trip-count]"),
@@ -145,13 +162,13 @@ describe("CorporateTrips", () => {
     oneTrip.unmount();
 
     const pluralTrips = render(
-      <WorkspaceRoleProvider initialRole="admin">
+      <CorporateWorkspaceProvider initialMemberships={makeMembership("admin")}>
         <CorporateTrips
           labels={en.dashboard.trips}
           locale="en"
           data={{ status: "ready", trips: TRIPS.slice(0, 2) }}
         />
-      </WorkspaceRoleProvider>,
+      </CorporateWorkspaceProvider>,
     );
     expect(
       pluralTrips.container.querySelector("[data-trip-count]"),
@@ -159,13 +176,13 @@ describe("CorporateTrips", () => {
     pluralTrips.unmount();
 
     const frenchOneTrip = render(
-      <WorkspaceRoleProvider initialRole="admin">
+      <CorporateWorkspaceProvider initialMemberships={makeMembership("admin")}>
         <CorporateTrips
           labels={fr.dashboard.trips}
           locale="fr"
           data={{ status: "ready", trips: [TRIPS[0]!] }}
         />
-      </WorkspaceRoleProvider>,
+      </CorporateWorkspaceProvider>,
     );
     expect(
       frenchOneTrip.container.querySelector("[data-trip-count]"),
@@ -173,13 +190,13 @@ describe("CorporateTrips", () => {
     frenchOneTrip.unmount();
 
     const frenchPlural = render(
-      <WorkspaceRoleProvider initialRole="admin">
+      <CorporateWorkspaceProvider initialMemberships={makeMembership("admin")}>
         <CorporateTrips
           labels={fr.dashboard.trips}
           locale="fr"
           data={{ status: "ready", trips: TRIPS.slice(0, 2) }}
         />
-      </WorkspaceRoleProvider>,
+      </CorporateWorkspaceProvider>,
     );
     expect(
       frenchPlural.container.querySelector("[data-trip-count]"),

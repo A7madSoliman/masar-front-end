@@ -716,13 +716,22 @@
       "openMenu": "Ouvrir le menu de l’espace de travail",
       "closeMenu": "Fermer le menu de l’espace de travail",
       "menuTitle": "Menu de l’espace de travail",
-      "signOut": "Se déconnecter",
-      "roleLabel": "Rôle simulé",
+      "checkingSession": "Vérification de votre session entreprise…",
+      "personalAccount": "Compte personnel",
+      "organizationLabel": "Organisation",
+      "organizationContextNotice": "Sélectionnez l’organisation que vous souhaitez gérer.",
       "roleAdmin": "Administrateur entreprise",
       "roleEmployee": "Employé entreprise",
-      "roleNote": "Aperçu frontend uniquement. L’autorisation côté serveur applique les limites de l’entreprise et du rôle.",
+      "signOut": "Se déconnecter",
       "expensesSubtitle": "Dépenses · Relevés mensuels prépayés",
-      "membersSubtitle": "Membres · Accès de l’équipe et invitations"
+      "membersSubtitle": "Membres · Accès de l’équipe et invitations",
+      "noAccess": {
+        "title": "Aucun espace entreprise actif",
+        "description": "Vous êtes connecté, mais votre compte ne dispose pas encore d’une adhésion entreprise active.",
+        "note": "Si votre organisation vous a invité, acceptez l’invitation avec votre jeton. Vos réservations personnelles restent accessibles dans votre compte personnel.",
+        "acceptInvite": "Accepter une invitation",
+        "personalAccount": "Accéder au compte personnel"
+      }
     },
     "trips": {
       "metaTitle": "Trajets entreprise",

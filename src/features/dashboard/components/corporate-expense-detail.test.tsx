@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
@@ -8,10 +8,7 @@ import {
   CorporateExpenseDetail,
   type ExpenseDetailData,
 } from "./corporate-expense-detail";
-import {
-  WorkspaceRoleProvider,
-  useWorkspaceRole,
-} from "./workspace-role-context";
+import { CorporateWorkspaceProvider } from "./workspace-context";
 
 vi.mock("@/lib/i18n/navigation", () => ({
   Link: ({
@@ -30,10 +27,29 @@ vi.mock("@/lib/i18n/navigation", () => ({
 
 const labels = en.dashboard.expenses;
 
-function RoleHarness({ children }: { children: ReactNode }) {
-  const { setRole } = useWorkspaceRole();
+function makeMembership(role: "admin" | "employee") {
+  return [
+    {
+      memberId: "33333333-3333-4333-8333-333333333333",
+      organizationId: "11111111-1111-4111-8111-111111111111",
+      organizationName: "Nukhba Executive Group",
+      role,
+      status: "active" as const,
+      joinedAt: "2026-11-01T09:00:00.000Z",
+    },
+  ];
+}
+
+function RoleHarness({
+  initialRole,
+  children,
+}: {
+  initialRole: "admin" | "employee";
+  children: ReactNode;
+}) {
+  const [role, setRole] = useState<"admin" | "employee">(initialRole);
   return (
-    <>
+    <CorporateWorkspaceProvider initialMemberships={makeMembership(role)}>
       <button type="button" onClick={() => setRole("employee")}>
         Switch to employee
       </button>
@@ -41,7 +57,7 @@ function RoleHarness({ children }: { children: ReactNode }) {
         Switch to admin
       </button>
       {children}
-    </>
+    </CorporateWorkspaceProvider>
   );
 }
 
@@ -56,26 +72,22 @@ function renderDetail({
   data?: ExpenseDetailData;
   withRoleHarness?: boolean;
 } = {}) {
-  return render(
-    <WorkspaceRoleProvider initialRole={role}>
-      {withRoleHarness ? (
-        <RoleHarness>
-          <CorporateExpenseDetail
-            id={id}
-            labels={labels}
-            locale="en"
-            data={data}
-          />
-        </RoleHarness>
-      ) : (
+  if (withRoleHarness) {
+    return render(
+      <RoleHarness initialRole={role}>
         <CorporateExpenseDetail
           id={id}
           labels={labels}
           locale="en"
           data={data}
         />
-      )}
-    </WorkspaceRoleProvider>,
+      </RoleHarness>,
+    );
+  }
+  return render(
+    <CorporateWorkspaceProvider initialMemberships={makeMembership(role)}>
+      <CorporateExpenseDetail id={id} labels={labels} locale="en" data={data} />
+    </CorporateWorkspaceProvider>,
   );
 }
 

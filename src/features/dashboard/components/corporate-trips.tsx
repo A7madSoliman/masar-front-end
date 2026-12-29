@@ -35,7 +35,7 @@ import {
 import type { CorporateTrip } from "../model/types";
 import { TripDetailDialog } from "./trip-detail-dialog";
 import { TripsList } from "./trips-list";
-import { useWorkspaceRole } from "./workspace-role-context";
+import { useCorporateWorkspace } from "./workspace-context";
 
 type TripsLabels = AppMessages["dashboard"]["trips"];
 
@@ -89,7 +89,8 @@ export function CorporateTrips({
   locale: AppLocale;
   data?: TripsData;
 }) {
-  const { role } = useWorkspaceRole();
+  const { role: workspaceRole } = useCorporateWorkspace();
+  const role = workspaceRole ?? "employee";
   const [filters, setFilters] = useState<TripFilters>(DEFAULT_TRIP_FILTERS);
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
   const monthId = useId();

@@ -13,7 +13,7 @@ import { scopedTrips, summarizeTrips } from "../model/selectors";
 import type { CorporateTrip } from "../model/types";
 import { KpiGrid, KpiGridSkeleton, type KpiItem } from "./overview-kpi-grid";
 import { RecentTripsCard } from "./recent-trips-card";
-import { useWorkspaceRole } from "./workspace-role-context";
+import { useCorporateWorkspace } from "./workspace-context";
 
 type OverviewLabels = AppMessages["dashboard"]["overview"];
 
@@ -79,8 +79,9 @@ export function CorporateOverview({
   locale: AppLocale;
   data?: OverviewData;
 }) {
-  const { role } = useWorkspaceRole();
-  const isAdmin = role === "admin";
+  const { role } = useCorporateWorkspace();
+  const effectiveRole = role ?? "employee";
+  const isAdmin = effectiveRole === "admin";
   const monthLabel = formatStatementMonth(locale);
 
   if (data.status === "loading") {
@@ -110,7 +111,7 @@ export function CorporateOverview({
     );
   }
 
-  const trips = scopedTrips(role, data.trips);
+  const trips = scopedTrips(effectiveRole, data.trips);
   const summary = summarizeTrips(trips);
 
   const kpis: KpiItem[] = [

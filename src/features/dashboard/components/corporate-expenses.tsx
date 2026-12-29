@@ -37,7 +37,7 @@ import {
   StatementsTable,
 } from "./expense-statements-list";
 import { ExpensesRestrictedState } from "./expenses-restricted-state";
-import { useWorkspaceRole } from "./workspace-role-context";
+import { useCorporateWorkspace } from "./workspace-context";
 
 type ExpensesLabels = AppMessages["dashboard"]["expenses"];
 
@@ -382,7 +382,7 @@ export function CorporateExpenses({
   locale: AppLocale;
   data?: ExpensesData;
 }) {
-  const { role } = useWorkspaceRole();
+  const { role } = useCorporateWorkspace();
 
   if (role !== "admin") {
     return <ExpensesRestrictedState labels={labels.restricted} />;

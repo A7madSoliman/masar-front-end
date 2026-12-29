@@ -37,7 +37,7 @@ import {
   MembersMobileList,
   MembersTable,
 } from "./members-roster-list";
-import { useWorkspaceRole } from "./workspace-role-context";
+import { useCorporateWorkspace } from "./workspace-context";
 
 type MembersLabels = AppMessages["dashboard"]["members"];
 
@@ -327,7 +327,7 @@ export function CorporateMembers({
   locale: AppLocale;
   data?: MembersData;
 }) {
-  const { role } = useWorkspaceRole();
+  const { role } = useCorporateWorkspace();
 
   if (role !== "admin") {
     return <AdminRestrictedState labels={labels.restricted} scope="members" />;

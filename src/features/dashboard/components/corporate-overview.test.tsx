@@ -5,7 +5,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { CorporateOverview, type OverviewData } from "./corporate-overview";
-import { WorkspaceRoleProvider } from "./workspace-role-context";
+import { CorporateWorkspaceProvider } from "./workspace-context";
 import type { CorporateRole } from "../model/types";
 
 vi.mock("@/lib/i18n/navigation", () => ({
@@ -25,13 +25,24 @@ vi.mock("@/lib/i18n/navigation", () => ({
 
 function renderOverview(role: CorporateRole = "admin", data?: OverviewData) {
   return render(
-    <WorkspaceRoleProvider initialRole={role}>
+    <CorporateWorkspaceProvider
+      initialMemberships={[
+        {
+          memberId: "33333333-3333-4333-8333-333333333333",
+          organizationId: "11111111-1111-4111-8111-111111111111",
+          organizationName: "Nukhba Executive Group",
+          role,
+          status: "active",
+          joinedAt: "2026-11-01T09:00:00.000Z",
+        },
+      ]}
+    >
       <CorporateOverview
         labels={en.dashboard.overview}
         locale="en"
         data={data}
       />
-    </WorkspaceRoleProvider>,
+    </CorporateWorkspaceProvider>,
   );
 }
 

@@ -22,7 +22,7 @@ import {
   PrintLetterhead,
 } from "./expense-statement-header";
 import { ExpensesRestrictedState } from "./expenses-restricted-state";
-import { useWorkspaceRole } from "./workspace-role-context";
+import { useCorporateWorkspace } from "./workspace-context";
 
 type ExpensesLabels = AppMessages["dashboard"]["expenses"];
 
@@ -255,7 +255,7 @@ function AdminExpenseDetail({
  * any statement, tax ID or trip data is looked up or rendered.
  */
 export function CorporateExpenseDetail(props: CorporateExpenseDetailProps) {
-  const { role } = useWorkspaceRole();
+  const { role } = useCorporateWorkspace();
 
   if (role !== "admin") {
     return <ExpensesRestrictedState labels={props.labels.restricted} />;
