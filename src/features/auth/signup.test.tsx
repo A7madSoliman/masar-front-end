@@ -13,7 +13,28 @@ import en from "../../../messages/en.json";
 import { OtpVerificationPanel } from "./otp";
 import { Signup } from "./signup";
 
-vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
+const mockReplace = vi.fn();
+vi.mock("@/lib/i18n/navigation", () => ({
+  useRouter: () => ({ replace: mockReplace }),
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string | { pathname: string; query?: Record<string, string> };
+    children: React.ReactNode;
+  }) => {
+    const resolved =
+      typeof href === "string"
+        ? href
+        : `${href.pathname}${href.query ? `?${new URLSearchParams(href.query).toString()}` : ""}`;
+    return (
+      <a href={resolved} {...rest}>
+        {children}
+      </a>
+    );
+  },
+}));
 
 const labels = en.auth;
 const password = "SignupDemo123";
@@ -81,6 +102,8 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   delete window.google;
+  mockReplace.mockReset();
+  window.history.replaceState(null, "", "/");
   Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
   Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
@@ -386,4 +409,36 @@ it("keeps legacy timer and checkCode fallback for unmigrated /booking gateway", 
   paste("123456");
   fireEvent.click(button(labels.verify));
   expect(verified).toHaveBeenCalledTimes(1);
+});
+
+it("preserves safe ?next= invite return path across login link and redirects after OTP verification", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    `/fr/signup?next=${encodeURIComponent("/fr/dashboard/accept-invite")}`,
+  );
+  vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: createdUser } }, 201),
+    )
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: verifiedUser } }, 200),
+    );
+
+  render(<Signup labels={labels} locale="fr" />);
+  expect(screen.getByRole("link", { name: labels.loginLink })).toHaveAttribute(
+    "href",
+    `/login?next=${encodeURIComponent("/fr/dashboard/accept-invite")}`,
+  );
+
+  register();
+  const dialog = await screen.findByRole("dialog", {
+    name: labels.verificationTitle,
+  });
+  paste("123456");
+  fireEvent.click(within(dialog).getByRole("button", { name: labels.verify }));
+
+  await waitFor(() => {
+    expect(mockReplace).toHaveBeenCalledWith("/dashboard/accept-invite");
+  });
 });

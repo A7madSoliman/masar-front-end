@@ -1158,6 +1158,8 @@
       "signInDescription": "Sign in with the email address that received this corporate invitation, or create a MASAR account with that email.",
       "signInAction": "Sign in",
       "signUpAction": "Create account",
+      "savedTokenNotice": "Your invitation token is temporarily saved for this browser tab so it is prefilled when you return.",
+      "clearSavedToken": "Clear saved token",
       "tokenLabel": "Invitation token",
       "tokenHint": "Paste the 64-character invitation token from your organization's invite.",
       "tokenPlaceholder": "Paste your invitation token",

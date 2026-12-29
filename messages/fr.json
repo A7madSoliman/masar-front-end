@@ -1158,6 +1158,8 @@
       "signInDescription": "Connectez-vous avec l’adresse e-mail qui a reçu cette invitation entreprise, ou créez un compte MASAR avec cette adresse.",
       "signInAction": "Se connecter",
       "signUpAction": "Créer un compte",
+      "savedTokenNotice": "Votre jeton d’invitation est temporairement conservé pour cet onglet afin d’être prérempli à votre retour.",
+      "clearSavedToken": "Effacer le jeton enregistré",
       "tokenLabel": "Jeton d’invitation",
       "tokenHint": "Collez le jeton d’invitation de 64 caractères reçu de votre organisation.",
       "tokenPlaceholder": "Collez votre jeton d’invitation",

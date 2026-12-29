@@ -20,7 +20,7 @@ import {
   verifyEmail,
 } from "@/lib/api/auth";
 import type { AuthUser } from "@/lib/api/auth";
-import { Link } from "@/lib/i18n/navigation";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import {
   AuthCardPrompt,
   AuthCardShell,
@@ -40,6 +40,7 @@ import { OtpVerificationPanel } from "./otp";
 import { useOptionalAuthSession } from "./session-context";
 import { passwordsMatch, validEmail } from "./simulation";
 import type { AuthLabels } from "./simulation";
+import { useAuthReturnPath } from "./use-auth-return-path";
 import {
   validateFullName,
   validateStrongPassword,
@@ -69,6 +70,8 @@ export function Signup({
     () => false,
   );
   const session = useOptionalAuthSession();
+  const router = useRouter();
+  const { returnPath, rawNext } = useAuthReturnPath(locale);
   const [phase, setPhase] = useState<Phase>("editing");
   const [countryCode, setCountryCode] = useState<string>(
     DEFAULT_PHONE_COUNTRY_CODE,
@@ -130,6 +133,10 @@ export function Signup({
       const response = await googleAuth({ idToken });
       session?.setAuthenticatedUser(response.user);
       setVerifiedUser(response.user);
+      if (returnPath) {
+        router.replace(returnPath);
+        return;
+      }
       setPhase("success");
     } catch (error) {
       setFormError(mapAuthError(error, labels));
@@ -234,7 +241,11 @@ export function Signup({
             <AuthCardPrompt>
               {labels.existing}{" "}
               <Link
-                href="/login"
+                href={
+                  rawNext
+                    ? { pathname: "/login", query: { next: rawNext } }
+                    : "/login"
+                }
                 className="font-bold text-brand-secondary hover:underline"
               >
                 {labels.loginLink}
@@ -369,6 +380,10 @@ export function Signup({
             }}
             onVerified={() => {
               dialog.current?.close();
+              if (returnPath) {
+                router.replace(returnPath);
+                return;
+              }
               setPhase("success");
             }}
           />

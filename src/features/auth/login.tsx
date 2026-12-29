@@ -9,7 +9,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { googleAuth, login } from "@/lib/api/auth";
 import type { AuthUser } from "@/lib/api/auth";
-import { Link } from "@/lib/i18n/navigation";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import {
   AuthCardPrompt,
   AuthCardShell,
@@ -27,6 +27,7 @@ import {
 import { useOptionalAuthSession } from "./session-context";
 import { validEmail } from "./simulation";
 import type { AuthLabels } from "./simulation";
+import { useAuthReturnPath } from "./use-auth-return-path";
 import { validateLoginPassword } from "@/lib/validation/fields";
 
 const subscribe = () => () => {};
@@ -50,6 +51,8 @@ export function Login({
     () => false,
   );
   const session = useOptionalAuthSession();
+  const router = useRouter();
+  const { returnPath, rawNext } = useAuthReturnPath(locale);
   const [phase, setPhase] = useState<Phase>("editing");
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -78,6 +81,10 @@ export function Login({
       });
       setAuthenticatedUser(response.user);
       session?.setAuthenticatedUser(response.user);
+      if (returnPath) {
+        router.replace(returnPath);
+        return;
+      }
       setPhase("success");
     } catch (error) {
       const fieldErrors = mapAuthFieldErrors<Field>(
@@ -104,6 +111,10 @@ export function Login({
       const response = await googleAuth({ idToken });
       setAuthenticatedUser(response.user);
       session?.setAuthenticatedUser(response.user);
+      if (returnPath) {
+        router.replace(returnPath);
+        return;
+      }
       setPhase("success");
     } catch (error) {
       setFormError(mapAuthError(error, labels));
@@ -161,7 +172,11 @@ export function Login({
           <AuthCardPrompt>
             {labels.login.noAccount}{" "}
             <Link
-              href="/signup"
+              href={
+                rawNext
+                  ? { pathname: "/signup", query: { next: rawNext } }
+                  : "/signup"
+              }
               className="font-bold text-brand-secondary hover:underline"
             >
               {labels.login.createAccount}

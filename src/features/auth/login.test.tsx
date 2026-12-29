@@ -5,7 +5,28 @@ import type { AuthUser } from "@/lib/api/auth";
 import en from "../../../messages/en.json";
 import { Login } from "./login";
 
-vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
+const mockReplace = vi.fn();
+vi.mock("@/lib/i18n/navigation", () => ({
+  useRouter: () => ({ replace: mockReplace }),
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string | { pathname: string; query?: Record<string, string> };
+    children: React.ReactNode;
+  }) => {
+    const resolved =
+      typeof href === "string"
+        ? href
+        : `${href.pathname}${href.query ? `?${new URLSearchParams(href.query).toString()}` : ""}`;
+    return (
+      <a href={resolved} {...rest}>
+        {children}
+      </a>
+    );
+  },
+}));
 
 const labels = en.auth;
 const password = "LoginDemo123";
@@ -59,6 +80,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   delete window.google;
+  mockReplace.mockReset();
+  window.history.replaceState(null, "", "/");
 });
 
 it("renders the Figma-aligned header, fields, options row and signup link", () => {
@@ -287,4 +310,28 @@ it("maps 429 rate limiting into a localized alert", async () => {
 
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent(labels.errors.rateLimited);
+});
+
+it("preserves safe ?next= invite return path across signup link and redirects after login", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    `/en/login?next=${encodeURIComponent("/en/dashboard/accept-invite")}`,
+  );
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    jsonResponse({ status: "success", data: { user: personalUser } }, 200),
+  );
+
+  render(<Login labels={labels} locale="en" />);
+  expect(
+    screen.getByRole("link", { name: labels.login.createAccount }),
+  ).toHaveAttribute(
+    "href",
+    `/signup?next=${encodeURIComponent("/en/dashboard/accept-invite")}`,
+  );
+
+  signIn();
+  await waitFor(() => {
+    expect(mockReplace).toHaveBeenCalledWith("/dashboard/accept-invite");
+  });
 });

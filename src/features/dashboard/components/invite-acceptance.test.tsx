@@ -80,13 +80,19 @@ vi.mock("@/lib/i18n/navigation", () => ({
     children,
     ...rest
   }: {
-    href: string;
+    href: string | { pathname: string; query?: Record<string, string> };
     children: ReactNode;
-  }) => (
-    <a href={href} {...rest}>
-      {children}
-    </a>
-  ),
+  }) => {
+    const resolved =
+      typeof href === "string"
+        ? href
+        : `${href.pathname}${href.query ? `?${new URLSearchParams(href.query).toString()}` : ""}`;
+    return (
+      <a href={resolved} {...rest}>
+        {children}
+      </a>
+    );
+  },
 }));
 
 beforeEach(() => {
@@ -95,6 +101,8 @@ beforeEach(() => {
   mockRefreshSession.mockReset();
   mockRefreshSession.mockResolvedValue(null);
   mockReplace.mockReset();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
   window.history.replaceState(null, "", "/en/dashboard/accept-invite");
 });
 
@@ -231,6 +239,118 @@ describe("InviteAcceptance", () => {
     fireEvent.click(submit);
     await waitFor(() => {
       expect(screen.getByText(labels.errors.rateLimited)).toBeVisible();
+    });
+  });
+
+  it("preserves cold-link token in sessionStorage ONLY when unauthenticated and clears it on dismiss or acceptance", async () => {
+    const { INVITE_TOKEN_STORAGE_KEY } =
+      await import("@/lib/auth/invite-handoff");
+    mockSessionState.status = "unauthenticated";
+    window.history.replaceState(
+      null,
+      "",
+      `/en/dashboard/accept-invite?token=${VALID_TOKEN}`,
+    );
+
+    const view = render(
+      <CorporateWorkspaceProvider>
+        <InviteAcceptance labels={labels} locale="en" />
+      </CorporateWorkspaceProvider>,
+    );
+
+    await waitFor(() => {
+      expect(window.location.search).toBe("");
+      expect(window.sessionStorage.getItem(INVITE_TOKEN_STORAGE_KEY)).toBe(
+        VALID_TOKEN,
+      );
+    });
+    expect(window.localStorage.length).toBe(0);
+    expect(
+      screen.getByRole("link", { name: labels.signInAction }),
+    ).toHaveAttribute(
+      "href",
+      `/login?next=${encodeURIComponent("/en/dashboard/accept-invite")}`,
+    );
+    expect(
+      screen.getByRole("link", { name: labels.signUpAction }),
+    ).toHaveAttribute(
+      "href",
+      `/signup?next=${encodeURIComponent("/en/dashboard/accept-invite")}`,
+    );
+    expect(
+      view.container.querySelector("[data-invite-saved-notice]"),
+    ).not.toBeNull();
+
+    // Unmount simulates navigating to /login and returning authenticated without ?token=
+    view.unmount();
+    mockSessionState.status = "authenticated";
+    window.history.replaceState(null, "", "/en/dashboard/accept-invite");
+    mockAcceptCorporateInvitation.mockResolvedValueOnce({
+      membership: buildMembership({
+        organizationId: TEST_ORG_ADMIN_ID,
+        role: "employee",
+      }),
+    });
+
+    const returned = render(
+      <CorporateWorkspaceProvider>
+        <InviteAcceptance labels={labels} locale="en" />
+      </CorporateWorkspaceProvider>,
+    );
+
+    const input = returned.container.querySelector<HTMLInputElement>(
+      "[data-invite-token-input]",
+    )!;
+    expect(input.value).toBe(VALID_TOKEN);
+    // Explicit user click required — never silent auto-submit
+    expect(mockAcceptCorporateInvitation).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      returned.container.querySelector("[data-invite-accept-submit]")!,
+    );
+    await waitFor(() => {
+      expect(mockAcceptCorporateInvitation).toHaveBeenCalledWith({
+        token: VALID_TOKEN,
+      });
+      expect(
+        window.sessionStorage.getItem(INVITE_TOKEN_STORAGE_KEY),
+      ).toBeNull();
+      expect(mockReplace).toHaveBeenCalledWith("/dashboard");
+    });
+  });
+
+  it("clears preserved token on explicit dismissal and MEMBER_ALREADY_ACTIVE", async () => {
+    const { INVITE_TOKEN_STORAGE_KEY, saveInviteToken } =
+      await import("@/lib/auth/invite-handoff");
+    saveInviteToken(VALID_TOKEN);
+
+    const { container, unmount } = renderAcceptInvite();
+    fireEvent.click(container.querySelector("[data-invite-clear-saved]")!);
+    expect(window.sessionStorage.getItem(INVITE_TOKEN_STORAGE_KEY)).toBeNull();
+    expect(
+      container.querySelector<HTMLInputElement>("[data-invite-token-input]")!
+        .value,
+    ).toBe("");
+    unmount();
+
+    saveInviteToken(VALID_TOKEN);
+    mockAcceptCorporateInvitation.mockRejectedValueOnce(
+      new ApiClientError({
+        statusCode: 409,
+        code: "MEMBER_ALREADY_ACTIVE",
+        message: "Already active",
+      }),
+    );
+
+    const second = renderAcceptInvite();
+    fireEvent.click(
+      second.container.querySelector("[data-invite-accept-submit]")!,
+    );
+    await waitFor(() => {
+      expect(screen.getByText(labels.errors.alreadyActive)).toBeVisible();
+      expect(
+        window.sessionStorage.getItem(INVITE_TOKEN_STORAGE_KEY),
+      ).toBeNull();
     });
   });
 });
