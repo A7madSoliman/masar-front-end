@@ -1,3 +1,4 @@
+import type { AppLocale } from "@/lib/i18n/routing";
 import type { ActiveOrganizationMembership, CorporateRole } from "./auth";
 import { apiRequest } from "./client";
 import {
@@ -56,6 +57,7 @@ export interface InviteCorporateMemberPayload {
   email: string;
   role: CorporateRole;
   fullName?: string;
+  locale?: AppLocale;
 }
 
 export interface CorporateMemberMutationResponse {
@@ -115,16 +117,12 @@ export function inviteCorporateMember(
   options: CorporateRequestOptions = {},
 ): Promise<CorporateMemberMutationResponse> {
   const trimmedName = payload.fullName?.trim();
-  const body = trimmedName
-    ? {
-        email: payload.email.trim().toLowerCase(),
-        role: payload.role,
-        fullName: trimmedName,
-      }
-    : {
-        email: payload.email.trim().toLowerCase(),
-        role: payload.role,
-      };
+  const body = {
+    email: payload.email.trim().toLowerCase(),
+    role: payload.role,
+    ...(trimmedName ? { fullName: trimmedName } : {}),
+    ...(payload.locale ? { locale: payload.locale } : {}),
+  };
 
   return apiRequest<CorporateMemberMutationResponse>(
     "/api/v1/corporate/members/invite",

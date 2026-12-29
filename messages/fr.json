@@ -331,18 +331,31 @@
       "nameRequired": "Veuillez saisir votre nom complet.",
       "nameTooShort": "Le nom complet doit contenir au moins 3 caractères.",
       "nameTooLong": "Le nom complet ne doit pas dépasser 80 caractères.",
+      "nameInvalidChars": "Le nom complet ne peut pas contenir de sauts de ligne ni de caractères non valides.",
       "emailInvalid": "Veuillez saisir une adresse e-mail valide.",
       "phoneRequired": "Veuillez saisir votre numéro de téléphone.",
       "phoneInvalid": "Saisissez un numéro de téléphone valide de 8 à 15 chiffres.",
       "phoneInvalidForCountry": "Saisissez un numéro valide de {digits} chiffres pour l’indicatif sélectionné.",
-      "messageRequired": "Veuillez saisir un message d’au moins 10 caractères."
+      "messageRequired": "Veuillez saisir un message d’au moins 10 caractères.",
+      "messageTooLong": "Le message ne doit pas dépasser 2000 caractères.",
+      "messageInvalid": "Le message contient des caractères non pris en charge. Veuillez vérifier et réessayer."
     },
-    "submit": "Aperçu de la demande",
-    "previewTitle": "Mode aperçu du formulaire",
-    "previewNotice": "Champs validés localement. L’envoi vers le serveur n’est pas encore activé ; aucune donnée n’a été transmise.",
-    "popupReturnHome": "Retour à l’accueil",
-    "requiresJavaScript": "Activez JavaScript pour prévisualiser votre demande localement. Aucune donnée ne sera envoyée.",
-    "popupClose": "Fermer la fenêtre",
+    "submit": "Envoyer la demande",
+    "submitting": "Envoi en cours...",
+    "requiresJavaScript": "Activez JavaScript pour envoyer votre demande.",
+    "confirmation": {
+      "title": "Demande bien reçue",
+      "description": "Merci d’avoir contacté MASAR. Votre demande a été enregistrée sous la référence ci-dessous afin d’être examinée par notre équipe.",
+      "referenceLabel": "Référence de la demande",
+      "sendAnother": "Envoyer un autre message",
+      "returnHome": "Retour à l’accueil"
+    },
+    "errors": {
+      "rateLimited": "Vous avez envoyé plusieurs demandes récemment. Veuillez patienter quelques minutes avant de réessayer.",
+      "serviceUnavailable": "Le service de contact est temporairement occupé. Veuillez réessayer dans un instant.",
+      "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+      "generic": "Nous n’avons pas pu envoyer votre demande pour le moment. Veuillez réessayer."
+    },
     "channels": {
       "noticeBadge": "Canaux de pré-lancement",
       "phoneLabel": "Ligne exécutive",
@@ -366,7 +379,7 @@
         "twoTitle": "Tarifs et disponibilité",
         "twoBody": "Le montant de 120 USD affiché pour chaque formule sur la page d’accueil est donné à titre d’exemple. Il ne fixe pas le prix de votre trajet. Choisir une formule ouvre la démonstration sans vérifier la disponibilité des véhicules ni calculer le tarif du parcours.",
         "threeTitle": "Demandes de devis",
-        "threeBody": "Le lien de demande de devis pour les entreprises ouvre la page de contact. Avec JavaScript activé, vous pouvez tester le formulaire. Le message de confirmation signale une simulation. Il ne signifie pas que MASAR a reçu une demande, établi un devis ou confirmé un trajet."
+        "threeBody": "Le lien de demande de devis pour les entreprises ouvre la page de contact. Avec JavaScript activé, vous pouvez envoyer une demande et recevoir un numéro de référence confirmant son enregistrement. L’envoi d’une demande ne vaut ni devis ferme ni confirmation de trajet."
       }
     },
     "privacy": {
@@ -379,7 +392,7 @@
         "oneTitle": "Votre langue de navigation",
         "oneBody": "Lorsque vous ouvrez une page, le site mémorise la langue indiquée dans son adresse à l’aide du cookie NEXT_LOCALE. Ce cookie a une durée de vie maximale d’un an. Si l’adresse ne précise pas de langue, le site utilise cette préférence ou, à défaut, l’arabe.",
         "twoTitle": "Formulaire de contact",
-        "twoBody": "Le formulaire vérifie les champs dans votre navigateur. Cette démonstration ne transmet pas le contenu du formulaire à MASAR. Vous pouvez utiliser des données fictives pour le tester. Le message qui apparaît ensuite confirme uniquement que les champs sont valides.",
+        "twoBody": "Lorsque vous envoyez le formulaire de contact avec JavaScript activé, votre nom, votre adresse e-mail, votre numéro de téléphone et votre message sont transmis à MASAR pour enregistrer et traiter votre demande, et un numéro de référence vous est attribué. Vos données ne sont ni stockées dans le navigateur ni ajoutées à l’adresse de la page.",
         "threeTitle": "Réservation et connexion",
         "threeBody": "Avec JavaScript actif, le formulaire d’accueil ouvre la démonstration sans envoyer vos données ni les inclure dans l’adresse. Sans JavaScript, le formulaire ne peut pas être envoyé et n’ajoute aucun champ de trajet à l’adresse. Utilisez des données fictives. La démonstration ne permet ni de réserver ni de se connecter."
       }
@@ -666,6 +679,7 @@
       "rateLimited": "Trop de tentatives. Veuillez patienter avant de réessayer.",
       "otpLocked": "Nombre maximal de tentatives atteint. Demandez un nouveau code.",
       "otpCooldown": "Veuillez patienter avant de demander un nouveau code.",
+      "emailDeliveryUnavailable": "Impossible d’envoyer l’e-mail de vérification pour le moment. Veuillez réessayer dans un instant.",
       "googleNotConfigured": "La connexion Google n’est pas disponible pour le moment.",
       "googleAccountConflict": "Cet e-mail est déjà lié à une autre méthode de connexion. Connectez-vous avec votre e-mail et votre mot de passe.",
       "invalidGoogleToken": "La connexion Google n’a pas pu être vérifiée. Veuillez réessayer.",
@@ -1083,6 +1097,7 @@
       "errors": {
         "lastActiveAdmin": "Au moins un administrateur d’entreprise actif est requis pour cette organisation.",
         "resendCooldown": "Veuillez patienter un instant avant de renvoyer cette invitation.",
+        "emailDeliveryUnavailable": "Impossible d’envoyer l’e-mail d’invitation pour le moment. Veuillez réessayer dans un instant.",
         "invalidTransition": "Le statut de ce membre a changé. Le répertoire a été actualisé.",
         "memberNotFound": "Ce membre est introuvable. Le répertoire a été actualisé.",
         "rateLimited": "Trop de requêtes en ce moment. Réessayez dans quelques minutes.",

@@ -109,12 +109,14 @@ describe("Corporate members & invite API client wrappers (BE-006)", () => {
       email: "Nour@Nukhba.Example",
       role: "admin",
       fullName: "  Nour Adel  ",
+      locale: "fr",
     });
     expect(fetchSpy.mock.calls[1]?.[1]?.body).toBe(
       JSON.stringify({
         email: "nour@nukhba.example",
         role: "admin",
         fullName: "Nour Adel",
+        locale: "fr",
       }),
     );
   });

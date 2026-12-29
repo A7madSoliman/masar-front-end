@@ -135,6 +135,7 @@ export function mapInviteMemberApiError(
 export interface MemberActionErrorLabels {
   lastActiveAdmin: string;
   resendCooldown: string;
+  emailDeliveryUnavailable: string;
   invalidTransition: string;
   memberNotFound: string;
   rateLimited: string;
@@ -162,6 +163,11 @@ export function mapMemberActionApiError(
       return { message: labels.lastActiveAdmin, shouldRefetch: true };
     case "INVITE_RESEND_COOLDOWN":
       return { message: labels.resendCooldown, shouldRefetch: false };
+    case "EMAIL_DELIVERY_UNAVAILABLE":
+      return {
+        message: labels.emailDeliveryUnavailable,
+        shouldRefetch: false,
+      };
     case "INVALID_MEMBER_TRANSITION":
       return { message: labels.invalidTransition, shouldRefetch: true };
     case "MEMBER_NOT_FOUND":

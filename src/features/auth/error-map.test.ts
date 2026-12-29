@@ -48,6 +48,17 @@ describe("auth error-map and UTF-8 password byte limits", () => {
     expect(
       mapAuthError(
         new ApiClientError({
+          statusCode: 503,
+          code: "EMAIL_DELIVERY_UNAVAILABLE",
+          message: "Unable to send email right now. Please try again shortly.",
+        }),
+        labels,
+      ),
+    ).toBe(labels.errors.emailDeliveryUnavailable);
+
+    expect(
+      mapAuthError(
+        new ApiClientError({
           statusCode: 409,
           code: "UNKNOWN_CONFLICT",
           message: "Nope",

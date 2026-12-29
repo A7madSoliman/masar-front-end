@@ -79,6 +79,8 @@ export function mapAuthError(error: unknown, labels: AuthLabels): string {
       return labels.errors.otpLocked;
     case "OTP_RESEND_COOLDOWN":
       return labels.errors.otpCooldown;
+    case "EMAIL_DELIVERY_UNAVAILABLE":
+      return labels.errors.emailDeliveryUnavailable;
     case "RATE_LIMIT_EXCEEDED":
       return labels.errors.rateLimited;
     case "GOOGLE_AUTH_NOT_CONFIGURED":

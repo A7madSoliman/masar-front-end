@@ -493,6 +493,7 @@ export interface RecordedCorporateRequest {
   method: string;
   path: string;
   orgHeader: string | null;
+  body?: Record<string, unknown>;
 }
 
 export interface CorporateMockOptions {
@@ -501,6 +502,7 @@ export interface CorporateMockOptions {
   currentMonth?: string;
   primaryTaxId?: string | null;
   resendCooldown?: boolean;
+  resendEmailUnavailable?: boolean;
 }
 
 export async function installCorporateApiMock(
@@ -511,6 +513,7 @@ export async function installCorporateApiMock(
   const primaryTaxId =
     options.primaryTaxId !== undefined ? options.primaryTaxId : "123-456-789";
   let resendCooldown = options.resendCooldown ?? false;
+  let resendEmailUnavailable = options.resendEmailUnavailable ?? false;
 
   const tripsByOrg: Record<string, MockTripEntry[]> = {
     [E2E_ORG_PRIMARY_ID]: createPrimaryOrgTrips(),
@@ -679,7 +682,8 @@ export async function installCorporateApiMock(
     const url = new URL(request.url());
     const path = url.pathname;
     const orgHeader = request.headers()["x-organization-id"] ?? null;
-    recordedRequests.push({ method: request.method(), path, orgHeader });
+    const body = request.postData() ? parseJsonBody(route) : undefined;
+    recordedRequests.push({ method: request.method(), path, orgHeader, body });
 
     // POST /invitations/accept (auth only, no org context)
     if (
@@ -1173,6 +1177,15 @@ export async function installCorporateApiMock(
       const target = members[targetIndex]!;
 
       if (action === "resend-invite" && request.method() === "POST") {
+        if (resendEmailUnavailable) {
+          await fulfillJson(route, 503, {
+            status: "error",
+            code: "EMAIL_DELIVERY_UNAVAILABLE",
+            message:
+              "Unable to send email right now. Please try again shortly.",
+          });
+          return;
+        }
         if (resendCooldown) {
           await fulfillJson(route, 429, {
             status: "fail",
@@ -1277,6 +1290,9 @@ export async function installCorporateApiMock(
     },
     setResendCooldown: (value: boolean) => {
       resendCooldown = value;
+    },
+    setResendEmailUnavailable: (value: boolean) => {
+      resendEmailUnavailable = value;
     },
   };
 }

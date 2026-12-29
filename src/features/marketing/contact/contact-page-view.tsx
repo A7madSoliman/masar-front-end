@@ -1,13 +1,21 @@
 import Image, { getImageProps } from "next/image";
 import { getTranslations } from "next-intl/server";
 import { ContactInquiryForm } from "@/features/marketing/contact/contact-inquiry-form";
+import type { InquiryTopicApi } from "@/lib/api/inquiries";
+import type { AppLocale } from "@/lib/i18n/routing";
 import styles from "./contact-page.module.css";
 
 /**
- * Multilingual Contact Us page with Figma-faithful hero, validated inquiry form,
- * accessible pre-launch preview popup, and pre-launch channel details.
+ * Multilingual Contact Us page with Figma-faithful hero, live inquiry form
+ * connected to `POST /api/v1/inquiries`, and pre-launch channel details.
  */
-export async function ContactPageView({ topic }: { topic?: string }) {
+export async function ContactPageView({
+  locale,
+  topic = "general",
+}: {
+  locale: AppLocale;
+  topic?: InquiryTopicApi;
+}) {
   const t = await getTranslations("contact");
   const hero = {
     alt: "",
@@ -111,6 +119,8 @@ export async function ContactPageView({ topic }: { topic?: string }) {
                 </header>
 
                 <ContactInquiryForm
+                  locale={locale}
+                  topic={topic}
                   labels={{
                     nameLabel: t("fields.nameLabel"),
                     namePlaceholder: t("fields.namePlaceholder"),
@@ -123,15 +133,13 @@ export async function ContactPageView({ topic }: { topic?: string }) {
                     messageLabel: t("fields.messageLabel"),
                     messagePlaceholder: t("fields.messagePlaceholder"),
                     submit: t("submit"),
-                    previewTitle: t("previewTitle"),
-                    previewNotice: t("previewNotice"),
-                    popupReturnHome: t("popupReturnHome"),
+                    submitting: t("submitting"),
                     requiresJavaScript: t("requiresJavaScript"),
-                    popupClose: t("popupClose"),
                     validation: {
                       nameRequired: t("validation.nameRequired"),
                       nameTooShort: t("validation.nameTooShort"),
                       nameTooLong: t("validation.nameTooLong"),
+                      nameInvalidChars: t("validation.nameInvalidChars"),
                       emailInvalid: t("validation.emailInvalid"),
                       phoneRequired: t("validation.phoneRequired"),
                       phoneInvalid: t("validation.phoneInvalid"),
@@ -139,6 +147,21 @@ export async function ContactPageView({ topic }: { topic?: string }) {
                         "validation.phoneInvalidForCountry",
                       ),
                       messageRequired: t("validation.messageRequired"),
+                      messageTooLong: t("validation.messageTooLong"),
+                      messageInvalid: t("validation.messageInvalid"),
+                    },
+                    confirmation: {
+                      title: t("confirmation.title"),
+                      description: t("confirmation.description"),
+                      referenceLabel: t("confirmation.referenceLabel"),
+                      sendAnother: t("confirmation.sendAnother"),
+                      returnHome: t("confirmation.returnHome"),
+                    },
+                    errors: {
+                      rateLimited: t("errors.rateLimited"),
+                      serviceUnavailable: t("errors.serviceUnavailable"),
+                      networkError: t("errors.networkError"),
+                      generic: t("errors.generic"),
                     },
                   }}
                 />

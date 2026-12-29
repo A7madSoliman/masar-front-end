@@ -331,18 +331,31 @@
       "nameRequired": "Please enter your full name.",
       "nameTooShort": "Full name must be at least 3 characters.",
       "nameTooLong": "Full name must be at most 80 characters.",
+      "nameInvalidChars": "Full name cannot contain line breaks or control characters.",
       "emailInvalid": "Please enter a valid email address.",
       "phoneRequired": "Please enter your phone number.",
       "phoneInvalid": "Enter a valid phone number between 8 and 15 digits.",
       "phoneInvalidForCountry": "Enter a valid {digits}-digit phone number for the selected country code.",
-      "messageRequired": "Please enter a message of at least 10 characters."
+      "messageRequired": "Please enter a message of at least 10 characters.",
+      "messageTooLong": "Message must be at most 2000 characters.",
+      "messageInvalid": "Message contains unsupported characters. Please review and try again."
     },
-    "submit": "Preview inquiry",
-    "previewTitle": "Contact form preview mode",
-    "previewNotice": "Form fields validated locally. Live inquiry delivery is not connected yet, so no data has been transmitted.",
-    "popupReturnHome": "Back to Home",
-    "requiresJavaScript": "Enable JavaScript to preview your inquiry locally. No data will be sent.",
-    "popupClose": "Close dialog",
+    "submit": "Send inquiry",
+    "submitting": "Sending...",
+    "requiresJavaScript": "Enable JavaScript to send your inquiry.",
+    "confirmation": {
+      "title": "Inquiry received",
+      "description": "Thank you for contacting MASAR. Your inquiry has been recorded with the reference below for our team to review.",
+      "referenceLabel": "Inquiry reference",
+      "sendAnother": "Send another message",
+      "returnHome": "Back to Home"
+    },
+    "errors": {
+      "rateLimited": "You have sent several inquiries recently. Please wait a few minutes and try again.",
+      "serviceUnavailable": "The inquiry service is temporarily busy. Please try again in a moment.",
+      "networkError": "Unable to reach the server. Check your connection and try again.",
+      "generic": "We could not send your inquiry right now. Please try again."
+    },
     "channels": {
       "noticeBadge": "Pre-launch channels",
       "phoneLabel": "Executive desk",
@@ -366,7 +379,7 @@
         "twoTitle": "Prices and availability",
         "twoBody": "The USD 120 shown on the home page is a sample price for each package. It does not confirm a fare for your journey. Selecting a package opens the booking preview without checking vehicle availability or calculating a price for your route.",
         "threeTitle": "Requests and quotes",
-        "threeBody": "The corporate quote link opens the contact page. With JavaScript enabled, you can try the form and check your entries. The confirmation describes a simulation. It does not mean MASAR received a request, issued a quote or confirmed a trip."
+        "threeBody": "The corporate quote link opens the contact page. With JavaScript enabled, you can submit an inquiry and receive a reference number confirming receipt. Submitting an inquiry does not issue a binding quote or confirm a trip."
       }
     },
     "privacy": {
@@ -379,7 +392,7 @@
         "oneTitle": "Your language preference",
         "oneBody": "When you open a localized page, the site uses a cookie named NEXT_LOCALE to remember the language in the address. The cookie lasts up to one year. When you visit an address without a language prefix, the site uses that preference or defaults to Arabic.",
         "twoTitle": "Contact form",
-        "twoBody": "The contact form checks your entries in your browser. The preview does not send the form contents to MASAR. You can test the form with sample details. The message that appears after validation confirms only that the fields passed the checks.",
+        "twoBody": "When you submit the contact form with JavaScript enabled, your name, email address, phone number and message are sent to MASAR so our team can record and respond to your inquiry, and a reference number is returned. Your entries are not stored in browser storage or placed in the page address.",
         "threeTitle": "Booking and sign-in",
         "threeBody": "With JavaScript active, the home page form opens the booking preview without sending or including your entries in the page address. Without JavaScript, the form cannot be submitted and does not serialize trip fields into the address. Use sample details only. The preview cannot create a booking or sign you in."
       }
@@ -666,6 +679,7 @@
       "rateLimited": "Too many attempts. Please wait a moment and try again.",
       "otpLocked": "Maximum verification attempts exceeded. Please request a new code.",
       "otpCooldown": "Please wait before requesting a new verification code.",
+      "emailDeliveryUnavailable": "We could not send the verification email right now. Please try again shortly.",
       "googleNotConfigured": "Google sign-in is not currently available.",
       "googleAccountConflict": "This email is already linked to a different sign-in method. Sign in with your email and password.",
       "invalidGoogleToken": "Google sign-in could not be verified. Please try again.",
@@ -1083,6 +1097,7 @@
       "errors": {
         "lastActiveAdmin": "At least one active corporate admin is required for this organization.",
         "resendCooldown": "Please wait a moment before resending this invitation.",
+        "emailDeliveryUnavailable": "We could not send the invitation email right now. Please try again shortly.",
         "invalidTransition": "This member's status changed. The roster has been refreshed.",
         "memberNotFound": "This member could not be found. The roster has been refreshed.",
         "rateLimited": "Too many requests right now. Please try again in a few minutes.",

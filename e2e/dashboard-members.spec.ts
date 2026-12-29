@@ -288,7 +288,10 @@ for (const locale of LOCALES) {
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     for (const viewport of VIEWPORTS) {
-      await setupCorporateSession(page, E2E_ADMIN_USER);
+      const { corporateMock } = await setupCorporateSession(
+        page,
+        E2E_ADMIN_USER,
+      );
       await page.setViewportSize(viewport);
       await page.goto(`/${locale}/dashboard/members`);
       await expect(page.locator("[data-member-count]")).toHaveText("6");
@@ -353,6 +356,16 @@ for (const locale of LOCALES) {
       await expect(firstNew).toContainText("new.member@nukhba.example");
       await expect(firstNew).toContainText(labels.roles.admin);
       await expect(firstNew).toContainText(labels.status.pending);
+
+      const lastInviteReq = corporateMock
+        .getRecordedRequests()
+        .filter((req) => req.path.endsWith("/members/invite"))
+        .at(-1);
+      expect(lastInviteReq?.body).toEqual({
+        email: "new.member@nukhba.example",
+        role: "admin",
+        locale,
+      });
 
       await expect(inviteTrigger).toBeVisible();
       await inviteTrigger.click();
@@ -419,6 +432,19 @@ for (const locale of LOCALES) {
         labels.errors.resendCooldown,
       );
       corporateMock.setResendCooldown(false);
+
+      // Verify 503 EMAIL_DELIVERY_UNAVAILABLE surfaces localized retry alert without refetching.
+      corporateMock.setResendEmailUnavailable(true);
+      await performMemberAction(
+        page,
+        viewport.width,
+        E2E_MEMBER_PENDING_ID,
+        "resend",
+      );
+      await expect(page.locator("[data-member-action-error]")).toContainText(
+        labels.errors.emailDeliveryUnavailable,
+      );
+      corporateMock.setResendEmailUnavailable(false);
 
       await performMemberAction(
         page,
