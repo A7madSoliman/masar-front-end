@@ -37,6 +37,7 @@ import {
   type VehicleSearchQuery,
   type VehicleSearchResult,
 } from "./vehicle-search";
+import { isPaymentSimulationEnabled } from "./payment-simulation";
 
 export {
   buildCreateHoldPayload,
@@ -285,7 +286,9 @@ export async function submitBookingPaymentLive(
       {
         holdId: input.holdId,
         ...(input.paymentMethod ? { paymentMethod: input.paymentMethod } : {}),
-        simulateOutcome: input.outcome,
+        ...(isPaymentSimulationEnabled()
+          ? { simulateOutcome: input.outcome }
+          : {}),
       },
       {
         idempotencyKey: input.idempotencyKey,

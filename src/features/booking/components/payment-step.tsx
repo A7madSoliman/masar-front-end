@@ -14,6 +14,7 @@ import {
   type SubmitSimulatedPaymentInput,
 } from "../model/checkout";
 import type { JourneyHold, PaymentStatus } from "../model/journey";
+import { isPaymentSimulationEnabled } from "../model/payment-simulation";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
 
@@ -66,6 +67,10 @@ export function PaymentStep({
   const [cardBrand, setCardBrand] = useState<SafeCardBrand>("visa");
   const [cardLast4, setCardLast4] = useState("4242");
   const [now, setNow] = useState(() => Date.now());
+  const simulationEnabled = isPaymentSimulationEnabled();
+  const effectiveOutcome: SimulatedPaymentOutcome = simulationEnabled
+    ? outcome
+    : "success";
   const processing = payment === "processing";
   const pending = payment === "pending";
   const reconciliationPending = payment === "reconciliationPending";
@@ -321,7 +326,7 @@ export function PaymentStep({
               onClick={() =>
                 pending && onCheckStatus
                   ? onCheckStatus()
-                  : onPay(outcome, buildPaymentMethod())
+                  : onPay(effectiveOutcome, buildPaymentMethod())
               }
             >
               {pending
@@ -334,45 +339,47 @@ export function PaymentStep({
         </div>
       </div>
 
-      <div
-        className="space-y-3 rounded-[var(--radius-md)] border border-border bg-surface p-4"
-        data-payment-simulation-controls
-      >
-        <h3 className="text-sm font-semibold text-foreground-strong">
-          {l.simulationControls}
-        </h3>
-        <fieldset className="space-y-3" disabled={controlsDisabled}>
-          <legend className="mb-2 text-sm font-medium text-foreground-muted">
-            {l.paymentOutcomeLabel}
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {outcomeOptions.map((option) => (
-              <Button
-                key={option.value}
-                type="button"
-                size="sm"
-                variant={outcome === option.value ? "primary" : "outline"}
-                aria-pressed={outcome === option.value}
-                disabled={controlsDisabled}
-                onClick={() => setOutcome(option.value)}
-              >
-                {option.label}
-              </Button>
-            ))}
+      {simulationEnabled ? (
+        <div
+          className="space-y-3 rounded-[var(--radius-md)] border border-border bg-surface p-4"
+          data-payment-simulation-controls
+        >
+          <h3 className="text-sm font-semibold text-foreground-strong">
+            {l.simulationControls}
+          </h3>
+          <fieldset className="space-y-3" disabled={controlsDisabled}>
+            <legend className="mb-2 text-sm font-medium text-foreground-muted">
+              {l.paymentOutcomeLabel}
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {outcomeOptions.map((option) => (
+                <Button
+                  key={option.value}
+                  type="button"
+                  size="sm"
+                  variant={outcome === option.value ? "primary" : "outline"}
+                  aria-pressed={outcome === option.value}
+                  disabled={controlsDisabled}
+                  onClick={() => setOutcome(option.value)}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+          </fieldset>
+          <div className="border-t border-border pt-3">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={controlsDisabled}
+              onClick={onExpireNow}
+            >
+              {l.expireHoldNow}
+            </Button>
           </div>
-        </fieldset>
-        <div className="border-t border-border pt-3">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={controlsDisabled}
-            onClick={onExpireNow}
-          >
-            {l.expireHoldNow}
-          </Button>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

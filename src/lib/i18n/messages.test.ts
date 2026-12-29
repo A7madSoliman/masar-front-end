@@ -56,10 +56,18 @@ describe("translation message catalogs", () => {
     const technicalJargon = /72\s*(?:bytes?|بايت|octets?)/i;
     const easternArabicDigits = /[\u0660-\u0669]/;
     const validationKeyPattern =
-      /^(?:auth\.(?:bad|weak|fullName|phone|password|mismatch|invalidCode|expired)|contact\.validation\.|account\.profile\.(?:profileCard|password)\.errors\.|deferred\.booking\.journey\.(?:bad|nameTooLong|phoneRequired|required)|dashboard\.members\.inviteDialog\.errors\.)/;
+      /^(?:auth\.(?:bad|weak|fullName|phone|password|mismatch|invalidCode|expired)|contact\.validation\.|account\.profile\.(?:profileCard|password)\.errors\.|deferred\.booking\.journey\.(?:bad|nameTooLong|phoneRequired|required)|dashboard\.members\.inviteDialog\.errors\.|legal\.)/;
 
     for (const locale of routing.locales) {
       const entries = collectLeafEntries(await loadMessages(locale));
+      const privacySectionOne = entries.find(
+        ([key]) => key === "legal.privacy.sections.oneBody",
+      )?.[1];
+      expect(
+        privacySectionOne,
+        `${locale}:legal.privacy.sections.oneBody must disclose masar_session`,
+      ).toContain("masar_session");
+
       for (const [key, value] of entries) {
         expect(
           technicalJargon.test(value),
