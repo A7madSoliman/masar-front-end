@@ -681,6 +681,7 @@
       "otpCooldown": "Veuillez patienter avant de demander un nouveau code.",
       "emailDeliveryUnavailable": "Impossible d’envoyer l’e-mail de vérification pour le moment. Veuillez réessayer dans un instant.",
       "googleNotConfigured": "La connexion Google n’est pas disponible pour le moment.",
+      "googleLoadFailed": "Impossible de charger la connexion Google pour le moment. Vérifiez votre connexion ou utilisez votre e-mail.",
       "googleAccountConflict": "Cet e-mail est déjà lié à une autre méthode de connexion. Connectez-vous avec votre e-mail et votre mot de passe.",
       "invalidGoogleToken": "La connexion Google n’a pas pu être vérifiée. Veuillez réessayer.",
       "signOutFailed": "Impossible de se déconnecter. Veuillez réessayer.",

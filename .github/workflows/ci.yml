@@ -76,6 +76,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build production bundle
+        env:
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: e2e-google-client-id.apps.googleusercontent.com
         run: pnpm build
 
       - name: Install Playwright Chromium and system dependencies
@@ -83,6 +85,8 @@ jobs:
 
       - name: Run Playwright E2E tests
         id: playwright
+        env:
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: e2e-google-client-id.apps.googleusercontent.com
         run: pnpm test:e2e
 
       - name: Upload Playwright failure artifacts

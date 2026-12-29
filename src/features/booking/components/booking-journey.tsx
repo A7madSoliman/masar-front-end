@@ -115,6 +115,7 @@ export function BookingJourney({
         <Gateway
           authLabels={authLabels}
           labels={labels}
+          locale={locale}
           onAccess={(nextAccess) =>
             dispatch({ type: "access", access: nextAccess })
           }

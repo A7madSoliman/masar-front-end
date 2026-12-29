@@ -3,6 +3,7 @@ import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
 import { installAuthApiMock } from "./helpers/auth-mock";
+import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
 
 const fullName = "Nadia Mansour";
 const email = "private-signup@example.com";
@@ -160,9 +161,17 @@ test("409 duplicate email surfaces localized alert and Escape returns to editabl
 test("French Google signup surfaces 501 unavailable notice gracefully", async ({
   page,
 }) => {
+  await installMockGoogleGsi(page, { buttonLabel: fr.auth.google });
   await installAuthApiMock(page);
   await page.goto("/fr/signup");
-  await page.getByRole("button", { name: fr.auth.google }).click();
+  const control = page.locator("[data-google-signin-mode]");
+  const mode = await control.getAttribute("data-google-signin-mode");
+  if (mode === "gis") {
+    await expect(control).toHaveAttribute("data-google-signin-status", "ready");
+    await page.locator("[data-google-gsi-mock-button]").click();
+  } else {
+    await page.getByRole("button", { name: fr.auth.google }).click();
+  }
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     fr.auth.errors.googleNotConfigured,
   );

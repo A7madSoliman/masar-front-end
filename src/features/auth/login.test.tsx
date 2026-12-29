@@ -56,7 +56,9 @@ function signIn(address = "user@example.com", secret = password) {
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  delete window.google;
 });
 
 it("renders the Figma-aligned header, fields, options row and signup link", () => {
@@ -188,6 +190,7 @@ it("shows corporate dashboard navigation on success for Single Identity corporat
 });
 
 it("shows unavailable notice for unconfigured Google sign-in without sending a fake token", async () => {
+  vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "");
   const fetchSpy = vi.spyOn(globalThis, "fetch");
 
   render(<Login labels={labels} />);
@@ -198,6 +201,70 @@ it("shows unavailable notice for unconfigured Google sign-in without sending a f
   expect(fetchSpy).not.toHaveBeenCalled();
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
     labels.login.title,
+  );
+});
+
+it("completes configured GIS Google sign-in and maps 409 conflicts cleanly", async () => {
+  vi.stubEnv(
+    "NEXT_PUBLIC_GOOGLE_CLIENT_ID",
+    "test-client.apps.googleusercontent.com",
+  );
+  let capturedCallback!: (response: { credential?: string }) => void;
+  window.google = {
+    accounts: {
+      id: {
+        initialize: (config) => {
+          capturedCallback = config.callback;
+        },
+        renderButton: () => {},
+      },
+    },
+  };
+
+  const fetchSpy = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: {
+            code: "GOOGLE_ACCOUNT_CONFLICT",
+            message: "Conflict",
+          },
+        },
+        409,
+      ),
+    )
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: corporateUser } }, 200),
+    );
+
+  render(<Login labels={labels} />);
+  await waitFor(() => {
+    expect(capturedCallback).toBeTypeOf("function");
+  });
+
+  capturedCallback({ credential: "gis-token-conflict" });
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(labels.errors.googleAccountConflict);
+
+  capturedCallback({ credential: "gis-token-ok" });
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.login.success,
+    );
+  });
+  expect(fetchSpy).toHaveBeenCalledWith(
+    expect.stringMatching(/\/api\/v1\/auth\/google$/),
+    expect.objectContaining({
+      method: "POST",
+      credentials: "include",
+      body: JSON.stringify({ idToken: "gis-token-ok" }),
+    }),
+  );
+  expect(screen.getByRole("link", { name: labels.dashboard })).toHaveAttribute(
+    "href",
+    "/dashboard",
   );
 });
 

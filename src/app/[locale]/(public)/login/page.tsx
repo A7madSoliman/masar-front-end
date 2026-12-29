@@ -41,7 +41,7 @@ export default async function LoginPage({
 
   return (
     <AuthPageShell>
-      <Login labels={auth} />
+      <Login labels={auth} locale={locale} />
     </AuthPageShell>
   );
 }

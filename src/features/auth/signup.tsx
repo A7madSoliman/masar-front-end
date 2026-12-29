@@ -13,7 +13,12 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { resendVerificationOtp, signup, verifyEmail } from "@/lib/api/auth";
+import {
+  googleAuth,
+  resendVerificationOtp,
+  signup,
+  verifyEmail,
+} from "@/lib/api/auth";
 import type { AuthUser } from "@/lib/api/auth";
 import { Link } from "@/lib/i18n/navigation";
 import {
@@ -23,7 +28,8 @@ import {
   authControlProps,
   authFieldProps,
 } from "./auth-card-shell";
-import { GoogleAuthButton, PasswordInput, PhoneInput } from "./controls";
+import { PasswordInput, PhoneInput } from "./controls";
+import { GoogleSignInControl } from "./google-sign-in-control";
 import {
   formatFullNameError,
   formatStrongPasswordError,
@@ -50,7 +56,13 @@ type Errors = Partial<Record<Field, string>>;
 type Phase =
   "editing" | "register" | "google" | "failed" | "verification" | "success";
 
-export function Signup({ labels }: { labels: AuthLabels }) {
+export function Signup({
+  labels,
+  locale = "en",
+}: {
+  labels: AuthLabels;
+  locale?: string;
+}) {
   const hydrated = useSyncExternalStore(
     subscribe,
     () => true,
@@ -109,10 +121,26 @@ export function Signup({ labels }: { labels: AuthLabels }) {
     }
   }
 
-  function startGoogleAuth() {
+  async function submitGoogleAuth(idToken: string) {
     if (busy) return;
     setErrors({});
-    setFormError(labels.errors.googleNotConfigured);
+    setFormError(null);
+    setPhase("google");
+    try {
+      const response = await googleAuth({ idToken });
+      session?.setAuthenticatedUser(response.user);
+      setVerifiedUser(response.user);
+      setPhase("success");
+    } catch (error) {
+      setFormError(mapAuthError(error, labels));
+      setPhase("failed");
+    }
+  }
+
+  function handleGoogleError(message: string) {
+    if (busy) return;
+    setErrors({});
+    setFormError(message);
     setPhase("failed");
   }
 
@@ -299,12 +327,14 @@ export function Signup({ labels }: { labels: AuthLabels }) {
                 <div className="flex w-full items-center gap-3 text-xs leading-4 text-[#868b89] before:h-px before:flex-1 before:bg-[#e5e7eb] after:h-px after:flex-1 after:bg-[#e5e7eb] sm:text-sm sm:leading-5">
                   {labels.or}
                 </div>
-                <GoogleAuthButton
+                <GoogleSignInControl
                   labels={labels}
+                  locale={locale}
                   surface="light"
                   busy={busy}
                   className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
-                  onClick={() => void startGoogleAuth()}
+                  onCredential={(idToken) => submitGoogleAuth(idToken)}
+                  onError={handleGoogleError}
                 />
               </div>
             </fieldset>
