@@ -141,7 +141,9 @@ function ConstituentTripsTable({
                     <span className="text-foreground-muted">
                       {labels.detail.trips.to}
                     </span>
-                    <span className="text-foreground">{trip.to ?? "—"}</span>
+                    <span className="text-foreground">
+                      {trip.to ?? labels.detail.trips.noDropoff}
+                    </span>
                   </p>
                 </div>
               </td>
@@ -244,7 +246,9 @@ function ConstituentTripsMobileList({
                   <span className="text-foreground-muted">
                     {labels.detail.trips.to}
                   </span>
-                  <span className="text-foreground">{trip.to ?? "—"}</span>
+                  <span className="text-foreground">
+                    {trip.to ?? labels.detail.trips.noDropoff}
+                  </span>
                 </p>
               </dd>
             </div>

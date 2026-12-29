@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import {
   ChevronDown,
   ReceiptText,
@@ -14,42 +14,31 @@ import { Card } from "@/components/ui/card";
 import { fieldControlVariants } from "@/components/ui/field-control";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MAX_CORPORATE_SEARCH_LENGTH } from "@/lib/api/corporate";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
-import { TRIPS } from "../model/fixtures";
+import {
+  useCorporateStatements,
+  type ExpensesData,
+} from "../hooks/use-corporate-statements";
 import {
   fillTemplate,
   formatCount,
   formatStatementMonth,
 } from "../model/format";
 import {
-  DEFAULT_EXPENSE_STATEMENT_FILTERS,
-  filterExpenseStatements,
-  getExpenseStatements,
-  hasActiveExpenseStatementFilters,
-  type ExpenseStatementFilters,
-} from "../model/selectors";
-import type { CorporateTrip } from "../model/types";
-import {
   ExpensesHero,
   StatementsMobileList,
   StatementsTable,
 } from "./expense-statements-list";
 import { ExpensesRestrictedState } from "./expenses-restricted-state";
+import { PaginationControls } from "./pagination-controls";
 import { useCorporateWorkspace } from "./workspace-context";
 
 type ExpensesLabels = AppMessages["dashboard"]["expenses"];
 
-export type ExpensesData =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ready"; trips: readonly CorporateTrip[] };
-
-export const DEFAULT_EXPENSES_DATA: ExpensesData = {
-  status: "ready",
-  trips: TRIPS,
-};
+export type { ExpensesData };
 
 const CARD_CLASS_NAME =
   "overflow-hidden rounded-[12px] border-border shadow-[var(--shadow-card)]";
@@ -146,64 +135,90 @@ function AdminExpenses({
 }: {
   labels: ExpensesLabels;
   locale: AppLocale;
-  data: ExpensesData;
+  data?: ExpensesData;
 }) {
-  const [filters, setFilters] = useState<ExpenseStatementFilters>(
-    DEFAULT_EXPENSE_STATEMENT_FILTERS,
-  );
+  const {
+    periodFilter,
+    searchInput,
+    setPage,
+    handlePeriodChange,
+    handleSearchChange,
+    resetFilters,
+    handleRetry,
+    activeData,
+    statements,
+    availablePeriods,
+    latestStatement,
+    pagination,
+    hasActiveFilters,
+    hasLoadedOnce,
+  } = useCorporateStatements({ data });
+
   const periodId = useId();
   const searchId = useId();
   const captionId = useId();
 
-  const resetFilters = useCallback(() => {
-    setFilters(DEFAULT_EXPENSE_STATEMENT_FILTERS);
-  }, []);
-  const updateFilters = (patch: Partial<ExpenseStatementFilters>) => {
-    setFilters((current) => ({ ...current, ...patch }));
-  };
-
-  if (data.status === "loading") {
+  if (activeData.status === "loading" && !hasLoadedOnce) {
     return <ExpensesLoading labels={labels} />;
   }
 
-  if (data.status === "error") {
+  if (activeData.status === "error" && !hasLoadedOnce) {
     return (
       <div className="space-y-5">
         <ExpensesHeader labels={labels} />
         <Card surface="light" padding="none" className={CARD_CLASS_NAME}>
-          <div className="p-4 sm:p-5">
+          <div className="space-y-4 p-4 sm:p-5">
             <Alert variant="danger" surface="light">
               <AlertTitle>{labels.errorTitle}</AlertTitle>
               <AlertDescription>{labels.errorDescription}</AlertDescription>
             </Alert>
+            {data === undefined ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                shape="pill"
+                data-corporate-expenses-retry
+                onClick={handleRetry}
+                className="min-h-11"
+              >
+                <RotateCcw aria-hidden="true" className="size-4" />
+                <span>{labels.retry}</span>
+              </Button>
+            ) : null}
           </div>
         </Card>
       </div>
     );
   }
 
-  const statements = getExpenseStatements(data.trips);
-  const filteredStatements = filterExpenseStatements(
-    filters,
-    statements,
-    locale,
-  );
-  const periods = [...new Set(statements.map((statement) => statement.month))];
-  const latestStatement = statements[0] ?? null;
-  const noStatements = statements.length === 0;
-  const noMatches = !noStatements && filteredStatements.length === 0;
-  const hasActiveFilters = hasActiveExpenseStatementFilters(filters);
-  const countLabel = fillTemplate(
-    filteredStatements.length === 1
-      ? labels.resultCountOne
-      : labels.resultCount,
-    {
-      count: formatCount(filteredStatements.length, locale),
-    },
-  );
+  const noStatements =
+    activeData.status === "ready" &&
+    pagination.total === 0 &&
+    !hasActiveFilters &&
+    availablePeriods.length === 0;
+  const noMatches =
+    activeData.status === "ready" &&
+    pagination.total === 0 &&
+    (hasActiveFilters || availablePeriods.length > 0);
+  const showFilters =
+    !noStatements || hasActiveFilters || activeData.status !== "ready";
+
+  const periodOptions =
+    periodFilter !== "all" && !availablePeriods.includes(periodFilter)
+      ? [periodFilter, ...availablePeriods]
+      : availablePeriods;
+
+  const countLabel =
+    activeData.status === "ready"
+      ? fillTemplate(
+          pagination.total === 1 ? labels.resultCountOne : labels.resultCount,
+          { count: formatCount(pagination.total, locale) },
+        )
+      : labels.loading;
 
   return (
-    <div className="space-y-5">
+    <div data-corporate-expenses className="space-y-5">
       <ExpensesHeader labels={labels} />
 
       {latestStatement ? (
@@ -225,11 +240,13 @@ function AdminExpenses({
               aria-label={countLabel}
               className="inline-flex min-h-6 items-center justify-center rounded-[var(--radius-pill)] bg-brand-soft px-2.5 text-sm font-semibold text-brand-link tabular-nums"
             >
-              {formatCount(filteredStatements.length, locale)}
+              {activeData.status === "ready"
+                ? formatCount(pagination.total, locale)
+                : "—"}
             </span>
           </div>
 
-          {!noStatements ? (
+          {showFilters ? (
             <search
               aria-label={labels.filters.label}
               className="flex min-w-0 flex-1 flex-wrap items-end gap-3 xl:justify-end"
@@ -245,10 +262,8 @@ function AdminExpenses({
                   <select
                     id={periodId}
                     data-expense-period
-                    value={filters.period}
-                    onChange={(event) =>
-                      updateFilters({ period: event.target.value })
-                    }
+                    value={periodFilter}
+                    onChange={(event) => handlePeriodChange(event.target.value)}
                     className={cn(
                       fieldControlVariants({
                         surface: "light",
@@ -258,7 +273,7 @@ function AdminExpenses({
                     )}
                   >
                     <option value="all">{labels.filters.allPeriods}</option>
-                    {periods.map((month) => (
+                    {periodOptions.map((month) => (
                       <option key={month} value={month}>
                         {formatStatementMonth(locale, month)}
                       </option>
@@ -282,10 +297,9 @@ function AdminExpenses({
                   id={searchId}
                   data-expense-search
                   type="search"
-                  value={filters.query}
-                  onChange={(event) =>
-                    updateFilters({ query: event.target.value })
-                  }
+                  maxLength={MAX_CORPORATE_SEARCH_LENGTH}
+                  value={searchInput}
+                  onChange={(event) => handleSearchChange(event.target.value)}
                   placeholder={labels.filters.searchPlaceholder}
                   surface="light"
                   shape="pill"
@@ -298,7 +312,7 @@ function AdminExpenses({
                 />
               </div>
 
-              {hasActiveFilters && filteredStatements.length > 0 ? (
+              {hasActiveFilters && statements.length > 0 ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -320,7 +334,57 @@ function AdminExpenses({
           {countLabel}
         </p>
 
-        {noStatements ? (
+        {activeData.status === "error" ? (
+          <div className="space-y-4 p-4 sm:p-5">
+            <Alert variant="danger" surface="light">
+              <AlertTitle>{labels.errorTitle}</AlertTitle>
+              <AlertDescription>{labels.errorDescription}</AlertDescription>
+            </Alert>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {data === undefined ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  shape="pill"
+                  data-corporate-expenses-retry
+                  onClick={handleRetry}
+                  className="min-h-11"
+                >
+                  <RotateCcw aria-hidden="true" className="size-4" />
+                  <span>{labels.retry}</span>
+                </Button>
+              ) : null}
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  shape="pill"
+                  data-expense-reset
+                  onClick={resetFilters}
+                  className="min-h-11"
+                >
+                  <RotateCcw aria-hidden="true" className="size-4" />
+                  <span>{labels.filters.reset}</span>
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : activeData.status === "loading" ? (
+          <div
+            aria-busy="true"
+            data-corporate-expenses-refetching
+            className="space-y-2 p-4 sm:p-5"
+          >
+            <p role="status" className="sr-only">
+              {labels.loading}
+            </p>
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-12 w-full" />
+            ))}
+          </div>
+        ) : noStatements ? (
           <ExpensesEmptyState
             icon={<ReceiptText aria-hidden="true" className="size-6" />}
             title={labels.emptyTitle}
@@ -349,34 +413,39 @@ function AdminExpenses({
         ) : (
           <>
             <StatementsTable
-              statements={filteredStatements}
+              statements={statements}
               labels={labels}
               locale={locale}
               captionId={captionId}
             />
             <StatementsMobileList
-              statements={filteredStatements}
+              statements={statements}
               labels={labels}
               locale={locale}
+            />
+            <PaginationControls
+              pagination={pagination}
+              labels={labels.pagination}
+              locale={locale}
+              onPageChange={setPage}
+              marker="statements"
             />
           </>
         )}
       </Card>
-
-      <p className="text-xs text-foreground-subtle">{labels.simulationNote}</p>
     </div>
   );
 }
 
 /**
- * Admin-gated corporate expenses view. The simulated role is checked before
- * any statements, totals or trips are derived; statements are grouped purely
- * from the existing trip fixtures. Filter state stays in memory only.
+ * Admin-gated corporate expenses view. The corporate admin role is verified
+ * synchronously before mounting `AdminExpenses` so non-admins issue zero
+ * requests to `/api/v1/corporate/statements`.
  */
 export function CorporateExpenses({
   labels,
   locale,
-  data = DEFAULT_EXPENSES_DATA,
+  data,
 }: {
   labels: ExpensesLabels;
   locale: AppLocale;
