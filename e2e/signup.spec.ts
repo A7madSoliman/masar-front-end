@@ -5,6 +5,10 @@ import fr from "../messages/fr.json";
 import { installAuthApiMock } from "./helpers/auth-mock";
 import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
 
+test.beforeEach(async ({ page }) => {
+  await installMockGoogleGsi(page);
+});
+
 const fullName = "Nadia Mansour";
 const email = "private-signup@example.com";
 const phone = "1009876543";
@@ -201,6 +205,7 @@ test("OTP resend surfaces localized 503 EMAIL_DELIVERY_UNAVAILABLE retry alert",
 
   const modal = page.getByRole("dialog", { name: labels.verificationTitle });
   await expect(modal).toBeVisible();
+  await expect(modal.locator("#otp-1")).toBeFocused();
 
   // Trigger OTP lockout so early resend unlocks immediately
   await page.keyboard.type("999999");

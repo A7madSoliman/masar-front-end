@@ -3,6 +3,7 @@ import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
 import { installAuthApiMock } from "./helpers/auth-mock";
+import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
 import { installInquiryApiMock } from "./helpers/inquiry-mock";
 
 const MARKETING_ROUTES = [
@@ -21,6 +22,10 @@ const MARKETING_ROUTES = [
 const LOCALES = ["ar", "en", "fr"] as const;
 
 test.describe("MASAR Marketing Website", () => {
+  test.beforeEach(async ({ page }) => {
+    await installMockGoogleGsi(page);
+  });
+
   test("Services keeps the photo covered and limits wave growth on wide screens", async ({
     page,
   }) => {

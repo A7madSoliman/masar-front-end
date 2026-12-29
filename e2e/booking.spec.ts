@@ -4,6 +4,11 @@ import en from "../messages/en.json";
 import fr from "../messages/fr.json";
 import { installAuthApiMock, MOCK_CORPORATE_USER } from "./helpers/auth-mock";
 import { installBookingApiMock } from "./helpers/booking-mock";
+import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installMockGoogleGsi(page);
+});
 
 for (const [locale, messages] of Object.entries({ ar, en, fr })) {
   const labels = messages.deferred.booking.journey;

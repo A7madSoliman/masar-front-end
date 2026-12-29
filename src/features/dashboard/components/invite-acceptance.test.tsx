@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { ReactNode } from "react";
+import { StrictMode, type ReactNode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/api/auth";
@@ -352,5 +352,43 @@ describe("InviteAcceptance", () => {
         window.sessionStorage.getItem(INVITE_TOKEN_STORAGE_KEY),
       ).toBeNull();
     });
+  });
+
+  it("preserves cold-link token and auth return links under React StrictMode", async () => {
+    const { INVITE_TOKEN_STORAGE_KEY } =
+      await import("@/lib/auth/invite-handoff");
+    mockSessionState.status = "unauthenticated";
+    window.history.replaceState(
+      null,
+      "",
+      `/en/dashboard/accept-invite?token=${VALID_TOKEN}`,
+    );
+
+    render(
+      <StrictMode>
+        <CorporateWorkspaceProvider>
+          <InviteAcceptance labels={labels} locale="en" />
+        </CorporateWorkspaceProvider>
+      </StrictMode>,
+    );
+
+    await waitFor(() => {
+      expect(window.location.search).toBe("");
+      expect(window.sessionStorage.getItem(INVITE_TOKEN_STORAGE_KEY)).toBe(
+        VALID_TOKEN,
+      );
+    });
+    expect(
+      screen.getByRole("link", { name: labels.signInAction }),
+    ).toHaveAttribute(
+      "href",
+      `/login?next=${encodeURIComponent("/en/dashboard/accept-invite")}`,
+    );
+    expect(
+      screen.getByRole("link", { name: labels.signUpAction }),
+    ).toHaveAttribute(
+      "href",
+      `/signup?next=${encodeURIComponent("/en/dashboard/accept-invite")}`,
+    );
   });
 });

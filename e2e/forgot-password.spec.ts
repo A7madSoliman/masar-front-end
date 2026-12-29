@@ -3,6 +3,11 @@ import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
 import { installAuthApiMock } from "./helpers/auth-mock";
+import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installMockGoogleGsi(page);
+});
 
 const email = "private-recovery@example.com";
 const newPassword = "RecoveryDemo123";

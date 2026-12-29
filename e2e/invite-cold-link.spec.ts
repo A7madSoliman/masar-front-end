@@ -10,6 +10,10 @@ import {
 } from "./helpers/corporate-mock";
 import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
 
+test.beforeEach(async ({ page }) => {
+  await installMockGoogleGsi(page);
+});
+
 test("cold-click Arabic invite link preserves token across email login and clears sessionStorage on accept", async ({
   page,
 }) => {

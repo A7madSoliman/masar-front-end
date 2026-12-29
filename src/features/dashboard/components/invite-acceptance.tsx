@@ -39,28 +39,27 @@ import { useOptionalCorporateWorkspace } from "./workspace-context";
 
 type AcceptInviteLabels = AppMessages["dashboard"]["acceptInvite"];
 
-const urlTokenListeners = new Set<() => void>();
-let capturedUrlToken = "";
-
-function subscribeUrlToken(onChange: () => void) {
-  urlTokenListeners.add(onChange);
-  return () => {
-    urlTokenListeners.delete(onChange);
+function createUrlTokenStore() {
+  let token = "";
+  const listeners = new Set<() => void>();
+  return {
+    subscribe: (onChange: () => void) => {
+      listeners.add(onChange);
+      return () => {
+        listeners.delete(onChange);
+      };
+    },
+    getSnapshot: () => token,
+    set: (nextToken: string) => {
+      if (token === nextToken) {
+        return;
+      }
+      token = nextToken;
+      for (const listener of listeners) {
+        listener();
+      }
+    },
   };
-}
-
-function setCapturedUrlToken(nextToken: string) {
-  if (capturedUrlToken === nextToken) {
-    return;
-  }
-  capturedUrlToken = nextToken;
-  for (const listener of urlTokenListeners) {
-    listener();
-  }
-}
-
-function getCapturedUrlToken(): string {
-  return capturedUrlToken;
 }
 
 function getServerUrlToken(): string {
@@ -98,9 +97,10 @@ export function InviteAcceptance({
   const router = useRouter();
   const { handleUnauthorized, isMountedRef } = useWorkspaceSessionGuard();
 
+  const [urlTokenStore] = useState(createUrlTokenStore);
   const hydratedUrlToken = useSyncExternalStore(
-    subscribeUrlToken,
-    getCapturedUrlToken,
+    urlTokenStore.subscribe,
+    urlTokenStore.getSnapshot,
     getServerUrlToken,
   );
   const storedToken = useSyncExternalStore(
@@ -118,6 +118,7 @@ export function InviteAcceptance({
 
   const tokenId = useId();
   const tokenRef = useRef<HTMLInputElement>(null);
+  const initialUrlTokenRef = useRef("");
   const scrubbedUrlRef = useRef(false);
 
   const activeSavedToken = dismissedSavedToken ? "" : storedToken;
@@ -129,26 +130,30 @@ export function InviteAcceptance({
       isValidInviteToken(activeSavedToken));
 
   useEffect(() => {
-    if (typeof window === "undefined" || scrubbedUrlRef.current) {
+    if (typeof window === "undefined") {
+      return;
+    }
+    if (scrubbedUrlRef.current) {
+      if (
+        initialUrlTokenRef.current &&
+        urlTokenStore.getSnapshot() !== initialUrlTokenRef.current
+      ) {
+        urlTokenStore.set(initialUrlTokenRef.current);
+      }
       return;
     }
     const params = new URLSearchParams(window.location.search);
     const urlToken = params.get("token")?.trim();
     if (urlToken) {
       scrubbedUrlRef.current = true;
-      setCapturedUrlToken(urlToken);
+      initialUrlTokenRef.current = urlToken;
+      urlTokenStore.set(urlToken);
       params.delete("token");
       const remaining = params.toString();
       const cleanUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ""}${window.location.hash}`;
       window.history.replaceState(null, "", cleanUrl);
     }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      setCapturedUrlToken("");
-    };
-  }, []);
+  }, [urlTokenStore]);
 
   // Persist ONLY when visitor is not authenticated (keep zero storage writes for logged-in users).
   useEffect(() => {
@@ -166,7 +171,8 @@ export function InviteAcceptance({
 
   function handleDismissSavedToken() {
     clearInviteToken();
-    setCapturedUrlToken("");
+    initialUrlTokenRef.current = "";
+    urlTokenStore.set("");
     setEditedToken("");
     setDismissedSavedToken(true);
     setTokenError(undefined);
@@ -285,7 +291,8 @@ export function InviteAcceptance({
       if (!isMountedRef.current) return;
 
       clearInviteToken();
-      setCapturedUrlToken("");
+      initialUrlTokenRef.current = "";
+      urlTokenStore.set("");
       setEditedToken("");
       setDismissedSavedToken(true);
       await session?.refreshSession();
@@ -308,7 +315,8 @@ export function InviteAcceptance({
       const mapped = mapAcceptInviteApiError(error, labels.errors);
       if (mapped.isAlreadyActive) {
         clearInviteToken();
-        setCapturedUrlToken("");
+        initialUrlTokenRef.current = "";
+        urlTokenStore.set("");
         setDismissedSavedToken(true);
       }
       if (mapped.fieldError) {

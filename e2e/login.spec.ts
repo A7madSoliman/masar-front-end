@@ -6,6 +6,10 @@ import { installAccountApiMock } from "./helpers/account-mock";
 import { installAuthApiMock, MOCK_CORPORATE_USER } from "./helpers/auth-mock";
 import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
 
+test.beforeEach(async ({ page }) => {
+  await installMockGoogleGsi(page);
+});
+
 const email = "private-login@example.com";
 const password = "LoginDemo123";
 

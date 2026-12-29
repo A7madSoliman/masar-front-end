@@ -82,6 +82,7 @@ export function Signup({
   const dialog = useRef<HTMLDialogElement>(null);
   const emailInput = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const closingForSuccessRef = useRef(false);
   const busy = phase === "register" || phase === "google";
   const success = phase === "success";
 
@@ -107,6 +108,7 @@ export function Signup({
       const response = await signup(payload);
       session?.setAuthenticatedUser(response.user);
       setVerifiedUser(response.user);
+      closingForSuccessRef.current = false;
       setPhase("verification");
     } catch (error) {
       const fieldErrors = mapAuthFieldErrors<Field>(
@@ -359,6 +361,10 @@ export function Signup({
         aria-labelledby="otp-title"
         className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[520px] overflow-y-auto overscroll-contain rounded-[20px] border-0 bg-white p-0 text-[#191c1d] shadow-[0_2px_7.5px_rgba(0,0,0,0.05)] backdrop:bg-black/75 sm:rounded-[16px] sm:border-[0.5px] sm:border-solid sm:border-[#d9d9d9] sm:px-8 sm:py-7"
         onClose={() => {
+          if (closingForSuccessRef.current) {
+            closingForSuccessRef.current = false;
+            return;
+          }
           if (phase === "verification") {
             setPhase("editing");
             emailInput.current?.focus();
@@ -379,6 +385,7 @@ export function Signup({
               await resendVerificationOtp();
             }}
             onVerified={() => {
+              closingForSuccessRef.current = true;
               dialog.current?.close();
               if (returnPath) {
                 router.replace(returnPath);

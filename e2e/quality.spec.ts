@@ -10,6 +10,11 @@ import {
   E2E_MEMBER_PENDING_ID,
   setupCorporateSession,
 } from "./helpers/corporate-mock";
+import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installMockGoogleGsi(page);
+});
 
 const MESSAGES = { ar, en, fr } as const;
 
