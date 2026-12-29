@@ -160,9 +160,19 @@ test("serves OpenGraph PNG card and social preview meta tags on public pages", a
       "content",
       new RegExp(`${getSiteUrl()}/opengraph-image`),
     );
+    await expect(
+      page.locator('meta[property="og:image:width"]'),
+    ).toHaveAttribute("content", "1200");
+    await expect(
+      page.locator('meta[property="og:image:height"]'),
+    ).toHaveAttribute("content", "630");
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
       "content",
       "summary_large_image",
+    );
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+      "content",
+      new RegExp(`${getSiteUrl()}/opengraph-image`),
     );
   }
 });
