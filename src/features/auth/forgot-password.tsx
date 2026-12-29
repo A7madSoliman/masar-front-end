@@ -22,14 +22,15 @@ import {
 } from "./auth-card-shell";
 import { PasswordInput } from "./controls";
 import {
+  formatStrongPasswordError,
   mapAuthError,
   mapAuthFieldErrors,
-  validStrongPassword,
 } from "./error-map";
 import { OtpVerificationPanel } from "./otp";
 import { useOptionalAuthSession } from "./session-context";
 import { passwordsMatch, validEmail } from "./simulation";
 import type { AuthLabels } from "./simulation";
+import { validateStrongPassword } from "@/lib/validation/fields";
 
 const subscribe = () => () => {};
 type EmailErrors = { email?: string };
@@ -219,7 +220,10 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
     const password = input("password").value;
     const confirmPassword = input("confirmPassword").value;
     const issues: PasswordErrors = {};
-    if (!validStrongPassword(password)) issues.password = labels.weakPassword;
+    const passwordIssue = validateStrongPassword(password);
+    if (passwordIssue) {
+      issues.password = formatStrongPasswordError(passwordIssue, labels);
+    }
     if (!passwordsMatch(password, confirmPassword)) {
       issues.confirmPassword = labels.mismatch;
     }

@@ -25,15 +25,24 @@ import {
 } from "./auth-card-shell";
 import { GoogleAuthButton, PasswordInput, PhoneInput } from "./controls";
 import {
+  formatFullNameError,
+  formatStrongPasswordError,
   mapAuthError,
   mapAuthFieldErrors,
-  validFullName,
-  validStrongPassword,
 } from "./error-map";
 import { OtpVerificationPanel } from "./otp";
 import { useOptionalAuthSession } from "./session-context";
-import { passwordsMatch, validEmail, validPhone } from "./simulation";
+import { passwordsMatch, validEmail } from "./simulation";
 import type { AuthLabels } from "./simulation";
+import {
+  validateFullName,
+  validateStrongPassword,
+} from "@/lib/validation/fields";
+import {
+  DEFAULT_PHONE_COUNTRY_CODE,
+  formatPhoneError,
+  validatePhoneNumber,
+} from "@/lib/validation/phone";
 
 const subscribe = () => () => {};
 type Field = "fullName" | "email" | "phone" | "password" | "confirmPassword";
@@ -49,6 +58,9 @@ export function Signup({ labels }: { labels: AuthLabels }) {
   );
   const session = useOptionalAuthSession();
   const [phase, setPhase] = useState<Phase>("editing");
+  const [countryCode, setCountryCode] = useState<string>(
+    DEFAULT_PHONE_COUNTRY_CODE,
+  );
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [verifiedUser, setVerifiedUser] = useState<AuthUser | null>(null);
@@ -114,14 +126,26 @@ export function Signup({ labels }: { labels: AuthLabels }) {
     const email = input("email").value.trim();
     const password = input("password").value;
     const issues: Errors = {};
-    if (!validFullName(fullName)) issues.fullName = labels.badFullName;
-    if (!validEmail(email)) issues.email = labels.badEmail;
-    const country = controls.namedItem("phone-country") as HTMLSelectElement;
-    const phone = input("phone").value.trim();
-    if (!validPhone(phone) || !validPhone(country.value + phone)) {
-      issues.phone = labels.badPhone;
+    const fullNameIssue = validateFullName(fullName, { required: true });
+    if (fullNameIssue) {
+      issues.fullName = formatFullNameError(fullNameIssue, labels);
     }
-    if (!validStrongPassword(password)) issues.password = labels.weakPassword;
+    if (!validEmail(email)) issues.email = labels.badEmail;
+    const phoneResult = validatePhoneNumber(input("phone").value, {
+      countryCode,
+      required: true,
+    });
+    if (!phoneResult.ok) {
+      issues.phone = formatPhoneError(phoneResult, {
+        required: labels.phoneRequired,
+        invalid: labels.badPhone,
+        invalidForCountry: labels.phoneInvalidForCountry,
+      });
+    }
+    const passwordIssue = validateStrongPassword(password);
+    if (passwordIssue) {
+      issues.password = formatStrongPasswordError(passwordIssue, labels);
+    }
     if (!passwordsMatch(password, input("confirmPassword").value)) {
       issues.confirmPassword = labels.mismatch;
     }
@@ -133,10 +157,11 @@ export function Signup({ labels }: { labels: AuthLabels }) {
       input(first).focus();
       return;
     }
+    if (!phoneResult.ok) return;
     void submitSignup({
       fullName,
       email,
-      phone: `${country.value}${phone}`,
+      phone: phoneResult.e164,
       password,
     });
   }
@@ -173,9 +198,9 @@ export function Signup({ labels }: { labels: AuthLabels }) {
         subtitle={success ? labels.successBody : labels.description}
         headingRef={heading}
         variant={success ? "status" : "form"}
-        cardClassName={success ? undefined : "sm:gap-4 sm:py-5"}
-        contentClassName={success ? undefined : "sm:gap-3.5"}
-        headerClassName={success ? undefined : "sm:gap-2.5"}
+        cardClassName={success ? undefined : "sm:gap-3.5 sm:py-4"}
+        contentClassName={success ? undefined : "sm:gap-3"}
+        headerClassName={success ? undefined : "sm:gap-2"}
         footer={
           success ? undefined : (
             <AuthCardPrompt>
@@ -204,9 +229,9 @@ export function Signup({ labels }: { labels: AuthLabels }) {
           >
             <fieldset
               disabled={!hydrated || busy}
-              className="flex min-w-0 w-full flex-col items-center gap-3.5 sm:gap-4"
+              className="flex min-w-0 w-full flex-col items-center gap-3 sm:gap-3.5"
             >
-              <div className="w-full space-y-2 sm:space-y-2.5">
+              <div className="w-full space-y-2.5 sm:space-y-3">
                 <FormField {...field("fullName")}>
                   <Input
                     {...control("fullName")}
@@ -222,6 +247,9 @@ export function Signup({ labels }: { labels: AuthLabels }) {
                     type="email"
                     dir="ltr"
                     autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     placeholder={labels.emailPlaceholder}
                   />
                 </FormField>
@@ -229,6 +257,8 @@ export function Signup({ labels }: { labels: AuthLabels }) {
                   <PhoneInput
                     {...control("phone")}
                     labels={labels}
+                    countryCode={countryCode}
+                    onCountryCodeChange={setCountryCode}
                     autoComplete="tel-national"
                     placeholder={labels.phonePlaceholder}
                   />

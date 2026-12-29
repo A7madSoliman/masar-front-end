@@ -17,7 +17,7 @@ export function Label({
   return (
     <label
       className={cn(
-        "inline-flex items-center gap-1 font-sans text-sm leading-[1.4] font-medium text-foreground text-start",
+        "inline-flex items-center gap-1 font-sans text-sm leading-[1.5] font-medium text-foreground text-start",
         className,
       )}
       {...props}

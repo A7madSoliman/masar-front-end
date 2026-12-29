@@ -1,4 +1,6 @@
-import { validEmail, validPhone, type Customer } from "@/features/auth";
+import { validEmail, type Customer } from "@/features/auth";
+import { validateFullName } from "@/lib/validation/fields";
+import { validatePhoneNumber } from "@/lib/validation/phone";
 
 export type Access = { kind: "guest" } | Customer;
 export type Details = {
@@ -21,23 +23,34 @@ export const emptyDetails: Details = {
   airport: false,
   flight: "",
 };
+
+function nameIssueKey(value: string) {
+  const issue = validateFullName(value, { required: true });
+  if (issue === "required") return "required" as const;
+  if (issue === "tooShort") return "badName" as const;
+  if (issue === "tooLong") return "nameTooLong" as const;
+  return false as const;
+}
+
+function phoneIssueKey(value: string) {
+  const result = validatePhoneNumber(value, { required: true });
+  if (result.ok) return false as const;
+  return result.error === "required"
+    ? ("phoneRequired" as const)
+    : ("badPhone" as const);
+}
+
 export function issues(d: Details) {
-  const nameTrimmed = d.name.trim();
-  const passengerNameTrimmed = d.passengerName.trim();
   return {
-    name: !nameTrimmed ? "required" : nameTrimmed.length < 2 && "badName",
-    phone: !validPhone(d.phone) && "badPhone",
-    email: !validEmail(d.email) && "badEmail",
-    passengerName:
-      d.other &&
-      (!passengerNameTrimmed
-        ? "required"
-        : passengerNameTrimmed.length < 2 && "badName"),
-    passengerPhone: d.other && !validPhone(d.passengerPhone) && "badPhone",
+    name: nameIssueKey(d.name),
+    phone: phoneIssueKey(d.phone),
+    email: !validEmail(d.email) && ("badEmail" as const),
+    passengerName: d.other && nameIssueKey(d.passengerName),
+    passengerPhone: d.other && phoneIssueKey(d.passengerPhone),
     flight:
       d.airport &&
       !!d.flight.trim() &&
       !/^[a-z0-9]{2,3} ?\d{1,4}[a-z]?$/i.test(d.flight.trim()) &&
-      "badFlight",
+      ("badFlight" as const),
   } as const;
 }

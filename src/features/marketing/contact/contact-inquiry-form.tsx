@@ -1,7 +1,15 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { getFieldA11yProps } from "@/components/ui/form-field";
+import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
+import { PhoneInput } from "@/components/ui/phone-input";
+import { validateFullName } from "@/lib/validation/fields";
+import {
+  DEFAULT_PHONE_COUNTRY_CODE,
+  formatPhoneError,
+  validatePhoneNumber,
+} from "@/lib/validation/phone";
+import { cn } from "@/lib/utils";
 import {
   ContactPreviewDialog,
   type ContactPreviewDialogHandle,
@@ -27,8 +35,12 @@ export interface ContactFormLabels {
   popupClose: string;
   validation: {
     nameRequired: string;
+    nameTooShort: string;
+    nameTooLong: string;
     emailInvalid: string;
     phoneRequired: string;
+    phoneInvalid: string;
+    phoneInvalidForCountry: string;
     messageRequired: string;
   };
 }
@@ -41,7 +53,6 @@ interface FieldErrors {
 }
 
 const subscribe = () => () => {};
-const COUNTRY_CODES = ["+20", "+33", "+971", "+966", "+44", "+1"] as const;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -55,7 +66,9 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
   );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [countryCode, setCountryCode] = useState<string>("+20");
+  const [countryCode, setCountryCode] = useState<string>(
+    DEFAULT_PHONE_COUNTRY_CODE,
+  );
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -68,19 +81,34 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
 
   function validate(): FieldErrors {
     const next: FieldErrors = {};
-    if (!name.trim()) next.name = labels.validation.nameRequired;
+    const nameIssue = validateFullName(name, { required: true });
+    if (nameIssue === "required") next.name = labels.validation.nameRequired;
+    else if (nameIssue === "tooShort")
+      next.name = labels.validation.nameTooShort;
+    else if (nameIssue === "tooLong") next.name = labels.validation.nameTooLong;
+
     if (
       emailRef.current?.validity.typeMismatch ||
       !EMAIL_PATTERN.test(email.trim())
-    )
+    ) {
       next.email = labels.validation.emailInvalid;
-    if (
-      !/^\+?[\p{Nd}\s().-]+$/u.test(phone.trim()) ||
-      (phone.match(/\p{Nd}/gu)?.length ?? 0) < 5
-    )
-      next.phone = labels.validation.phoneRequired;
-    if (message.trim().length < 10)
+    }
+
+    const phoneResult = validatePhoneNumber(phone, {
+      countryCode,
+      required: true,
+    });
+    if (!phoneResult.ok) {
+      next.phone = formatPhoneError(phoneResult, {
+        required: labels.validation.phoneRequired,
+        invalid: labels.validation.phoneInvalid,
+        invalidForCountry: labels.validation.phoneInvalidForCountry,
+      });
+    }
+
+    if (message.trim().length < 10) {
       next.message = labels.validation.messageRequired;
+    }
     return next;
   }
 
@@ -100,10 +128,11 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
     previewRef.current?.show();
   }
 
+  const visiblePhoneHint = errors.phone ? undefined : labels.phoneHint;
   const nameA11y = getFieldA11yProps("contact-name", { error: errors.name });
   const emailA11y = getFieldA11yProps("contact-email", { error: errors.email });
   const phoneA11y = getFieldA11yProps("contact-phone", {
-    hint: labels.phoneHint,
+    hint: visiblePhoneHint,
     error: errors.phone,
   });
   const messageA11y = getFieldA11yProps("contact-message", {
@@ -119,10 +148,13 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
         onSubmit={handleSubmit}
         className={styles.form}
       >
-        <div className={styles.field}>
-          <label htmlFor="contact-name" className={styles.label}>
-            {labels.nameLabel}
-          </label>
+        <FormField
+          id="contact-name"
+          label={labels.nameLabel}
+          error={errors.name}
+          surface="light"
+          className={styles.field}
+        >
           <input
             ref={nameRef}
             {...nameA11y}
@@ -136,28 +168,26 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
                 setErrors((prev) => ({ ...prev, name: undefined }));
             }}
             placeholder={labels.namePlaceholder}
-            className={`${styles.input} ${errors.name ? styles.inputError : ""}`}
+            className={cn(styles.input, errors.name && styles.inputError)}
           />
-          {errors.name ? (
-            <p
-              id="contact-name-error"
-              role="alert"
-              className={styles.fieldError}
-            >
-              {errors.name}
-            </p>
-          ) : null}
-        </div>
+        </FormField>
 
-        <div className={styles.field}>
-          <label htmlFor="contact-email" className={styles.label}>
-            {labels.emailLabel}
-          </label>
+        <FormField
+          id="contact-email"
+          label={labels.emailLabel}
+          error={errors.email}
+          surface="light"
+          className={styles.field}
+        >
           <input
             ref={emailRef}
             {...emailA11y}
             type="email"
+            dir="ltr"
             autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             required
             value={email}
             onChange={(e) => {
@@ -166,84 +196,58 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
                 setErrors((prev) => ({ ...prev, email: undefined }));
             }}
             placeholder={labels.emailPlaceholder}
-            className={`${styles.input} ${errors.email ? styles.inputError : ""}`}
+            className={cn(
+              styles.input,
+              "rtl:text-right",
+              errors.email && styles.inputError,
+            )}
           />
-          {errors.email ? (
-            <p
-              id="contact-email-error"
-              role="alert"
-              className={styles.fieldError}
-            >
-              {errors.email}
-            </p>
-          ) : null}
-        </div>
+        </FormField>
 
-        <div className={styles.field}>
-          <label htmlFor="contact-phone" className={styles.label}>
-            {labels.phoneLabel}
-          </label>
-          <div
-            className={`${styles.phoneWrap} ${errors.phone ? styles.phoneWrapError : ""}`}
-          >
-            <div className={styles.countryWrap}>
-              <select
-                aria-label={labels.countryCode}
-                autoComplete="tel-country-code"
-                value={countryCode}
-                onChange={(e) => setCountryCode(e.target.value)}
-                className={styles.countrySelect}
-              >
-                {COUNTRY_CODES.map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/marketing/contact/icon-caret-down.svg"
-                alt=""
-                aria-hidden="true"
-                width={14}
-                height={14}
-                className={styles.countryCaret}
-              />
-            </div>
-            <input
-              ref={phoneRef}
-              {...phoneA11y}
-              type="tel"
-              autoComplete="tel-national"
-              required
-              value={phone}
-              onChange={(e) => {
-                setPhone(e.target.value);
-                if (errors.phone)
-                  setErrors((prev) => ({ ...prev, phone: undefined }));
-              }}
-              placeholder={labels.phonePlaceholder}
-              className={styles.phoneInput}
-            />
-          </div>
-          <p id="contact-phone-hint" className={styles.fieldHint}>
-            {labels.phoneHint}
-          </p>
-          {errors.phone ? (
-            <p
-              id="contact-phone-error"
-              role="alert"
-              className={styles.fieldError}
-            >
-              {errors.phone}
-            </p>
-          ) : null}
-        </div>
+        <FormField
+          id="contact-phone"
+          label={labels.phoneLabel}
+          hint={visiblePhoneHint}
+          error={errors.phone}
+          surface="light"
+          className={styles.field}
+        >
+          <PhoneInput
+            ref={phoneRef}
+            {...phoneA11y}
+            surface="light"
+            shape="pill"
+            required
+            error={Boolean(errors.phone)}
+            countryCode={countryCode}
+            onCountryCodeChange={(nextCode) => {
+              setCountryCode(nextCode);
+              if (errors.phone)
+                setErrors((prev) => ({ ...prev, phone: undefined }));
+            }}
+            countryLabel={labels.countryCode}
+            autoComplete="tel-national"
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              if (errors.phone)
+                setErrors((prev) => ({ ...prev, phone: undefined }));
+            }}
+            placeholder={labels.phonePlaceholder}
+            className={cn(
+              "h-[54px] min-h-0 border-[1.5px] border-transparent bg-[#f4f6fa] text-base leading-normal text-[#090909] placeholder:text-[#606568] hover:border-transparent focus:border-[#81603c]",
+              errors.phone && "border-danger-fg focus:border-danger-fg",
+            )}
+          />
+        </FormField>
 
-        <div className={styles.field}>
-          <label htmlFor="contact-message" className={styles.label}>
-            {labels.messageLabel}
-          </label>
+        <FormField
+          id="contact-message"
+          label={labels.messageLabel}
+          error={errors.message}
+          surface="light"
+          className={styles.field}
+        >
           <textarea
             ref={messageRef}
             {...messageA11y}
@@ -255,18 +259,9 @@ export function ContactInquiryForm({ labels }: { labels: ContactFormLabels }) {
                 setErrors((prev) => ({ ...prev, message: undefined }));
             }}
             placeholder={labels.messagePlaceholder}
-            className={`${styles.textarea} ${errors.message ? styles.inputError : ""}`}
+            className={cn(styles.textarea, errors.message && styles.inputError)}
           />
-          {errors.message ? (
-            <p
-              id="contact-message-error"
-              role="alert"
-              className={styles.fieldError}
-            >
-              {errors.message}
-            </p>
-          ) : null}
-        </div>
+        </FormField>
 
         {!hydrated && <p>{labels.requiresJavaScript}</p>}
         <button

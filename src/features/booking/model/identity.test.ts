@@ -5,7 +5,7 @@ it("validates booking contacts with shared email and phone rules", () => {
     issues({ ...emptyDetails, email: "invalid", phone: "123" }),
   ).toMatchObject({ email: "badEmail", phone: "badPhone" });
 });
-it("validates only active passenger fields and requires at least 2 characters for names", () => {
+it("validates only active passenger fields and enforces 3-80 character names", () => {
   const contact = {
     ...emptyDetails,
     name: "Ali",
@@ -14,13 +14,14 @@ it("validates only active passenger fields and requires at least 2 characters fo
     flight: "?",
   };
   expect(Object.values(issues(contact)).some(Boolean)).toBe(false);
-  expect(issues({ ...contact, name: "A" }).name).toBe("badName");
+  expect(issues({ ...contact, name: "Ab" }).name).toBe("badName");
+  expect(issues({ ...contact, name: "A".repeat(81) }).name).toBe("nameTooLong");
   expect(
-    issues({ ...contact, other: true, passengerName: "B" }).passengerName,
+    issues({ ...contact, other: true, passengerName: "Bo" }).passengerName,
   ).toBe("badName");
   expect(issues({ ...contact, other: true, airport: true })).toMatchObject({
     passengerName: "required",
-    passengerPhone: "badPhone",
+    passengerPhone: "phoneRequired",
     flight: "badFlight",
   });
 });

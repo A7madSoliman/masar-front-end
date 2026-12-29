@@ -249,10 +249,10 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--masar-field-label-gap);
 }
 
-.label {
+.field > label {
   font-size: 1.125rem;
   font-weight: 500;
   line-height: 1.5;
@@ -284,7 +284,7 @@
   min-height: 132px;
   padding: 14px 18px;
   border-radius: 20px;
-  resize: vertical;
+  resize: none;
 }
 
 .input::placeholder,
@@ -293,104 +293,14 @@
 }
 
 .input:focus-visible,
-.textarea:focus-visible,
-.countrySelect:focus-visible {
+.textarea:focus-visible {
   outline: none;
   border-color: #81603c;
   box-shadow: 0 0 0 3px rgb(195 151 84 / 0.24);
 }
 
 .inputError {
-  border-color: #c62828;
-}
-
-.phoneWrap {
-  display: flex;
-  align-items: center;
-  height: 54px;
-  background: #f4f6fa;
-  border: 1.5px solid transparent;
-  border-radius: 100px;
-  padding-inline: 14px 18px;
-  gap: 10px;
-  transition:
-    border-color var(--duration-fast) var(--ease-standard),
-    box-shadow var(--duration-fast) var(--ease-standard);
-}
-
-.phoneWrap:focus-within {
-  border-color: #81603c;
-  box-shadow: 0 0 0 3px rgb(195 151 84 / 0.24);
-}
-
-.phoneWrapError {
-  border-color: #c62828;
-}
-
-.countryWrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  border-inline-end: 1px solid rgb(134 139 137 / 0.28);
-  padding-inline-end: 10px;
-}
-
-.countrySelect {
-  appearance: none;
-  background: transparent;
-  border: 0;
-  color: #101010;
-  font-size: 0.875rem;
-  font-weight: 500;
-  padding-left: 4px;
-  padding-right: 20px;
-  cursor: pointer;
-  direction: ltr;
-}
-
-:global(html[dir="rtl"]) .countrySelect {
-  padding-left: 20px;
-  padding-right: 4px;
-}
-
-.countryCaret {
-  position: absolute;
-  inset-inline-end: 10px;
-  width: 14px;
-  height: 14px;
-  pointer-events: none;
-}
-
-.phoneInput {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  background: transparent;
-  border: 0;
-  color: #090909;
-  font-family: var(--masar-font-sans);
-  font-size: 1rem;
-  outline: none;
-}
-
-.phoneInput::placeholder {
-  color: #606568;
-}
-
-.fieldHint {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: #64686d;
-  text-align: start;
-}
-
-.fieldError {
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #b71c1c;
-  text-align: start;
+  border-color: var(--color-danger-fg);
 }
 
 .submitButton {
@@ -746,8 +656,7 @@
 
   .dialogClose,
   .input,
-  .textarea,
-  .phoneWrap {
+  .textarea {
     transition: none;
   }
 }

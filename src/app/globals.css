@@ -5,6 +5,9 @@
   --site-container-max: 80rem;
   --site-header-height: 4rem;
 
+  /* Form label-to-control spacing clearing 1px borders + 4px outer focus ring */
+  --masar-field-label-gap: 0.625rem;
+
   /* Locale-aware font resolution (overridden for Latin locales below) */
   --masar-font-sans: var(--font-arabic), system-ui, -apple-system, sans-serif;
   --masar-font-display:

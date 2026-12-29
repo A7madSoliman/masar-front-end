@@ -1,15 +1,22 @@
-import { validPhone } from "@/features/auth";
-import {
-  validStrongPassword,
-  withinPasswordByteLimit,
-} from "@/features/auth/error-map";
 import type { UpdateAccountProfilePayload } from "@/lib/api/account";
 import type { ActiveOrganizationMembership } from "@/lib/api/auth";
+import {
+  MAX_FULL_NAME_LENGTH,
+  MAX_PASSWORD_UTF8_BYTES,
+  MIN_FULL_NAME_LENGTH,
+  validateFullName,
+  validateStrongPassword,
+  withinPasswordByteLimit,
+} from "@/lib/validation/fields";
+import {
+  MAX_PHONE_RAW_LENGTH,
+  validatePhoneNumber,
+} from "@/lib/validation/phone";
 
-export const MIN_PROFILE_NAME_LENGTH = 2;
-export const MAX_PROFILE_NAME_LENGTH = 120;
-export const MAX_PROFILE_PHONE_LENGTH = 32;
-export const MAX_PASSWORD_LENGTH = 72;
+export const MIN_PROFILE_NAME_LENGTH = MIN_FULL_NAME_LENGTH;
+export const MAX_PROFILE_NAME_LENGTH = MAX_FULL_NAME_LENGTH;
+export const MAX_PROFILE_PHONE_LENGTH = MAX_PHONE_RAW_LENGTH;
+export const MAX_PASSWORD_LENGTH = MAX_PASSWORD_UTF8_BYTES;
 
 export type PersonalSignInMethodId = "email-password" | "google";
 
@@ -39,6 +46,7 @@ export interface PersonalProfile {
 export interface ProfileUpdateInput {
   fullName: string;
   phone: string;
+  countryCode?: string;
 }
 
 export type ProfileField = "fullName" | "phone";
@@ -68,21 +76,28 @@ export function validateProfileUpdate(
   input: ProfileUpdateInput,
 ): ProfileValidationErrors {
   const errors: ProfileValidationErrors = {};
-  const fullName = input.fullName.trim();
-  const phone = input.phone.trim();
+  const nameIssue = validateFullName(input.fullName, { required: true });
 
-  if (!fullName) {
+  if (nameIssue === "required") {
     errors.fullName = "fullNameRequired";
-  } else if (fullName.length < MIN_PROFILE_NAME_LENGTH) {
+  } else if (nameIssue === "tooShort") {
     errors.fullName = "fullNameTooShort";
-  } else if (fullName.length > MAX_PROFILE_NAME_LENGTH) {
+  } else if (nameIssue === "tooLong") {
     errors.fullName = "fullNameTooLong";
   }
 
+  const phone = input.phone.trim();
   if (phone.length > MAX_PROFILE_PHONE_LENGTH) {
     errors.phone = "phoneTooLong";
-  } else if (phone && !validPhone(phone)) {
-    errors.phone = "phoneInvalid";
+  } else if (phone) {
+    const phoneResult = validatePhoneNumber(phone, {
+      countryCode: input.countryCode,
+      required: false,
+    });
+    if (!phoneResult.ok) {
+      errors.phone =
+        phoneResult.error === "tooLong" ? "phoneTooLong" : "phoneInvalid";
+    }
   }
 
   return errors;
@@ -92,7 +107,7 @@ export function validateProfileUpdate(
  * Builds the `PATCH /api/v1/account/profile` payload:
  * - Phone-less users leaving phone empty send `{ fullName }` only.
  * - Users with an existing phone who clear it send `{ fullName, phone: null }`.
- * - Non-empty phone sends `{ fullName, phone }`.
+ * - Non-empty phone sends `{ fullName, phone }` (normalized E.164 when countryCode is supplied).
  */
 export function buildProfileUpdatePayload(
   current: Pick<PersonalProfile, "phone">,
@@ -102,6 +117,15 @@ export function buildProfileUpdatePayload(
   const phone = input.phone.trim();
 
   if (phone.length > 0) {
+    if (input.countryCode) {
+      const normalized = validatePhoneNumber(phone, {
+        countryCode: input.countryCode,
+        required: false,
+      });
+      if (normalized.ok && normalized.e164) {
+        return { fullName, phone: normalized.e164 };
+      }
+    }
     return { fullName, phone };
   }
 
@@ -152,11 +176,12 @@ export function validatePasswordChange(
     errors.currentPassword = "currentTooLong";
   }
 
-  if (!input.newPassword.trim()) {
+  const newPasswordIssue = validateStrongPassword(input.newPassword);
+  if (newPasswordIssue === "required") {
     errors.newPassword = "newRequired";
-  } else if (!withinPasswordByteLimit(input.newPassword)) {
+  } else if (newPasswordIssue === "tooLong") {
     errors.newPassword = "newTooLong";
-  } else if (!validStrongPassword(input.newPassword)) {
+  } else if (newPasswordIssue === "weak") {
     errors.newPassword = "newTooShort";
   } else if (input.newPassword === input.currentPassword) {
     errors.newPassword = "newSameAsCurrent";

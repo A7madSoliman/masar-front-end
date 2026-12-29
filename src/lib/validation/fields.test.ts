@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import {
+  MAX_FULL_NAME_LENGTH,
+  MAX_PASSWORD_UTF8_BYTES,
+  MIN_FULL_NAME_LENGTH,
+  classifyServerValidationMessage,
+  validateFullName,
+  validateLoginPassword,
+  validateStrongPassword,
+  withinPasswordByteLimit,
+} from "./fields";
+
+describe("shared full name validation (3-80 chars)", () => {
+  it("enforces required, min 3, and max 80 bounds", () => {
+    expect(MIN_FULL_NAME_LENGTH).toBe(3);
+    expect(MAX_FULL_NAME_LENGTH).toBe(80);
+
+    expect(validateFullName("")).toBe("required");
+    expect(validateFullName("   ")).toBe("required");
+    expect(validateFullName("", { required: false })).toBeNull();
+    expect(validateFullName("   ", { required: false })).toBeNull();
+
+    expect(validateFullName("Ab")).toBe("tooShort");
+    expect(validateFullName("أب")).toBe("tooShort");
+    expect(validateFullName("Ab", { required: false })).toBe("tooShort");
+
+    expect(validateFullName("Ali")).toBeNull();
+    expect(validateFullName("علي")).toBeNull();
+    expect(validateFullName("A".repeat(80))).toBeNull();
+    expect(validateFullName("A".repeat(81))).toBe("tooLong");
+    expect(validateFullName("A".repeat(81), { required: false })).toBe(
+      "tooLong",
+    );
+  });
+});
+
+describe("shared password validation with silent 72-byte bcrypt ceiling", () => {
+  it("returns contextual required, tooShort, weak, and tooLong codes", () => {
+    expect(MAX_PASSWORD_UTF8_BYTES).toBe(72);
+
+    expect(validateLoginPassword("")).toBe("required");
+    expect(validateLoginPassword("   ")).toBe("required");
+    expect(validateLoginPassword("1234567")).toBe("tooShort");
+    expect(validateLoginPassword("12345678")).toBeNull();
+
+    expect(validateStrongPassword("")).toBe("required");
+    expect(validateStrongPassword("short1")).toBe("weak");
+    expect(validateStrongPassword("lettersonly")).toBe("weak");
+    expect(validateStrongPassword("12345678")).toBe("weak");
+    expect(validateStrongPassword("Strong123")).toBeNull();
+
+    // Exact 72 UTF-8 bytes with multibyte Arabic chars
+    const exact72 = `${"ب".repeat(35)}a1`;
+    expect(withinPasswordByteLimit(exact72)).toBe(true);
+    expect(validateLoginPassword(exact72)).toBeNull();
+    expect(validateStrongPassword(exact72)).toBeNull();
+
+    // 74 UTF-8 bytes (38 JS code units)
+    const over72Arabic = `${"ب".repeat(36)}a1`;
+    expect(withinPasswordByteLimit(over72Arabic)).toBe(false);
+    expect(validateLoginPassword(over72Arabic)).toBe("tooLong");
+    expect(validateStrongPassword(over72Arabic)).toBe("tooLong");
+
+    // 74 UTF-8 bytes with emoji
+    const over72Emoji = `${"😀".repeat(18)}a1`;
+    expect(validateLoginPassword(over72Emoji)).toBe("tooLong");
+    expect(validateStrongPassword(over72Emoji)).toBe("tooLong");
+  });
+
+  it("classifies backend validation messages including legacy 72-byte strings", () => {
+    expect(
+      classifyServerValidationMessage(["Password must be at most 72 bytes"]),
+    ).toBe("tooLong");
+    expect(classifyServerValidationMessage(["Full name is too long"])).toBe(
+      "tooLong",
+    );
+    expect(
+      classifyServerValidationMessage(["Full name must be at least 3 chars"]),
+    ).toBe("tooShort");
+    expect(classifyServerValidationMessage(["Password is required"])).toBe(
+      "required",
+    );
+  });
+});

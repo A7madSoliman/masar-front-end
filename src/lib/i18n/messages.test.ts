@@ -51,4 +51,28 @@ describe("translation message catalogs", () => {
       }
     }
   });
+
+  it("excludes technical bcrypt byte jargon and Eastern Arabic digits from validation copy", async () => {
+    const technicalJargon = /72\s*(?:bytes?|بايت|octets?)/i;
+    const easternArabicDigits = /[\u0660-\u0669]/;
+    const validationKeyPattern =
+      /^(?:auth\.(?:bad|weak|fullName|phone|password|mismatch|invalidCode|expired)|contact\.validation\.|account\.profile\.(?:profileCard|password)\.errors\.|deferred\.booking\.journey\.(?:bad|nameTooLong|phoneRequired|required)|dashboard\.members\.inviteDialog\.errors\.)/;
+
+    for (const locale of routing.locales) {
+      const entries = collectLeafEntries(await loadMessages(locale));
+      for (const [key, value] of entries) {
+        expect(
+          technicalJargon.test(value),
+          `${locale}:${key} must not expose 72-byte jargon`,
+        ).toBe(false);
+
+        if (locale === "ar" && validationKeyPattern.test(key)) {
+          expect(
+            easternArabicDigits.test(value),
+            `ar:${key} must use unified Western Arabic numerals (0-9)`,
+          ).toBe(false);
+        }
+      }
+    }
+  });
 });

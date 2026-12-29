@@ -18,10 +18,15 @@ import {
   authFieldProps,
 } from "./auth-card-shell";
 import { GoogleAuthButton, PasswordInput } from "./controls";
-import { mapAuthError, mapAuthFieldErrors } from "./error-map";
+import {
+  formatLoginPasswordError,
+  mapAuthError,
+  mapAuthFieldErrors,
+} from "./error-map";
 import { useOptionalAuthSession } from "./session-context";
-import { validEmail, validPassword } from "./simulation";
+import { validEmail } from "./simulation";
 import type { AuthLabels } from "./simulation";
+import { validateLoginPassword } from "@/lib/validation/fields";
 
 const subscribe = () => () => {};
 type Field = "email" | "password";
@@ -100,7 +105,10 @@ export function Login({ labels }: { labels: AuthLabels }) {
     const password = input("password").value;
     const issues: Errors = {};
     if (!validEmail(email)) issues.email = labels.badEmail;
-    if (!validPassword(password)) issues.password = labels.badPassword;
+    const passwordIssue = validateLoginPassword(password);
+    if (passwordIssue) {
+      issues.password = formatLoginPasswordError(passwordIssue, labels);
+    }
     const [first] = Object.keys(issues) as Field[];
     if (first) {
       setPhase("editing");

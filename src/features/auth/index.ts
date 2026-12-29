@@ -1,6 +1,9 @@
-export { GoogleAuthButton, PasswordInput } from "./controls";
+export { GoogleAuthButton, PasswordInput, PhoneInput } from "./controls";
 export {
   MAX_PASSWORD_UTF8_BYTES,
+  formatFullNameError,
+  formatLoginPasswordError,
+  formatStrongPasswordError,
   mapAuthError,
   mapAuthFieldErrors,
   validFullName,

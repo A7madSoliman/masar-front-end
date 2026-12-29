@@ -1,12 +1,18 @@
 "use client";
 import { useState } from "react";
-import { ChevronDown, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, type InputProps } from "@/components/ui/input";
+import {
+  PhoneInput as SharedPhoneInput,
+  type PhoneInputProps as SharedPhoneInputProps,
+} from "@/components/ui/phone-input";
 import { cn } from "@/lib/utils";
 import type { AuthLabels } from "./simulation";
 
-type FieldProps = InputProps & { labels: AuthLabels };
+type FieldProps = Omit<SharedPhoneInputProps, "countryLabel"> & {
+  labels: Pick<AuthLabels, "country">;
+};
 type PasswordInputProps = InputProps & {
   labels: Pick<AuthLabels, "show" | "hide">;
 };
@@ -31,6 +37,7 @@ export function PasswordInput({
           type="button"
           disabled={disabled}
           aria-controls={props.id}
+          aria-pressed={visible}
           aria-label={visible ? labels.hide : labels.show}
           className="-me-1 grid size-8 cursor-pointer place-items-center rounded-full sm:size-9"
           onClick={() => setVisible(!visible)}
@@ -42,59 +49,8 @@ export function PasswordInput({
   );
 }
 
-export function PhoneInput({
-  labels,
-  surface = "light",
-  className,
-  ...props
-}: FieldProps) {
-  return (
-    <div className="relative w-full">
-      <Input
-        shape="pill"
-        {...props}
-        type="tel"
-        dir="ltr"
-        surface={surface}
-        className={cn(
-          className,
-          surface === "dark"
-            ? "ps-24"
-            : "pl-[74px] pr-3.5 text-left rtl:pl-3.5 rtl:pr-[74px] rtl:text-right",
-        )}
-      />
-      <div
-        className={cn(
-          "pointer-events-none absolute top-1/2 flex -translate-y-1/2 items-center",
-          surface === "dark" ? "left-3" : "start-3.5",
-        )}
-      >
-        <span dir="ltr" className="relative flex items-center">
-          <select
-            id={props.id ? props.id + "-country" : undefined}
-            dir="ltr"
-            aria-label={labels.country}
-            defaultValue="+20"
-            disabled={props.disabled}
-            className={cn(
-              "pointer-events-auto h-8 cursor-pointer appearance-none rounded-full bg-transparent pe-5 ps-1 text-sm leading-[22px] outline-none",
-              surface === "dark" ? "text-foreground" : "text-[#101010]",
-            )}
-          >
-            <option>+20</option>
-            <option>+33</option>
-          </select>
-          <ChevronDown
-            aria-hidden="true"
-            className={cn(
-              "pointer-events-none absolute end-0 size-4",
-              surface === "dark" ? "text-foreground" : "text-[#101010]",
-            )}
-          />
-        </span>
-      </div>
-    </div>
-  );
+export function PhoneInput({ labels, ...props }: FieldProps) {
+  return <SharedPhoneInput {...props} countryLabel={labels.country} />;
 }
 
 export function GoogleAuthButton({

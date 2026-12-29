@@ -27,7 +27,7 @@ export function Textarea({
       aria-invalid={isError || props["aria-invalid"] || undefined}
       className={cn(
         fieldControlVariants({ surface, shape: "rounded", error: isError }),
-        "min-h-28 resize-y px-4 py-3",
+        "min-h-28 resize-none px-4 py-3",
         className,
       )}
     />

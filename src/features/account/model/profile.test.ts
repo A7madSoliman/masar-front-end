@@ -14,10 +14,10 @@ describe("personal profile validation and payload helpers", () => {
       fullName: "fullNameRequired",
     });
     expect(
-      validateProfileUpdate({ fullName: "A", phone: "1001234567" }),
+      validateProfileUpdate({ fullName: "Ab", phone: "1001234567" }),
     ).toEqual({ fullName: "fullNameTooShort" });
     expect(
-      validateProfileUpdate({ fullName: "A".repeat(121), phone: "" }),
+      validateProfileUpdate({ fullName: "A".repeat(81), phone: "" }),
     ).toEqual({ fullName: "fullNameTooLong" });
     expect(
       validateProfileUpdate({ fullName: "Nour Hassan", phone: "1".repeat(33) }),
@@ -26,7 +26,7 @@ describe("personal profile validation and payload helpers", () => {
       validateProfileUpdate({ fullName: "Nour Hassan", phone: "abc" }),
     ).toEqual({ phone: "phoneInvalid" });
     expect(
-      validateProfileUpdate({ fullName: "Nour Hassan", phone: "12345" }),
+      validateProfileUpdate({ fullName: "Nour Hassan", phone: "123456" }),
     ).toEqual({ phone: "phoneInvalid" });
     expect(
       validateProfileUpdate({ fullName: "Nour Hassan", phone: "" }),
@@ -35,6 +35,13 @@ describe("personal profile validation and payload helpers", () => {
       validateProfileUpdate({
         fullName: "Nour Hassan",
         phone: "+20 100 123 4567",
+      }),
+    ).toEqual({});
+    expect(
+      validateProfileUpdate({
+        fullName: "Nour Hassan",
+        phone: "01001234567",
+        countryCode: "+20",
       }),
     ).toEqual({});
   });
