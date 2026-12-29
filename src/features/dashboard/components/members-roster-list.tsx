@@ -18,9 +18,7 @@ import { Button } from "@/components/ui/button";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
-import { TRIPS } from "../model/fixtures";
 import { formatCount } from "../model/format";
-import { getMemberTripCount, isLastActiveAdmin } from "../model/members";
 import type { CorporateMember, MemberStatus } from "../model/types";
 import { MemberActionMenu, type MemberAction } from "./member-action-menu";
 
@@ -113,16 +111,16 @@ export function MembersEmptyState({
 
 function MemberCardActions({
   member,
-  members,
+  busy,
   labels,
   onAction,
 }: {
   member: CorporateMember;
-  members: readonly CorporateMember[];
+  busy: boolean;
   labels: MembersLabels;
   onAction: (action: MemberAction, member: CorporateMember) => void;
 }) {
-  const locked = isLastActiveAdmin(member, members);
+  const locked = member.isLastActiveAdmin;
   const buttonClass =
     "min-h-11 flex-1 px-3 text-xs sm:flex-none sm:px-4 sm:text-sm";
   const dangerButtonClass = cn(
@@ -139,6 +137,7 @@ function MemberCardActions({
           size="sm"
           shape="pill"
           data-member-action="resend"
+          disabled={busy}
           onClick={() => onAction("resend", member)}
           className={buttonClass}
         >
@@ -151,6 +150,7 @@ function MemberCardActions({
           size="sm"
           shape="pill"
           data-member-action="cancel"
+          disabled={busy}
           onClick={() => onAction("cancel", member)}
           className={dangerButtonClass}
         >
@@ -169,6 +169,7 @@ function MemberCardActions({
         size="sm"
         shape="pill"
         data-member-action="reactivate"
+        disabled={busy}
         onClick={() => onAction("reactivate", member)}
         className={buttonClass}
       >
@@ -188,8 +189,8 @@ function MemberCardActions({
             size="sm"
             shape="pill"
             data-member-action="makeEmployee"
-            disabled={locked}
-            aria-disabled={locked ? "true" : undefined}
+            disabled={locked || busy}
+            aria-disabled={locked || busy ? "true" : undefined}
             onClick={() => onAction("makeEmployee", member)}
             className={buttonClass}
           >
@@ -203,6 +204,7 @@ function MemberCardActions({
             size="sm"
             shape="pill"
             data-member-action="makeAdmin"
+            disabled={busy}
             onClick={() => onAction("makeAdmin", member)}
             className={buttonClass}
           >
@@ -216,8 +218,8 @@ function MemberCardActions({
           size="sm"
           shape="pill"
           data-member-action="disable"
-          disabled={locked}
-          aria-disabled={locked ? "true" : undefined}
+          disabled={locked || busy}
+          aria-disabled={locked || busy ? "true" : undefined}
           onClick={() => onAction("disable", member)}
           className={dangerButtonClass}
         >
@@ -240,14 +242,14 @@ function MemberCardActions({
 
 export function MembersTable({
   displayedMembers,
-  allMembers,
+  pendingMemberId,
   labels,
   locale,
   captionId,
   onAction,
 }: {
   displayedMembers: readonly CorporateMember[];
-  allMembers: readonly CorporateMember[];
+  pendingMemberId: string | null;
   labels: MembersLabels;
   locale: AppLocale;
   captionId: string;
@@ -314,7 +316,7 @@ export function MembersTable({
                   : labels.roles.employee}
               </td>
               <td className="px-4 py-3 font-semibold text-foreground tabular-nums">
-                {formatCount(getMemberTripCount(member.id, TRIPS), locale)}
+                {formatCount(member.tripCount, locale)}
               </td>
               <td className="px-4 py-3">
                 <MemberStatusBadge
@@ -326,7 +328,7 @@ export function MembersTable({
                 <div className="flex justify-end">
                   <MemberActionMenu
                     member={member}
-                    members={allMembers}
+                    busy={pendingMemberId === member.id}
                     labels={labels}
                     onAction={onAction}
                   />
@@ -342,13 +344,13 @@ export function MembersTable({
 
 export function MembersMobileList({
   displayedMembers,
-  allMembers,
+  pendingMemberId,
   labels,
   locale,
   onAction,
 }: {
   displayedMembers: readonly CorporateMember[];
-  allMembers: readonly CorporateMember[];
+  pendingMemberId: string | null;
   labels: MembersLabels;
   locale: AppLocale;
   onAction: (action: MemberAction, member: CorporateMember) => void;
@@ -387,14 +389,14 @@ export function MembersMobileList({
                 {labels.table.trips}
               </dt>
               <dd className="mt-0.5 font-semibold text-foreground tabular-nums">
-                {formatCount(getMemberTripCount(member.id, TRIPS), locale)}
+                {formatCount(member.tripCount, locale)}
               </dd>
             </div>
           </dl>
 
           <MemberCardActions
             member={member}
-            members={allMembers}
+            busy={pendingMemberId === member.id}
             labels={labels}
             onAction={onAction}
           />

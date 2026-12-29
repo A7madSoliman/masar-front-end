@@ -702,7 +702,7 @@
   },
   "dashboard": {
     "metaTitle": "Tableau de bord entreprise",
-    "metaDescription": "Gérez les trajets, dépenses et équipes de votre entreprise dans un espace de travail simulé.",
+    "metaDescription": "Gérez les trajets, dépenses et équipes de votre entreprise sur MASAR.",
     "shell": {
       "navLabel": "Navigation de l’espace de travail",
       "overview": "Vue d’ensemble",
@@ -735,7 +735,7 @@
     },
     "trips": {
       "metaTitle": "Trajets entreprise",
-      "metaDescription": "Parcourez et filtrez les trajets MASAR de votre entreprise et ouvrez les détails des trajets prépayés dans un espace de travail simulé.",
+      "metaDescription": "Parcourez et filtrez les trajets MASAR de votre entreprise et ouvrez les détails des trajets prépayés.",
       "title": "Tous les trajets",
       "employeeTitle": "Mes trajets",
       "resultCount": "Affichage de {count} trajets",
@@ -799,7 +799,6 @@
         "next": "Suivant",
         "pageOf": "Page {page} sur {totalPages}"
       },
-      "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée.",
       "detail": {
         "title": "Détails du trajet",
         "close": "Fermer les détails du trajet",
@@ -867,8 +866,7 @@
       "emptyDescription": "Les trajets de votre entreprise apparaîtront ici après la première réservation.",
       "errorTitle": "Impossible de charger vos trajets",
       "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
-      "retry": "Réessayer",
-      "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée."
+      "retry": "Réessayer"
     },
     "expenses": {
       "metaTitle": "Dépenses entreprise",
@@ -886,7 +884,6 @@
         "next": "Suivant",
         "pageOf": "Page {page} sur {totalPages}"
       },
-      "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée.",
       "hero": {
         "latest": "Dernier relevé",
         "paidSpend": "Montant payé",
@@ -1017,14 +1014,20 @@
     },
     "members": {
       "metaTitle": "Membres de l’entreprise",
-      "metaDescription": "Gérez les membres, rôles, invitations et statuts de compte de votre organisation dans un espace de travail simulé.",
+      "metaDescription": "Gérez les membres, rôles, invitations et statuts de compte de votre organisation.",
       "title": "Membres",
       "description": "Gérez l’accès de l’équipe, les rôles et les invitations de votre organisation.",
       "invite": "Inviter un membre",
       "loading": "Chargement des membres de l’entreprise…",
       "resultCount": "Affichage de {count} membres",
       "resultCountOne": "Affichage de {count} membre",
-      "simulationNote": "Données d’entreprise simulées. Aucune invitation, aucun e-mail ni modification de compte réels ne sont envoyés.",
+      "retry": "Réessayer",
+      "pagination": {
+        "label": "Pagination des membres",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "pageOf": "Page {page} sur {totalPages}"
+      },
       "kpi": {
         "label": "Résumé des membres",
         "total": "Membres totaux",
@@ -1077,10 +1080,20 @@
         "disabled": "Compte de {name} désactivé",
         "reactivated": "Compte de {name} réactivé"
       },
+      "errors": {
+        "lastActiveAdmin": "Au moins un administrateur d’entreprise actif est requis pour cette organisation.",
+        "resendCooldown": "Veuillez patienter un instant avant de renvoyer cette invitation.",
+        "invalidTransition": "Le statut de ce membre a changé. Le répertoire a été actualisé.",
+        "memberNotFound": "Ce membre est introuvable. Le répertoire a été actualisé.",
+        "rateLimited": "Trop de requêtes en ce moment. Réessayez dans quelques minutes.",
+        "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+        "generic": "Impossible de finaliser cette action. Veuillez réessayer.",
+        "dismiss": "Fermer l’alerte"
+      },
       "inviteDialog": {
         "title": "Inviter un membre",
         "close": "Fermer l’invitation",
-        "description": "Invitez un collègue dans votre espace de travail simulé. Aucun e-mail réel n’est envoyé et les comptes MASAR existants sont liés via Single Identity, sans mot de passe défini par l’administrateur.",
+        "description": "Invitez un collègue dans votre espace entreprise. Les comptes MASAR existants sont liés via Single Identity, sans mot de passe défini par l’administrateur.",
         "fullName": "Nom complet",
         "optional": "Facultatif",
         "fullNameHint": "S’il est laissé vide, l’e-mail professionnel normalisé est affiché comme libellé du membre jusqu’à l’acceptation.",
@@ -1091,6 +1104,7 @@
         "roleHint": "Les administrateurs d’entreprise gèrent les trajets, les dépenses et les membres. Les employés ne voient que leurs propres trajets.",
         "cancel": "Annuler",
         "submit": "Envoyer l’invitation",
+        "submitting": "Envoi…",
         "errors": {
           "fullNameTooShort": "Le nom complet doit contenir au moins 3 caractères.",
           "fullNameTooLong": "Le nom complet ne doit pas dépasser 80 caractères.",
@@ -1099,6 +1113,8 @@
           "duplicatePending": "Cette adresse possède déjà une invitation en attente.",
           "duplicateDisabled": "Cette adresse appartient à un membre désactivé. Réactivez ce compte à la place.",
           "invalidRole": "Choisissez un rôle valide.",
+          "rateLimited": "Trop de demandes d’invitation. Veuillez réessayer plus tard.",
+          "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
           "generic": "Impossible d’envoyer cette invitation. Vérifiez les informations et réessayez."
         }
       },
@@ -1110,8 +1126,8 @@
       "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
       "restricted": {
         "title": "Membres restreints",
-        "description": "Le répertoire des membres de l’entreprise est réservé aux administrateurs d’entreprise. Passez au rôle d’aperçu Administrateur entreprise pour le gérer.",
-        "note": "Le filtrage des rôles côté client est un aperçu uniquement. Le backend applique les limites d’entreprise et de rôle.",
+        "description": "Le répertoire des membres de l’entreprise est réservé aux administrateurs d’entreprise.",
+        "note": "Contactez un administrateur de votre organisation si vous avez besoin de gérer les membres.",
         "backToOverview": "Retour à la vue d’ensemble",
         "viewTrips": "Voir les trajets"
       }

@@ -2,20 +2,25 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ChevronDown, UserPlus, X } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { fieldControlVariants } from "@/components/ui/field-control";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
-import { inviteMember, type MemberMutationError } from "../model/members";
-import type { CorporateMember, CorporateRole } from "../model/types";
+import type { InviteSubmitResult } from "../hooks/use-corporate-members";
+import {
+  validateInviteMemberInput,
+  type InviteValidationError,
+} from "../model/members";
+import type { CorporateRole } from "../model/types";
 
 type MembersLabels = AppMessages["dashboard"]["members"];
 type InviteDialogLabels = MembersLabels["inviteDialog"];
 
-function getErrorMessage(
-  error: MemberMutationError,
+function getValidationMessage(
+  error: InviteValidationError,
   labels: InviteDialogLabels["errors"],
 ): string {
   switch (error) {
@@ -25,29 +30,23 @@ function getErrorMessage(
       return labels.fullNameTooLong;
     case "invalidEmail":
       return labels.invalidEmail;
-    case "duplicateActive":
-      return labels.duplicateActive;
-    case "duplicatePending":
-      return labels.duplicatePending;
-    case "duplicateDisabled":
-      return labels.duplicateDisabled;
     case "invalidRole":
       return labels.invalidRole;
-    default:
-      return labels.generic;
   }
 }
 
 function InviteMemberForm({
   labels,
-  members,
   onCancel,
-  onInvited,
+  onInvite,
 }: {
   labels: MembersLabels;
-  members: readonly CorporateMember[];
   onCancel: () => void;
-  onInvited: (members: CorporateMember[], invitee: CorporateMember) => void;
+  onInvite: (payload: {
+    email: string;
+    role: CorporateRole;
+    fullName?: string;
+  }) => Promise<InviteSubmitResult>;
 }) {
   const copy = labels.inviteDialog;
   const [fullName, setFullName] = useState("");
@@ -56,6 +55,9 @@ function InviteMemberForm({
   const [nameError, setNameError] = useState<string | undefined>();
   const [emailError, setEmailError] = useState<string | undefined>();
   const [roleError, setRoleError] = useState<string | undefined>();
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
   const nameId = useId();
   const emailId = useId();
   const roleId = useId();
@@ -79,19 +81,22 @@ function InviteMemberForm({
     error: roleError,
   });
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = inviteMember(members, { fullName, email, role });
+    if (submitting) return;
 
-    if (!result.ok) {
-      const message = getErrorMessage(result.error, copy.errors);
+    setFormError(null);
+    const validated = validateInviteMemberInput({ fullName, email, role });
+
+    if (!validated.ok) {
+      const message = getValidationMessage(validated.error, copy.errors);
       if (
-        result.error === "fullNameTooShort" ||
-        result.error === "fullNameTooLong"
+        validated.error === "fullNameTooShort" ||
+        validated.error === "fullNameTooLong"
       ) {
         setNameError(message);
         nameRef.current?.focus();
-      } else if (result.error === "invalidRole") {
+      } else if (validated.error === "invalidRole") {
         setRoleError(message);
         roleRef.current?.focus();
       } else {
@@ -101,23 +106,53 @@ function InviteMemberForm({
       return;
     }
 
-    const invitee = result.members[0];
-    if (!invitee) {
-      return;
-    }
+    setSubmitting(true);
+    try {
+      const result = await onInvite(validated.payload);
+      if (result.ok) {
+        onCancel();
+        return;
+      }
 
-    onInvited(result.members, invitee);
-    onCancel();
+      if (result.fieldErrors.fullName) {
+        setNameError(result.fieldErrors.fullName);
+      }
+      if (result.fieldErrors.email) {
+        setEmailError(result.fieldErrors.email);
+      }
+      if (result.fieldErrors.role) {
+        setRoleError(result.fieldErrors.role);
+      }
+      if (result.formError) {
+        setFormError(result.formError);
+      }
+
+      if (result.fieldErrors.fullName) {
+        nameRef.current?.focus();
+      } else if (result.fieldErrors.email) {
+        emailRef.current?.focus();
+      } else if (result.fieldErrors.role) {
+        roleRef.current?.focus();
+      }
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
     <form
       method="dialog"
       noValidate
-      onSubmit={handleSubmit}
+      onSubmit={(event) => void handleSubmit(event)}
       className="flex min-h-0 flex-1 flex-col"
     >
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain border-t border-border/70 px-5 py-4 sm:space-y-4 sm:px-7 sm:py-5">
+        {formError ? (
+          <Alert variant="danger" surface="light" data-invite-form-error>
+            <AlertDescription>{formError}</AlertDescription>
+          </Alert>
+        ) : null}
+
         <FormField
           id={nameId}
           label={
@@ -139,6 +174,7 @@ function InviteMemberForm({
             type="text"
             autoComplete="name"
             autoFocus
+            disabled={submitting}
             value={fullName}
             error={Boolean(nameError)}
             onChange={(event) => {
@@ -166,6 +202,7 @@ function InviteMemberForm({
             type="email"
             dir="ltr"
             required
+            disabled={submitting}
             autoComplete="email"
             autoCapitalize="none"
             autoCorrect="off"
@@ -196,6 +233,7 @@ function InviteMemberForm({
               ref={roleRef}
               {...roleA11y}
               data-invite-role
+              disabled={submitting}
               value={role}
               onChange={(event) => {
                 setRole(event.target.value as CorporateRole);
@@ -225,6 +263,7 @@ function InviteMemberForm({
             size="md"
             shape="pill"
             data-invite-cancel
+            disabled={submitting}
             onClick={onCancel}
             className="min-h-12 w-full px-4 sm:w-auto sm:flex-none sm:px-5 min-[360px]:w-auto min-[360px]:flex-1"
           >
@@ -236,9 +275,10 @@ function InviteMemberForm({
             size="md"
             shape="pill"
             data-invite-submit
+            disabled={submitting}
             className="min-h-12 w-full px-4 sm:w-auto sm:flex-none sm:px-5 min-[360px]:w-auto min-[360px]:flex-1"
           >
-            {copy.submit}
+            {submitting ? copy.submitting : copy.submit}
           </Button>
         </div>
       </div>
@@ -249,9 +289,12 @@ function InviteMemberForm({
 export interface InviteMemberDialogProps {
   open: boolean;
   labels: MembersLabels;
-  members: readonly CorporateMember[];
   onClose: () => void;
-  onInvited: (members: CorporateMember[], invitee: CorporateMember) => void;
+  onInvite: (payload: {
+    email: string;
+    role: CorporateRole;
+    fullName?: string;
+  }) => Promise<InviteSubmitResult>;
 }
 
 /**
@@ -261,9 +304,8 @@ export interface InviteMemberDialogProps {
 export function InviteMemberDialog({
   open,
   labels,
-  members,
   onClose,
-  onInvited,
+  onInvite,
 }: InviteMemberDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -353,9 +395,8 @@ export function InviteMemberDialog({
 
           <InviteMemberForm
             labels={labels}
-            members={members}
             onCancel={requestClose}
-            onInvited={onInvited}
+            onInvite={onInvite}
           />
         </div>
       ) : null}

@@ -1,30 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { RotateCcw, SearchX, Users } from "lucide-react";
+import { RotateCcw, SearchX, Users, X } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { MEMBERS } from "../model/fixtures";
-import { fillTemplate, formatCount } from "../model/format";
 import {
-  cancelInvitation,
-  changeMemberRole,
-  DEFAULT_MEMBER_FILTERS,
-  disableMember,
-  filterMembers,
-  getMemberSummary,
-  hasActiveMemberFilters,
-  reactivateMember,
-  resendInvitation,
-  type MemberFilters,
-  type MemberMutationResult,
-} from "../model/members";
-import type { CorporateMember } from "../model/types";
+  useCorporateMembers,
+  type MembersData,
+} from "../hooks/use-corporate-members";
+import { fillTemplate, formatCount } from "../model/format";
 import { AdminRestrictedState } from "./admin-restricted-state";
 import { InviteMemberDialog } from "./invite-member-dialog";
-import type { MemberAction } from "./member-action-menu";
 import {
   MemberKpis,
   MembersError,
@@ -37,19 +27,12 @@ import {
   MembersMobileList,
   MembersTable,
 } from "./members-roster-list";
+import { PaginationControls } from "./pagination-controls";
 import { useCorporateWorkspace } from "./workspace-context";
 
 type MembersLabels = AppMessages["dashboard"]["members"];
 
-export type MembersData =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ready"; members: readonly CorporateMember[] };
-
-export const DEFAULT_MEMBERS_DATA: MembersData = {
-  status: "ready",
-  members: MEMBERS,
-};
+export type { MembersData };
 
 const CARD_CLASS_NAME =
   "overflow-hidden rounded-[12px] border-border shadow-[var(--shadow-card)]";
@@ -61,29 +44,45 @@ function AdminMembers({
 }: {
   labels: MembersLabels;
   locale: AppLocale;
-  data: MembersData;
+  data?: MembersData;
 }) {
-  const [members, setMembers] = useState<CorporateMember[]>(() =>
-    data.status === "ready" ? [...data.members] : [],
-  );
-  const [filters, setFilters] = useState<MemberFilters>(DEFAULT_MEMBER_FILTERS);
-  const [announcement, setAnnouncement] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
   const captionId = useId();
   const viewRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef<{ nextMemberId: string | null } | null>(null);
 
-  const resetFilters = useCallback(() => {
-    setFilters(DEFAULT_MEMBER_FILTERS);
-    setAnnouncement("");
+  const scheduleCancelFocus = useCallback((nextMemberId: string | null) => {
+    pendingFocusRef.current = { nextMemberId };
   }, []);
 
-  const updateFilters = (patch: Partial<MemberFilters>) => {
-    setFilters((current) => ({ ...current, ...patch }));
-    setAnnouncement("");
-  };
+  const {
+    statusFilter,
+    searchInput,
+    setPage,
+    handleStatusChange,
+    handleSearchChange,
+    resetFilters,
+    handleRetry,
+    activeData,
+    summary,
+    displayedMembers,
+    pagination,
+    hasActiveFilters,
+    hasLoadedOnce,
+    pendingMemberId,
+    announcement,
+    actionError,
+    dismissActionError,
+    submitInvite,
+    runMemberAction,
+  } = useCorporateMembers({
+    labels,
+    data,
+    onCancelPendingFocus: scheduleCancelFocus,
+  });
 
   useEffect(() => {
+    if (activeData.status !== "ready") return;
     const pending = pendingFocusRef.current;
     if (!pending) return;
     pendingFocusRef.current = null;
@@ -108,7 +107,7 @@ function AdminMembers({
 
     const nextMemberId =
       pending.nextMemberId &&
-      members.some((member) => member.id === pending.nextMemberId)
+      displayedMembers.some((member) => member.id === pending.nextMemberId)
         ? pending.nextMemberId
         : null;
     let target: HTMLElement | null = null;
@@ -123,104 +122,59 @@ function AdminMembers({
       findVisible("[data-invite-member-trigger]") ??
       findVisible("[data-member-search]");
     target?.focus();
-  }, [members]);
+  }, [activeData.status, displayedMembers]);
 
-  if (data.status === "loading") {
+  if (activeData.status === "loading" && !hasLoadedOnce) {
     return <MembersLoading labels={labels} />;
   }
 
-  if (data.status === "error") {
-    return <MembersError labels={labels} />;
+  if (activeData.status === "error" && !hasLoadedOnce) {
+    return (
+      <MembersError
+        labels={labels}
+        onRetry={data === undefined ? handleRetry : undefined}
+      />
+    );
   }
 
-  const summary = getMemberSummary(members);
-  const displayedMembers = filterMembers(filters, members);
-  const noMembers = members.length === 0;
-  const noMatches = !noMembers && displayedMembers.length === 0;
-  const activeFilters = hasActiveMemberFilters(filters);
-  const countLabel = fillTemplate(
-    displayedMembers.length === 1 ? labels.resultCountOne : labels.resultCount,
-    {
-      count: formatCount(displayedMembers.length, locale),
-    },
-  );
+  const noMembers =
+    activeData.status === "ready" && summary.total === 0 && !hasActiveFilters;
+  const noMatches =
+    activeData.status === "ready" && !noMembers && pagination.total === 0;
+  const showFilters =
+    !noMembers || hasActiveFilters || activeData.status !== "ready";
+  const countLabel =
+    activeData.status === "ready"
+      ? fillTemplate(
+          pagination.total === 1 ? labels.resultCountOne : labels.resultCount,
+          { count: formatCount(pagination.total, locale) },
+        )
+      : labels.loading;
   const liveMessage = announcement || countLabel;
-
-  const applyResult = (result: MemberMutationResult, message: string) => {
-    if (!result.ok) return;
-    setMembers(result.members);
-    setAnnouncement(message);
-  };
-
-  const handleInvited = (
-    nextMembers: CorporateMember[],
-    invitee: CorporateMember,
-  ) => {
-    setMembers(nextMembers);
-    setAnnouncement(
-      fillTemplate(labels.announcements.invited, { name: invitee.name }),
-    );
-  };
-
-  const handleAction = (action: MemberAction, member: CorporateMember) => {
-    switch (action) {
-      case "resend":
-        applyResult(
-          resendInvitation(members, member.id),
-          fillTemplate(labels.announcements.resent, { name: member.name }),
-        );
-        break;
-      case "cancel": {
-        const index = displayedMembers.findIndex(
-          (displayed) => displayed.id === member.id,
-        );
-        const nextMember =
-          displayedMembers[index + 1] ??
-          (index > 0 ? displayedMembers[index - 1] : undefined);
-        const result = cancelInvitation(members, member.id);
-        if (result.ok) {
-          pendingFocusRef.current = { nextMemberId: nextMember?.id ?? null };
-        }
-        applyResult(
-          result,
-          fillTemplate(labels.announcements.cancelled, { name: member.name }),
-        );
-        break;
-      }
-      case "makeAdmin":
-        applyResult(
-          changeMemberRole(members, member.id, "admin"),
-          fillTemplate(labels.announcements.madeAdmin, { name: member.name }),
-        );
-        break;
-      case "makeEmployee":
-        applyResult(
-          changeMemberRole(members, member.id, "employee"),
-          fillTemplate(labels.announcements.madeEmployee, {
-            name: member.name,
-          }),
-        );
-        break;
-      case "disable":
-        applyResult(
-          disableMember(members, member.id),
-          fillTemplate(labels.announcements.disabled, { name: member.name }),
-        );
-        break;
-      case "reactivate":
-        applyResult(
-          reactivateMember(members, member.id),
-          fillTemplate(labels.announcements.reactivated, { name: member.name }),
-        );
-        break;
-    }
-  };
 
   return (
     <div ref={viewRef} className="space-y-5" data-members-view>
       <MembersHeader labels={labels} onInvite={() => setInviteOpen(true)} />
 
       <MemberKpis summary={summary} labels={labels} locale={locale} />
+
+      {actionError ? (
+        <div data-member-action-error>
+          <Alert variant="danger" surface="light">
+            <div className="flex items-start justify-between gap-3">
+              <AlertDescription>{actionError}</AlertDescription>
+              <button
+                type="button"
+                aria-label={labels.errors.dismiss}
+                onClick={dismissActionError}
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-danger-fg/80 transition-colors hover:bg-danger-fg/10 hover:text-danger-fg"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </div>
+          </Alert>
+        </div>
+      ) : null}
 
       <Card surface="light" padding="none" className={CARD_CLASS_NAME}>
         <div className="flex flex-col gap-4 border-b border-border/70 p-4 sm:p-5 xl:flex-row xl:items-end xl:justify-between xl:gap-x-4">
@@ -233,17 +187,21 @@ function AdminMembers({
               aria-label={countLabel}
               className="inline-flex min-h-6 items-center justify-center rounded-[var(--radius-pill)] bg-brand-soft px-2.5 text-sm font-semibold text-brand-link tabular-nums"
             >
-              {formatCount(displayedMembers.length, locale)}
+              {activeData.status === "ready"
+                ? formatCount(pagination.total, locale)
+                : "—"}
             </span>
           </div>
 
-          {!noMembers ? (
+          {showFilters ? (
             <MembersFilterToolbar
-              filters={filters}
+              statusFilter={statusFilter}
+              searchInput={searchInput}
               labels={labels}
-              activeFilters={activeFilters}
+              activeFilters={hasActiveFilters}
               showReset={displayedMembers.length > 0}
-              onUpdateFilters={updateFilters}
+              onStatusChange={handleStatusChange}
+              onSearchChange={handleSearchChange}
               onResetFilters={resetFilters}
             />
           ) : null}
@@ -253,7 +211,57 @@ function AdminMembers({
           {liveMessage}
         </p>
 
-        {noMembers ? (
+        {activeData.status === "error" ? (
+          <div className="space-y-4 p-4 sm:p-5">
+            <Alert variant="danger" surface="light">
+              <AlertTitle>{labels.errorTitle}</AlertTitle>
+              <AlertDescription>{labels.errorDescription}</AlertDescription>
+            </Alert>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {data === undefined ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  shape="pill"
+                  data-corporate-members-retry
+                  onClick={handleRetry}
+                  className="min-h-11"
+                >
+                  <RotateCcw aria-hidden="true" className="size-4" />
+                  <span>{labels.retry}</span>
+                </Button>
+              ) : null}
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  shape="pill"
+                  data-member-reset
+                  onClick={resetFilters}
+                  className="min-h-11"
+                >
+                  <RotateCcw aria-hidden="true" className="size-4" />
+                  <span>{labels.filters.reset}</span>
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : activeData.status === "loading" ? (
+          <div
+            aria-busy="true"
+            data-corporate-members-refetching
+            className="space-y-2 p-4 sm:p-5"
+          >
+            <p role="status" className="sr-only">
+              {labels.loading}
+            </p>
+            {Array.from({ length: 5 }, (_, index) => (
+              <Skeleton key={index} className="h-12 w-full" />
+            ))}
+          </div>
+        ) : noMembers ? (
           <MembersEmptyState
             icon={<Users aria-hidden="true" className="size-6" />}
             title={labels.emptyTitle}
@@ -283,45 +291,53 @@ function AdminMembers({
           <>
             <MembersTable
               displayedMembers={displayedMembers}
-              allMembers={members}
+              pendingMemberId={pendingMemberId}
               labels={labels}
               locale={locale}
               captionId={captionId}
-              onAction={handleAction}
+              onAction={(action, member) =>
+                void runMemberAction(action, member)
+              }
             />
             <MembersMobileList
               displayedMembers={displayedMembers}
-              allMembers={members}
+              pendingMemberId={pendingMemberId}
               labels={labels}
               locale={locale}
-              onAction={handleAction}
+              onAction={(action, member) =>
+                void runMemberAction(action, member)
+              }
+            />
+            <PaginationControls
+              pagination={pagination}
+              labels={labels.pagination}
+              locale={locale}
+              onPageChange={setPage}
+              marker="members"
             />
           </>
         )}
       </Card>
 
-      <p className="text-xs text-foreground-subtle">{labels.simulationNote}</p>
-
       <InviteMemberDialog
         open={inviteOpen}
         labels={labels}
-        members={members}
         onClose={() => setInviteOpen(false)}
-        onInvited={handleInvited}
+        onInvite={submitInvite}
       />
     </div>
   );
 }
 
 /**
- * Admin-gated corporate members view. The simulated role is checked
- * synchronously before any roster data, counts or controls are derived. Roster
- * mutations and filters stay in memory only.
+ * Admin-gated corporate members view. Role is checked synchronously before
+ * mounting `AdminMembers` so non-admins issue zero requests to
+ * `/api/v1/corporate/members*`.
  */
 export function CorporateMembers({
   labels,
   locale,
-  data = DEFAULT_MEMBERS_DATA,
+  data,
 }: {
   labels: MembersLabels;
   locale: AppLocale;

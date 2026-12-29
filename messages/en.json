@@ -702,7 +702,7 @@
   },
   "dashboard": {
     "metaTitle": "Corporate dashboard",
-    "metaDescription": "Manage your organization's MASAR trips, spend and team in a simulated corporate workspace.",
+    "metaDescription": "Manage your organization's MASAR corporate trips, spend and team.",
     "shell": {
       "navLabel": "Workspace navigation",
       "overview": "Overview",
@@ -735,7 +735,7 @@
     },
     "trips": {
       "metaTitle": "Corporate trips",
-      "metaDescription": "Browse and filter your organization's MASAR trips and open prepaid trip details in a simulated corporate workspace.",
+      "metaDescription": "Browse and filter your organization's MASAR trips and open prepaid trip details.",
       "title": "All trips",
       "employeeTitle": "My trips",
       "resultCount": "Showing {count} trips",
@@ -799,7 +799,6 @@
         "next": "Next",
         "pageOf": "Page {page} of {totalPages}"
       },
-      "simulationNote": "Simulated corporate data. No real bookings, payments or personal data are shown.",
       "detail": {
         "title": "Trip details",
         "close": "Close trip details",
@@ -867,8 +866,7 @@
       "emptyDescription": "Your organization's trips will appear here after the first booking.",
       "errorTitle": "We couldn't load your trips",
       "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR account manager.",
-      "retry": "Try again",
-      "simulationNote": "Simulated corporate data. No real bookings, payments or personal data are shown."
+      "retry": "Try again"
     },
     "expenses": {
       "metaTitle": "Corporate expenses",
@@ -886,7 +884,6 @@
         "next": "Next",
         "pageOf": "Page {page} of {totalPages}"
       },
-      "simulationNote": "Simulated corporate data. No real bookings, payments or personal data are shown.",
       "hero": {
         "latest": "Latest statement",
         "paidSpend": "Paid spend",
@@ -1017,14 +1014,20 @@
     },
     "members": {
       "metaTitle": "Corporate members",
-      "metaDescription": "Manage your organization's corporate members, roles, invitations and account status in a simulated corporate workspace.",
+      "metaDescription": "Manage your organization's corporate members, roles, invitations and account status.",
       "title": "Members",
       "description": "Manage team access, roles and invitations for your organization.",
       "invite": "Invite member",
       "loading": "Loading corporate members…",
       "resultCount": "Showing {count} members",
       "resultCountOne": "Showing {count} member",
-      "simulationNote": "Simulated corporate data. No real invitations, emails or account changes are made.",
+      "retry": "Try again",
+      "pagination": {
+        "label": "Members pagination",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page} of {totalPages}"
+      },
       "kpi": {
         "label": "Member summary",
         "total": "Total members",
@@ -1077,10 +1080,20 @@
         "disabled": "{name} was disabled",
         "reactivated": "{name} was reactivated"
       },
+      "errors": {
+        "lastActiveAdmin": "At least one active corporate admin is required for this organization.",
+        "resendCooldown": "Please wait a moment before resending this invitation.",
+        "invalidTransition": "This member's status changed. The roster has been refreshed.",
+        "memberNotFound": "This member could not be found. The roster has been refreshed.",
+        "rateLimited": "Too many requests right now. Please try again in a few minutes.",
+        "networkError": "Unable to reach the server. Check your connection and try again.",
+        "generic": "We couldn't complete that member update. Please try again.",
+        "dismiss": "Dismiss alert"
+      },
       "inviteDialog": {
         "title": "Invite member",
         "close": "Close invite member",
-        "description": "Invite a teammate to your simulated workspace. No real email is sent, and existing MASAR accounts link through Single Identity without admin-set passwords.",
+        "description": "Invite a teammate to your corporate workspace. Existing MASAR accounts link through Single Identity without admin-set passwords.",
         "fullName": "Full name",
         "optional": "Optional",
         "fullNameHint": "If left blank, the normalized work email is shown as the member label until they accept.",
@@ -1091,6 +1104,7 @@
         "roleHint": "Corporate admins manage trips, expenses and members. Employees only see their own trips.",
         "cancel": "Cancel",
         "submit": "Send invitation",
+        "submitting": "Sending…",
         "errors": {
           "fullNameTooShort": "Full name must be at least 3 characters.",
           "fullNameTooLong": "Full name must be at most 80 characters.",
@@ -1099,6 +1113,8 @@
           "duplicatePending": "This email already has a pending invitation.",
           "duplicateDisabled": "This email belongs to a disabled member. Reactivate that account instead.",
           "invalidRole": "Choose a valid role.",
+          "rateLimited": "Too many invitation requests. Please try again later.",
+          "networkError": "Unable to reach the server. Check your connection and try again.",
           "generic": "We couldn't send this invitation. Check the details and try again."
         }
       },
@@ -1110,8 +1126,8 @@
       "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR account manager.",
       "restricted": {
         "title": "Members are restricted",
-        "description": "The corporate member roster is available to corporate admins only. Switch to the Corporate admin preview role to manage it.",
-        "note": "Client-side role gating is a frontend preview only. Backend authorization enforces tenant and role boundaries.",
+        "description": "The corporate member roster is available to corporate admins only.",
+        "note": "Contact a corporate administrator in your organization if you need access to team governance.",
         "backToOverview": "Back to overview",
         "viewTrips": "View trips"
       }
