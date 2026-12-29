@@ -6,19 +6,24 @@ import {
   formatStatementMonth,
   formatStatementPeriodRange,
   formatTripDateTime,
+  getCurrentUtcMonth,
 } from "./format";
 
 describe("dashboard formatting", () => {
   it("formats the statement month in UTC for each locale", () => {
-    expect(formatStatementMonth("en")).toBe("December 2026");
-    expect(formatStatementMonth("fr")).toBe("décembre 2026");
+    expect(getCurrentUtcMonth(new Date("2026-12-15T12:00:00Z"))).toBe(
+      "2026-12",
+    );
+    expect(formatStatementMonth("en", "2026-12")).toBe("December 2026");
+    expect(formatStatementMonth("fr", "2026-12")).toBe("décembre 2026");
 
-    const arabic = formatStatementMonth("ar");
-    expect(arabic).not.toBe(formatStatementMonth("en"));
+    const arabic = formatStatementMonth("ar", "2026-12");
+    expect(arabic).not.toBe(formatStatementMonth("en", "2026-12"));
     expect(arabic).toMatch(/2026|٢٠٢٦/);
 
     // A December statement must not shift into November at a negative offset.
     expect(formatStatementMonth("en", "2025-01")).toBe("January 2025");
+    expect(formatStatementMonth("en", "not-a-month")).toBe("not-a-month");
   });
 
   it("fills known placeholders and preserves unknown ones", () => {

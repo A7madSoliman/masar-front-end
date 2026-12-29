@@ -3,7 +3,7 @@ import { ArrowRight, CarFront, Eye, Info } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DirectionalIcon } from "@/components/ui/directional-icon";
-import { formatIllustrativeUsd } from "@/features/booking";
+import { formatUsdFromCents } from "@/features/booking";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { Link } from "@/lib/i18n/navigation";
 import type { AppLocale } from "@/lib/i18n/routing";
@@ -13,13 +13,13 @@ import {
   formatCount,
   formatStatementPeriodRange,
 } from "../model/format";
-import type { ExpenseStatement } from "../model/types";
+import type { ExpenseStatementSummary } from "../model/types";
 import { PaidOnlineBadge, StatementCycleBadge } from "./statement-badges";
 import { StatementSummaryEmblem } from "./statement-summary-emblem";
 
 type ExpensesLabels = AppMessages["dashboard"]["expenses"];
 
-function statementHref(statement: ExpenseStatement): Route {
+function statementHref(statement: ExpenseStatementSummary): Route {
   return `/dashboard/expenses/${statement.id}` as Route;
 }
 
@@ -28,14 +28,15 @@ export function ExpensesHero({
   labels,
   locale,
 }: {
-  statement: ExpenseStatement;
+  statement: ExpenseStatementSummary;
   labels: ExpensesLabels;
   locale: AppLocale;
 }) {
-  const cancelledFareUsd = statement.trips
-    .filter((trip) => trip.status === "cancelled")
-    .reduce((sum, trip) => sum + trip.fareUsd, 0);
-  const cancelledAmount = formatIllustrativeUsd(cancelledFareUsd, locale);
+  const cancelledAmount = formatUsdFromCents(
+    statement.cancelledFareCents,
+    locale,
+    statement.currency,
+  );
 
   return (
     <Card
@@ -61,7 +62,11 @@ export function ExpensesHero({
               </p>
               <p className="mt-1 text-3xl font-semibold text-white tabular-nums sm:text-4xl">
                 <bdi dir="ltr" data-expense-paid-spend>
-                  {formatIllustrativeUsd(statement.totalPaidUsd, locale)}
+                  {formatUsdFromCents(
+                    statement.totalPaidCents,
+                    locale,
+                    statement.currency,
+                  )}
                 </bdi>
               </p>
             </div>
@@ -159,7 +164,7 @@ export function StatementsTable({
   locale,
   captionId,
 }: {
-  statements: readonly ExpenseStatement[];
+  statements: readonly ExpenseStatementSummary[];
   labels: ExpensesLabels;
   locale: AppLocale;
   captionId: string;
@@ -250,7 +255,11 @@ export function StatementsTable({
               </td>
               <td className="px-4 py-3 text-end font-semibold whitespace-nowrap text-foreground tabular-nums">
                 <bdi dir="ltr">
-                  {formatIllustrativeUsd(statement.totalPaidUsd, locale)}
+                  {formatUsdFromCents(
+                    statement.totalPaidCents,
+                    locale,
+                    statement.currency,
+                  )}
                 </bdi>
               </td>
               <td className="px-4 py-3">
@@ -294,7 +303,7 @@ export function StatementsMobileList({
   labels,
   locale,
 }: {
-  statements: readonly ExpenseStatement[];
+  statements: readonly ExpenseStatementSummary[];
   labels: ExpensesLabels;
   locale: AppLocale;
 }) {
@@ -357,7 +366,11 @@ export function StatementsMobileList({
               </dt>
               <dd className="mt-0.5 font-semibold whitespace-nowrap text-foreground tabular-nums">
                 <bdi dir="ltr">
-                  {formatIllustrativeUsd(statement.totalPaidUsd, locale)}
+                  {formatUsdFromCents(
+                    statement.totalPaidCents,
+                    locale,
+                    statement.currency,
+                  )}
                 </bdi>
               </dd>
             </div>

@@ -1,19 +1,28 @@
 "use client";
 
 import { useId } from "react";
-import { ArrowLeft, CheckCircle2, FileQuestion, Info } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  FileQuestion,
+  Info,
+  RotateCcw,
+} from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DirectionalIcon } from "@/components/ui/directional-icon";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatIllustrativeUsd } from "@/features/booking";
+import { formatUsdFromCents } from "@/features/booking";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { Link } from "@/lib/i18n/navigation";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
+import {
+  useCorporateStatementDetail,
+  type ExpenseDetailData,
+} from "../hooks/use-corporate-statement-detail";
 import { fillTemplate, formatCount } from "../model/format";
-import { findExpenseStatementById } from "../model/selectors";
 import type { ExpenseStatement } from "../model/types";
 import { ConstituentTripsSection } from "./expense-constituent-trips";
 import {
@@ -22,14 +31,11 @@ import {
   PrintLetterhead,
 } from "./expense-statement-header";
 import { ExpensesRestrictedState } from "./expenses-restricted-state";
-import { useWorkspaceRole } from "./workspace-role-context";
+import { useCorporateWorkspace } from "./workspace-context";
 
 type ExpensesLabels = AppMessages["dashboard"]["expenses"];
 
-export type ExpenseDetailData =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ready"; statement: ExpenseStatement | null };
+export type { ExpenseDetailData };
 
 export interface CorporateExpenseDetailProps {
   id: string;
@@ -51,9 +57,6 @@ function ReconciledTotals({
   locale: AppLocale;
 }) {
   const headingId = useId();
-  const cancelledFareUsd = statement.trips
-    .filter((trip) => trip.status === "cancelled")
-    .reduce((sum, trip) => sum + trip.fareUsd, 0);
 
   return (
     <section aria-labelledby={headingId}>
@@ -104,7 +107,11 @@ function ReconciledTotals({
             />
             <span>
               {fillTemplate(labels.detail.totals.cancelledNote, {
-                amount: formatIllustrativeUsd(cancelledFareUsd, locale),
+                amount: formatUsdFromCents(
+                  statement.cancelledFareCents,
+                  locale,
+                  statement.currency,
+                ),
                 count: formatCount(statement.cancelledCount, locale),
               })}
             </span>
@@ -135,7 +142,11 @@ function ReconciledTotals({
             className="text-2xl font-semibold text-brand-link tabular-nums sm:text-3xl"
           >
             <bdi dir="ltr">
-              {formatIllustrativeUsd(statement.totalPaidUsd, locale)}
+              {formatUsdFromCents(
+                statement.totalPaidCents,
+                locale,
+                statement.currency,
+              )}
             </bdi>
           </p>
         </div>
@@ -150,7 +161,10 @@ function AdminExpenseDetail({
   locale,
   data,
 }: CorporateExpenseDetailProps) {
-  if (data?.status === "loading") {
+  const { organizationId, organizationName } = useCorporateWorkspace();
+  const { activeData, handleRetry } = useCorporateStatementDetail({ id, data });
+
+  if (activeData.status === "loading") {
     return (
       <div className="space-y-5">
         <DetailHeader labels={labels} locale={locale} />
@@ -166,28 +180,44 @@ function AdminExpenseDetail({
     );
   }
 
-  if (data?.status === "error") {
+  if (activeData.status === "error") {
     return (
       <div className="space-y-5">
         <DetailHeader labels={labels} locale={locale} />
         <Card surface="light" padding="none" className={CARD_CLASS_NAME}>
-          <div className="p-4 sm:p-5">
+          <div className="space-y-4 p-4 sm:p-5">
             <Alert variant="danger" surface="light">
               <AlertTitle>{labels.detail.errorTitle}</AlertTitle>
               <AlertDescription>
                 {labels.detail.errorDescription}
               </AlertDescription>
             </Alert>
+            {data === undefined ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                shape="pill"
+                data-corporate-statement-retry
+                onClick={handleRetry}
+                className="min-h-11"
+              >
+                <RotateCcw aria-hidden="true" className="size-4" />
+                <span>{labels.retry}</span>
+              </Button>
+            ) : null}
           </div>
         </Card>
       </div>
     );
   }
 
-  const statement =
-    data?.status === "ready"
-      ? data.statement
-      : (findExpenseStatementById(id) ?? null);
+  const statement = activeData.statement;
+  const organization = activeData.organization ?? {
+    id: organizationId ?? "",
+    name: organizationName,
+    taxId: null,
+  };
 
   if (!statement) {
     return (
@@ -230,27 +260,32 @@ function AdminExpenseDetail({
   }
 
   return (
-    <div className="space-y-5">
+    <div data-corporate-statement-detail className="space-y-5">
       <DetailHeader labels={labels} locale={locale} statement={statement} />
       <PrintLetterhead statement={statement} labels={labels} locale={locale} />
-      <MetadataCard statement={statement} labels={labels} locale={locale} />
+      <MetadataCard
+        organization={organization}
+        statement={statement}
+        labels={labels}
+        locale={locale}
+      />
       <ConstituentTripsSection
         statement={statement}
         labels={labels}
         locale={locale}
       />
       <ReconciledTotals statement={statement} labels={labels} locale={locale} />
-      <p className="text-xs text-foreground-subtle">{labels.simulationNote}</p>
     </div>
   );
 }
 
 /**
- * Admin-gated corporate statement detail. The simulated role is checked before
- * any statement, tax ID or trip data is looked up or rendered.
+ * Admin-gated corporate statement detail. Role is checked synchronously before
+ * mounting `AdminExpenseDetail` so non-admins issue zero requests to
+ * `/api/v1/corporate/statements/:id`.
  */
 export function CorporateExpenseDetail(props: CorporateExpenseDetailProps) {
-  const { role } = useWorkspaceRole();
+  const { role } = useCorporateWorkspace();
 
   if (role !== "admin") {
     return <ExpensesRestrictedState labels={props.labels.restricted} />;

@@ -702,7 +702,7 @@
   },
   "dashboard": {
     "metaTitle": "Tableau de bord entreprise",
-    "metaDescription": "Gérez les trajets, dépenses et équipes de votre entreprise dans un espace de travail simulé.",
+    "metaDescription": "Gérez les trajets, dépenses et équipes de votre entreprise sur MASAR.",
     "shell": {
       "navLabel": "Navigation de l’espace de travail",
       "overview": "Vue d’ensemble",
@@ -716,17 +716,26 @@
       "openMenu": "Ouvrir le menu de l’espace de travail",
       "closeMenu": "Fermer le menu de l’espace de travail",
       "menuTitle": "Menu de l’espace de travail",
-      "signOut": "Se déconnecter",
-      "roleLabel": "Rôle simulé",
+      "checkingSession": "Vérification de votre session entreprise…",
+      "personalAccount": "Compte personnel",
+      "organizationLabel": "Organisation",
+      "organizationContextNotice": "Sélectionnez l’organisation que vous souhaitez gérer.",
       "roleAdmin": "Administrateur entreprise",
       "roleEmployee": "Employé entreprise",
-      "roleNote": "Aperçu frontend uniquement. L’autorisation côté serveur applique les limites de l’entreprise et du rôle.",
+      "signOut": "Se déconnecter",
       "expensesSubtitle": "Dépenses · Relevés mensuels prépayés",
-      "membersSubtitle": "Membres · Accès de l’équipe et invitations"
+      "membersSubtitle": "Membres · Accès de l’équipe et invitations",
+      "noAccess": {
+        "title": "Aucun espace entreprise actif",
+        "description": "Vous êtes connecté, mais votre compte ne dispose pas encore d’une adhésion entreprise active.",
+        "note": "Si votre organisation vous a invité, acceptez l’invitation avec votre jeton. Vos réservations personnelles restent accessibles dans votre compte personnel.",
+        "acceptInvite": "Accepter une invitation",
+        "personalAccount": "Accéder au compte personnel"
+      }
     },
     "trips": {
       "metaTitle": "Trajets entreprise",
-      "metaDescription": "Parcourez et filtrez les trajets MASAR de votre entreprise et ouvrez les détails des trajets prépayés dans un espace de travail simulé.",
+      "metaDescription": "Parcourez et filtrez les trajets MASAR de votre entreprise et ouvrez les détails des trajets prépayés.",
       "title": "Tous les trajets",
       "employeeTitle": "Mes trajets",
       "resultCount": "Affichage de {count} trajets",
@@ -747,6 +756,7 @@
         "passenger": "Passager",
         "from": "De",
         "to": "Vers",
+        "noDropoff": "Selon itinéraire",
         "status": "Statut",
         "fare": "Tarif payé",
         "details": "Détails",
@@ -782,10 +792,21 @@
       "noMatchesDescription": "Essayez un autre mois, statut ou terme de recherche, ou réinitialisez les filtres.",
       "errorTitle": "Impossible de charger vos trajets",
       "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
-      "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée.",
+      "retry": "Réessayer",
+      "pagination": {
+        "label": "Pagination des trajets",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "pageOf": "Page {page} sur {totalPages}"
+      },
       "detail": {
         "title": "Détails du trajet",
         "close": "Fermer les détails du trajet",
+        "loading": "Chargement des détails du trajet…",
+        "errorTitle": "Impossible de charger ce trajet",
+        "errorDescription": "Réessayez dans un instant ou fermez ce panneau puis rouvrez le trajet.",
+        "notFoundTitle": "Trajet indisponible",
+        "notFoundDescription": "Ce trajet est introuvable dans votre organisation active.",
         "reference": "Référence",
         "receiptReference": "Référence du reçu",
         "tripStatus": "Statut du trajet",
@@ -831,6 +852,7 @@
         "fare": "Tarif payé",
         "from": "De",
         "to": "Vers",
+        "noDropoff": "Selon itinéraire",
         "bookedBy": "Réservé par {name}"
       },
       "status": {
@@ -844,25 +866,31 @@
       "emptyDescription": "Les trajets de votre entreprise apparaîtront ici après la première réservation.",
       "errorTitle": "Impossible de charger vos trajets",
       "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
-      "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée."
+      "retry": "Réessayer"
     },
     "expenses": {
       "metaTitle": "Dépenses entreprise",
-      "metaDescription": "Consultez les relevés mensuels prépayés MASAR de votre entreprise, les montants payés en ligne et les trajets inclus dans un espace de travail simulé.",
+      "metaDescription": "Consultez les relevés mensuels prépayés MASAR de votre entreprise, les montants payés en ligne et les trajets inclus.",
       "title": "Dépenses",
       "description": "Relevés mensuels prépayés des trajets de votre entreprise.",
       "statementsTitle": "Relevés",
       "loading": "Chargement des dépenses de l’entreprise…",
       "resultCount": "Affichage de {count} relevés",
       "resultCountOne": "Affichage de {count} relevé",
-      "simulationNote": "Données d’entreprise simulées. Aucune réservation, paiement ou donnée personnelle réelle n’est affichée.",
+      "retry": "Réessayer",
+      "pagination": {
+        "label": "Pagination des relevés",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "pageOf": "Page {page} sur {totalPages}"
+      },
       "hero": {
         "latest": "Dernier relevé",
         "paidSpend": "Montant payé",
         "statementId": "Numéro de relevé",
         "period": "Période du relevé",
         "prepaidNote": "Tous les trajets sont payés en ligne à la réservation. Aucun solde postpayé n’est reporté.",
-        "grossNote": "Les paiements en ligne bruts incluent {amount} pour des trajets prépayés annulés ({count}) ; les remboursements sont hors de cette simulation.",
+        "grossNote": "Les paiements en ligne bruts incluent {amount} pour des trajets prépayés annulés ({count}) ; les remboursements sont traités séparément via le support MASAR.",
         "viewStatement": "Voir le relevé",
         "viewAllTrips": "Voir tous les trajets"
       },
@@ -901,19 +929,19 @@
       "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
       "restricted": {
         "title": "Dépenses restreintes",
-        "description": "Les relevés d’entreprise prépayés sont réservés aux administrateurs d’entreprise. Passez au rôle d’aperçu Administrateur entreprise pour les consulter.",
-        "note": "Le filtrage des rôles côté client est un aperçu uniquement. Le backend applique les limites d’entreprise et de rôle.",
+        "description": "Les relevés d’entreprise prépayés sont réservés aux administrateurs d’entreprise.",
+        "note": "Contactez un administrateur de votre organisation si vous avez besoin d’accéder aux relevés mensuels.",
         "backToOverview": "Retour à la vue d’ensemble",
         "viewTrips": "Voir les trajets"
       },
       "detail": {
         "metaTitle": "Détail du relevé",
-        "metaDescription": "Consultez un relevé mensuel prépayé, son statut de règlement et les trajets inclus dans un espace de travail simulé.",
+        "metaDescription": "Consultez un relevé mensuel prépayé, son statut de règlement et les trajets inclus.",
         "breadcrumbLabel": "Fil d’Ariane",
         "breadcrumbCurrent": "Détail du relevé",
         "title": "Détail du relevé",
         "print": "Imprimer / Télécharger en PDF",
-        "printHint": "Ouvre la boîte de dialogue d’impression pour enregistrer en PDF ; l’export PDF automatisé est prévu avec l’intégration backend.",
+        "printHint": "Ouvre la boîte de dialogue d’impression pour imprimer ou enregistrer ce relevé en PDF.",
         "loading": "Chargement du détail du relevé…",
         "errorTitle": "Impossible de charger ce relevé",
         "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
@@ -923,14 +951,14 @@
         "letterhead": {
           "brand": "MASAR",
           "title": "Relevé d’entreprise prépayé",
-          "notice": "Aperçu simulé"
+          "notice": "Relevé entreprise"
         },
         "organization": {
           "heading": "Organisation",
           "name": "Organisation",
           "market": "Marché",
           "marketValue": "Le Caire, Égypte",
-          "taxId": "Numéro fiscal (simulé)"
+          "taxId": "Numéro fiscal"
         },
         "statement": {
           "heading": "Relevé",
@@ -954,6 +982,7 @@
           "route": "Itinéraire",
           "from": "De",
           "to": "Vers",
+          "noDropoff": "Selon itinéraire",
           "status": "Statut du trajet",
           "fare": "Tarif payé",
           "emptyTitle": "Aucun trajet dans ce relevé",
@@ -967,7 +996,7 @@
           "settlement": "Statut du règlement",
           "settlementValue": "Payé en ligne à la réservation",
           "totalPaid": "Total payé",
-          "cancelledNote": "Les paiements en ligne bruts incluent {amount} pour des trajets prépayés annulés ({count}) ; les remboursements sont hors de cette simulation."
+          "cancelledNote": "Les paiements en ligne bruts incluent {amount} pour des trajets prépayés annulés ({count}) ; les remboursements sont traités séparément via le support MASAR."
         },
         "status": {
           "booked": "Réservé",
@@ -985,14 +1014,20 @@
     },
     "members": {
       "metaTitle": "Membres de l’entreprise",
-      "metaDescription": "Gérez les membres, rôles, invitations et statuts de compte de votre organisation dans un espace de travail simulé.",
+      "metaDescription": "Gérez les membres, rôles, invitations et statuts de compte de votre organisation.",
       "title": "Membres",
       "description": "Gérez l’accès de l’équipe, les rôles et les invitations de votre organisation.",
       "invite": "Inviter un membre",
       "loading": "Chargement des membres de l’entreprise…",
       "resultCount": "Affichage de {count} membres",
       "resultCountOne": "Affichage de {count} membre",
-      "simulationNote": "Données d’entreprise simulées. Aucune invitation, aucun e-mail ni modification de compte réels ne sont envoyés.",
+      "retry": "Réessayer",
+      "pagination": {
+        "label": "Pagination des membres",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "pageOf": "Page {page} sur {totalPages}"
+      },
       "kpi": {
         "label": "Résumé des membres",
         "total": "Membres totaux",
@@ -1045,10 +1080,20 @@
         "disabled": "Compte de {name} désactivé",
         "reactivated": "Compte de {name} réactivé"
       },
+      "errors": {
+        "lastActiveAdmin": "Au moins un administrateur d’entreprise actif est requis pour cette organisation.",
+        "resendCooldown": "Veuillez patienter un instant avant de renvoyer cette invitation.",
+        "invalidTransition": "Le statut de ce membre a changé. Le répertoire a été actualisé.",
+        "memberNotFound": "Ce membre est introuvable. Le répertoire a été actualisé.",
+        "rateLimited": "Trop de requêtes en ce moment. Réessayez dans quelques minutes.",
+        "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+        "generic": "Impossible de finaliser cette action. Veuillez réessayer.",
+        "dismiss": "Fermer l’alerte"
+      },
       "inviteDialog": {
         "title": "Inviter un membre",
         "close": "Fermer l’invitation",
-        "description": "Invitez un collègue dans votre espace de travail simulé. Aucun e-mail réel n’est envoyé et les comptes MASAR existants sont liés via Single Identity, sans mot de passe défini par l’administrateur.",
+        "description": "Invitez un collègue dans votre espace entreprise. Les comptes MASAR existants sont liés via Single Identity, sans mot de passe défini par l’administrateur.",
         "fullName": "Nom complet",
         "optional": "Facultatif",
         "fullNameHint": "S’il est laissé vide, l’e-mail professionnel normalisé est affiché comme libellé du membre jusqu’à l’acceptation.",
@@ -1059,6 +1104,7 @@
         "roleHint": "Les administrateurs d’entreprise gèrent les trajets, les dépenses et les membres. Les employés ne voient que leurs propres trajets.",
         "cancel": "Annuler",
         "submit": "Envoyer l’invitation",
+        "submitting": "Envoi…",
         "errors": {
           "fullNameTooShort": "Le nom complet doit contenir au moins 3 caractères.",
           "fullNameTooLong": "Le nom complet ne doit pas dépasser 80 caractères.",
@@ -1067,6 +1113,8 @@
           "duplicatePending": "Cette adresse possède déjà une invitation en attente.",
           "duplicateDisabled": "Cette adresse appartient à un membre désactivé. Réactivez ce compte à la place.",
           "invalidRole": "Choisissez un rôle valide.",
+          "rateLimited": "Trop de demandes d’invitation. Veuillez réessayer plus tard.",
+          "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
           "generic": "Impossible d’envoyer cette invitation. Vérifiez les informations et réessayez."
         }
       },
@@ -1078,10 +1126,37 @@
       "errorDescription": "Réessayez dans un instant. Si le problème persiste, contactez votre responsable de compte MASAR.",
       "restricted": {
         "title": "Membres restreints",
-        "description": "Le répertoire des membres de l’entreprise est réservé aux administrateurs d’entreprise. Passez au rôle d’aperçu Administrateur entreprise pour le gérer.",
-        "note": "Le filtrage des rôles côté client est un aperçu uniquement. Le backend applique les limites d’entreprise et de rôle.",
+        "description": "Le répertoire des membres de l’entreprise est réservé aux administrateurs d’entreprise.",
+        "note": "Contactez un administrateur de votre organisation si vous avez besoin de gérer les membres.",
         "backToOverview": "Retour à la vue d’ensemble",
         "viewTrips": "Voir les trajets"
+      }
+    },
+    "acceptInvite": {
+      "metaTitle": "Accepter une invitation entreprise",
+      "metaDescription": "Reliez votre compte MASAR à votre organisation à l’aide de votre jeton d’invitation.",
+      "title": "Accepter une invitation entreprise",
+      "description": "Saisissez votre jeton d’invitation pour rejoindre votre organisation sur MASAR.",
+      "signedInNote": "Les invitations sont liées à votre adresse e-mail vérifiée ({email}).",
+      "signInTitle": "Connectez-vous pour accepter votre invitation",
+      "signInDescription": "Connectez-vous avec l’adresse e-mail qui a reçu cette invitation entreprise, ou créez un compte MASAR avec cette adresse.",
+      "signInAction": "Se connecter",
+      "signUpAction": "Créer un compte",
+      "tokenLabel": "Jeton d’invitation",
+      "tokenHint": "Collez le jeton d’invitation de 64 caractères reçu de votre organisation.",
+      "tokenPlaceholder": "Collez votre jeton d’invitation",
+      "submit": "Accepter l’invitation",
+      "submitting": "Adhésion en cours…",
+      "backToAccount": "Accéder au compte personnel",
+      "goToDashboard": "Accéder au tableau de bord",
+      "errors": {
+        "tokenRequired": "Saisissez votre jeton d’invitation.",
+        "invalidOrExpired": "Ce jeton d’invitation est invalide ou a expiré.",
+        "emailVerificationRequired": "Veuillez vérifier votre adresse e-mail avant d’accepter une invitation.",
+        "alreadyActive": "Votre compte est déjà membre actif de cette organisation.",
+        "rateLimited": "Trop de tentatives d’acceptation. Veuillez réessayer plus tard.",
+        "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+        "generic": "Impossible d’accepter cette invitation. Vérifiez le jeton et réessayez."
       }
     }
   },

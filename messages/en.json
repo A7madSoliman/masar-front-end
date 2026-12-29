@@ -702,7 +702,7 @@
   },
   "dashboard": {
     "metaTitle": "Corporate dashboard",
-    "metaDescription": "Manage your organization's MASAR trips, spend and team in a simulated corporate workspace.",
+    "metaDescription": "Manage your organization's MASAR corporate trips, spend and team.",
     "shell": {
       "navLabel": "Workspace navigation",
       "overview": "Overview",
@@ -716,17 +716,26 @@
       "openMenu": "Open workspace menu",
       "closeMenu": "Close workspace menu",
       "menuTitle": "Workspace menu",
-      "signOut": "Sign out",
-      "roleLabel": "Simulation role",
+      "checkingSession": "Checking your corporate session…",
+      "personalAccount": "Personal account",
+      "organizationLabel": "Organization",
+      "organizationContextNotice": "Select the organization you want to manage.",
       "roleAdmin": "Corporate admin",
       "roleEmployee": "Corporate employee",
-      "roleNote": "Frontend preview only. Backend authorization enforces tenant and role boundaries.",
+      "signOut": "Sign out",
       "expensesSubtitle": "Expenses · Prepaid monthly statements",
-      "membersSubtitle": "Members · Team access and invitations"
+      "membersSubtitle": "Members · Team access and invitations",
+      "noAccess": {
+        "title": "No active corporate workspace",
+        "description": "Your account is signed in, but it does not have an active corporate membership yet.",
+        "note": "If your organization invited you, accept your invitation using your invitation token. Your personal MASAR bookings remain available in your personal account.",
+        "acceptInvite": "Accept corporate invitation",
+        "personalAccount": "Go to personal account"
+      }
     },
     "trips": {
       "metaTitle": "Corporate trips",
-      "metaDescription": "Browse and filter your organization's MASAR trips and open prepaid trip details in a simulated corporate workspace.",
+      "metaDescription": "Browse and filter your organization's MASAR trips and open prepaid trip details.",
       "title": "All trips",
       "employeeTitle": "My trips",
       "resultCount": "Showing {count} trips",
@@ -747,6 +756,7 @@
         "passenger": "Passenger",
         "from": "From",
         "to": "To",
+        "noDropoff": "As directed",
         "status": "Trip status",
         "fare": "Paid fare",
         "details": "Details",
@@ -782,10 +792,21 @@
       "noMatchesDescription": "Try another month, status or search term, or reset the filters.",
       "errorTitle": "We couldn't load your trips",
       "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR account manager.",
-      "simulationNote": "Simulated corporate data. No real bookings, payments or personal data are shown.",
+      "retry": "Try again",
+      "pagination": {
+        "label": "Trips pagination",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page} of {totalPages}"
+      },
       "detail": {
         "title": "Trip details",
         "close": "Close trip details",
+        "loading": "Loading trip details…",
+        "errorTitle": "We couldn't load this trip",
+        "errorDescription": "Try again in a moment or close this panel and reopen the trip.",
+        "notFoundTitle": "Trip unavailable",
+        "notFoundDescription": "This trip could not be found in your active organization.",
         "reference": "Trip reference",
         "receiptReference": "Receipt reference",
         "tripStatus": "Trip status",
@@ -831,6 +852,7 @@
         "fare": "Paid fare",
         "from": "From",
         "to": "To",
+        "noDropoff": "As directed",
         "bookedBy": "Booked by {name}"
       },
       "status": {
@@ -844,25 +866,31 @@
       "emptyDescription": "Your organization's trips will appear here after the first booking.",
       "errorTitle": "We couldn't load your trips",
       "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR account manager.",
-      "simulationNote": "Simulated corporate data. No real bookings, payments or personal data are shown."
+      "retry": "Try again"
     },
     "expenses": {
       "metaTitle": "Corporate expenses",
-      "metaDescription": "Review your organization's prepaid monthly MASAR expense statements, paid online totals and constituent trips in a simulated corporate workspace.",
+      "metaDescription": "Review your organization's prepaid monthly MASAR expense statements, paid online totals and constituent trips.",
       "title": "Expenses",
       "description": "Prepaid monthly statements for your organization's corporate trips.",
       "statementsTitle": "Statements",
       "loading": "Loading corporate expenses…",
       "resultCount": "Showing {count} statements",
       "resultCountOne": "Showing {count} statement",
-      "simulationNote": "Simulated corporate data. No real bookings, payments or personal data are shown.",
+      "retry": "Try again",
+      "pagination": {
+        "label": "Statements pagination",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page} of {totalPages}"
+      },
       "hero": {
         "latest": "Latest statement",
         "paidSpend": "Paid spend",
         "statementId": "Statement ID",
         "period": "Statement period",
         "prepaidNote": "All trips are paid online at booking. No postpaid balance is carried.",
-        "grossNote": "Gross online payments include {amount} for cancelled prepaid trips ({count}); refunds are outside this simulation.",
+        "grossNote": "Gross online payments include {amount} for cancelled prepaid trips ({count}); refunds are handled separately through MASAR support.",
         "viewStatement": "View statement",
         "viewAllTrips": "View all trips"
       },
@@ -901,19 +929,19 @@
       "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR account manager.",
       "restricted": {
         "title": "Expenses are restricted",
-        "description": "Prepaid corporate statements are available to corporate admins only. Switch to the Corporate admin preview role to view them.",
-        "note": "Client-side role gating is a frontend preview only. Backend authorization enforces tenant and role boundaries.",
+        "description": "Prepaid corporate statements are available to corporate admins only.",
+        "note": "Contact a corporate administrator in your organization if you need access to monthly expense statements.",
         "backToOverview": "Back to overview",
         "viewTrips": "View trips"
       },
       "detail": {
         "metaTitle": "Statement detail",
-        "metaDescription": "Review a prepaid corporate monthly statement, its settlement status and constituent trips in a simulated workspace.",
+        "metaDescription": "Review a prepaid corporate monthly statement, its settlement status and constituent trips.",
         "breadcrumbLabel": "Breadcrumb",
         "breadcrumbCurrent": "Statement detail",
         "title": "Statement detail",
         "print": "Print / Download PDF",
-        "printHint": "Opens your browser's print dialog to save as PDF; automated PDF export is planned for backend integration.",
+        "printHint": "Opens your browser's print dialog so you can print or save this statement as a PDF.",
         "loading": "Loading statement detail…",
         "errorTitle": "We couldn't load this statement",
         "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR account manager.",
@@ -923,14 +951,14 @@
         "letterhead": {
           "brand": "MASAR",
           "title": "Prepaid corporate statement",
-          "notice": "Simulated preview"
+          "notice": "Corporate statement"
         },
         "organization": {
           "heading": "Organization",
           "name": "Organization",
           "market": "Market",
           "marketValue": "Cairo, Egypt",
-          "taxId": "Tax ID (simulated)"
+          "taxId": "Tax ID"
         },
         "statement": {
           "heading": "Statement",
@@ -954,6 +982,7 @@
           "route": "Route",
           "from": "From",
           "to": "To",
+          "noDropoff": "As directed",
           "status": "Trip status",
           "fare": "Paid fare",
           "emptyTitle": "No trips in this statement",
@@ -967,7 +996,7 @@
           "settlement": "Settlement status",
           "settlementValue": "Paid online at booking",
           "totalPaid": "Total paid",
-          "cancelledNote": "Gross online payments include {amount} for cancelled prepaid trips ({count}); refunds are outside this simulation."
+          "cancelledNote": "Gross online payments include {amount} for cancelled prepaid trips ({count}); refunds are handled separately through MASAR support."
         },
         "status": {
           "booked": "Booked",
@@ -985,14 +1014,20 @@
     },
     "members": {
       "metaTitle": "Corporate members",
-      "metaDescription": "Manage your organization's corporate members, roles, invitations and account status in a simulated corporate workspace.",
+      "metaDescription": "Manage your organization's corporate members, roles, invitations and account status.",
       "title": "Members",
       "description": "Manage team access, roles and invitations for your organization.",
       "invite": "Invite member",
       "loading": "Loading corporate members…",
       "resultCount": "Showing {count} members",
       "resultCountOne": "Showing {count} member",
-      "simulationNote": "Simulated corporate data. No real invitations, emails or account changes are made.",
+      "retry": "Try again",
+      "pagination": {
+        "label": "Members pagination",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page} of {totalPages}"
+      },
       "kpi": {
         "label": "Member summary",
         "total": "Total members",
@@ -1045,10 +1080,20 @@
         "disabled": "{name} was disabled",
         "reactivated": "{name} was reactivated"
       },
+      "errors": {
+        "lastActiveAdmin": "At least one active corporate admin is required for this organization.",
+        "resendCooldown": "Please wait a moment before resending this invitation.",
+        "invalidTransition": "This member's status changed. The roster has been refreshed.",
+        "memberNotFound": "This member could not be found. The roster has been refreshed.",
+        "rateLimited": "Too many requests right now. Please try again in a few minutes.",
+        "networkError": "Unable to reach the server. Check your connection and try again.",
+        "generic": "We couldn't complete that member update. Please try again.",
+        "dismiss": "Dismiss alert"
+      },
       "inviteDialog": {
         "title": "Invite member",
         "close": "Close invite member",
-        "description": "Invite a teammate to your simulated workspace. No real email is sent, and existing MASAR accounts link through Single Identity without admin-set passwords.",
+        "description": "Invite a teammate to your corporate workspace. Existing MASAR accounts link through Single Identity without admin-set passwords.",
         "fullName": "Full name",
         "optional": "Optional",
         "fullNameHint": "If left blank, the normalized work email is shown as the member label until they accept.",
@@ -1059,6 +1104,7 @@
         "roleHint": "Corporate admins manage trips, expenses and members. Employees only see their own trips.",
         "cancel": "Cancel",
         "submit": "Send invitation",
+        "submitting": "Sending…",
         "errors": {
           "fullNameTooShort": "Full name must be at least 3 characters.",
           "fullNameTooLong": "Full name must be at most 80 characters.",
@@ -1067,6 +1113,8 @@
           "duplicatePending": "This email already has a pending invitation.",
           "duplicateDisabled": "This email belongs to a disabled member. Reactivate that account instead.",
           "invalidRole": "Choose a valid role.",
+          "rateLimited": "Too many invitation requests. Please try again later.",
+          "networkError": "Unable to reach the server. Check your connection and try again.",
           "generic": "We couldn't send this invitation. Check the details and try again."
         }
       },
@@ -1078,10 +1126,37 @@
       "errorDescription": "Try again in a moment. If the issue continues, contact your MASAR account manager.",
       "restricted": {
         "title": "Members are restricted",
-        "description": "The corporate member roster is available to corporate admins only. Switch to the Corporate admin preview role to manage it.",
-        "note": "Client-side role gating is a frontend preview only. Backend authorization enforces tenant and role boundaries.",
+        "description": "The corporate member roster is available to corporate admins only.",
+        "note": "Contact a corporate administrator in your organization if you need access to team governance.",
         "backToOverview": "Back to overview",
         "viewTrips": "View trips"
+      }
+    },
+    "acceptInvite": {
+      "metaTitle": "Accept corporate invitation",
+      "metaDescription": "Link your MASAR account to a corporate organization using your invitation token.",
+      "title": "Accept corporate invitation",
+      "description": "Enter your corporate invitation token to join your organization on MASAR.",
+      "signedInNote": "Invitations are linked to your verified Single Identity email ({email}).",
+      "signInTitle": "Sign in to accept your invitation",
+      "signInDescription": "Sign in with the email address that received this corporate invitation, or create a MASAR account with that email.",
+      "signInAction": "Sign in",
+      "signUpAction": "Create account",
+      "tokenLabel": "Invitation token",
+      "tokenHint": "Paste the 64-character invitation token from your organization's invite.",
+      "tokenPlaceholder": "Paste your invitation token",
+      "submit": "Accept invitation",
+      "submitting": "Joining organization…",
+      "backToAccount": "Go to personal account",
+      "goToDashboard": "Go to corporate dashboard",
+      "errors": {
+        "tokenRequired": "Enter your invitation token.",
+        "invalidOrExpired": "This invitation token is invalid or has expired.",
+        "emailVerificationRequired": "Verify your email address before accepting a corporate invitation.",
+        "alreadyActive": "Your account is already an active member of this organization.",
+        "rateLimited": "Too many invitation attempts. Please try again later.",
+        "networkError": "Unable to reach the server. Check your connection and try again.",
+        "generic": "We couldn't accept this invitation. Check the token and try again."
       }
     }
   },

@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { Link } from "@/lib/i18n/navigation";
-import { formatIllustrativeUsd } from "@/features/booking";
+import { formatUsdFromCents } from "@/features/booking";
 import { fillTemplate } from "../model/format";
 import type { CorporateTrip } from "../model/types";
 import { TripStatusBadge } from "./trip-status-badge";
@@ -20,7 +20,7 @@ function PassengerCell({
   labels: OverviewLabels;
   stacked?: boolean;
 }) {
-  const bookedForSomeoneElse = trip.requesterId !== trip.passengerId;
+  const bookedForSomeoneElse = trip.bookedForSomeoneElse;
   return (
     <div className={stacked ? "space-y-0.5" : undefined}>
       <p className="font-medium text-foreground">{trip.passengerName}</p>
@@ -50,7 +50,9 @@ function RouteCell({
       </p>
       <p className="flex flex-wrap gap-x-1.5">
         <span className="text-foreground-muted">{labels.table.to}</span>
-        <span className="text-foreground">{trip.to}</span>
+        <span className="text-foreground">
+          {trip.to ?? labels.table.noDropoff}
+        </span>
       </p>
     </div>
   );
@@ -123,7 +125,7 @@ function TripsTable({
               </td>
               <td className="px-5 py-3 text-end font-semibold whitespace-nowrap text-foreground">
                 <bdi dir="ltr">
-                  {formatIllustrativeUsd(trip.fareUsd, locale)}
+                  {formatUsdFromCents(trip.fareCents, locale, trip.currency)}
                 </bdi>
               </td>
             </tr>
@@ -165,7 +167,9 @@ function TripsMobileList({
           <div className="flex items-center justify-between gap-3 border-t border-border/70 pt-2 text-sm">
             <span className="text-foreground-muted">{labels.table.fare}</span>
             <span className="font-semibold text-foreground">
-              <bdi dir="ltr">{formatIllustrativeUsd(trip.fareUsd, locale)}</bdi>
+              <bdi dir="ltr">
+                {formatUsdFromCents(trip.fareCents, locale, trip.currency)}
+              </bdi>
             </span>
           </div>
         </li>

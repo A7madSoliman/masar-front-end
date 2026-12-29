@@ -18,13 +18,13 @@ import { Card } from "@/components/ui/card";
 import { fieldControlVariants } from "@/components/ui/field-control";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MAX_CORPORATE_SEARCH_LENGTH } from "@/lib/api/corporate";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
 import { formatCount } from "../model/format";
 import {
   MEMBER_STATUS_FILTERS,
-  type MemberFilters,
   type MemberStatusFilter,
   type MemberSummary,
 } from "../model/members";
@@ -142,18 +142,22 @@ export function MemberKpis({
 }
 
 export function MembersFilterToolbar({
-  filters,
+  statusFilter,
+  searchInput,
   labels,
   activeFilters,
   showReset,
-  onUpdateFilters,
+  onStatusChange,
+  onSearchChange,
   onResetFilters,
 }: {
-  filters: MemberFilters;
+  statusFilter: MemberStatusFilter;
+  searchInput: string;
   labels: MembersLabels;
   activeFilters: boolean;
   showReset: boolean;
-  onUpdateFilters: (patch: Partial<MemberFilters>) => void;
+  onStatusChange: (status: MemberStatusFilter) => void;
+  onSearchChange: (query: string) => void;
   onResetFilters: () => void;
 }) {
   const statusId = useId();
@@ -175,11 +179,9 @@ export function MembersFilterToolbar({
           <select
             id={statusId}
             data-member-status-filter
-            value={filters.status}
+            value={statusFilter}
             onChange={(event) =>
-              onUpdateFilters({
-                status: event.target.value as MemberStatusFilter,
-              })
+              onStatusChange(event.target.value as MemberStatusFilter)
             }
             className={cn(
               fieldControlVariants({
@@ -216,8 +218,9 @@ export function MembersFilterToolbar({
           id={searchId}
           data-member-search
           type="search"
-          value={filters.query}
-          onChange={(event) => onUpdateFilters({ query: event.target.value })}
+          maxLength={MAX_CORPORATE_SEARCH_LENGTH}
+          value={searchInput}
+          onChange={(event) => onSearchChange(event.target.value)}
           placeholder={labels.filters.searchPlaceholder}
           surface="light"
           shape="pill"
@@ -287,7 +290,13 @@ export function MembersLoading({ labels }: { labels: MembersLabels }) {
   );
 }
 
-export function MembersError({ labels }: { labels: MembersLabels }) {
+export function MembersError({
+  labels,
+  onRetry,
+}: {
+  labels: MembersLabels;
+  onRetry?: () => void;
+}) {
   return (
     <div className="space-y-5">
       <MembersHeader labels={labels} />
@@ -297,11 +306,25 @@ export function MembersError({ labels }: { labels: MembersLabels }) {
         data-member-error
         className={CARD_CLASS_NAME}
       >
-        <div className="p-4 sm:p-5">
+        <div className="space-y-4 p-4 sm:p-5">
           <Alert variant="danger" surface="light">
             <AlertTitle>{labels.errorTitle}</AlertTitle>
             <AlertDescription>{labels.errorDescription}</AlertDescription>
           </Alert>
+          {onRetry ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              shape="pill"
+              data-corporate-members-retry
+              onClick={onRetry}
+              className="min-h-11"
+            >
+              <RotateCcw aria-hidden="true" className="size-4" />
+              <span>{labels.retry}</span>
+            </Button>
+          ) : null}
         </div>
       </Card>
     </div>

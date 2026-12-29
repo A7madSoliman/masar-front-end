@@ -5,6 +5,7 @@ These rules apply to every MASAR frontend task.
 ## Engineering standards
 
 - Keep code readable, maintainable and testable. Separate concerns and introduce abstractions only when current requirements justify them.
+- Keep modules focused (~150–400 lines), maintain strictly acyclic imports across layers and features, avoid speculative bloat, and guard client data fetches with `AbortController`, request staleness checks and server-driven pagination.
 - Prefer native platform and framework capabilities. Avoid speculative dependencies and premature optimization.
 - Address accessibility, responsiveness, performance, security and testing throughout development. Choose checks that exercise the behavior and risks of each change.
 - Verify framework APIs, conventions and deprecations against documentation matching the installed version.

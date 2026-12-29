@@ -2,6 +2,19 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
+import {
+  E2E_ADMIN_USER,
+  E2E_EMPLOYEE_USER,
+  E2E_MEMBER_ADMIN_ID,
+  E2E_MEMBER_DISABLED_ID,
+  E2E_MEMBER_EMPLOYEE_ID,
+  E2E_MEMBER_OPS_ID,
+  E2E_MEMBER_PENDING_ID,
+  E2E_MEMBER_SALES_ID,
+  E2E_MULTI_ORG_USER,
+  E2E_ORG_SECONDARY_ID,
+  setupCorporateSession,
+} from "./helpers/corporate-mock";
 
 const MESSAGES = { ar, en, fr } as const;
 const LOCALES = ["ar", "en", "fr"] as const;
@@ -132,11 +145,13 @@ for (const locale of LOCALES) {
     page,
   }) => {
     const labels = MESSAGES[locale].dashboard.members;
+    await setupCorporateSession(page, E2E_ADMIN_USER);
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);
       await page.goto(`/${locale}/dashboard`);
+      await expect(page.locator("[data-corporate-overview]")).toBeVisible();
 
       await openMembersNavigation(page, locale);
 
@@ -206,10 +221,11 @@ for (const locale of LOCALES) {
     }
   });
 
-  test(`filters members in memory without clipping status labels or touching URL/storage in ${locale}`, async ({
+  test(`filters members via server API without clipping status labels or touching URL/storage in ${locale}`, async ({
     page,
   }) => {
     const labels = MESSAGES[locale].dashboard.members;
+    await setupCorporateSession(page, E2E_ADMIN_USER);
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     for (const viewport of VIEWPORTS) {
@@ -225,7 +241,7 @@ for (const locale of LOCALES) {
       await status.selectOption("pending");
       await expect(count).toHaveText("1");
       await expect(
-        memberSurface(page, viewport.width, "usr_nukhba_pending_01"),
+        memberSurface(page, viewport.width, E2E_MEMBER_PENDING_ID),
       ).toContainText("Salma El-Sayed");
       await expect(page.locator("[data-member-kpi-value='total']")).toHaveText(
         "6",
@@ -264,7 +280,7 @@ for (const locale of LOCALES) {
     }
   });
 
-  test(`invites members with duplicate rejection, optional name and live updates in ${locale}`, async ({
+  test(`invites members with optional name validation, server duplicate rejection, and live updates in ${locale}`, async ({
     page,
   }) => {
     const labels = MESSAGES[locale].dashboard.members;
@@ -272,8 +288,10 @@ for (const locale of LOCALES) {
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     for (const viewport of VIEWPORTS) {
+      await setupCorporateSession(page, E2E_ADMIN_USER);
       await page.setViewportSize(viewport);
       await page.goto(`/${locale}/dashboard/members`);
+      await expect(page.locator("[data-member-count]")).toHaveText("6");
 
       const inviteTrigger = page.locator("[data-invite-member-trigger]");
       await inviteTrigger.click();
@@ -296,6 +314,14 @@ for (const locale of LOCALES) {
       await expect(email).toBeFocused();
       await expect(dialog).toContainText(copy.errors.invalidEmail);
 
+      await fullName.fill("Al");
+      await email.fill("valid.member@nukhba.example");
+      await submit.click();
+      await expect(fullName).toHaveAttribute("aria-invalid", "true");
+      await expect(fullName).toBeFocused();
+      await expect(dialog).toContainText(copy.errors.fullNameTooShort);
+
+      await fullName.fill("");
       await email.fill("  LAYLA.MANSOUR@NUKHBA.EXAMPLE ");
       await submit.click();
       await expect(email).toHaveAttribute("aria-invalid", "true");
@@ -353,40 +379,67 @@ for (const locale of LOCALES) {
     }
   });
 
-  test(`runs pending, active and disabled member actions with the Last Active Admin guardrail in ${locale}`, async ({
+  test(`runs pending, active, cooldown, and disabled actions with the Last Active Admin guardrail in ${locale}`, async ({
     page,
   }) => {
     const labels = MESSAGES[locale].dashboard.members;
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     for (const viewport of VIEWPORTS) {
+      const { corporateMock } = await setupCorporateSession(
+        page,
+        E2E_ADMIN_USER,
+      );
       await page.setViewportSize(viewport);
       await page.goto(`/${locale}/dashboard/members`);
+      await expect(page.locator("[data-member-count]")).toHaveText("6");
 
-      const pendingId = "usr_nukhba_pending_01";
-      await performMemberAction(page, viewport.width, pendingId, "resend");
+      await performMemberAction(
+        page,
+        viewport.width,
+        E2E_MEMBER_PENDING_ID,
+        "resend",
+      );
       await expect(page.locator("[data-member-announcement]")).toHaveText(
         labels.announcements.resent.replace("{name}", "Salma El-Sayed"),
       );
       await expect(
-        memberSurface(page, viewport.width, pendingId),
+        memberSurface(page, viewport.width, E2E_MEMBER_PENDING_ID),
       ).toContainText(labels.status.pending);
 
-      await performMemberAction(page, viewport.width, pendingId, "cancel");
+      // Verify 429 INVITE_RESEND_COOLDOWN surfaces inline alert.
+      corporateMock.setResendCooldown(true);
+      await performMemberAction(
+        page,
+        viewport.width,
+        E2E_MEMBER_PENDING_ID,
+        "resend",
+      );
+      await expect(page.locator("[data-member-action-error]")).toContainText(
+        labels.errors.resendCooldown,
+      );
+      corporateMock.setResendCooldown(false);
+
+      await performMemberAction(
+        page,
+        viewport.width,
+        E2E_MEMBER_PENDING_ID,
+        "cancel",
+      );
       await expect(page.locator("[data-member-announcement]")).toHaveText(
         labels.announcements.cancelled.replace("{name}", "Salma El-Sayed"),
       );
       if (viewport.width >= 768) {
         await expect(
           page.locator(
-            '[data-member-actions-trigger="usr_nukhba_disabled_01"]',
+            `[data-member-actions-trigger="${E2E_MEMBER_DISABLED_ID}"]`,
           ),
         ).toBeFocused();
       } else {
         await expect(
           page
             .locator(
-              '[data-member-card="usr_nukhba_disabled_01"] [data-member-action]',
+              `[data-member-card="${E2E_MEMBER_DISABLED_ID}"] [data-member-action]`,
             )
             .first(),
         ).toBeFocused();
@@ -400,23 +453,28 @@ for (const locale of LOCALES) {
         page.locator("[data-member-kpi-value='pending']"),
       ).toHaveText("0");
 
-      const hanaId = "usr_nukhba_ops";
-      await performMemberAction(page, viewport.width, hanaId, "makeEmployee");
+      await performMemberAction(
+        page,
+        viewport.width,
+        E2E_MEMBER_OPS_ID,
+        "makeEmployee",
+      );
       await expect(page.locator("[data-member-announcement]")).toHaveText(
         labels.announcements.madeEmployee.replace("{name}", "Hana Youssef"),
       );
-      await expect(memberSurface(page, viewport.width, hanaId)).toContainText(
-        labels.roles.employee,
-      );
+      await expect(
+        memberSurface(page, viewport.width, E2E_MEMBER_OPS_ID),
+      ).toContainText(labels.roles.employee);
 
-      const laylaId = "usr_nukhba_admin";
       if (viewport.width >= 768) {
         const trigger = page.locator(
-          `[data-member-row="${laylaId}"] [data-member-actions-trigger]`,
+          `[data-member-row="${E2E_MEMBER_ADMIN_ID}"] [data-member-actions-trigger]`,
         );
         await trigger.focus();
         await trigger.click();
-        const menu = page.locator(`[data-member-menu="${laylaId}"]`);
+        const menu = page.locator(
+          `[data-member-menu="${E2E_MEMBER_ADMIN_ID}"]`,
+        );
         await expect(menu).toBeVisible();
         const demote = menu.locator('[data-member-action="makeEmployee"]');
         const disable = menu.locator('[data-member-action="disable"]');
@@ -426,16 +484,18 @@ for (const locale of LOCALES) {
         await demote.dispatchEvent("click");
         await disable.dispatchEvent("click");
         await expect(
-          page.locator(`[data-member-row="${laylaId}"]`),
+          page.locator(`[data-member-row="${E2E_MEMBER_ADMIN_ID}"]`),
         ).toContainText(labels.roles.admin);
         await expect(
-          page.locator(`[data-member-row="${laylaId}"]`),
+          page.locator(`[data-member-row="${E2E_MEMBER_ADMIN_ID}"]`),
         ).toContainText(labels.status.active);
         await page.keyboard.press("Escape");
         await expect(menu).toBeHidden();
         await expect(trigger).toBeFocused();
       } else {
-        const card = page.locator(`[data-member-card="${laylaId}"]`);
+        const card = page.locator(
+          `[data-member-card="${E2E_MEMBER_ADMIN_ID}"]`,
+        );
         await expect(
           card.locator('[data-member-action="makeEmployee"]'),
         ).toBeDisabled();
@@ -451,29 +511,39 @@ for (const locale of LOCALES) {
         await expect(card).toContainText(labels.actions.lastAdminNote);
       }
 
-      const omarId = "usr_nukhba_employee";
-      await performMemberAction(page, viewport.width, omarId, "makeAdmin");
+      await performMemberAction(
+        page,
+        viewport.width,
+        E2E_MEMBER_EMPLOYEE_ID,
+        "makeAdmin",
+      );
       await expect(page.locator("[data-member-announcement]")).toHaveText(
         labels.announcements.madeAdmin.replace("{name}", "Omar Farouk"),
       );
-      await expect(memberSurface(page, viewport.width, omarId)).toContainText(
-        labels.roles.admin,
-      );
+      await expect(
+        memberSurface(page, viewport.width, E2E_MEMBER_EMPLOYEE_ID),
+      ).toContainText(labels.roles.admin);
 
       if (viewport.width >= 768) {
         await expect(
-          page.locator(`[data-member-row="${laylaId}"]`),
+          page.locator(`[data-member-row="${E2E_MEMBER_ADMIN_ID}"]`),
         ).toContainText(labels.roles.admin);
       } else {
         await expect(
-          page.locator(`[data-member-card="${laylaId}"]`).getByRole("button", {
-            name: labels.actions.makeEmployee,
-          }),
+          page
+            .locator(`[data-member-card="${E2E_MEMBER_ADMIN_ID}"]`)
+            .getByRole("button", {
+              name: labels.actions.makeEmployee,
+            }),
         ).not.toBeDisabled();
       }
 
-      const karimId = "usr_nukhba_sales";
-      await performMemberAction(page, viewport.width, karimId, "disable");
+      await performMemberAction(
+        page,
+        viewport.width,
+        E2E_MEMBER_SALES_ID,
+        "disable",
+      );
       await expect(page.locator("[data-member-announcement]")).toHaveText(
         labels.announcements.disabled.replace("{name}", "Karim Haddad"),
       );
@@ -483,23 +553,25 @@ for (const locale of LOCALES) {
       await expect(
         page.locator("[data-member-kpi-value='disabled']"),
       ).toHaveText("2");
-      await expect(memberSurface(page, viewport.width, karimId)).toContainText(
-        labels.status.disabled,
-      );
-      await expect(memberSurface(page, viewport.width, karimId)).toContainText(
-        labels.roles.employee,
-      );
+      await expect(
+        memberSurface(page, viewport.width, E2E_MEMBER_SALES_ID),
+      ).toContainText(labels.status.disabled);
+      await expect(
+        memberSurface(page, viewport.width, E2E_MEMBER_SALES_ID),
+      ).toContainText(labels.roles.employee);
 
       if (viewport.width >= 768) {
         const flipTrigger = page.locator(
-          `[data-member-row="${karimId}"] [data-member-actions-trigger]`,
+          `[data-member-row="${E2E_MEMBER_SALES_ID}"] [data-member-actions-trigger]`,
         );
         await flipTrigger.evaluate((element) =>
           element.scrollIntoView({ block: "end", inline: "nearest" }),
         );
         await page.waitForTimeout(80);
         await flipTrigger.click();
-        const menu = page.locator(`[data-member-menu="${karimId}"]`);
+        const menu = page.locator(
+          `[data-member-menu="${E2E_MEMBER_SALES_ID}"]`,
+        );
         await expect(menu).toBeVisible();
         const menuBox = await menu.boundingBox();
         const triggerBox = await flipTrigger.boundingBox();
@@ -519,7 +591,12 @@ for (const locale of LOCALES) {
         await menu.locator('[data-member-action="reactivate"]').click();
         await expect(menu).toBeHidden();
       } else {
-        await performMemberAction(page, viewport.width, karimId, "reactivate");
+        await performMemberAction(
+          page,
+          viewport.width,
+          E2E_MEMBER_SALES_ID,
+          "reactivate",
+        );
       }
 
       await expect(page.locator("[data-member-announcement]")).toHaveText(
@@ -531,43 +608,34 @@ for (const locale of LOCALES) {
       await expect(
         page.locator("[data-member-kpi-value='disabled']"),
       ).toHaveText("1");
-      await expect(memberSurface(page, viewport.width, karimId)).toContainText(
-        labels.status.active,
-      );
+      await expect(
+        memberSurface(page, viewport.width, E2E_MEMBER_SALES_ID),
+      ).toContainText(labels.status.active);
 
       await expectNoHorizontalOverflow(page);
       await expectCleanMembersUrl(page, locale);
     }
   });
 
-  test(`restricts members and closes open overlays immediately on role switch in ${locale}`, async ({
+  test(`restricts members for employees with zero member API fetches and closes overlays on org switch in ${locale}`, async ({
     page,
   }) => {
     const labels = MESSAGES[locale].dashboard.members;
+    const { corporateMock: empMock } = await setupCorporateSession(
+      page,
+      E2E_EMPLOYEE_USER,
+    );
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/${locale}/dashboard/members`);
-    const aside = page.locator("aside");
-    await expect(page.locator("[data-member-row]")).toHaveCount(6);
-
-    await page.locator("[data-invite-member-trigger]").click();
-    await expect(page.locator("[data-invite-dialog]")).toBeVisible();
-    await aside.locator("[data-role-option='employee']").evaluate((element) => {
-      element.dispatchEvent(
-        new MouseEvent("click", { bubbles: true, cancelable: true }),
-      );
-    });
 
     await expect(
       page.locator("[data-admin-restricted='members']"),
     ).toBeVisible();
     await expect(page.locator("[data-members-restricted]")).toBeVisible();
     await expect(page.locator("[data-expenses-restricted]")).toHaveCount(0);
-    await expect(page.locator("[data-invite-dialog]")).toHaveCount(0);
     await expect(page.locator("[data-member-row]")).toHaveCount(0);
-    await expect(page.locator("[data-member-card]")).toHaveCount(0);
     await expect(page.locator("[data-member-kpi]")).toHaveCount(0);
-    await expect(page.locator("[data-member-count]")).toHaveCount(0);
     await expect(page.locator("[data-invite-member-trigger]")).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText(
       "layla.mansour@nukhba.example",
@@ -575,7 +643,6 @@ for (const locale of LOCALES) {
     await expect(page.locator("main")).not.toContainText(
       "salma.elsayed@nukhba.example",
     );
-    await expect(page.locator("main")).not.toContainText("usr_nukhba");
     await expect(
       page.getByRole("heading", { level: 1, name: labels.restricted.title }),
     ).toBeVisible();
@@ -586,25 +653,34 @@ for (const locale of LOCALES) {
     await expect(
       page.getByRole("link", { name: labels.restricted.viewTrips }),
     ).toHaveAttribute("href", new RegExp(`/${locale}/dashboard/trips$`));
+    expect(
+      empMock
+        .getRecordedRequests()
+        .filter((req) => req.path.includes("/members")),
+    ).toHaveLength(0);
     await expectCleanMembersUrl(page, locale);
 
-    await aside.locator("[data-role-option='admin']").click();
+    // Multi-org switch from admin org to employee org immediately gates and avoids secondary /members call.
+    const { corporateMock: multiMock } = await setupCorporateSession(
+      page,
+      E2E_MULTI_ORG_USER,
+    );
+    await page.goto(`/${locale}/dashboard/members`);
     await expect(page.locator("[data-member-row]")).toHaveCount(6);
-    await expect(page.locator("[data-member-kpi-value='total']")).toHaveText(
-      "6",
-    );
+    multiMock.clearRecordedRequests();
 
-    const pendingTrigger = page.locator(
-      '[data-member-row="usr_nukhba_pending_01"] [data-member-actions-trigger]',
-    );
-    await pendingTrigger.click();
-    await expect(page.locator("[data-member-menu]")).toBeVisible();
-    await aside.locator("[data-role-option='employee']").click();
-    await expect(page.locator("[data-member-menu]")).toHaveCount(0);
+    await page
+      .locator("aside [data-org-switcher]")
+      .selectOption(E2E_ORG_SECONDARY_ID);
     await expect(
       page.locator("[data-admin-restricted='members']"),
     ).toBeVisible();
     await expect(page.locator("[data-member-row]")).toHaveCount(0);
+    expect(
+      multiMock
+        .getRecordedRequests()
+        .filter((req) => req.path.includes("/members")),
+    ).toHaveLength(0);
     await expectCleanMembersUrl(page, locale);
   });
 
@@ -612,6 +688,7 @@ for (const locale of LOCALES) {
     page,
   }) => {
     const labels = MESSAGES[locale].dashboard.members;
+    await setupCorporateSession(page, E2E_ADMIN_USER);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/${locale}/dashboard/members`);

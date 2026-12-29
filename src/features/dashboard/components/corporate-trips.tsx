@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import {
   CarFront,
   ChevronDown,
@@ -14,40 +14,28 @@ import { Card } from "@/components/ui/card";
 import { fieldControlVariants } from "@/components/ui/field-control";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MAX_CORPORATE_SEARCH_LENGTH } from "@/lib/api/corporate";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
+import {
+  useCorporateTrips,
+  type TripsData,
+} from "../hooks/use-corporate-trips";
 import {
   fillTemplate,
   formatCount,
   formatStatementMonth,
 } from "../model/format";
-import { TRIPS } from "../model/fixtures";
-import {
-  BOOKING_MONTHS,
-  DEFAULT_TRIP_FILTERS,
-  TRIP_STATUS_FILTERS,
-  filterTrips,
-  hasActiveTripFilters,
-  roleScopedTrips,
-  type TripFilters,
-} from "../model/selectors";
-import type { CorporateTrip } from "../model/types";
+import { TRIP_STATUS_FILTERS, type TripStatusFilter } from "../model/selectors";
+import { PaginationControls } from "./pagination-controls";
 import { TripDetailDialog } from "./trip-detail-dialog";
 import { TripsList } from "./trips-list";
-import { useWorkspaceRole } from "./workspace-role-context";
+import { useCorporateWorkspace } from "./workspace-context";
 
 type TripsLabels = AppMessages["dashboard"]["trips"];
 
-export type TripsData =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ready"; trips: readonly CorporateTrip[] };
-
-export const DEFAULT_TRIPS_DATA: TripsData = {
-  status: "ready",
-  trips: TRIPS,
-};
+export type { TripsData };
 
 const CARD_CLASS_NAME =
   "overflow-hidden rounded-[12px] border-border shadow-[var(--shadow-card)]";
@@ -76,51 +64,52 @@ function TripsEmptyState({
 }
 
 /**
- * Role-aware corporate trips list with in-memory month, status and search
- * filters plus an accessible slide-over detail dialog. No filter text or
- * selected trip is serialized into URLs or Web Storage.
+ * Role-aware corporate trips list backed by server-side month, status, and
+ * debounced search filtering plus pagination (`GET /api/v1/corporate/trips`)
+ * and live detail loading (`GET /api/v1/corporate/trips/:reference`).
+ * Filters and selections stay strictly in React memory (never URLs/Storage).
  */
 export function CorporateTrips({
   labels,
   locale,
-  data = DEFAULT_TRIPS_DATA,
+  data,
 }: {
   labels: TripsLabels;
   locale: AppLocale;
   data?: TripsData;
 }) {
-  const { role } = useWorkspaceRole();
-  const [filters, setFilters] = useState<TripFilters>(DEFAULT_TRIP_FILTERS);
-  const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
+  const { role } = useCorporateWorkspace();
+  const {
+    monthFilter,
+    statusFilter,
+    searchInput,
+    setPage,
+    handleMonthChange,
+    handleStatusChange,
+    handleSearchChange,
+    resetFilters,
+    handleRetryList,
+    activeData,
+    trips,
+    availableMonths,
+    pagination,
+    hasActiveFilters,
+    hasLoadedOnce,
+    selectedSummary,
+    detailState,
+    openDetails,
+    closeDetails,
+    retryDetail,
+  } = useCorporateTrips({ data });
+
   const monthId = useId();
   const statusId = useId();
   const searchId = useId();
   const captionId = useId();
 
-  const roleTrips =
-    data.status === "ready" ? roleScopedTrips(role, data.trips) : [];
-  const trips =
-    data.status === "ready" ? filterTrips(role, filters, data.trips) : [];
-  const selectedTrip = selectedTripId
-    ? (trips.find((trip) => trip.id === selectedTripId) ?? null)
-    : null;
-
-  // When role or filters remove the selected trip from the authorized visible
-  // list, `selectedTrip` becomes null; the dialog closes itself and its native
-  // close event clears the stored selection immediately.
-  const resetFilters = useCallback(() => {
-    setFilters(DEFAULT_TRIP_FILTERS);
-  }, []);
-  const closeDetails = useCallback(() => {
-    setSelectedTripId(null);
-  }, []);
-  const updateFilters = (patch: Partial<TripFilters>) => {
-    setFilters((current) => ({ ...current, ...patch }));
-  };
-
   const title = role === "admin" ? labels.title : labels.employeeTitle;
 
-  if (data.status === "loading") {
+  if (activeData.status === "loading" && !hasLoadedOnce) {
     return (
       <Card surface="light" padding="none" className={CARD_CLASS_NAME}>
         <div className="flex flex-wrap items-center gap-2.5 border-b border-border/70 p-4 sm:p-5">
@@ -146,34 +135,63 @@ export function CorporateTrips({
     );
   }
 
-  if (data.status === "error") {
+  if (activeData.status === "error" && !hasLoadedOnce) {
     return (
       <Card surface="light" padding="none" className={CARD_CLASS_NAME}>
         <div className="border-b border-border/70 p-4 sm:p-5">
           <h1 className="masar-heading-md text-foreground-strong">{title}</h1>
         </div>
-        <div className="p-4 sm:p-5">
+        <div className="space-y-4 p-4 sm:p-5">
           <Alert variant="danger" surface="light">
             <AlertTitle>{labels.errorTitle}</AlertTitle>
             <AlertDescription>{labels.errorDescription}</AlertDescription>
           </Alert>
+          {data === undefined ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              shape="pill"
+              data-corporate-trips-retry
+              onClick={handleRetryList}
+              className="min-h-11"
+            >
+              <RotateCcw aria-hidden="true" className="size-4" />
+              <span>{labels.retry}</span>
+            </Button>
+          ) : null}
         </div>
       </Card>
     );
   }
 
-  const noTrips = roleTrips.length === 0;
-  const noMatches = !noTrips && trips.length === 0;
-  const hasActiveFilters = hasActiveTripFilters(filters);
-  const countLabel = fillTemplate(
-    trips.length === 1 ? labels.resultCountOne : labels.resultCount,
-    {
-      count: formatCount(trips.length, locale),
-    },
-  );
+  const noTrips =
+    activeData.status === "ready" &&
+    pagination.total === 0 &&
+    !hasActiveFilters &&
+    availableMonths.length === 0;
+  const noMatches =
+    activeData.status === "ready" &&
+    pagination.total === 0 &&
+    (hasActiveFilters || availableMonths.length > 0);
+  const showFilters =
+    !noTrips || hasActiveFilters || activeData.status !== "ready";
+
+  const monthOptions =
+    monthFilter !== "all" && !availableMonths.includes(monthFilter)
+      ? [monthFilter, ...availableMonths]
+      : availableMonths;
+
+  const countLabel =
+    activeData.status === "ready"
+      ? fillTemplate(
+          pagination.total === 1 ? labels.resultCountOne : labels.resultCount,
+          { count: formatCount(pagination.total, locale) },
+        )
+      : labels.loading;
 
   return (
-    <div className="space-y-5">
+    <div data-corporate-trips className="space-y-5">
       <Card surface="light" padding="none" className={CARD_CLASS_NAME}>
         <div className="flex flex-col gap-4 border-b border-border/70 p-4 sm:p-5 xl:flex-row xl:items-end xl:justify-between xl:gap-x-4">
           <div className="flex min-h-11 flex-wrap items-center gap-2.5">
@@ -181,13 +199,15 @@ export function CorporateTrips({
             <span
               data-trip-count
               aria-label={countLabel}
-              className="inline-flex min-h-6 items-center justify-center rounded-[var(--radius-pill)] bg-brand-soft px-2.5 text-sm font-semibold tabular-nums text-brand-link"
+              className="inline-flex min-h-6 items-center justify-center rounded-[var(--radius-pill)] bg-brand-soft px-2.5 text-sm font-semibold text-brand-link tabular-nums"
             >
-              {formatCount(trips.length, locale)}
+              {activeData.status === "ready"
+                ? formatCount(pagination.total, locale)
+                : "—"}
             </span>
           </div>
 
-          {!noTrips ? (
+          {showFilters ? (
             <search
               aria-label={labels.filters.label}
               className="flex min-w-0 flex-1 flex-wrap items-end gap-3 xl:justify-end"
@@ -203,12 +223,8 @@ export function CorporateTrips({
                   <select
                     id={monthId}
                     data-trip-month
-                    value={filters.month}
-                    onChange={(event) =>
-                      updateFilters({
-                        month: event.target.value as TripFilters["month"],
-                      })
-                    }
+                    value={monthFilter}
+                    onChange={(event) => handleMonthChange(event.target.value)}
                     className={cn(
                       fieldControlVariants({
                         surface: "light",
@@ -217,12 +233,12 @@ export function CorporateTrips({
                       "h-12 min-h-12 w-full appearance-none ps-4 pe-10 text-base sm:w-auto",
                     )}
                   >
-                    {BOOKING_MONTHS.map((month) => (
+                    <option value="all">{labels.filters.allMonths}</option>
+                    {monthOptions.map((month) => (
                       <option key={month} value={month}>
                         {formatStatementMonth(locale, month)}
                       </option>
                     ))}
-                    <option value="all">{labels.filters.allMonths}</option>
                   </select>
                   <ChevronDown
                     aria-hidden="true"
@@ -242,11 +258,9 @@ export function CorporateTrips({
                   <select
                     id={statusId}
                     data-trip-status-filter
-                    value={filters.status}
+                    value={statusFilter}
                     onChange={(event) =>
-                      updateFilters({
-                        status: event.target.value as TripFilters["status"],
-                      })
+                      handleStatusChange(event.target.value as TripStatusFilter)
                     }
                     className={cn(
                       fieldControlVariants({
@@ -282,10 +296,9 @@ export function CorporateTrips({
                   id={searchId}
                   data-trip-search
                   type="search"
-                  value={filters.query}
-                  onChange={(event) =>
-                    updateFilters({ query: event.target.value })
-                  }
+                  maxLength={MAX_CORPORATE_SEARCH_LENGTH}
+                  value={searchInput}
+                  onChange={(event) => handleSearchChange(event.target.value)}
                   placeholder={labels.filters.searchPlaceholder}
                   surface="light"
                   shape="pill"
@@ -320,7 +333,57 @@ export function CorporateTrips({
           {countLabel}
         </p>
 
-        {noTrips ? (
+        {activeData.status === "error" ? (
+          <div className="space-y-4 p-4 sm:p-5">
+            <Alert variant="danger" surface="light">
+              <AlertTitle>{labels.errorTitle}</AlertTitle>
+              <AlertDescription>{labels.errorDescription}</AlertDescription>
+            </Alert>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {data === undefined ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  shape="pill"
+                  data-corporate-trips-retry
+                  onClick={handleRetryList}
+                  className="min-h-11"
+                >
+                  <RotateCcw aria-hidden="true" className="size-4" />
+                  <span>{labels.retry}</span>
+                </Button>
+              ) : null}
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  shape="pill"
+                  data-trip-reset
+                  onClick={resetFilters}
+                  className="min-h-11"
+                >
+                  <RotateCcw aria-hidden="true" className="size-4" />
+                  <span>{labels.filters.reset}</span>
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : activeData.status === "loading" ? (
+          <div
+            aria-busy="true"
+            data-corporate-trips-refetching
+            className="space-y-2 p-4 sm:p-5"
+          >
+            <p role="status" className="sr-only">
+              {labels.loading}
+            </p>
+            {Array.from({ length: 5 }, (_, index) => (
+              <Skeleton key={index} className="h-12 w-full" />
+            ))}
+          </div>
+        ) : noTrips ? (
           <TripsEmptyState
             icon={<CarFront aria-hidden="true" className="size-6" />}
             title={labels.emptyTitle}
@@ -347,22 +410,32 @@ export function CorporateTrips({
             }
           />
         ) : (
-          <TripsList
-            trips={trips}
-            labels={labels}
-            locale={locale}
-            onViewDetails={setSelectedTripId}
-            captionId={captionId}
-          />
+          <>
+            <TripsList
+              trips={trips}
+              labels={labels}
+              locale={locale}
+              onViewDetails={openDetails}
+              captionId={captionId}
+            />
+            <PaginationControls
+              pagination={pagination}
+              labels={labels.pagination}
+              locale={locale}
+              onPageChange={setPage}
+              marker="trips"
+            />
+          </>
         )}
       </Card>
 
-      <p className="text-xs text-foreground-subtle">{labels.simulationNote}</p>
-
       <TripDetailDialog
-        trip={selectedTrip}
+        open={selectedSummary !== null}
+        summaryTrip={selectedSummary}
+        detailState={detailState}
         labels={labels}
         locale={locale}
+        onRetry={retryDetail}
         onClose={closeDetails}
       />
     </div>

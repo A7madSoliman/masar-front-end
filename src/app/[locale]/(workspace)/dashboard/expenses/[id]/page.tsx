@@ -6,18 +6,11 @@ import {
   getTranslations,
   setRequestLocale,
 } from "next-intl/server";
-import {
-  CorporateExpenseDetail,
-  findExpenseStatementById,
-  getExpenseStatementIds,
-} from "@/features/dashboard";
+import { CorporateExpenseDetail } from "@/features/dashboard";
+import { STATEMENT_ID_REGEX } from "@/lib/api/corporate";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { getLocaleAlternates } from "@/lib/i18n/metadata";
 import { routing } from "@/lib/i18n/routing";
-
-export function generateStaticParams() {
-  return getExpenseStatementIds().map((id) => ({ id }));
-}
 
 export async function generateMetadata({
   params,
@@ -28,7 +21,7 @@ export async function generateMetadata({
     return {};
   }
 
-  if (!findExpenseStatementById(id)) {
+  if (!STATEMENT_ID_REGEX.test(id)) {
     return {};
   }
 
@@ -54,7 +47,7 @@ export default async function DashboardExpenseDetailPage({
     notFound();
   }
 
-  if (!findExpenseStatementById(id)) {
+  if (!STATEMENT_ID_REGEX.test(id)) {
     notFound();
   }
 

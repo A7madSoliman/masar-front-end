@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { ReceiptText } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { formatIllustrativeUsd } from "@/features/booking";
+import { formatUsdFromCents } from "@/features/booking";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,7 @@ function RequesterCue({
   trip: CorporateTrip;
   labels: ExpensesLabels;
 }) {
-  if (trip.requesterId === trip.passengerId) {
+  if (!trip.bookedForSomeoneElse) {
     return null;
   }
   return (
@@ -120,7 +120,7 @@ function ConstituentTripsTable({
                   dir="ltr"
                   className="inline-block text-xs font-medium tracking-wide whitespace-nowrap text-foreground"
                 >
-                  {trip.receiptReference}
+                  {trip.receiptReference ?? "—"}
                 </bdi>
               </td>
               <td className={TABLE_CELL_CLASS_NAME}>
@@ -141,7 +141,9 @@ function ConstituentTripsTable({
                     <span className="text-foreground-muted">
                       {labels.detail.trips.to}
                     </span>
-                    <span className="text-foreground">{trip.to}</span>
+                    <span className="text-foreground">
+                      {trip.to ?? labels.detail.trips.noDropoff}
+                    </span>
                   </p>
                 </div>
               </td>
@@ -158,7 +160,7 @@ function ConstituentTripsTable({
                 )}
               >
                 <bdi dir="ltr">
-                  {formatIllustrativeUsd(trip.fareUsd, locale)}
+                  {formatUsdFromCents(trip.fareCents, locale, trip.currency)}
                 </bdi>
               </td>
             </tr>
@@ -216,7 +218,7 @@ function ConstituentTripsMobileList({
                   dir="ltr"
                   className="text-xs font-medium tracking-wide text-foreground"
                 >
-                  {trip.receiptReference}
+                  {trip.receiptReference ?? "—"}
                 </bdi>
               </dd>
             </div>
@@ -244,7 +246,9 @@ function ConstituentTripsMobileList({
                   <span className="text-foreground-muted">
                     {labels.detail.trips.to}
                   </span>
-                  <span className="text-foreground">{trip.to}</span>
+                  <span className="text-foreground">
+                    {trip.to ?? labels.detail.trips.noDropoff}
+                  </span>
                 </p>
               </dd>
             </div>
@@ -255,7 +259,9 @@ function ConstituentTripsMobileList({
               {labels.detail.trips.fare}
             </span>
             <span className="font-semibold whitespace-nowrap text-foreground tabular-nums">
-              <bdi dir="ltr">{formatIllustrativeUsd(trip.fareUsd, locale)}</bdi>
+              <bdi dir="ltr">
+                {formatUsdFromCents(trip.fareCents, locale, trip.currency)}
+              </bdi>
             </span>
           </div>
         </li>

@@ -22,7 +22,6 @@ import {
 import type { AppMessages } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 import { fillTemplate } from "../model/format";
-import { isLastActiveAdmin } from "../model/members";
 import type { CorporateMember } from "../model/types";
 
 export type MemberAction =
@@ -68,7 +67,7 @@ function focusLastAvailable(menu: HTMLDivElement | null) {
 
 export interface MemberActionMenuProps {
   member: CorporateMember;
-  members: readonly CorporateMember[];
+  busy?: boolean;
   labels: MembersLabels;
   onAction: (action: MemberAction, member: CorporateMember) => void;
 }
@@ -80,7 +79,7 @@ export interface MemberActionMenuProps {
  */
 export function MemberActionMenu({
   member,
-  members,
+  busy = false,
   labels,
   onAction,
 }: MemberActionMenuProps) {
@@ -92,7 +91,7 @@ export function MemberActionMenu({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const focusOnOpenRef = useRef<"first" | "last" | null>(null);
-  const lastActiveAdmin = isLastActiveAdmin(member, members);
+  const lastActiveAdmin = member.isLastActiveAdmin;
 
   const items: ActionItem[] =
     member.status === "pending"
@@ -319,6 +318,7 @@ export function MemberActionMenu({
         ref={triggerRef}
         id={triggerId}
         type="button"
+        disabled={busy}
         data-member-actions-trigger={member.id}
         aria-haspopup="menu"
         aria-expanded={open}

@@ -8,12 +8,11 @@ import { DirectionalIcon } from "@/components/ui/directional-icon";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { Link } from "@/lib/i18n/navigation";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { ORGANIZATION } from "../model/fixtures";
 import {
   formatStatementDate,
   formatStatementPeriodRange,
 } from "../model/format";
-import type { ExpenseStatement } from "../model/types";
+import type { ExpenseStatement, Organization } from "../model/types";
 import { PaidOnlineBadge, StatementCycleBadge } from "./statement-badges";
 
 type ExpensesLabels = AppMessages["dashboard"]["expenses"];
@@ -130,10 +129,12 @@ export function PrintLetterhead({
 }
 
 export function MetadataCard({
+  organization,
   statement,
   labels,
   locale,
 }: {
+  organization: Organization;
   statement: ExpenseStatement;
   labels: ExpensesLabels;
   locale: AppLocale;
@@ -156,7 +157,7 @@ export function MetadataCard({
                 {labels.detail.organization.name}
               </dt>
               <dd className="mt-0.5 font-medium text-foreground">
-                {ORGANIZATION.name}
+                {organization.name}
               </dd>
             </div>
             <div>
@@ -177,7 +178,7 @@ export function MetadataCard({
                   data-organization-tax-id
                   className="font-medium tracking-wide"
                 >
-                  {ORGANIZATION.taxId}
+                  {organization.taxId ?? "—"}
                 </bdi>
               </dd>
             </div>
