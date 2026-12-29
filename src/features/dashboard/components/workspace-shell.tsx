@@ -132,34 +132,32 @@ function MinimalCorporateShell({
       data-workspace-shell
       className="surface-ivory flex min-h-dvh flex-col bg-surface-ivory text-foreground"
     >
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-workspace-gold/40 bg-black px-4 text-white lg:h-[76px] lg:px-6">
+      <header className="sticky top-0 z-30 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-workspace-gold/40 bg-black px-4 py-2.5 text-white lg:min-h-[76px] lg:px-6">
         <BrandMark brand={brand} variant="header" />
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="order-last flex w-full justify-center sm:order-none sm:ms-auto sm:w-auto sm:justify-end">
           <LanguageSwitcher label={languageLabel} />
-          {showSignOut ? (
-            <>
-              <Link
-                href="/account"
-                className="hidden min-h-11 items-center gap-2 rounded-[var(--radius-xs)] px-3 text-sm font-medium text-workspace-gold-soft transition-colors hover:bg-white/10 hover:text-white sm:inline-flex"
-              >
-                <UserRound aria-hidden="true" className="size-4" />
-                <span>{labels.personalAccount}</span>
-              </Link>
-              <button
-                type="button"
-                data-workspace-sign-out
-                onClick={() => void handleSignOut()}
-                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-xs)] px-3 text-sm text-white/75 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <LogOut
-                  aria-hidden="true"
-                  className="size-4 rtl:-scale-x-100"
-                />
-                <span className="hidden sm:inline">{labels.signOut}</span>
-              </button>
-            </>
-          ) : null}
         </div>
+        {showSignOut ? (
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <Link
+              href="/account"
+              className="hidden min-h-11 items-center gap-2 rounded-[var(--radius-xs)] px-3 text-sm font-medium text-workspace-gold-soft transition-colors hover:bg-white/10 hover:text-white sm:inline-flex"
+            >
+              <UserRound aria-hidden="true" className="size-4" />
+              <span>{labels.personalAccount}</span>
+            </Link>
+            <button
+              type="button"
+              data-workspace-sign-out
+              aria-label={labels.signOut}
+              onClick={() => void handleSignOut()}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[var(--radius-xs)] px-3 text-sm text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <LogOut aria-hidden="true" className="size-4 rtl:-scale-x-100" />
+              <span className="hidden sm:inline">{labels.signOut}</span>
+            </button>
+          </div>
+        ) : null}
       </header>
 
       <main

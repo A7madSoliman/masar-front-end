@@ -274,7 +274,7 @@ export function InviteAcceptance({ labels }: { labels: AcceptInviteLabels }) {
             {...tokenA11y}
             data-invite-token-input
             type="text"
-            dir="ltr"
+            dir={token ? "ltr" : undefined}
             required
             disabled={submitting}
             autoComplete="off"
@@ -290,7 +290,10 @@ export function InviteAcceptance({ labels }: { labels: AcceptInviteLabels }) {
             placeholder={labels.tokenPlaceholder}
             surface="light"
             shape="pill"
-            className="h-12 min-h-12 px-4 py-2 font-mono text-sm sm:text-base"
+            className={cn(
+              "h-12 min-h-12 px-4 py-2 text-sm sm:text-base",
+              token ? "font-mono" : undefined,
+            )}
           />
         </FormField>
 
