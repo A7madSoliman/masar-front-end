@@ -18,6 +18,9 @@ import {
   authFieldProps,
 } from "./auth-card-shell";
 import { PasswordInput } from "./controls";
+import { getDemoAccountCredentials } from "./demo-account";
+import type { DemoAccountCredentials } from "./demo-account";
+import { DemoAccountCard } from "./demo-account-card";
 import { GoogleSignInControl } from "./google-sign-in-control";
 import {
   formatLoginPasswordError,
@@ -60,7 +63,10 @@ export function Login({
   const [authenticatedUser, setAuthenticatedUser] = useState<AuthUser | null>(
     null,
   );
+  const [demoFilled, setDemoFilled] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const demoCredentials = getDemoAccountCredentials();
   const busy = phase === "login" || phase === "google";
   const success = phase === "success";
 
@@ -129,6 +135,24 @@ export function Login({
     setPhase("failed");
   }
 
+  function handleFillDemoCredentials(credentials: DemoAccountCredentials) {
+    if (!hydrated || busy || !formRef.current) return;
+    const controls = formRef.current.elements;
+    const emailInput = controls.namedItem("email") as HTMLInputElement | null;
+    const passwordInput = controls.namedItem(
+      "password",
+    ) as HTMLInputElement | null;
+    if (emailInput) emailInput.value = credentials.email;
+    if (passwordInput) passwordInput.value = credentials.password;
+    setErrors({});
+    setFormError(null);
+    setPhase("editing");
+    setDemoFilled(true);
+    formRef.current
+      .querySelector<HTMLButtonElement>('button[type="submit"]')
+      ?.focus();
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!hydrated || busy) return;
@@ -192,6 +216,7 @@ export function Login({
         />
       ) : (
         <form
+          ref={formRef}
           method="dialog"
           noValidate
           onSubmit={submit}
@@ -280,6 +305,15 @@ export function Login({
                 onError={handleGoogleError}
               />
             </div>
+            {demoCredentials ? (
+              <DemoAccountCard
+                credentials={demoCredentials}
+                labels={labels.login.demo}
+                disabled={!hydrated || busy}
+                filled={demoFilled}
+                onFill={handleFillDemoCredentials}
+              />
+            ) : null}
           </fieldset>
         </form>
       )}

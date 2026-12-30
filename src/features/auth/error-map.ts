@@ -89,6 +89,8 @@ export function mapAuthError(error: unknown, labels: AuthLabels): string {
       return labels.errors.googleAccountConflict;
     case "INVALID_GOOGLE_TOKEN":
       return labels.errors.invalidGoogleToken;
+    case "DEMO_ACCOUNT_RESTRICTED":
+      return labels.errors.demoAccountRestricted;
     case "VALIDATION_ERROR":
       if (error.fieldErrors?.idToken?.length) {
         return labels.errors.invalidGoogleToken;

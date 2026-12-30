@@ -350,5 +350,32 @@ describe("account API adapter", () => {
       },
       formError: null,
     });
+    expect(
+      mapPasswordApiError(
+        new ApiClientError({
+          statusCode: 403,
+          code: "DEMO_ACCOUNT_RESTRICTED",
+          message: "Restricted in demo",
+        }),
+        passwordLabels,
+      ),
+    ).toEqual({
+      fieldErrors: {},
+      formError: passwordLabels.demoAccountRestricted,
+    });
+
+    expect(
+      mapProfileApiError(
+        new ApiClientError({
+          statusCode: 403,
+          code: "DEMO_ACCOUNT_RESTRICTED",
+          message: "Restricted in demo",
+        }),
+        en.account.profile.profileCard.errors,
+      ),
+    ).toEqual({
+      fieldErrors: {},
+      formError: en.account.profile.profileCard.errors.demoAccountRestricted,
+    });
   });
 });

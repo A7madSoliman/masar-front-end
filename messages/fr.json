@@ -686,6 +686,7 @@
       "googleLoadFailed": "Impossible de charger la connexion Google pour le moment. Vérifiez votre connexion ou utilisez votre e-mail.",
       "googleAccountConflict": "Cet e-mail est déjà lié à une autre méthode de connexion. Connectez-vous avec votre e-mail et votre mot de passe.",
       "invalidGoogleToken": "La connexion Google n’a pas pu être vérifiée. Veuillez réessayer.",
+      "demoAccountRestricted": "Cette action est désactivée pour le compte de démonstration partagé.",
       "signOutFailed": "Impossible de se déconnecter. Veuillez réessayer.",
       "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion.",
       "generic": "Impossible de traiter votre demande. Veuillez réessayer."
@@ -701,7 +702,15 @@
       "noAccount": "Vous n’avez pas de compte ?",
       "createAccount": "Créer un compte",
       "success": "Connexion réussie",
-      "successBody": "Vous êtes maintenant connecté à votre compte MASAR."
+      "successBody": "Vous êtes maintenant connecté à votre compte MASAR.",
+      "demo": {
+        "trigger": "Essayer le compte de démonstration",
+        "badge": "Démo",
+        "hint": "Nile Horizon Group · Administrateur d’entreprise — inclut l’espace personnel (/account) et l’espace entreprise (/dashboard).",
+        "emailLabel": "E-mail démo",
+        "fillAction": "Remplir les identifiants démo",
+        "filledStatus": "Identifiants démo renseignés. Cliquez sur Se connecter pour continuer."
+      }
     },
     "recovery": {
       "metaTitle": "Réinitialiser le mot de passe",
@@ -1103,6 +1112,7 @@
         "emailDeliveryUnavailable": "Impossible d’envoyer l’e-mail d’invitation pour le moment. Veuillez réessayer dans un instant.",
         "invalidTransition": "Le statut de ce membre a changé. Le répertoire a été actualisé.",
         "memberNotFound": "Ce membre est introuvable. Le répertoire a été actualisé.",
+        "demoAccountRestricted": "Cette action est désactivée pour le compte de démonstration partagé.",
         "rateLimited": "Trop de requêtes en ce moment. Réessayez dans quelques minutes.",
         "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
         "generic": "Impossible de finaliser cette action. Veuillez réessayer.",
@@ -1131,6 +1141,7 @@
           "duplicatePending": "Cette adresse possède déjà une invitation en attente.",
           "duplicateDisabled": "Cette adresse appartient à un membre désactivé. Réactivez ce compte à la place.",
           "invalidRole": "Choisissez un rôle valide.",
+          "demoAccountRestricted": "L’envoi d’invitations d’entreprise est désactivé pour le compte de démonstration partagé.",
           "rateLimited": "Trop de demandes d’invitation. Veuillez réessayer plus tard.",
           "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
           "generic": "Impossible d’envoyer cette invitation. Vérifiez les informations et réessayez."
@@ -1439,6 +1450,7 @@
           "phoneInvalid": "Saisissez un numéro de téléphone valide de 8 à 15 chiffres.",
           "phoneInvalidForCountry": "Saisissez un numéro valide de {digits} chiffres pour l’indicatif sélectionné.",
           "formValidation": "Indiquez un nom complet ou un numéro de téléphone valide pour mettre à jour votre profil.",
+          "demoAccountRestricted": "La modification du profil est désactivée pour le compte de démonstration partagé.",
           "rateLimited": "Trop de tentatives. Veuillez patienter un instant avant de réessayer.",
           "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
           "generic": "Impossible d’enregistrer les modifications du profil. Veuillez réessayer."
@@ -1487,6 +1499,7 @@
           "wrongCurrentPassword": "Le mot de passe actuel est incorrect.",
           "passwordNotSet": "Ce compte n’a pas de mot de passe défini. Utilisez la réinitialisation par e-mail pour en créer un.",
           "concurrentChange": "Votre mot de passe ou votre session a été modifié ailleurs. Veuillez vous reconnecter et réessayer.",
+          "demoAccountRestricted": "La modification du mot de passe est désactivée pour le compte de démonstration partagé.",
           "rateLimited": "Trop de tentatives de changement de mot de passe. Patientez un instant avant de réessayer.",
           "formValidation": "Vérifiez les champs du mot de passe et réessayez.",
           "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
