@@ -13,7 +13,7 @@ import {
 } from "../model/journey";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
-type PackageLabels = Record<PackageId, string>;
+type PackageLabels = Partial<Record<PackageId, string>>;
 
 /**
  * Shared trip and price summary used by the sticky desktop sidebar and the

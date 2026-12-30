@@ -8,8 +8,7 @@ export type BookingHoldStatusType =
   "active" | "consumed" | "expired" | "released";
 export type PaymentSimulateOutcome = "success" | "failure" | "cancellation";
 export type SafeCardBrand = "visa" | "mastercard" | "amex" | "card";
-export type BookingPackageId =
-  "pyramids" | "coast" | "settlement" | "alexandria" | "october" | "ramses";
+export type BookingPackageId = string;
 
 export interface FareBreakdownDto {
   baseCents: number;

@@ -46,7 +46,7 @@ export function ConfirmationStep({
   labels: Labels;
   locale: AppLocale;
   confirmation: ConfirmedBooking;
-  packageLabels?: Record<PackageId, string>;
+  packageLabels?: Partial<Record<PackageId, string>>;
   isAuthenticated?: boolean;
   onNewBooking: () => void;
 }) {
