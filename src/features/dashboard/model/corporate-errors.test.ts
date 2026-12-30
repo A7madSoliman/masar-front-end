@@ -21,6 +21,7 @@ const INVITE_LABELS = {
   duplicatePending: "Already pending",
   duplicateDisabled: "Already disabled",
   invalidRole: "Invalid role",
+  demoAccountRestricted: "Demo restricted",
   rateLimited: "Rate limited",
   networkError: "Network error",
   generic: "Generic error",
@@ -32,6 +33,7 @@ const ACTION_LABELS = {
   emailDeliveryUnavailable: "Email delivery unavailable",
   invalidTransition: "Invalid state",
   memberNotFound: "Member not found",
+  demoAccountRestricted: "Demo restricted",
   rateLimited: "Rate limited",
   networkError: "Network error",
   generic: "Generic error",
@@ -245,6 +247,34 @@ describe("corporate-errors", () => {
         ACTION_LABELS,
       ),
     ).toEqual({ message: ACTION_LABELS.memberNotFound, shouldRefetch: true });
+
+    expect(
+      mapInviteMemberApiError(
+        new ApiClientError({
+          statusCode: 403,
+          code: "DEMO_ACCOUNT_RESTRICTED",
+          message: "Restricted",
+        }),
+        INVITE_LABELS,
+      ),
+    ).toEqual({
+      fieldErrors: {},
+      formError: INVITE_LABELS.demoAccountRestricted,
+    });
+
+    expect(
+      mapMemberActionApiError(
+        new ApiClientError({
+          statusCode: 403,
+          code: "DEMO_ACCOUNT_RESTRICTED",
+          message: "Restricted",
+        }),
+        ACTION_LABELS,
+      ),
+    ).toEqual({
+      message: ACTION_LABELS.demoAccountRestricted,
+      shouldRefetch: false,
+    });
   });
 
   it("maps accept invitation errors accurately", () => {

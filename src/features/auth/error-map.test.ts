@@ -82,6 +82,17 @@ describe("auth error-map and UTF-8 password byte limits", () => {
     expect(
       mapAuthError(
         new ApiClientError({
+          statusCode: 403,
+          code: "DEMO_ACCOUNT_RESTRICTED",
+          message: "Restricted in demo",
+        }),
+        labels,
+      ),
+    ).toBe(labels.errors.demoAccountRestricted);
+
+    expect(
+      mapAuthError(
+        new ApiClientError({
           statusCode: 409,
           code: "UNKNOWN_CONFLICT",
           message: "Nope",

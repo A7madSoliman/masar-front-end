@@ -59,6 +59,7 @@ export interface InviteMemberErrorLabels {
   duplicatePending: string;
   duplicateDisabled: string;
   invalidRole: string;
+  demoAccountRestricted: string;
   rateLimited: string;
   networkError: string;
   generic: string;
@@ -83,6 +84,10 @@ export function mapInviteMemberApiError(
 
   if (error.code === "RATE_LIMIT_EXCEEDED" || error.statusCode === 429) {
     return { fieldErrors: {}, formError: labels.rateLimited };
+  }
+
+  if (error.code === "DEMO_ACCOUNT_RESTRICTED") {
+    return { fieldErrors: {}, formError: labels.demoAccountRestricted };
   }
 
   if (error.code === "MEMBER_ALREADY_ACTIVE") {
@@ -138,6 +143,7 @@ export interface MemberActionErrorLabels {
   emailDeliveryUnavailable: string;
   invalidTransition: string;
   memberNotFound: string;
+  demoAccountRestricted: string;
   rateLimited: string;
   networkError: string;
   generic: string;
@@ -172,6 +178,8 @@ export function mapMemberActionApiError(
       return { message: labels.invalidTransition, shouldRefetch: true };
     case "MEMBER_NOT_FOUND":
       return { message: labels.memberNotFound, shouldRefetch: true };
+    case "DEMO_ACCOUNT_RESTRICTED":
+      return { message: labels.demoAccountRestricted, shouldRefetch: false };
     case "RATE_LIMIT_EXCEEDED":
       return { message: labels.rateLimited, shouldRefetch: false };
     default:

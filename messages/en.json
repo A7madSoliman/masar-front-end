@@ -686,6 +686,7 @@
       "googleLoadFailed": "Unable to load Google sign-in right now. Check your connection or sign in with email.",
       "googleAccountConflict": "This email is already linked to a different sign-in method. Sign in with your email and password.",
       "invalidGoogleToken": "Google sign-in could not be verified. Please try again.",
+      "demoAccountRestricted": "This action is disabled for the shared portfolio demo account.",
       "signOutFailed": "Could not sign out. Please try again.",
       "networkError": "Unable to reach the server. Check your connection and try again.",
       "generic": "We could not complete your request. Please try again."
@@ -701,7 +702,15 @@
       "noAccount": "Don’t have an account?",
       "createAccount": "Create account",
       "success": "Signed in successfully",
-      "successBody": "You are now signed in to your MASAR account."
+      "successBody": "You are now signed in to your MASAR account.",
+      "demo": {
+        "trigger": "Try the portfolio demo account",
+        "badge": "Demo",
+        "hint": "Nile Horizon Group · Corporate Admin — includes both Personal Account (/account) and Corporate Workspace (/dashboard).",
+        "emailLabel": "Demo email",
+        "fillAction": "Fill demo credentials",
+        "filledStatus": "Demo credentials filled. Click Sign in to continue."
+      }
     },
     "recovery": {
       "metaTitle": "Reset password",
@@ -1103,6 +1112,7 @@
         "emailDeliveryUnavailable": "We could not send the invitation email right now. Please try again shortly.",
         "invalidTransition": "This member's status changed. The roster has been refreshed.",
         "memberNotFound": "This member could not be found. The roster has been refreshed.",
+        "demoAccountRestricted": "This action is disabled for the shared portfolio demo account.",
         "rateLimited": "Too many requests right now. Please try again in a few minutes.",
         "networkError": "Unable to reach the server. Check your connection and try again.",
         "generic": "We couldn't complete that member update. Please try again.",
@@ -1131,6 +1141,7 @@
           "duplicatePending": "This email already has a pending invitation.",
           "duplicateDisabled": "This email belongs to a disabled member. Reactivate that account instead.",
           "invalidRole": "Choose a valid role.",
+          "demoAccountRestricted": "Sending corporate invitations is disabled for the shared portfolio demo account.",
           "rateLimited": "Too many invitation requests. Please try again later.",
           "networkError": "Unable to reach the server. Check your connection and try again.",
           "generic": "We couldn't send this invitation. Check the details and try again."
@@ -1439,6 +1450,7 @@
           "phoneInvalid": "Enter a valid phone number between 8 and 15 digits.",
           "phoneInvalidForCountry": "Enter a valid {digits}-digit phone number for the selected country code.",
           "formValidation": "Provide a valid full name or phone number to update your profile.",
+          "demoAccountRestricted": "Profile updates are disabled for the shared portfolio demo account.",
           "rateLimited": "Too many attempts. Please wait a moment and try again.",
           "networkError": "Unable to reach the server. Check your connection and try again.",
           "generic": "We couldn't save your profile changes. Please try again."
@@ -1487,6 +1499,7 @@
           "wrongCurrentPassword": "Current password is incorrect.",
           "passwordNotSet": "This account does not have a password set. Use password reset via email to create one.",
           "concurrentChange": "Your password or session changed in another tab or device. Please sign in again and retry.",
+          "demoAccountRestricted": "Password changes are disabled for the shared portfolio demo account.",
           "rateLimited": "Too many password change attempts. Please wait a moment and try again.",
           "formValidation": "Check the password fields and try again.",
           "networkError": "Unable to reach the server. Check your connection and try again.",

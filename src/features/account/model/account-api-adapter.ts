@@ -290,6 +290,10 @@ export function mapProfileApiError(
     return { fieldErrors: {}, formError: labels.rateLimited };
   }
 
+  if (error.code === "DEMO_ACCOUNT_RESTRICTED") {
+    return { fieldErrors: {}, formError: labels.demoAccountRestricted };
+  }
+
   if (error.code === "VALIDATION_ERROR") {
     const fieldErrors: Partial<Record<"fullName" | "phone", string>> = {};
     if (error.fieldErrors?.fullName?.length) {
@@ -363,6 +367,10 @@ export function mapPasswordApiError(
 
   if (error.code === "RATE_LIMIT_EXCEEDED" || error.statusCode === 429) {
     return { fieldErrors: {}, formError: labels.rateLimited };
+  }
+
+  if (error.code === "DEMO_ACCOUNT_RESTRICTED") {
+    return { fieldErrors: {}, formError: labels.demoAccountRestricted };
   }
 
   if (error.code === "VALIDATION_ERROR") {

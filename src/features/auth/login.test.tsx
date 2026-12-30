@@ -335,3 +335,38 @@ it("preserves safe ?next= invite return path across signup link and redirects af
     expect(mockReplace).toHaveBeenCalledWith("/dashboard/accept-invite");
   });
 });
+
+it("hides the portfolio demo quick-fill card by default when env flags are unset", () => {
+  const { container } = render(<Login labels={labels} />);
+  expect(container.querySelector("[data-demo-account-card]")).toBeNull();
+});
+
+it("renders the demo quick-fill card when enabled, fills fields, clears errors, focuses submit, and never auto-submits", () => {
+  vi.stubEnv("NEXT_PUBLIC_SHOW_DEMO_ACCOUNT", "true");
+  vi.stubEnv("NEXT_PUBLIC_DEMO_EMAIL", "demo@masar.test");
+  vi.stubEnv("NEXT_PUBLIC_DEMO_PASSWORD", "DemoTestPass1!");
+  const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+  const { container } = render(<Login labels={labels} />);
+  const demoCard = container.querySelector("[data-demo-account-card]");
+  expect(demoCard).not.toBeNull();
+
+  // Trigger inline validation errors first to confirm quick-fill clears them.
+  fireEvent.click(button(labels.login.submit));
+  expect(screen.getByText(labels.badEmail)).toBeVisible();
+  expect(screen.getByText(labels.passwordRequired)).toBeVisible();
+
+  fireEvent.click(demoCard!.querySelector("summary")!);
+  fireEvent.click(button(labels.login.demo.fillAction));
+
+  expect((document.getElementById("email") as HTMLInputElement).value).toBe(
+    "demo@masar.test",
+  );
+  expect((document.getElementById("password") as HTMLInputElement).value).toBe(
+    "DemoTestPass1!",
+  );
+  expect(screen.queryByText(labels.badEmail)).toBeNull();
+  expect(screen.queryByText(labels.passwordRequired)).toBeNull();
+  expect(button(labels.login.submit)).toHaveFocus();
+  expect(fetchSpy).not.toHaveBeenCalled();
+});
