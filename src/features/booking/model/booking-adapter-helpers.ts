@@ -166,6 +166,8 @@ export const UNAVAILABLE_ERROR_CODES = new Set([
   "VEHICLE_MODEL_NOT_FOUND",
   "VEHICLE_MODEL_CLASS_MISMATCH",
   "VEHICLE_MODEL_UNAVAILABLE",
+  "PACKAGE_NOT_FOUND",
+  "PACKAGE_INACTIVE",
   "CAPACITY_EXCEEDED",
 ]);
 
@@ -202,6 +204,9 @@ export function mapBookingErrorCode(
       return labels.errors.scheduledAtInPast;
     case "VEHICLE_UNAVAILABLE":
       return labels.errors.vehicleUnavailable;
+    case "PACKAGE_NOT_FOUND":
+    case "PACKAGE_INACTIVE":
+      return labels.errors.packageUnavailable;
     case "VALIDATION_ERROR":
       return labels.errors.validationError;
     case "PAYMENT_FAILED":

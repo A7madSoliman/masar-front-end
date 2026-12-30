@@ -145,7 +145,8 @@
       "alexandria": "Cairo Airport - Alexandria",
       "october": "Cairo Airport - 6th of October City",
       "ramses": "Cairo Airport - Ramses Hotel",
-      "cta": "Book now"
+      "cta": "Book now",
+      "fareAtBooking": "Live fare at booking"
     },
     "servicePillarsTitle": "Three Pillars of Executive Mobility",
     "servicePillars": {
@@ -377,7 +378,7 @@
         "oneTitle": "What you can do on this site",
         "oneBody": "In this v1.0 portfolio release of MASAR, you can browse services, create an account or sign in with email or Google, book personal or corporate trips, manage corporate memberships, and submit inquiries. Checkout runs in sandbox mode with zero real card charges.",
         "twoTitle": "Prices and availability",
-        "twoBody": "The USD 120 shown on the home page is an illustrative starting price per package. During booking, live availability and route-adjusted fares are calculated before creating a temporary hold. No real payment is charged in this v1.0 release.",
+        "twoBody": "Package fares shown on the home page are live starting prices for the base vehicle class. During booking, live availability, vehicle class upgrades, and route-adjusted fares are calculated before creating a temporary hold. No real payment is charged in this v1.0 release.",
         "threeTitle": "Requests and quotes",
         "threeBody": "The corporate quote link opens the contact page. With JavaScript enabled, you can submit an inquiry and receive a reference number confirming receipt. Submitting an inquiry does not issue a binding quote or confirm a trip."
       }
@@ -597,6 +598,7 @@
           "tooManyActiveHolds": "You already have the maximum number of active holds. Complete or release an existing hold, or wait for it to expire.",
           "scheduledAtInPast": "The selected pickup time is in the past. Edit your trip details and choose a future Cairo time.",
           "vehicleUnavailable": "The selected vehicle is no longer available. Please choose another option.",
+          "packageUnavailable": "The selected package is no longer available. Please choose another package or enter your destination directly.",
           "validationError": "Some booking details are invalid. Please review and update the highlighted information.",
           "paymentFailed": "The payment was declined. Your hold is still active, so you can try again.",
           "paymentCancelled": "The payment was cancelled. Your hold is still active, so you can try again.",
