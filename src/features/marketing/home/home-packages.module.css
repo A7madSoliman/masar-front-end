@@ -53,6 +53,20 @@
   grid-auto-rows: minmax(36.142cqw, auto);
 }
 
+.extraGrid {
+  display: grid;
+  gap: 16px;
+  max-width: 620px;
+  margin: 16px auto 0;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.extraCard {
+  aspect-ratio: 16 / 10;
+  --stroke: 1px;
+  border-radius: 13.73px;
+}
+
 .card {
   --stroke: 1.373px;
   position: relative;
@@ -183,6 +197,17 @@
   .stack {
     gap: 32px;
     grid-auto-rows: minmax(21.366cqw, auto);
+  }
+  .extraGrid {
+    max-width: var(--site-container-max);
+    padding-inline: 32px;
+    margin-top: 28px;
+    gap: min(2vw, 28px);
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+  .extraCard {
+    border-radius: 20px;
+    --stroke: 2px;
   }
   .card,
   .stack .card {
