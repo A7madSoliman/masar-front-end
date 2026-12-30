@@ -30,7 +30,7 @@ import { TripStepForm } from "./trip-step-form";
 import { VehicleSelectionStep } from "./vehicle-selection-step";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
-type PackageLabels = Record<PackageId, string>;
+type PackageLabels = Partial<Record<PackageId, string>>;
 
 export function BookingJourney({
   authLabels,

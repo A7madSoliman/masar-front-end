@@ -145,7 +145,8 @@
       "alexandria": "Aéroport du Caire - Alexandrie",
       "october": "Aéroport du Caire - Ville du 6 Octobre",
       "ramses": "Aéroport du Caire - Hôtel Ramsès",
-      "cta": "Réserver maintenant"
+      "cta": "Réserver maintenant",
+      "fareAtBooking": "Tarif en direct à la réservation"
     },
     "servicePillarsTitle": "Les trois piliers du transport exécutif",
     "servicePillars": {
@@ -377,7 +378,7 @@
         "oneTitle": "Utilisation du site",
         "oneBody": "Dans cette version portfolio v1.0 de MASAR, vous pouvez consulter les services, créer un compte ou vous connecter par e-mail ou avec Google, réserver des trajets personnels ou entreprise, gérer les membres et envoyer des demandes. Le paiement fonctionne en bac à sable sans débit réel.",
         "twoTitle": "Tarifs et disponibilité",
-        "twoBody": "Le montant de 120 USD affiché pour chaque formule sur la page d’accueil est indicatif. Lors de la réservation, la disponibilité et les tarifs ajustés sont calculés en direct avant la création d’une option temporaire. Aucun paiement réel n’est prélevé dans cette version v1.0.",
+        "twoBody": "Les tarifs des formules affichés sur la page d’accueil correspondent aux prix de départ en direct pour la catégorie de base. Lors de la réservation, la disponibilité, les suppléments de catégorie et les tarifs ajustés sont calculés en direct avant la création d’une option temporaire. Aucun paiement réel n’est prélevé dans cette version v1.0.",
         "threeTitle": "Demandes de devis",
         "threeBody": "Le lien de demande de devis pour les entreprises ouvre la page de contact. Avec JavaScript activé, vous pouvez envoyer une demande et recevoir un numéro de référence confirmant son enregistrement. L’envoi d’une demande ne vaut ni devis ferme ni confirmation de trajet."
       }
@@ -597,6 +598,7 @@
           "tooManyActiveHolds": "Vous avez atteint le nombre maximal d’options actives. Finalisez ou libérez une option existante, ou attendez son expiration.",
           "scheduledAtInPast": "L’horaire choisi est passé. Modifiez votre trajet et sélectionnez un horaire futur (heure du Caire).",
           "vehicleUnavailable": "Le véhicule sélectionné n’est plus disponible. Veuillez choisir une autre option.",
+          "packageUnavailable": "La formule sélectionnée n’est plus disponible. Veuillez en choisir une autre ou saisir votre destination directement.",
           "validationError": "Certaines informations de réservation sont invalides. Veuillez vérifier les champs indiqués.",
           "paymentFailed": "Le paiement a été refusé. Votre option reste active, vous pouvez donc réessayer.",
           "paymentCancelled": "Le paiement a été annulé. Votre option reste active, vous pouvez donc réessayer.",

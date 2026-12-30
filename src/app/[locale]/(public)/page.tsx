@@ -6,6 +6,8 @@ import { HomePageView } from "@/features/marketing/home/home-page-view";
 import { getLocaleAlternates } from "@/lib/i18n/metadata";
 import { routing } from "@/lib/i18n/routing";
 
+export const revalidate = 60;
+
 export async function generateMetadata({
   params,
 }: PageProps<"/[locale]">): Promise<Metadata> {

@@ -31,7 +31,7 @@ import {
 } from "../model/vehicle-search";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
-type PackageLabels = Record<PackageId, string>;
+type PackageLabels = Partial<Record<PackageId, string>>;
 
 let paymentKeySequence = 0;
 

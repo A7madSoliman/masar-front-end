@@ -1,7 +1,7 @@
 import { HomeCorporate } from "./home-corporate";
-import packages from "./home-packages.module.css";
+import { HomePackages } from "./home-packages";
 import styles from "./home-hero.module.css";
-import Image, { getImageProps } from "next/image";
+import { getImageProps } from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { HeroBookingBar } from "@/features/marketing/home/hero-booking-bar";
 import {
@@ -17,8 +17,6 @@ import { HomeWhy } from "@/features/marketing/home/home-why";
 import { HomeTestimonials } from "./home-testimonials";
 import { MARKETING_MEDIA } from "@/features/marketing/data/media";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { PackageBookingLink } from "./package-booking-link";
-import { cn } from "@/lib/utils";
 
 /**
  * Complete 8-section MASAR marketing homepage view.
@@ -234,71 +232,5 @@ export async function HomePageView() {
         action={t("closing.action")}
       />
     </main>
-  );
-}
-
-async function HomePackages() {
-  const t = await getTranslations("home");
-  const locale = await getLocale();
-  // Static design preview only. No fare is submitted to booking.
-  const price = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(120);
-  function card(
-    route:
-      "pyramids" | "coast" | "settlement" | "alexandria" | "october" | "ramses",
-  ) {
-    return (
-      <PackageBookingLink
-        packageId={route}
-        className={cn(packages.card, packages[route])}
-      >
-        <Image
-          src={`/images/marketing/packages/${route}.webp`}
-          alt=""
-          fill
-          loading="lazy"
-          sizes={
-            route === "pyramids"
-              ? "(max-width: 640px) 100vw, 620px"
-              : "(max-width: 640px) 65vw, 610px"
-          }
-        />
-        <div className={packages.caption}>
-          <h3>{t(`packages.${route}`)}</h3>
-          <bdi className={packages.price}>{price}</bdi>
-          <span className={cn("primary-cta", packages.cta)}>
-            {t("packages.cta")}
-          </span>
-        </div>
-      </PackageBookingLink>
-    );
-  }
-  return (
-    <section aria-labelledby="packages-title" className={packages.packages}>
-      <h2 id="packages-title" className={packages.title}>
-        {t("packagesTitle")}
-      </h2>
-      <p className={packages.subtitle}>
-        {t("packagesSubtitle").replace(/\.$/, "")}
-        <span className={packages.period}>.</span>
-      </p>
-      <div className={packages.grid}>
-        <div className={packages.featured}>
-          {card("pyramids")}
-          {card("coast")}
-          {card("settlement")}
-        </div>
-        <div className={packages.remaining}>
-          {card("alexandria")}
-          <div className={packages.stack}>
-            {card("october")}
-            {card("ramses")}
-          </div>
-        </div>
-      </div>
-    </section>
   );
 }

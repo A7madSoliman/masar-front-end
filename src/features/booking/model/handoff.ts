@@ -9,7 +9,7 @@ export const PACKAGE_IDS = [
   "ramses",
 ] as const;
 
-export type PackageId = (typeof PACKAGE_IDS)[number];
+export type PackageId = string;
 
 export interface SearchHandoff {
   kind: "search";

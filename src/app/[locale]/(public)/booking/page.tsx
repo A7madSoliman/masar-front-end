@@ -10,8 +10,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Container } from "@/components/ui/container";
 import { BookingJourney } from "@/features/booking/components/booking-journey";
+import { resolveLocalizedPackageName } from "@/lib/api/packages";
+import { fetchPublicPackagesServer } from "@/lib/api/packages.server";
 import { getLocaleAlternates } from "@/lib/i18n/metadata";
 import { routing } from "@/lib/i18n/routing";
+
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -42,7 +46,27 @@ export default async function BookingPage({
 
   setRequestLocale(locale);
 
-  const { auth, deferred, home } = await getMessages({ locale });
+  const [{ auth, deferred, home }, catalog] = await Promise.all([
+    getMessages({ locale }),
+    fetchPublicPackagesServer(),
+  ]);
+  const packageLabels: Record<string, string> = {
+    pyramids: home.packages.pyramids,
+    coast: home.packages.coast,
+    settlement: home.packages.settlement,
+    alexandria: home.packages.alexandria,
+    october: home.packages.october,
+    ramses: home.packages.ramses,
+  };
+  if (catalog) {
+    for (const pkg of catalog.packages) {
+      packageLabels[pkg.slug] = resolveLocalizedPackageName(
+        pkg,
+        locale,
+        packageLabels,
+      );
+    }
+  }
   return (
     <main
       id="main-content"
@@ -79,14 +103,7 @@ export default async function BookingPage({
             authLabels={auth}
             locale={locale}
             labels={deferred.booking.journey}
-            packageLabels={{
-              pyramids: home.packages.pyramids,
-              coast: home.packages.coast,
-              settlement: home.packages.settlement,
-              alexandria: home.packages.alexandria,
-              october: home.packages.october,
-              ramses: home.packages.ramses,
-            }}
+            packageLabels={packageLabels}
           />
         </div>
       </Container>

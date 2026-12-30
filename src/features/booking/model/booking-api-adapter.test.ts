@@ -79,6 +79,8 @@ describe("booking-api-adapter (Audit Round 3)", () => {
       ["TOO_MANY_ACTIVE_HOLDS", labels.errors.tooManyActiveHolds],
       ["SCHEDULED_AT_IN_PAST", labels.errors.scheduledAtInPast],
       ["VEHICLE_UNAVAILABLE", labels.errors.vehicleUnavailable],
+      ["PACKAGE_NOT_FOUND", labels.errors.packageUnavailable],
+      ["PACKAGE_INACTIVE", labels.errors.packageUnavailable],
       ["VALIDATION_ERROR", labels.errors.validationError],
     ];
     for (const [code, expected] of expectations) {
@@ -397,6 +399,35 @@ describe("booking-api-adapter (Audit Round 3)", () => {
         errorCode: "TOO_MANY_ACTIVE_HOLDS",
       },
     });
+  });
+
+  it("surfaces PACKAGE_INACTIVE and PACKAGE_NOT_FOUND as package errors instead of generic vehicle unavailable", async () => {
+    for (const [status, code] of [
+      [409, "PACKAGE_INACTIVE"],
+      [404, "PACKAGE_NOT_FOUND"],
+    ] as const) {
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        jsonResponse({ status: "fail", data: { code, message: code } }, status),
+      );
+      const reval = await revalidateBookingLive(baseInput);
+      expect(reval).toEqual({
+        status: "error",
+        errorCode: code,
+      });
+      expect(mapBookingErrorCode(code, labels)).toBe(
+        labels.errors.packageUnavailable,
+      );
+
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        jsonResponse({ status: "fail", data: { code, message: code } }, status),
+      );
+      await expect(createBookingHoldLive(baseInput)).rejects.toMatchObject({
+        result: {
+          status: "error",
+          errorCode: code,
+        },
+      });
+    }
   });
 
   it("distinguishes 409 PAYMENT_IN_PROGRESS on release and sends X-Hold-Token on sync", async () => {

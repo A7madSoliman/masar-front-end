@@ -15,7 +15,7 @@ import {
 } from "../model/journey";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
-type PackageLabels = Record<PackageId, string>;
+type PackageLabels = Partial<Record<PackageId, string>>;
 
 export function BookingStepper({
   step,

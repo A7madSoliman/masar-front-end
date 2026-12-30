@@ -144,10 +144,10 @@ const SIMULATED_FLEET: readonly FleetClassSpec[] = [
 const SIMULATED_PACKAGE_BASE_FARE: Record<PackageId, number> = {
   pyramids: 120,
   coast: 240,
-  settlement: 120,
+  settlement: 110,
   alexandria: 210,
-  october: 120,
-  ramses: 120,
+  october: 115,
+  ramses: 85,
 };
 
 function computeDeterministicRouteFactor(
@@ -217,9 +217,12 @@ export function evaluateSimulatedVehicleSearch(
       spec.maxLuggage >= query.luggage;
 
     let amount: number;
-    if (query.packageId) {
+    if (
+      query.packageId &&
+      Object.hasOwn(SIMULATED_PACKAGE_BASE_FARE, query.packageId)
+    ) {
       amount =
-        SIMULATED_PACKAGE_BASE_FARE[query.packageId] +
+        SIMULATED_PACKAGE_BASE_FARE[query.packageId]! +
         spec.packageSupplement +
         onDemandPremium;
     } else if (query.service === "hourly") {
