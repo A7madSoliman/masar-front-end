@@ -51,6 +51,15 @@ Copy `.env.example` to `.env.local` for local overrides. Because `NEXT_PUBLIC_*`
 | `NEXT_PUBLIC_SITE_URL`                  | Client/SSR  | `https://<your-vercel-app>.vercel.app` | Canonical origin for `metadataBase`, `sitemap.xml`, `robots.txt`, and OpenGraph tags. Safely falls back to `http://localhost:3000`.           |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`          | Client      | `<id>.apps.googleusercontent.com`      | Google OAuth 2.0 Web Client ID for Google Identity Services. When unset, degrades gracefully with zero third-party script requests.           |
 | `NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATION` | Client      | _(unset or `false`)_                   | Shows interactive sandbox outcome controls when `"true"`. Defaults to `true` in dev/test and `false` in production (matching backend).        |
+| `NEXT_PUBLIC_SHOW_DEMO_ACCOUNT`         | Client      | `"true"` _(optional)_                  | Enables the collapsible portfolio demo quick-fill card on `/login` when paired with `NEXT_PUBLIC_DEMO_EMAIL` and `NEXT_PUBLIC_DEMO_PASSWORD`. |
+| `NEXT_PUBLIC_DEMO_EMAIL`                | Client      | `demo@masar.test` _(optional)_         | Public demo email displayed in the `/login` quick-fill card (leave unset locally/CI).                                                         |
+| `NEXT_PUBLIC_DEMO_PASSWORD`             | Client      | _(set in Vercel env)_                  | Public demo password injected into the `/login` quick-fill card at build time (never hardcoded in Git).                                       |
+
+### Live Portfolio Demo
+
+- **Live Deployment:** `https://masar-front-end.vercel.app`
+- **Public Demo Email:** `demo@masar.test` (`Nile Horizon Group` · Corporate Admin, Single Identity with both `/account` personal bookings/receipts and `/dashboard` corporate overview, trips, derived statements, and member roster)
+- **Quick-Fill Card:** When `NEXT_PUBLIC_SHOW_DEMO_ACCOUNT="true"` and both `NEXT_PUBLIC_DEMO_EMAIL` / `NEXT_PUBLIC_DEMO_PASSWORD` are configured in Vercel, a subtle collapsible quick-fill card appears on `/login` to populate the form with one click (never auto-submitting). Destructive mutations (password/profile edits, password reset, and external corporate invites) are guarded server-side via `PROTECTED_DEMO_EMAILS`.
 
 ### Same-origin proxy (`Vercel -> Backend`) & Google Sign-In setup
 
