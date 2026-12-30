@@ -103,7 +103,14 @@ export async function HomePackages({
   );
   const extra = items.filter((item) => !item.bentoClass);
 
+  const hasFeatured = featured.length > 0;
   const hasRemaining = Boolean(alexandria) || stack.length > 0;
+  const hasGrid = hasFeatured || hasRemaining;
+  const hasPyramids = featured.some((item) => item.bentoClass === "pyramids");
+  const isFeaturedSingle = featured.length === 1;
+  const isFeaturedCompact =
+    hasFeatured && (!hasPyramids || featured.length < 3);
+  const isRemainingSingle = !alexandria || stack.length === 0;
 
   function renderCard(item: RenderCardItem) {
     return (
@@ -154,23 +161,41 @@ export async function HomePackages({
         {t("packagesSubtitle").replace(/\.$/, "")}
         <span className={packagesStyles.period}>.</span>
       </p>
-      <div className={packagesStyles.grid}>
-        {featured.length > 0 ? (
-          <div className={packagesStyles.featured}>
-            {featured.map(renderCard)}
-          </div>
-        ) : null}
-        {hasRemaining ? (
-          <div className={packagesStyles.remaining}>
-            {alexandria ? renderCard(alexandria) : null}
-            {stack.length > 0 ? (
-              <div className={packagesStyles.stack}>
-                {stack.map(renderCard)}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+      {hasGrid ? (
+        <div
+          className={cn(
+            packagesStyles.grid,
+            (!hasFeatured || !hasRemaining) && packagesStyles.gridSingle,
+          )}
+        >
+          {hasFeatured ? (
+            <div
+              className={cn(
+                packagesStyles.featured,
+                isFeaturedCompact && packagesStyles.featuredCompact,
+                isFeaturedSingle && packagesStyles.featuredSingle,
+              )}
+            >
+              {featured.map(renderCard)}
+            </div>
+          ) : null}
+          {hasRemaining ? (
+            <div
+              className={cn(
+                packagesStyles.remaining,
+                isRemainingSingle && packagesStyles.remainingSingle,
+              )}
+            >
+              {alexandria ? renderCard(alexandria) : null}
+              {stack.length > 0 ? (
+                <div className={packagesStyles.stack}>
+                  {stack.map(renderCard)}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       {extra.length > 0 ? (
         <div className={packagesStyles.extraGrid}>{extra.map(renderCard)}</div>
       ) : null}

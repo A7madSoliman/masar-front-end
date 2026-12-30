@@ -75,9 +75,10 @@ export function resolvePackageImageUrl(
 ): { src: string; isExternal: boolean } | null {
   const candidate = pkg.imageUrl?.trim();
   if (candidate && isSafePackageImageUrl(candidate)) {
+    const isExternal = /^https:\/\//i.test(candidate);
     return {
-      src: candidate,
-      isExternal: candidate.startsWith("https://"),
+      src: isExternal ? new URL(candidate).toString() : candidate,
+      isExternal,
     };
   }
   if (isCanonicalPackageSlug(pkg.slug)) {
@@ -100,7 +101,7 @@ export function resolveLocalizedPackageName(
   if (trimmed.length > 0) {
     return trimmed;
   }
-  return fallbackLabels?.[pkg.slug] ?? pkg.nameEn.trim() ?? pkg.slug;
+  return fallbackLabels?.[pkg.slug] || pkg.nameEn.trim() || pkg.slug;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

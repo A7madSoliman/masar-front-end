@@ -15,6 +15,8 @@ import { fetchPublicPackagesServer } from "@/lib/api/packages.server";
 import { getLocaleAlternates } from "@/lib/i18n/metadata";
 import { routing } from "@/lib/i18n/routing";
 
+export const revalidate = 60;
+
 export async function generateMetadata({
   params,
 }: PageProps<"/[locale]/booking">): Promise<Metadata> {

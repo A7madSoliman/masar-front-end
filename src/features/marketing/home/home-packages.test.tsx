@@ -119,4 +119,70 @@ describe("HomePackages", () => {
     });
     expect(view).toBeNull();
   });
+
+  it("omits the canonical bento grid when only extra custom DB packages are active", async () => {
+    const view = await HomePackages({
+      catalogOverride: {
+        currency: "USD",
+        minStartingFareCents: 29500,
+        packages: [
+          {
+            id: "extra-1",
+            slug: "new-alamein",
+            nameEn: "Cairo Airport - New Alamein",
+            nameAr: "مطار القاهرة - العلمين الجديدة",
+            nameFr: "Aéroport du Caire - New Alamein",
+            baseFareCents: 29500,
+            startingFareCents: 29500,
+            currency: "USD",
+            imageUrl: "HTTPS://cdn.masar.example/alamein.webp",
+            sortOrder: 1,
+            updatedAt: "2026-12-30T16:00:00.000Z",
+          },
+        ],
+        classSupplements: [],
+      },
+    });
+    const { container } = render(view);
+
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByText("Cairo Airport - New Alamein")).toBeInTheDocument();
+    expect(screen.getByText("$295")).toBeInTheDocument();
+    expect(container.querySelector('[class^="_grid_"]')).toBeNull();
+    expect(container.querySelector('[class*="extraGrid"]')).not.toBeNull();
+  });
+
+  it("collapses bento tracks cleanly when canonical packages are partially deactivated", async () => {
+    const view = await HomePackages({
+      catalogOverride: {
+        currency: "USD",
+        minStartingFareCents: 11000,
+        packages: [
+          {
+            id: "s-1",
+            slug: "settlement",
+            nameEn: "Cairo Airport - Fifth Settlement",
+            nameAr: "مطار القاهرة - التجمع الخامس",
+            nameFr: "Aéroport du Caire - Cinquième District",
+            baseFareCents: 11000,
+            startingFareCents: 11000,
+            currency: "USD",
+            imageUrl: "/images/marketing/packages/settlement.webp",
+            sortOrder: 1,
+            updatedAt: "2026-12-30T16:00:00.000Z",
+          },
+        ],
+        classSupplements: [],
+      },
+    });
+    const { container } = render(view);
+
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(container.querySelector('[class*="gridSingle"]')).not.toBeNull();
+    expect(
+      container.querySelector('[class*="featuredCompact"]'),
+    ).not.toBeNull();
+    expect(container.querySelector('[class*="featuredSingle"]')).not.toBeNull();
+    expect(container.querySelector('[class*="remaining"]')).toBeNull();
+  });
 });

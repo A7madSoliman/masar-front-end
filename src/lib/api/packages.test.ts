@@ -83,6 +83,15 @@ describe("packages API helpers", () => {
       isExternal: true,
     });
     expect(
+      resolvePackageImageUrl({
+        slug: "custom-route",
+        imageUrl: "HTTPS://CDN.MASAR.EXAMPLE/custom.webp",
+      }),
+    ).toEqual({
+      src: "https://cdn.masar.example/custom.webp",
+      isExternal: true,
+    });
+    expect(
       resolvePackageImageUrl({ slug: "custom-route", imageUrl: null }),
     ).toBeNull();
   });
@@ -97,6 +106,17 @@ describe("packages API helpers", () => {
         ramses: "Fallback Label",
       }),
     ).toBe("Fallback Label");
+    expect(
+      resolveLocalizedPackageName(
+        {
+          slug: "custom-empty-name",
+          nameEn: "   ",
+          nameAr: "   ",
+          nameFr: "   ",
+        },
+        "ar",
+      ),
+    ).toBe("custom-empty-name");
   });
 
   it("validates PublicPackagesResponse payloads strictly", () => {

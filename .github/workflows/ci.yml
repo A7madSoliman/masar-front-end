@@ -82,13 +82,19 @@ jobs:
         run: |
           node e2e/helpers/packages-fixture-server.mjs &
           FIXTURE_PID=$!
-          trap "kill $FIXTURE_PID 2>/dev/null || true" EXIT
+          trap 'kill "$FIXTURE_PID" 2>/dev/null || true; wait "$FIXTURE_PID" 2>/dev/null || true' EXIT
+          READY=0
           for i in $(seq 1 30); do
-            if node -e "fetch('http://127.0.0.1:4199/api/v1/packages').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then
+            if node -e "fetch('http://127.0.0.1:4199/api/v1/packages', { signal: AbortSignal.timeout(1000) }).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then
+              READY=1
               break
             fi
             sleep 0.2
           done
+          if [ "$READY" -ne 1 ]; then
+            echo "ERROR: packages fixture server failed to become ready on http://127.0.0.1:4199/api/v1/packages"
+            exit 1
+          fi
           pnpm build
 
       - name: Install Playwright Chromium and system dependencies
