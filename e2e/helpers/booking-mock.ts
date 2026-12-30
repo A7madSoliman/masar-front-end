@@ -16,10 +16,10 @@ export interface BookingMockState {
 const PACKAGE_BASE_CENTS: Record<string, number> = {
   pyramids: 12000,
   coast: 24000,
-  settlement: 12000,
+  settlement: 11000,
   alexandria: 21000,
-  october: 12000,
-  ramses: 12000,
+  october: 11500,
+  ramses: 8500,
 };
 
 const FLEET = [

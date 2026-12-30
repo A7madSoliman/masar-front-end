@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("package links expose the localized preview on focus and mobile", async ({
+const EXPECTED_AMOUNTS = [120, 240, 110, 210, 115, 85] as const;
+
+test("package links expose live localized SSR fares on focus and mobile", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -10,11 +12,11 @@ test("package links expose the localized preview on focus and mobile", async ({
     const section = page.locator('section[aria-labelledby="packages-title"]');
     const cards = section.getByRole("link");
     await expect(cards).toHaveCount(6);
-    const price = new Intl.NumberFormat(locale, {
+    const formatter = new Intl.NumberFormat(locale, {
       style: "currency",
       currency: "USD",
       maximumFractionDigits: 0,
-    }).format(120);
+    });
     const first = cards.first();
     await expect(first.locator("bdi")).toHaveCSS("opacity", "0");
     await first.focus();
@@ -25,9 +27,13 @@ test("package links expose the localized preview on focus and mobile", async ({
     await expect(focused.locator("bdi")).toHaveCSS("transition-duration", "0s");
     await expect(focused).not.toHaveCSS("outline-style", "none");
     await page.setViewportSize({ width: 400, height: 850 });
-    for (const card of await cards.all()) {
+    const allCards = await cards.all();
+    for (let i = 0; i < allCards.length; i += 1) {
+      const card = allCards[i]!;
       await expect(card).toHaveAttribute("href", "/" + locale + "/booking");
-      await expect(card.locator("bdi")).toHaveText(price);
+      await expect(card.locator("bdi")).toHaveText(
+        formatter.format(EXPECTED_AMOUNTS[i]!),
+      );
       await expect(card.locator("bdi")).toHaveCSS("opacity", "1");
     }
   }

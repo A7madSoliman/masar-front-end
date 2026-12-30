@@ -44,17 +44,17 @@ pnpm test:e2e
 
 Copy `.env.example` to `.env.local` for local overrides. Because `NEXT_PUBLIC_*` values and Next.js `rewrites()` are evaluated at build time, changing any variable in Vercel requires a fresh rebuild.
 
-| Variable                                | Scope       | Production (Vercel)                          | Purpose                                                                                                                                       |
-| --------------------------------------- | ----------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_BASE_URL`              | Client      | `/`                                          | Same-origin relative API base path in production; leave unset locally to default to `http://localhost:4000`.                                  |
-| `BACKEND_INTERNAL_URL`                  | Server-only | `https://<your-render-service>.onrender.com` | Bare `http(s)` origin used by `next.config.ts` `rewrites()` to proxy `/api/:path*`, `/health`, and `/ready` first-party (no path/query/hash). |
-| `NEXT_PUBLIC_SITE_URL`                  | Client/SSR  | `https://<your-vercel-app>.vercel.app`       | Canonical origin for `metadataBase`, `sitemap.xml`, `robots.txt`, and OpenGraph tags. Safely falls back to `http://localhost:3000`.           |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`          | Client      | `<id>.apps.googleusercontent.com`            | Google OAuth 2.0 Web Client ID for Google Identity Services. When unset, degrades gracefully with zero third-party script requests.           |
-| `NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATION` | Client      | _(unset or `false`)_                         | Shows interactive sandbox outcome controls when `"true"`. Defaults to `true` in dev/test and `false` in production (matching backend).        |
+| Variable                                | Scope       | Production (Vercel)                    | Purpose                                                                                                                                       |
+| --------------------------------------- | ----------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_BASE_URL`              | Client      | `/`                                    | Same-origin relative API base path in production; leave unset locally to default to `http://localhost:4000`.                                  |
+| `BACKEND_INTERNAL_URL`                  | Server-only | `https://masar-back-end.vercel.app`    | Bare `http(s)` origin used by `next.config.ts` `rewrites()` to proxy `/api/:path*`, `/health`, and `/ready` first-party (no path/query/hash). |
+| `NEXT_PUBLIC_SITE_URL`                  | Client/SSR  | `https://<your-vercel-app>.vercel.app` | Canonical origin for `metadataBase`, `sitemap.xml`, `robots.txt`, and OpenGraph tags. Safely falls back to `http://localhost:3000`.           |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`          | Client      | `<id>.apps.googleusercontent.com`      | Google OAuth 2.0 Web Client ID for Google Identity Services. When unset, degrades gracefully with zero third-party script requests.           |
+| `NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATION` | Client      | _(unset or `false`)_                   | Shows interactive sandbox outcome controls when `"true"`. Defaults to `true` in dev/test and `false` in production (matching backend).        |
 
-### Same-origin proxy (`Vercel -> Render`) & Google Sign-In setup
+### Same-origin proxy (`Vercel -> Backend`) & Google Sign-In setup
 
-1. In **Vercel**, set `NEXT_PUBLIC_API_BASE_URL=/` and `BACKEND_INTERNAL_URL=https://<your-render-service>.onrender.com` so `masar_session` (`HttpOnly; SameSite=Lax; Secure`) works first-party across `*.vercel.app` and `*.onrender.com` without a custom domain.
+1. In **Vercel**, set `NEXT_PUBLIC_API_BASE_URL=/` and `BACKEND_INTERNAL_URL=https://masar-back-end.vercel.app` so `masar_session` (`HttpOnly; SameSite=Lax; Secure`) works first-party across frontend and backend deployments without a custom domain.
 2. In **Google Cloud Console** → _APIs & Services_ → _Credentials_ → your OAuth 2.0 Web Client ID, add every frontend origin (`https://<your-vercel-app>.vercel.app` and `http://localhost:3000` for local testing) under **Authorized JavaScript origins**, then set the exact same client ID on both `masar-front-end` (`NEXT_PUBLIC_GOOGLE_CLIENT_ID`) and `masar-back-end` (`GOOGLE_CLIENT_ID`).
 
 ## Dependency compatibility and CI

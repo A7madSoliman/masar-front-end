@@ -79,6 +79,8 @@ describe("booking-api-adapter (Audit Round 3)", () => {
       ["TOO_MANY_ACTIVE_HOLDS", labels.errors.tooManyActiveHolds],
       ["SCHEDULED_AT_IN_PAST", labels.errors.scheduledAtInPast],
       ["VEHICLE_UNAVAILABLE", labels.errors.vehicleUnavailable],
+      ["PACKAGE_NOT_FOUND", labels.errors.packageUnavailable],
+      ["PACKAGE_INACTIVE", labels.errors.packageUnavailable],
       ["VALIDATION_ERROR", labels.errors.validationError],
     ];
     for (const [code, expected] of expectations) {
