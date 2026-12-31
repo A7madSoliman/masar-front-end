@@ -340,6 +340,28 @@ html[lang="fr"] {
   }
 }
 
+/* Pre-hydration navbar auth slot visibility keyed on html[data-auth-hint] */
+html[data-auth-hint] [data-header-auth-guest] {
+  display: none !important;
+}
+
+[data-header-auth-preload-shell],
+[data-header-auth-preload] {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  html[data-auth-hint="personal"] [data-header-auth-preload-shell],
+  html[data-auth-hint="corporate"] [data-header-auth-preload-shell] {
+    display: inline-flex;
+  }
+
+  html[data-auth-hint="personal"] [data-header-auth-preload="personal"],
+  html[data-auth-hint="corporate"] [data-header-auth-preload="corporate"] {
+    display: inline-flex;
+  }
+}
+
 @media print {
   @page {
     size: A4;

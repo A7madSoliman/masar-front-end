@@ -7,6 +7,7 @@ import { SiteNavLinks } from "@/components/layout/site-nav-links";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOptionalAuthSession } from "@/features/auth/session-context";
+import type { AuthHint } from "@/lib/auth/auth-hint";
 import styles from "./site-header.module.css";
 import { LanguageSwitcher } from "./language-switcher";
 import { Link } from "@/lib/i18n/navigation";
@@ -44,6 +45,7 @@ export function MobileNavDrawer({
 }: MobileNavDrawerProps) {
   const session = useOptionalAuthSession();
   const status = session?.status ?? "loading";
+  const authHint: AuthHint = session?.authHint ?? "none";
   const [open, setOpen] = useState(false);
   const drawerId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -105,15 +107,64 @@ export function MobileNavDrawer({
               onNavigate={closeDrawer}
             />
             <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-              {status === "loading" || status === "error" ? (
+              {!session ? (
                 <span
                   className="flex flex-1"
-                  data-header-auth-loading
+                  data-header-auth-loading=""
                   aria-hidden="true"
                 >
-                  <Skeleton className="h-11 w-full rounded-[var(--radius-pill)]" />
+                  <Skeleton
+                    data-auth-skeleton-item=""
+                    className="h-11 w-full rounded-[var(--radius-pill)]"
+                  />
                 </span>
-              ) : session?.user ? (
+              ) : status === "loading" || status === "error" ? (
+                authHint === "none" ? (
+                  <Link
+                    href="/login"
+                    onClick={closeDrawer}
+                    className={cn(
+                      buttonVariants({ variant: "primary", size: "md" }),
+                      "flex-1",
+                    )}
+                  >
+                    {loginLabel}
+                  </Link>
+                ) : (
+                  <span
+                    className={cn(
+                      "flex items-center gap-3",
+                      authHint === "corporate"
+                        ? "flex-[3_1_14rem] flex-wrap"
+                        : "flex-[2_1_0%]",
+                    )}
+                    data-header-auth-loading=""
+                    data-auth-hint-skeleton={authHint}
+                    aria-hidden="true"
+                  >
+                    <Skeleton
+                      data-auth-skeleton-item=""
+                      className={cn(
+                        "h-11 flex-1 rounded-[var(--radius-pill)]",
+                        authHint === "corporate" && "min-w-24",
+                      )}
+                    />
+                    {authHint === "corporate" ? (
+                      <Skeleton
+                        data-auth-skeleton-item=""
+                        className="h-11 min-w-24 flex-1 rounded-[var(--radius-pill)]"
+                      />
+                    ) : null}
+                    <Skeleton
+                      data-auth-skeleton-item=""
+                      className={cn(
+                        "h-11 flex-1 rounded-[var(--radius-pill)]",
+                        authHint === "corporate" && "min-w-24",
+                      )}
+                    />
+                  </span>
+                )
+              ) : session.user ? (
                 <>
                   <Link
                     href="/account"
