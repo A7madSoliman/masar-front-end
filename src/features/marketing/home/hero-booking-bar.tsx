@@ -75,6 +75,7 @@ export function HeroBookingBar({
   const [destinationValue, setDestinationValue] = useState("");
   const [hoursValue, setHoursValue] = useState("");
   const [dateValue, setDateValue] = useState(defaultDate);
+  const [effectiveMinDate, setEffectiveMinDate] = useState(minDate);
   const [timeValue, setTimeValue] = useState(DEFAULT_BOOKING_TIME);
   const dateTouchedRef = useRef(false);
   const baseId = useId();
@@ -82,14 +83,19 @@ export function HeroBookingBar({
   const hourly = mode === "hourly";
 
   useEffect(() => {
+    const freshToday = getCairoTodayDate();
+    if (freshToday && freshToday !== effectiveMinDate) {
+      // Refresh an ISR-cached min date after Cairo midnight once the client mounts.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setEffectiveMinDate(freshToday);
+    }
     if (dateTouchedRef.current) return;
     const freshDefault = getDefaultCairoPickupDate();
     if (freshDefault && freshDefault !== dateValue) {
       // Refresh an ISR-cached date after Cairo midnight once the client mounts.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setDateValue(freshDefault);
     }
-  }, [dateValue]);
+  }, [dateValue, effectiveMinDate]);
 
   const formattedDate = formatBookingDate(dateValue, locale);
   const formattedTime = formatBookingTime(timeValue, locale);
@@ -150,9 +156,12 @@ export function HeroBookingBar({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const freshToday = getCairoTodayDate();
+    if (freshToday && freshToday !== effectiveMinDate) {
+      setEffectiveMinDate(freshToday);
+    }
     let submittedDate = dateValue;
     if (!dateTouchedRef.current) {
-      const freshToday = getCairoTodayDate();
       const freshDefault = getDefaultCairoPickupDate();
       if (
         freshDefault &&
@@ -247,7 +256,7 @@ export function HeroBookingBar({
                 id={fieldId}
                 type={field.type}
                 value={field.value}
-                min={field.name === "date" ? minDate : undefined}
+                min={field.name === "date" ? effectiveMinDate : undefined}
                 onChange={(event) =>
                   field.name === "date"
                     ? handleDateInputChange(event.target.value)

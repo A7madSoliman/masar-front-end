@@ -101,7 +101,16 @@ export function splitInternationalPhone(
   const matched = findPhoneCountryByPrefix(normalized);
   if (matched) {
     const remainder = trimmed.slice(matched.code.length).trim();
-    return { countryCode: matched.code, localNumber: remainder };
+    const localDigits = normalizePhoneDigits(remainder).replace(/\D/g, "");
+    // Preserve Egypt's familiar national trunk `0` (e.g. `01000000000`) when
+    // loading canonical E.164 (`+201000000000`) into local edit inputs.
+    const localNumber =
+      matched.code === "+20" &&
+      localDigits.length === matched.localDigits &&
+      !localDigits.startsWith("0")
+        ? `0${remainder}`
+        : remainder;
+    return { countryCode: matched.code, localNumber };
   }
 
   const spacedCustom = /^(\+\d{1,3})\s+(.+)$/.exec(normalized);

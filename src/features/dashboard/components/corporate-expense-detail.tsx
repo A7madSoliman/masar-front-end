@@ -22,7 +22,7 @@ import {
   useCorporateStatementDetail,
   type ExpenseDetailData,
 } from "../hooks/use-corporate-statement-detail";
-import { fillTemplate, formatCount } from "../model/format";
+import { formatCount } from "../model/format";
 import type { ExpenseStatement } from "../model/types";
 import { ConstituentTripsSection } from "./expense-constituent-trips";
 import {
@@ -31,6 +31,7 @@ import {
   PrintLetterhead,
 } from "./expense-statement-header";
 import { ExpensesRestrictedState } from "./expenses-restricted-state";
+import { renderStatementAmountNote } from "./statement-amount-note";
 import { useCorporateWorkspace } from "./workspace-context";
 
 type ExpensesLabels = AppMessages["dashboard"]["expenses"];
@@ -106,14 +107,15 @@ function ReconciledTotals({
               className="mt-0.5 size-3.5 shrink-0 text-brand-link"
             />
             <span>
-              {fillTemplate(labels.detail.totals.cancelledNote, {
-                amount: formatUsdFromCents(
+              {renderStatementAmountNote(
+                labels.detail.totals.cancelledNote,
+                formatUsdFromCents(
                   statement.cancelledFareCents,
                   locale,
                   statement.currency,
                 ),
-                count: formatCount(statement.cancelledCount, locale),
-              })}
+                formatCount(statement.cancelledCount, locale),
+              )}
             </span>
           </p>
         ) : null}

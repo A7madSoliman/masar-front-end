@@ -321,7 +321,7 @@ for (const locale of LOCALES) {
     });
     await expect(fullName).toHaveValue(E2E_DEFAULT_PROFILE.fullName);
     await expect(phoneCountry).toHaveValue("+20");
-    await expect(phone).toHaveValue("100 123 4567");
+    await expect(phone).toHaveValue("0100 123 4567");
     await expect(page.locator("[data-profile-email]")).toHaveAttribute(
       "readonly",
       "",

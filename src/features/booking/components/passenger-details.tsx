@@ -9,6 +9,7 @@ import type { AppMessages } from "@/lib/i18n/messages";
 import {
   combinePhoneValue,
   formatPhoneError,
+  normalizePhoneDigits,
   splitInternationalPhone,
   validatePhoneNumber,
 } from "@/lib/validation/phone";
@@ -35,13 +36,47 @@ export function PassengerDetails({
   next: () => void;
 }) {
   const [checked, setChecked] = useState(false);
-  const [contactCountry, setContactCountry] = useState(
-    () => splitInternationalPhone(d.phone).countryCode,
-  );
-  const [passengerCountry, setPassengerCountry] = useState(
-    () => splitInternationalPhone(d.passengerPhone).countryCode,
-  );
-  const errors = issues(d);
+  const [contactPhoneState, setContactPhoneState] = useState(() => {
+    const parsed = splitInternationalPhone(d.phone);
+    return {
+      raw: d.phone,
+      countryCode: parsed.countryCode,
+      localNumber: parsed.localNumber,
+    };
+  });
+  const [passengerPhoneState, setPassengerPhoneState] = useState(() => {
+    const parsed = splitInternationalPhone(d.passengerPhone);
+    return {
+      raw: d.passengerPhone,
+      countryCode: parsed.countryCode,
+      localNumber: parsed.localNumber,
+    };
+  });
+
+  function resolvePhoneState(key: "phone" | "passengerPhone"): {
+    raw: string;
+    countryCode: string;
+    localNumber: string;
+  } {
+    const rawValue = d[key];
+    const current = key === "phone" ? contactPhoneState : passengerPhoneState;
+    if (current.raw === rawValue) {
+      return current;
+    }
+    const parsed = splitInternationalPhone(rawValue, current.countryCode);
+    return {
+      raw: rawValue,
+      countryCode: parsed.countryCode,
+      localNumber: parsed.localNumber,
+    };
+  }
+
+  const activeContactPhone = resolvePhoneState("phone");
+  const activePassengerPhone = resolvePhoneState("passengerPhone");
+  const errors = issues(d, {
+    phone: activeContactPhone.countryCode,
+    passengerPhone: activePassengerPhone.countryCode,
+  });
   const emailLocked = access?.kind === "customer";
   function change(patch: Partial<Details>) {
     setChecked(false);
@@ -58,17 +93,11 @@ export function PassengerDetails({
     key: "phone" | "passengerPhone",
     autoComplete: string,
   ) {
-    const fallbackCode = key === "phone" ? contactCountry : passengerCountry;
-    const setFallbackCode =
-      key === "phone" ? setContactCountry : setPassengerCountry;
-    const rawValue = d[key];
-    const parsed = splitInternationalPhone(rawValue, fallbackCode);
-    const activeCode = rawValue.trim().startsWith("+")
-      ? parsed.countryCode
-      : fallbackCode;
-    const localValue = rawValue.trim().startsWith("+")
-      ? parsed.localNumber
-      : rawValue;
+    const current = key === "phone" ? activeContactPhone : activePassengerPhone;
+    const setPhoneState =
+      key === "phone" ? setContactPhoneState : setPassengerPhoneState;
+    const activeCode = current.countryCode;
+    const localValue = current.localNumber;
 
     const phoneResult = validatePhoneNumber(localValue, {
       countryCode: activeCode,
@@ -100,19 +129,45 @@ export function PassengerDetails({
           shape="rounded"
           countryCode={activeCode}
           onCountryCodeChange={(nextCode) => {
-            setFallbackCode(nextCode);
             if (localValue.trim()) {
-              change({ [key]: combinePhoneValue(nextCode, localValue) });
+              const combined = combinePhoneValue(nextCode, localValue);
+              setPhoneState({
+                raw: combined,
+                countryCode: nextCode,
+                localNumber: localValue,
+              });
+              change({ [key]: combined });
+              return;
             }
+            setPhoneState({
+              raw: d[key],
+              countryCode: nextCode,
+              localNumber: localValue,
+            });
           }}
           countryLabel={l.countryCode}
           placeholder={l.phonePlaceholder}
           value={localValue}
           onChange={(e) => {
-            const combined = combinePhoneValue(activeCode, e.target.value);
-            if (combined.startsWith("+")) {
+            const nextInput = e.target.value;
+            const normalizedInput = normalizePhoneDigits(nextInput).trim();
+            const hasInternationalPrefix =
+              normalizedInput.startsWith("+") ||
+              /^00\s*\d/.test(normalizedInput);
+            const combined = combinePhoneValue(activeCode, nextInput);
+            if (hasInternationalPrefix && combined.startsWith("+")) {
               const split = splitInternationalPhone(combined, activeCode);
-              setFallbackCode(split.countryCode);
+              setPhoneState({
+                raw: combined,
+                countryCode: split.countryCode,
+                localNumber: split.localNumber,
+              });
+            } else {
+              setPhoneState({
+                raw: combined,
+                countryCode: activeCode,
+                localNumber: nextInput,
+              });
             }
             change({ [key]: combined });
           }}
@@ -179,12 +234,12 @@ export function PassengerDetails({
           return;
         }
         const normalizedContact = validatePhoneNumber(d.phone, {
-          countryCode: contactCountry,
+          countryCode: activeContactPhone.countryCode,
           required: true,
         });
         const normalizedPassenger = d.other
           ? validatePhoneNumber(d.passengerPhone, {
-              countryCode: passengerCountry,
+              countryCode: activePassengerPhone.countryCode,
               required: true,
             })
           : null;

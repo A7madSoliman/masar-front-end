@@ -2,6 +2,10 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
+import {
+  formatBookingDate,
+  formatBookingTime,
+} from "@/lib/format-booking-datetime";
 import { cn } from "@/lib/utils";
 import { formatIllustrativeUsd, formatUsdFromCents } from "../model/format";
 import type { PackageId } from "../model/handoff";
@@ -58,7 +62,11 @@ export function BookingSummary({
             <bdi>
               {field === "service" || field === "timing"
                 ? labels[trip[field]]
-                : trip[field].trim() || "—"}
+                : field === "date"
+                  ? formatBookingDate(trip.date, locale) || "—"
+                  : field === "time"
+                    ? formatBookingTime(trip.time, locale) || "—"
+                    : trip[field].trim() || "—"}
             </bdi>
           </dd>
         </div>
@@ -81,11 +89,9 @@ export function BookingSummary({
                 : formatIllustrativeUsd(quote.amount, locale, quote.currency)}
             </bdi>{" "}
             <span className="text-xs font-normal text-foreground-muted">
-              (
               {quote.pricingKind === "fixedPackage"
                 ? labels.fixedPackageFare
                 : labels.customFare}
-              )
             </span>
           </dd>
         </div>

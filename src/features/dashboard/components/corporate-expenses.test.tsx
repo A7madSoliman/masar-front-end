@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as CorporateApiModule from "@/lib/api/corporate";
 import type { CorporateStatementSummaryApiDto } from "@/lib/api/corporate";
 import en from "../../../../messages/en.json";
+import ar from "../../../../messages/ar.json";
 import fr from "../../../../messages/fr.json";
 import { CorporateExpenses, type ExpensesData } from "./corporate-expenses";
 import { CorporateWorkspaceProvider } from "./workspace-context";
@@ -127,12 +128,16 @@ function renderExpenses({
   withRoleHarness = false,
 }: {
   role?: "admin" | "employee";
-  locale?: "en" | "fr";
+  locale?: "ar" | "en" | "fr";
   data?: ExpensesData;
   withRoleHarness?: boolean;
 } = {}) {
   const activeLabels =
-    locale === "fr" ? fr.dashboard.expenses : en.dashboard.expenses;
+    locale === "ar"
+      ? ar.dashboard.expenses
+      : locale === "fr"
+        ? fr.dashboard.expenses
+        : en.dashboard.expenses;
   if (withRoleHarness) {
     return render(
       <RoleHarness initialRole={role}>
@@ -303,5 +308,24 @@ describe("CorporateExpenses", () => {
     expect(
       frOne.container.querySelector("[data-statement-count]"),
     ).toHaveAttribute("aria-label", "Affichage de 1 relevé");
+  });
+
+  it("isolates interpolated Arabic currency amount inside <bdi dir='ltr'> in grossNote with no US$", () => {
+    const { container } = renderExpenses({
+      locale: "ar",
+      data: {
+        status: "ready",
+        organization: { id: ORG_ID, name: "Nukhba", taxId: null },
+        latestStatement: DEC_STATEMENT,
+        availablePeriods: ["2026-12"],
+        statements: [DEC_STATEMENT],
+        pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      },
+    });
+    const note = container.querySelector("[data-expense-gross-note]")!;
+    const bdi = note.querySelector("bdi[dir='ltr']");
+    expect(bdi).not.toBeNull();
+    expect(bdi).toHaveTextContent("$120");
+    expect(note.textContent).not.toContain("US$");
   });
 });
