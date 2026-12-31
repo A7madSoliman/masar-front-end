@@ -1410,6 +1410,27 @@
         "print": "Imprimer / Enregistrer le reçu",
         "printHint": "Ouvre la boîte de dialogue d’impression du navigateur pour enregistrer en PDF."
       },
+      "cancel": {
+        "action": "Annuler la réservation",
+        "dialogTitle": "Annuler cette réservation ?",
+        "dialogDescription": "L’annulation de cette réservation est définitive et irréversible.",
+        "referenceLabel": "Référence du trajet",
+        "refundNotice": "Le statut de paiement restera « Payé en ligne ». Les remboursements sont traités séparément par le support MASAR (mode bac à sable).",
+        "keepBooking": "Conserver la réservation",
+        "confirm": "Confirmer l’annulation",
+        "cancelling": "Annulation…",
+        "close": "Fermer la confirmation d’annulation",
+        "success": "Réservation annulée. Le statut de paiement reste « Payé en ligne ».",
+        "errors": {
+          "demoAccountRestricted": "L’annulation de réservations est désactivée sur le compte de démonstration partagé.",
+          "notFound": "Cette réservation est introuvable. Votre liste a été actualisée.",
+          "alreadyCancelled": "Cette réservation est déjà annulée. Affichage du dernier statut.",
+          "notCancellable": "Seuls les trajets confirmés à venir peuvent être annulés. Affichage du dernier statut.",
+          "windowClosed": "Le délai d’annulation est dépassé car l’heure de départ prévue est passée.",
+          "networkError": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+          "generic": "Impossible d’annuler cette réservation pour le moment. Veuillez réessayer."
+        }
+      },
       "print": {
         "brand": "MASAR",
         "title": "Reçu prépayé individuel",

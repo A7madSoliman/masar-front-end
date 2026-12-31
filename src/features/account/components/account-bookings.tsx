@@ -26,6 +26,7 @@ import {
   BookingReceiptDialog,
   type BookingReceiptLabels,
 } from "./booking-receipt-dialog";
+import { CancelBookingConfirmDialog } from "./cancel-booking-confirm-dialog";
 
 type AccountLabels = BookingReceiptLabels;
 
@@ -76,7 +77,14 @@ export function AccountBookings({
     openDetails,
     closeDetails,
     retryDetail,
-  } = useAccountBookings({ data });
+    cancelDialogOpen,
+    cancelPending,
+    cancelDialogError,
+    cancelNotice,
+    openCancelDialog,
+    closeCancelDialog,
+    confirmCancelBooking,
+  } = useAccountBookings({ data, cancelLabels: labels.bookings.cancel });
 
   const statusId = useId();
   const sortId = useId();
@@ -295,8 +303,24 @@ export function AccountBookings({
           detailState={detailState}
           labels={labels}
           locale={locale}
+          cancelNotice={cancelNotice}
+          onRequestCancel={openCancelDialog}
           onRetry={retryDetail}
           onClose={closeDetails}
+        />
+
+        <CancelBookingConfirmDialog
+          open={cancelDialogOpen && selectedSummary !== null}
+          reference={
+            detailState.status === "ready"
+              ? detailState.bundle.booking.reference
+              : (selectedSummary?.reference ?? null)
+          }
+          pending={cancelPending}
+          errorMessage={cancelDialogError}
+          labels={labels.bookings.cancel}
+          onConfirm={() => void confirmCancelBooking()}
+          onClose={closeCancelDialog}
         />
       </div>
 

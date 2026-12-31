@@ -1410,6 +1410,27 @@
         "print": "Print / Save receipt",
         "printHint": "Opens your browser's print dialog to save as PDF."
       },
+      "cancel": {
+        "action": "Cancel booking",
+        "dialogTitle": "Cancel this booking?",
+        "dialogDescription": "Cancelling this booking is permanent and cannot be undone.",
+        "referenceLabel": "Trip reference",
+        "refundNotice": "Your payment status will remain Paid online. Refunds are handled separately through MASAR support (sandbox mode).",
+        "keepBooking": "Keep booking",
+        "confirm": "Confirm cancellation",
+        "cancelling": "Cancelling…",
+        "close": "Close cancellation confirmation",
+        "success": "Booking cancelled. Payment status remains Paid online.",
+        "errors": {
+          "demoAccountRestricted": "Booking cancellations are disabled on the shared demo account.",
+          "notFound": "This booking could not be found. Your list has been refreshed.",
+          "alreadyCancelled": "This booking has already been cancelled. Showing the latest status.",
+          "notCancellable": "Only upcoming booked trips can be cancelled. Showing the latest status.",
+          "windowClosed": "The cancellation window has closed because the scheduled departure time has passed.",
+          "networkError": "Couldn't reach the server. Please check your connection and try again.",
+          "generic": "We couldn't cancel this booking right now. Please try again."
+        }
+      },
       "print": {
         "brand": "MASAR",
         "title": "Individual Prepaid Receipt",

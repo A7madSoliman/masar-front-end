@@ -204,6 +204,10 @@ export interface GetAccountBookingDetailResponse {
   receipt: IndividualReceiptApiDto | null;
 }
 
+export interface CancelAccountBookingResponse {
+  booking: PersonalBookingDetailApiDto;
+}
+
 export interface ListAccountReceiptsParams {
   page?: number;
   limit?: number;
@@ -306,6 +310,17 @@ export function getAccountBookingDetail(
     {
       method: "GET",
       signal,
+    },
+  );
+}
+
+export function cancelAccountBooking(
+  referenceOrId: string,
+): Promise<CancelAccountBookingResponse> {
+  return apiRequest<CancelAccountBookingResponse>(
+    `/api/v1/account/bookings/${encodeURIComponent(referenceOrId.trim())}/cancel`,
+    {
+      method: "POST",
     },
   );
 }

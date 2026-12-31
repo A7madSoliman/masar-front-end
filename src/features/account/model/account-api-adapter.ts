@@ -1,6 +1,7 @@
 import type { VehicleClassId } from "@/features/booking";
 import type {
   AccountProfileApiDto,
+  CancelAccountBookingResponse,
   GetAccountBookingDetailResponse,
   GetAccountOverviewResponse,
   IndividualReceiptApiDto,
@@ -221,6 +222,39 @@ export function adaptBookingDetailResponse(
   };
 }
 
+/**
+ * Adapts `POST /api/v1/account/bookings/:reference/cancel`, which omits the
+ * top-level `receipt` object, while preserving any previously loaded receipt
+ * detail with the updated booking status.
+ */
+export function adaptCancelledBookingBundle(
+  response: CancelAccountBookingResponse,
+  previous: PersonalBookingDetailBundle | null,
+): PersonalBookingDetailBundle {
+  const booking = adaptPersonalBookingDetail(response.booking);
+  const receipt = previous?.receipt
+    ? {
+        ...previous.receipt,
+        trip: {
+          ...previous.receipt.trip,
+          status: booking.status,
+        },
+      }
+    : null;
+  return { booking, receipt };
+}
+
+export function isBookingCancellable(
+  booking: Pick<PersonalBooking, "status" | "scheduledAt">,
+  nowMs: number = Date.now(),
+): boolean {
+  if (booking.status !== "booked") {
+    return false;
+  }
+  const scheduledMs = Date.parse(booking.scheduledAt);
+  return Number.isFinite(scheduledMs) && scheduledMs > nowMs;
+}
+
 const CARD_BRAND_LABELS: Record<string, string> = {
   visa: "Visa",
   mastercard: "Mastercard",
@@ -252,6 +286,81 @@ export function formatCardSummary(
 type ProfileCardErrors =
   AppMessages["account"]["profile"]["profileCard"]["errors"];
 type PasswordErrors = AppMessages["account"]["profile"]["password"]["errors"];
+type CancelBookingErrors =
+  AppMessages["account"]["bookings"]["cancel"]["errors"];
+
+export interface MappedCancelBookingApiError {
+  code: string | null;
+  message: string;
+  shouldRefresh: boolean;
+  keepDialogOpen: boolean;
+}
+
+export function mapCancelBookingApiError(
+  error: unknown,
+  labels: CancelBookingErrors,
+): MappedCancelBookingApiError {
+  if (!(error instanceof ApiClientError)) {
+    return {
+      code: null,
+      message: labels.generic,
+      shouldRefresh: false,
+      keepDialogOpen: true,
+    };
+  }
+
+  switch (error.code) {
+    case "DEMO_ACCOUNT_RESTRICTED":
+      return {
+        code: error.code,
+        message: labels.demoAccountRestricted,
+        shouldRefresh: false,
+        keepDialogOpen: false,
+      };
+    case "BOOKING_NOT_FOUND":
+      return {
+        code: error.code,
+        message: labels.notFound,
+        shouldRefresh: true,
+        keepDialogOpen: false,
+      };
+    case "TRIP_ALREADY_CANCELLED":
+      return {
+        code: error.code,
+        message: labels.alreadyCancelled,
+        shouldRefresh: true,
+        keepDialogOpen: false,
+      };
+    case "TRIP_NOT_CANCELLABLE":
+      return {
+        code: error.code,
+        message: labels.notCancellable,
+        shouldRefresh: true,
+        keepDialogOpen: false,
+      };
+    case "CANCELLATION_WINDOW_CLOSED":
+      return {
+        code: error.code,
+        message: labels.windowClosed,
+        shouldRefresh: true,
+        keepDialogOpen: false,
+      };
+    case "NETWORK_ERROR":
+      return {
+        code: error.code,
+        message: labels.networkError,
+        shouldRefresh: false,
+        keepDialogOpen: true,
+      };
+    default:
+      return {
+        code: error.code ?? null,
+        message: labels.generic,
+        shouldRefresh: false,
+        keepDialogOpen: true,
+      };
+  }
+}
 
 function classifyFieldValidationMessage(
   messages: readonly string[] | undefined,

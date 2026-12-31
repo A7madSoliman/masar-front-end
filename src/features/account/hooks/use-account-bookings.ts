@@ -2,15 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  cancelAccountBooking,
   getAccountBookingDetail,
   listAccountBookings,
   MAX_ACCOUNT_SEARCH_LENGTH,
 } from "@/lib/api/account";
+import type { AppMessages } from "@/lib/i18n/messages";
 import {
   adaptBookingDetailResponse,
+  adaptCancelledBookingBundle,
   adaptPersonalBooking,
   isAbortError,
   isUnauthorizedApiError,
+  mapCancelBookingApiError,
 } from "../model/account-api-adapter";
 import {
   DEFAULT_PERSONAL_BOOKING_FILTERS,
@@ -50,7 +54,21 @@ function buildFallbackBundle(
  * loading (`GET /api/v1/account/bookings/:ref`). Filters and selections
  * remain strictly in React state (never URLs/Storage).
  */
-export function useAccountBookings({ data }: { data?: AccountBookingsData }) {
+export interface CancelBookingNotice {
+  variant: "success" | "danger";
+  message: string;
+  code: string | null;
+}
+
+type CancelLabels = AppMessages["account"]["bookings"]["cancel"];
+
+export function useAccountBookings({
+  data,
+  cancelLabels,
+}: {
+  data?: AccountBookingsData;
+  cancelLabels?: CancelLabels;
+}) {
   const { sessionRef, isMountedRef, handleUnauthorized } =
     useAccountSessionGuard();
 
@@ -79,8 +97,22 @@ export function useAccountBookings({ data }: { data?: AccountBookingsData }) {
     status: "idle",
   });
   const [detailNonce, setDetailNonce] = useState(0);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [cancelPending, setCancelPending] = useState(false);
+  const [cancelDialogError, setCancelDialogError] = useState<string | null>(
+    null,
+  );
+  const [cancelNotice, setCancelNotice] = useState<CancelBookingNotice | null>(
+    null,
+  );
 
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelInFlightRef = useRef(false);
+  const detailStateRef = useRef<BookingDetailLoadState>(detailState);
+
+  useEffect(() => {
+    detailStateRef.current = detailState;
+  }, [detailState]);
 
   const clearSearchTimer = useCallback(() => {
     if (debounceTimerRef.current !== null) {
@@ -146,6 +178,9 @@ export function useAccountBookings({ data }: { data?: AccountBookingsData }) {
   const openDetails = useCallback(
     (booking: PersonalBooking) => {
       setSelectedSummary(booking);
+      setCancelDialogOpen(false);
+      setCancelDialogError(null);
+      setCancelNotice(null);
       if (data !== undefined) {
         setDetailState({
           status: "ready",
@@ -159,6 +194,12 @@ export function useAccountBookings({ data }: { data?: AccountBookingsData }) {
   );
 
   const closeDetails = useCallback(() => {
+    if (cancelInFlightRef.current) {
+      return;
+    }
+    setCancelDialogOpen(false);
+    setCancelDialogError(null);
+    setCancelNotice(null);
     setSelectedSummary(null);
     setDetailState({ status: "idle" });
   }, []);
@@ -170,6 +211,114 @@ export function useAccountBookings({ data }: { data?: AccountBookingsData }) {
     setDetailState({ status: "loading", reference: selectedSummary.reference });
     setDetailNonce((current) => current + 1);
   }, [selectedSummary]);
+
+  const openCancelDialog = useCallback(() => {
+    if (cancelInFlightRef.current) {
+      return;
+    }
+    setCancelDialogError(null);
+    setCancelNotice(null);
+    setCancelDialogOpen(true);
+  }, []);
+
+  const closeCancelDialog = useCallback(() => {
+    if (cancelInFlightRef.current) {
+      return;
+    }
+    setCancelDialogError(null);
+    setCancelDialogOpen(false);
+  }, []);
+
+  const confirmCancelBooking = useCallback(async () => {
+    if (cancelInFlightRef.current || !selectedSummary || !cancelLabels) {
+      return;
+    }
+    const targetReference =
+      detailStateRef.current.status === "ready"
+        ? detailStateRef.current.bundle.booking.reference
+        : selectedSummary.reference;
+    const requestUserId = sessionRef.current?.user?.id ?? null;
+
+    cancelInFlightRef.current = true;
+    setCancelPending(true);
+    setCancelDialogError(null);
+    try {
+      const response = await cancelAccountBooking(targetReference);
+      if (!isMountedRef.current) {
+        return;
+      }
+      const latestSession = sessionRef.current;
+      if (
+        latestSession &&
+        (latestSession.status !== "authenticated" ||
+          (requestUserId !== null && latestSession.user?.id !== requestUserId))
+      ) {
+        return;
+      }
+      const previousBundle =
+        detailStateRef.current.status === "ready"
+          ? detailStateRef.current.bundle
+          : null;
+      const adaptedBundle = adaptCancelledBookingBundle(
+        response,
+        previousBundle,
+      );
+      setCancelDialogOpen(false);
+      setCancelDialogError(null);
+      setSelectedSummary((current) =>
+        current && current.reference === targetReference
+          ? { ...current, status: adaptedBundle.booking.status }
+          : current,
+      );
+      setDetailState({ status: "ready", bundle: adaptedBundle });
+      setCancelNotice({
+        variant: "success",
+        message: cancelLabels.success,
+        code: null,
+      });
+      setReloadNonce((current) => current + 1);
+      setDetailNonce((current) => current + 1);
+    } catch (error) {
+      if (!isMountedRef.current) {
+        return;
+      }
+      if (isUnauthorizedApiError(error)) {
+        setCancelDialogOpen(false);
+        setCancelDialogError(null);
+        handleUnauthorized(requestUserId);
+        return;
+      }
+      const mapped = mapCancelBookingApiError(error, cancelLabels.errors);
+      if (mapped.keepDialogOpen) {
+        setCancelDialogError(mapped.message);
+        return;
+      }
+      setCancelDialogOpen(false);
+      setCancelDialogError(null);
+      setCancelNotice({
+        variant: "danger",
+        message: mapped.message,
+        code: mapped.code,
+      });
+      if (mapped.shouldRefresh) {
+        setReloadNonce((current) => current + 1);
+        if (mapped.code !== "BOOKING_NOT_FOUND") {
+          setDetailNonce((current) => current + 1);
+        }
+      }
+    } finally {
+      cancelInFlightRef.current = false;
+      if (isMountedRef.current) {
+        setCancelPending(false);
+      }
+    }
+  }, [
+    cancelLabels,
+    handleUnauthorized,
+    isMountedRef,
+    selectedSummary,
+    sessionRef,
+  ]);
 
   useEffect(() => {
     if (data !== undefined) {
@@ -328,5 +477,12 @@ export function useAccountBookings({ data }: { data?: AccountBookingsData }) {
     openDetails,
     closeDetails,
     retryDetail,
+    cancelDialogOpen,
+    cancelPending,
+    cancelDialogError,
+    cancelNotice,
+    openCancelDialog,
+    closeCancelDialog,
+    confirmCancelBooking,
   };
 }
