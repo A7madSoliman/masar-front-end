@@ -2,12 +2,14 @@ import { expect, test } from "@playwright/test";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
+import { installAccountApiMock } from "./helpers/account-mock";
 import {
   installAuthApiMock,
   MOCK_CORPORATE_USER,
   MOCK_PERSONAL_USER,
 } from "./helpers/auth-mock";
 import { installBookingApiMock } from "./helpers/booking-mock";
+import { installCorporateApiMock } from "./helpers/corporate-mock";
 import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
 
 test("Google sign-in on /login completes GIS or unconfigured fallback cleanly", async ({
@@ -19,6 +21,10 @@ test("Google sign-in on /login completes GIS or unconfigured fallback cleanly", 
   });
   const authMock = await installAuthApiMock(page, {
     googleUser: MOCK_CORPORATE_USER,
+  });
+  await installCorporateApiMock(page, {
+    getCurrentUser: authMock.getCurrentUser,
+    setCurrentUser: authMock.setCurrentUser,
   });
 
   await page.goto("/en/login");
@@ -66,15 +72,11 @@ test("Google sign-in on /login completes GIS or unconfigured fallback cleanly", 
     en.auth.errors.invalidGoogleToken,
   );
 
-  // Success path signs in and exposes corporate dashboard link
+  // Success path signs in and redirects corporate members to /dashboard
   authMock.setGoogleError(null);
   await page.locator("[data-google-gsi-mock-button]").click();
-  await expect(
-    main.getByRole("heading", { level: 1, name: en.auth.login.success }),
-  ).toBeVisible();
-  await expect(
-    main.getByRole("link", { name: en.auth.dashboard }),
-  ).toHaveAttribute("href", "/en/dashboard");
+  await expect(page).toHaveURL(/\/en\/dashboard$/);
+  await expect(page.locator("[data-workspace-shell]")).toBeVisible();
 });
 
 test("Google sign-in on /signup skips OTP and /booking gateway advances after GIS", async ({
@@ -87,6 +89,7 @@ test("Google sign-in on /signup skips OTP and /booking gateway advances after GI
   const authMock = await installAuthApiMock(page, {
     googleUser: MOCK_PERSONAL_USER,
   });
+  await installAccountApiMock(page);
   await installBookingApiMock(page);
 
   await page.goto("/fr/signup");
@@ -107,9 +110,8 @@ test("Google sign-in on /signup skips OTP and /booking gateway advances after GI
     "ready",
   );
   await page.locator("[data-google-gsi-mock-button]").click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: fr.auth.success }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/fr\/account$/);
+  await expect(page.locator("[data-account-shell]")).toBeVisible();
   await expect(page.getByRole("dialog")).toBeHidden();
 
   // Sign out before testing booking gateway

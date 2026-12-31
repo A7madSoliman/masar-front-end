@@ -78,14 +78,7 @@ export function Login({
       return;
     }
     router.replace(resolvePostLoginDestination(sessionUser, returnPath));
-  }, [
-    hydrated,
-    redirecting,
-    returnPath,
-    router,
-    sessionStatus,
-    sessionUser,
-  ]);
+  }, [hydrated, redirecting, returnPath, router, sessionStatus, sessionUser]);
 
   async function submitLogin(email: string, password: string) {
     if (busy || redirecting) return;
@@ -242,100 +235,94 @@ export function Login({
         onSubmit={submit}
         className="w-full sm:pt-4"
       >
-          <fieldset
-            disabled={!hydrated || busy}
-            className="flex min-w-0 w-full flex-col items-center gap-4 sm:gap-5"
-          >
-            <div className="w-full space-y-3 sm:space-y-4">
-              <FormField
-                {...authFieldProps("email", labels.email, errors.email)}
-              >
-                <Input
-                  {...authControlProps("email", { error: errors.email })}
-                  type="email"
-                  dir="ltr"
-                  autoComplete="email"
-                  placeholder={labels.emailPlaceholder}
-                />
-              </FormField>
-              <FormField
-                {...authFieldProps(
-                  "password",
-                  labels.password,
-                  errors.password,
-                )}
-              >
-                <PasswordInput
-                  {...authControlProps("password", {
-                    error: errors.password,
-                    password: true,
-                  })}
-                  labels={labels}
-                  autoComplete="current-password"
-                  placeholder={labels.passwordPlaceholder}
-                />
-              </FormField>
-              <div className="flex w-full items-center justify-between gap-3">
-                <div className="-my-2 [&_label]:gap-2">
-                  <Checkbox
-                    id="remember"
-                    checked={remember}
-                    onChange={(event) => setRemember(event.target.checked)}
-                    label={
-                      <span className="[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] block text-sm leading-5 font-normal text-black sm:text-[15px] sm:leading-[22px] sm:font-medium">
-                        {labels.login.remember}
-                      </span>
-                    }
-                  />
-                </div>
-                <Link
-                  href="/forgot-password"
-                  className="rounded-sm text-start [text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5 font-semibold text-[#c39754] hover:underline sm:text-[15px] sm:leading-[22px]"
-                >
-                  {labels.login.forgot}
-                </Link>
-              </div>
-            </div>
-            {phase === "failed" && formError && (
-              <Alert variant="danger" surface="light">
-                {formError}
-              </Alert>
-            )}
-            <div className="flex w-full flex-col items-center gap-1.5 sm:gap-2">
-              <Button
-                type="submit"
-                variant="secondary"
-                size="lg"
-                className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white"
-                loading={phase === "login"}
-                loadingLabel={labels.busy}
-              >
-                {labels.login.submit}
-              </Button>
-              <div className="flex w-full items-center gap-3 text-xs leading-4 text-[#868b89] before:h-px before:flex-1 before:bg-[#e5e7eb] after:h-px after:flex-1 after:bg-[#e5e7eb] sm:text-sm sm:leading-5">
-                {labels.or}
-              </div>
-              <GoogleSignInControl
+        <fieldset
+          disabled={!hydrated || busy}
+          className="flex min-w-0 w-full flex-col items-center gap-4 sm:gap-5"
+        >
+          <div className="w-full space-y-3 sm:space-y-4">
+            <FormField {...authFieldProps("email", labels.email, errors.email)}>
+              <Input
+                {...authControlProps("email", { error: errors.email })}
+                type="email"
+                dir="ltr"
+                autoComplete="email"
+                placeholder={labels.emailPlaceholder}
+              />
+            </FormField>
+            <FormField
+              {...authFieldProps("password", labels.password, errors.password)}
+            >
+              <PasswordInput
+                {...authControlProps("password", {
+                  error: errors.password,
+                  password: true,
+                })}
                 labels={labels}
-                locale={locale}
-                surface="light"
-                busy={busy}
-                className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
-                onCredential={(idToken) => submitGoogleAuth(idToken)}
-                onError={handleGoogleError}
+                autoComplete="current-password"
+                placeholder={labels.passwordPlaceholder}
               />
+            </FormField>
+            <div className="flex w-full items-center justify-between gap-3">
+              <div className="-my-2 [&_label]:gap-2">
+                <Checkbox
+                  id="remember"
+                  checked={remember}
+                  onChange={(event) => setRemember(event.target.checked)}
+                  label={
+                    <span className="[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] block text-sm leading-5 font-normal text-black sm:text-[15px] sm:leading-[22px] sm:font-medium">
+                      {labels.login.remember}
+                    </span>
+                  }
+                />
+              </div>
+              <Link
+                href="/forgot-password"
+                className="rounded-sm text-start [text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5 font-semibold text-[#c39754] hover:underline sm:text-[15px] sm:leading-[22px]"
+              >
+                {labels.login.forgot}
+              </Link>
             </div>
-            {demoCredentials ? (
-              <DemoAccountCard
-                credentials={demoCredentials}
-                labels={labels.login.demo}
-                disabled={!hydrated || busy}
-                filled={demoFilled}
-                onFill={handleFillDemoCredentials}
-              />
-            ) : null}
-          </fieldset>
-        </form>
+          </div>
+          {phase === "failed" && formError && (
+            <Alert variant="danger" surface="light">
+              {formError}
+            </Alert>
+          )}
+          <div className="flex w-full flex-col items-center gap-1.5 sm:gap-2">
+            <Button
+              type="submit"
+              variant="secondary"
+              size="lg"
+              className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white"
+              loading={phase === "login"}
+              loadingLabel={labels.busy}
+            >
+              {labels.login.submit}
+            </Button>
+            <div className="flex w-full items-center gap-3 text-xs leading-4 text-[#868b89] before:h-px before:flex-1 before:bg-[#e5e7eb] after:h-px after:flex-1 after:bg-[#e5e7eb] sm:text-sm sm:leading-5">
+              {labels.or}
+            </div>
+            <GoogleSignInControl
+              labels={labels}
+              locale={locale}
+              surface="light"
+              busy={busy}
+              className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
+              onCredential={(idToken) => submitGoogleAuth(idToken)}
+              onError={handleGoogleError}
+            />
+          </div>
+          {demoCredentials ? (
+            <DemoAccountCard
+              credentials={demoCredentials}
+              labels={labels.login.demo}
+              disabled={!hydrated || busy}
+              filled={demoFilled}
+              onFill={handleFillDemoCredentials}
+            />
+          ) : null}
+        </fieldset>
+      </form>
     </AuthCardShell>
   );
 }

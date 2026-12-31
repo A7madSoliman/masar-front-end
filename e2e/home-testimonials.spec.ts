@@ -1,4 +1,4 @@
-﻿import { expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 for (const locale of ["ar", "en", "fr"]) {
   test(`homepage sample reviews in ${locale} support keys and touch`, async ({
@@ -16,6 +16,9 @@ for (const locale of ["ar", "en", "fr"]) {
       const controls = section.getByRole("button");
       const preview = section.locator("#feedback-preview");
       await expect(preview).toBeVisible();
+      await expect(preview).not.toContainText(
+        /ليست آراء عملاء حقيقيين|not real customer reviews|sans témoignages réels/i,
+      );
       await expect(section).toHaveAccessibleDescription(
         await preview.innerText(),
       );

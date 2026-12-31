@@ -297,90 +297,90 @@ export function Signup({
           onSubmit={submit}
           className="w-full sm:pt-1"
         >
-            <fieldset
-              disabled={!hydrated || busy}
-              className="flex min-w-0 w-full flex-col items-center gap-3 sm:gap-3.5"
-            >
-              <div className="w-full space-y-2.5 sm:space-y-3">
-                <FormField {...field("fullName")}>
-                  <Input
-                    {...control("fullName")}
-                    type="text"
-                    autoComplete="name"
-                    placeholder={labels.fullNamePlaceholder}
-                  />
-                </FormField>
-                <FormField {...field("email")}>
-                  <Input
-                    {...control("email")}
-                    ref={emailInput}
-                    type="email"
-                    dir="ltr"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    placeholder={labels.emailPlaceholder}
-                  />
-                </FormField>
-                <FormField {...field("phone")}>
-                  <PhoneInput
-                    {...control("phone")}
-                    labels={labels}
-                    countryCode={countryCode}
-                    onCountryCodeChange={setCountryCode}
-                    autoComplete="tel-national"
-                    placeholder={labels.phonePlaceholder}
-                  />
-                </FormField>
-                <FormField {...field("password")}>
-                  <PasswordInput
-                    {...control("password")}
-                    labels={labels}
-                    autoComplete="new-password"
-                    placeholder={labels.passwordPlaceholder}
-                  />
-                </FormField>
-                <FormField {...field("confirmPassword")}>
-                  <PasswordInput
-                    {...control("confirmPassword")}
-                    labels={labels}
-                    autoComplete="new-password"
-                    placeholder={labels.confirmPlaceholder}
-                  />
-                </FormField>
-              </div>
-              {phase === "failed" && formError && (
-                <Alert variant="danger" surface="light">
-                  {formError}
-                </Alert>
-              )}
-              <div className="flex w-full flex-col items-center gap-1.5 sm:gap-2">
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  size="lg"
-                  className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white"
-                  loading={phase === "register"}
-                  loadingLabel={labels.busy}
-                >
-                  {labels.create}
-                </Button>
-                <div className="flex w-full items-center gap-3 text-xs leading-4 text-[#868b89] before:h-px before:flex-1 before:bg-[#e5e7eb] after:h-px after:flex-1 after:bg-[#e5e7eb] sm:text-sm sm:leading-5">
-                  {labels.or}
-                </div>
-                <GoogleSignInControl
-                  labels={labels}
-                  locale={locale}
-                  surface="light"
-                  busy={busy}
-                  className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
-                  onCredential={(idToken) => submitGoogleAuth(idToken)}
-                  onError={handleGoogleError}
+          <fieldset
+            disabled={!hydrated || busy}
+            className="flex min-w-0 w-full flex-col items-center gap-3 sm:gap-3.5"
+          >
+            <div className="w-full space-y-2.5 sm:space-y-3">
+              <FormField {...field("fullName")}>
+                <Input
+                  {...control("fullName")}
+                  type="text"
+                  autoComplete="name"
+                  placeholder={labels.fullNamePlaceholder}
                 />
+              </FormField>
+              <FormField {...field("email")}>
+                <Input
+                  {...control("email")}
+                  ref={emailInput}
+                  type="email"
+                  dir="ltr"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder={labels.emailPlaceholder}
+                />
+              </FormField>
+              <FormField {...field("phone")}>
+                <PhoneInput
+                  {...control("phone")}
+                  labels={labels}
+                  countryCode={countryCode}
+                  onCountryCodeChange={setCountryCode}
+                  autoComplete="tel-national"
+                  placeholder={labels.phonePlaceholder}
+                />
+              </FormField>
+              <FormField {...field("password")}>
+                <PasswordInput
+                  {...control("password")}
+                  labels={labels}
+                  autoComplete="new-password"
+                  placeholder={labels.passwordPlaceholder}
+                />
+              </FormField>
+              <FormField {...field("confirmPassword")}>
+                <PasswordInput
+                  {...control("confirmPassword")}
+                  labels={labels}
+                  autoComplete="new-password"
+                  placeholder={labels.confirmPlaceholder}
+                />
+              </FormField>
+            </div>
+            {phase === "failed" && formError && (
+              <Alert variant="danger" surface="light">
+                {formError}
+              </Alert>
+            )}
+            <div className="flex w-full flex-col items-center gap-1.5 sm:gap-2">
+              <Button
+                type="submit"
+                variant="secondary"
+                size="lg"
+                className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white"
+                loading={phase === "register"}
+                loadingLabel={labels.busy}
+              >
+                {labels.create}
+              </Button>
+              <div className="flex w-full items-center gap-3 text-xs leading-4 text-[#868b89] before:h-px before:flex-1 before:bg-[#e5e7eb] after:h-px after:flex-1 after:bg-[#e5e7eb] sm:text-sm sm:leading-5">
+                {labels.or}
               </div>
-            </fieldset>
-          </form>
+              <GoogleSignInControl
+                labels={labels}
+                locale={locale}
+                surface="light"
+                busy={busy}
+                className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
+                onCredential={(idToken) => submitGoogleAuth(idToken)}
+                onError={handleGoogleError}
+              />
+            </div>
+          </fieldset>
+        </form>
       </AuthCardShell>
       <dialog
         ref={dialog}
