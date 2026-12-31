@@ -1,4 +1,4 @@
-import { apiRequest } from "./client";
+import { ApiClientError, apiRequest } from "./client";
 
 export type BookingServiceType = "pointToPoint" | "hourly";
 export type BookingTimingType = "scheduled" | "onDemand";
@@ -320,16 +320,21 @@ function buildHoldTokenHeaders(
   return { "X-Hold-Token": token };
 }
 
-export function getBookingFleetCapacity(
+export async function getBookingFleetCapacity(
   signal?: AbortSignal,
 ): Promise<BookingFleetCapacityApiDto> {
-  return apiRequest<BookingFleetCapacityApiDto>(
-    "/api/v1/booking/fleet-capacity",
-    {
-      method: "GET",
-      signal,
-    },
-  );
+  const response = await apiRequest<unknown>("/api/v1/booking/fleet-capacity", {
+    method: "GET",
+    signal,
+  });
+  if (!isValidBookingFleetCapacity(response)) {
+    throw new ApiClientError({
+      statusCode: 200,
+      code: "INVALID_RESPONSE",
+      message: "Received an invalid fleet capacity response from the server",
+    });
+  }
+  return response;
 }
 
 export function searchBookingFleet(

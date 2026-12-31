@@ -210,8 +210,12 @@ export function mapTripFieldErrors(
   };
 
   const pickup = messageFor("pickupLocation");
-  if (pickup && /required/.test(pickup)) {
-    set("pickup", "required");
+  if (pickup) {
+    if (/required/.test(pickup)) {
+      set("pickup", "required");
+    } else if (/too long/.test(pickup)) {
+      set("pickup", "locationTooLong");
+    }
   }
 
   const dropoff = messageFor("dropoffLocation");
@@ -220,12 +224,16 @@ export function mapTripFieldErrors(
       set("destination", "sameLocation");
     } else if (/required/.test(dropoff)) {
       set("destination", "required");
+    } else if (/too long/.test(dropoff)) {
+      set("destination", "locationTooLong");
     }
   }
 
   const hours = messageFor("hours");
   if (hours) {
-    if (
+    if (/cannot exceed|too long/.test(hours)) {
+      set("hours", "hoursTooLong");
+    } else if (
       /at least|greater than zero|positive|whole number|invalid/.test(hours)
     ) {
       set("hours", "positive");
@@ -246,13 +254,21 @@ export function mapTripFieldErrors(
   }
 
   const passengers = messageFor("passengers");
-  if (passengers && /at least 1|whole number|integer/.test(passengers)) {
-    set("passengers", "passengerCount");
+  if (passengers) {
+    if (/at least 1|whole number|integer/.test(passengers)) {
+      set("passengers", "passengerCount");
+    } else if (/cannot exceed|too long/.test(passengers)) {
+      set("passengers", "maxPassengersExceeded");
+    }
   }
 
   const luggage = messageFor("luggage");
-  if (luggage && /negative|whole number|integer/.test(luggage)) {
-    set("luggage", "count");
+  if (luggage) {
+    if (/negative|whole number|integer/.test(luggage)) {
+      set("luggage", "count");
+    } else if (/cannot exceed|too long/.test(luggage)) {
+      set("luggage", "maxLuggageExceeded");
+    }
   }
 
   return mapped;

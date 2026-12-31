@@ -13,7 +13,10 @@ import {
   toScheduledAtIso,
 } from "./booking-api-adapter";
 import type { CreateBookingHoldInput } from "./checkout";
-import { mapCardLast4FieldError } from "./booking-adapter-helpers";
+import {
+  mapCardLast4FieldError,
+  mapTripFieldErrors,
+} from "./booking-adapter-helpers";
 
 const labels = en.deferred.booking.journey;
 
@@ -653,6 +656,78 @@ describe("booking-api-adapter (Audit Round 3)", () => {
       String(fetchSpy.mock.calls[0]?.[1]?.body ?? "{}"),
     ) as Record<string, unknown>;
     expect(sentBody).not.toHaveProperty("simulateOutcome");
+  });
+
+  it("maps current backend booking-search validation wording onto Step 1 trip issues", () => {
+    expect(
+      mapTripFieldErrors({
+        pickupLocation: ["Pickup location is required"],
+        dropoffLocation: [
+          "Dropoff location is required for pointToPoint bookings",
+        ],
+      }),
+    ).toEqual({ pickup: "required", destination: "required" });
+    expect(
+      mapTripFieldErrors({
+        dropoffLocation: ["Pickup and dropoff locations must be different"],
+      }),
+    ).toEqual({ destination: "sameLocation" });
+    expect(
+      mapTripFieldErrors({
+        scheduledAt: ["scheduledAt must not be in the past"],
+      }),
+    ).toEqual({ time: "scheduleInPast" });
+    expect(
+      mapTripFieldErrors({
+        scheduledAt: ["scheduledAt is required for scheduled bookings"],
+      }),
+    ).toEqual({ date: "required" });
+    expect(
+      mapTripFieldErrors({
+        scheduledAt: ["scheduledAt must be a valid date and time"],
+      }),
+    ).toEqual({ date: "invalidSchedule" });
+    expect(
+      mapTripFieldErrors({
+        passengers: ["Passengers must be a whole number"],
+      }),
+    ).toEqual({ passengers: "passengerCount" });
+    expect(
+      mapTripFieldErrors({
+        passengers: ["At least 1 passenger is required"],
+      }),
+    ).toEqual({ passengers: "passengerCount" });
+    expect(
+      mapTripFieldErrors({
+        passengers: ["Passengers cannot exceed 50"],
+      }),
+    ).toEqual({ passengers: "maxPassengersExceeded" });
+    expect(
+      mapTripFieldErrors({
+        luggage: ["Luggage must be a whole number"],
+      }),
+    ).toEqual({ luggage: "count" });
+    expect(
+      mapTripFieldErrors({
+        luggage: ["Luggage cannot exceed 50"],
+      }),
+    ).toEqual({ luggage: "maxLuggageExceeded" });
+    expect(
+      mapTripFieldErrors({
+        hours: ["Positive integer hours is required for hourly bookings"],
+      }),
+    ).toEqual({ hours: "positive" });
+    expect(
+      mapTripFieldErrors({
+        hours: ["Hours cannot exceed 72"],
+      }),
+    ).toEqual({ hours: "hoursTooLong" });
+    expect(
+      mapTripFieldErrors({
+        pickupLocation: ["Pickup location is too long"],
+        dropoffLocation: ["Dropoff location is too long"],
+      }),
+    ).toEqual({ pickup: "locationTooLong", destination: "locationTooLong" });
   });
 
   it("preserves booking search VALIDATION_ERROR field errors and error code for the journey", async () => {
