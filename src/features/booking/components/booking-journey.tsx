@@ -95,6 +95,20 @@ export function BookingJourney({
     pay?: SubmitSimulatedPaymentService;
   };
 }) {
+  const [fallbackCapacity, setFallbackCapacity] = useState<
+    { status: "ready"; capacity: FleetCapacity } | { status: "error" } | null
+  >(null);
+  const [capacityAttempt, setCapacityAttempt] = useState(0);
+  const capacityLoading = fleetCapacity === null && fallbackCapacity === null;
+  const capacityFailed =
+    fleetCapacity === null && fallbackCapacity?.status === "error";
+  const resolvedFleetCapacity =
+    fleetCapacity === null
+      ? fallbackCapacity?.status === "ready"
+        ? fallbackCapacity.capacity
+        : null
+      : fleetCapacity;
+
   const {
     session,
     step,
@@ -132,25 +146,14 @@ export function BookingJourney({
     labels,
     locale,
     packageLabels,
+    fleetCapacity: resolvedFleetCapacity,
+    capacityLoading,
     searchVehicles,
     services,
   });
 
   const heading = useRef<HTMLHeadingElement>(null);
   const previous = useRef(step);
-  const [fallbackCapacity, setFallbackCapacity] = useState<
-    { status: "ready"; capacity: FleetCapacity } | { status: "error" } | null
-  >(null);
-  const [capacityAttempt, setCapacityAttempt] = useState(0);
-  const capacityLoading = fleetCapacity === null && fallbackCapacity === null;
-  const capacityFailed =
-    fleetCapacity === null && fallbackCapacity?.status === "error";
-  const resolvedFleetCapacity =
-    fleetCapacity === null
-      ? fallbackCapacity?.status === "ready"
-        ? fallbackCapacity.capacity
-        : null
-      : fleetCapacity;
 
   useEffect(() => {
     if (previous.current !== step) heading.current?.focus();
