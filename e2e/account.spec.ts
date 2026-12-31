@@ -592,3 +592,180 @@ test("clears a staged corporate handoff before opening a personal booking", asyn
   await expect(page).toHaveURL(/\/en\/booking$/);
   await expect(page.locator("[data-corporate-context]")).toHaveCount(0);
 });
+
+test("cancels a future personal booking through confirmation dialog while keeping payment paid", async ({
+  page,
+}) => {
+  await installAuthApiMock(page, {
+    initialUser: {
+      ...MOCK_PERSONAL_USER,
+      phone: E2E_DEFAULT_PROFILE.phone,
+    },
+  });
+  await installAccountApiMock(page, {
+    bookings: [
+      {
+        booking: {
+          id: "pbooking_future_cancel",
+          reference: "MSR-20290115-3001",
+          receiptReference: "RCP-202901-3001",
+          status: "booked",
+          paymentStatus: "paid",
+          service: "pointToPoint",
+          timing: "scheduled",
+          pickupLocation: "Cairo International Airport",
+          dropoffLocation: "Zamalek",
+          hours: null,
+          scheduledAt: "2029-01-15T12:00:00.000Z",
+          bookedAt: "2026-12-20T09:15:00.000Z",
+          vehicleClassSlug: "executive-sedan",
+          vehicleClassName: "Executive Sedan",
+          vehicleModel: "Mercedes-Benz E-Class",
+          pricingKind: "customQuote",
+          packageId: null,
+          fareCents: 18000,
+          currency: "USD",
+          contactName: E2E_DEFAULT_PROFILE.fullName,
+          contactEmail: E2E_DEFAULT_PROFILE.email,
+          contactPhone: "+201001234567",
+          passengerName: E2E_DEFAULT_PROFILE.fullName,
+          passengerPhone: null,
+          isAirportPickup: true,
+          flightNumber: "MS985",
+          receipt: {
+            id: "rcp_future_cancel",
+            receiptReference: "RCP-202901-3001",
+            amountCents: 18000,
+            currency: "USD",
+            issuedAt: "2026-12-20T09:15:00.000Z",
+          },
+        },
+        cardBrand: "visa",
+        cardLast4: "4242",
+      },
+    ],
+  });
+
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/en/account/bookings");
+  const row = page.locator('[data-booking-row="pbooking_future_cancel"]');
+  await expect(row).toBeVisible();
+  await row.locator("[data-booking-details-trigger]").click();
+
+  const dialog = page.locator("[data-booking-dialog]");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("[data-booking-cancel-trigger]")).toBeVisible();
+  await dialog.locator("[data-booking-cancel-trigger]").click();
+
+  const confirmDialog = page.locator("[data-cancel-booking-dialog]");
+  await expect(confirmDialog).toBeVisible();
+  await expect(confirmDialog).toContainText("MSR-20290115-3001");
+  await expect(confirmDialog).toContainText(
+    en.account.bookings.cancel.refundNotice,
+  );
+  await confirmDialog.locator("[data-cancel-booking-confirm]").click();
+
+  await expect(confirmDialog).toBeHidden();
+  await expect(
+    dialog.locator("[data-cancel-booking-notice='success']"),
+  ).toContainText(en.account.bookings.cancel.success);
+  await expect(dialog).toContainText(en.account.status.cancelled);
+  await expect(dialog).toContainText(en.account.paymentStatus.paid);
+  await expect(dialog.locator("[data-receipt-dialog-card]")).toContainText(
+    "Visa •••• 4242",
+  );
+  await expect(dialog.locator("[data-booking-cancel-trigger]")).toHaveCount(0);
+
+  await page.keyboard.press("Escape");
+  await expect(row).toContainText(en.account.status.cancelled);
+});
+
+test("blocks demo account booking cancellation with localized restriction notice", async ({
+  page,
+}) => {
+  await installAuthApiMock(page, {
+    initialUser: {
+      ...MOCK_PERSONAL_USER,
+      email: "demo@masar.test",
+      phone: E2E_DEFAULT_PROFILE.phone,
+    },
+  });
+  await installAccountApiMock(page, {
+    initialProfile: { email: "demo@masar.test" },
+    cancelMode: "demo_restricted_403",
+    bookings: [
+      {
+        booking: {
+          id: "pbooking_demo_cancel",
+          reference: "MSR-20290115-3002",
+          receiptReference: "RCP-202901-3002",
+          status: "booked",
+          paymentStatus: "paid",
+          service: "pointToPoint",
+          timing: "scheduled",
+          pickupLocation: "Heliopolis",
+          dropoffLocation: "New Cairo",
+          hours: null,
+          scheduledAt: "2029-01-15T12:00:00.000Z",
+          bookedAt: "2026-12-20T09:15:00.000Z",
+          vehicleClassSlug: "executive-sedan",
+          vehicleClassName: "Executive Sedan",
+          vehicleModel: "Mercedes-Benz E-Class",
+          pricingKind: "customQuote",
+          packageId: null,
+          fareCents: 15000,
+          currency: "USD",
+          contactName: E2E_DEFAULT_PROFILE.fullName,
+          contactEmail: "demo@masar.test",
+          contactPhone: "+201001234567",
+          passengerName: E2E_DEFAULT_PROFILE.fullName,
+          passengerPhone: null,
+          isAirportPickup: false,
+          flightNumber: null,
+          receipt: {
+            id: "rcp_demo_cancel",
+            receiptReference: "RCP-202901-3002",
+            amountCents: 15000,
+            currency: "USD",
+            issuedAt: "2026-12-20T09:15:00.000Z",
+          },
+        },
+        cardBrand: "visa",
+        cardLast4: "4242",
+      },
+    ],
+  });
+
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/ar/account/bookings");
+  const row = page.locator('[data-booking-row="pbooking_demo_cancel"]');
+  await row.locator("[data-booking-details-trigger]").click();
+
+  const dialog = page.locator("[data-booking-dialog]");
+  await dialog.locator("[data-booking-cancel-trigger]").click();
+  await page.locator("[data-cancel-booking-confirm]").click();
+
+  await expect(
+    dialog.locator("[data-cancel-booking-code='DEMO_ACCOUNT_RESTRICTED']"),
+  ).toContainText(ar.account.bookings.cancel.errors.demoAccountRestricted);
+  await expect(row).toContainText(ar.account.status.booked);
+});
+
+test("shows clean empty state without Page 1 of 0 for symbols-only bookings search", async ({
+  page,
+}) => {
+  await setupAuthenticatedAccount(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/en/account/bookings");
+  const search = page.locator("[data-booking-search]");
+  await expect(search).toBeVisible();
+
+  for (const term of ["-", "---", "!!!", "<script>"]) {
+    await search.fill(term);
+    await expect(
+      page.getByText(en.account.bookings.noMatchesTitle),
+    ).toBeVisible();
+    await expect(page.locator("[data-booking-pagination]")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText("Page 1 of 0");
+  }
+});

@@ -396,10 +396,27 @@ describe("AuthSessionProvider", () => {
     );
   });
 
-  it("clears any preserved corporate invite token on successful sign-out", async () => {
+  it("clears any preserved corporate invite token and booking draft on successful sign-out", async () => {
     const { INVITE_TOKEN_STORAGE_KEY, saveInviteToken } =
       await import("@/lib/auth/invite-handoff");
+    const { BOOKING_DRAFT_STORAGE_KEY, saveBookingDraft } =
+      await import("@/features/booking/model/draft-storage");
     saveInviteToken("f".repeat(64));
+    saveBookingDraft({
+      ownerUserId: corporateUser.id,
+      step: "vehicle",
+      trip: {
+        service: "pointToPoint",
+        timing: "scheduled",
+        pickup: "Airport",
+        destination: "Hotel",
+        hours: "",
+        date: "2028-07-10",
+        time: "12:00",
+        passengers: "2",
+        luggage: "1",
+      },
+    });
 
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
@@ -427,6 +444,7 @@ describe("AuthSessionProvider", () => {
       expect(screen.getByTestId("status")).toHaveTextContent("unauthenticated");
     });
     expect(window.sessionStorage.getItem(INVITE_TOKEN_STORAGE_KEY)).toBeNull();
+    expect(window.sessionStorage.getItem(BOOKING_DRAFT_STORAGE_KEY)).toBeNull();
   });
 
   it("prevents a slow mount /me 401 from wiping a newer login", async () => {

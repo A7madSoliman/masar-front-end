@@ -652,3 +652,73 @@ test("localizes Arabic Step 1 schedule overlay, formats USD with $/no double par
   await expect(main.locator("#phone-country")).toHaveValue("+20");
   await expect(main.locator("#phone")).toHaveValue("01000000000");
 });
+
+test("persists non-PII draft across reload, clamps details step to vehicle with fresh search, and stores no PII", async ({
+  page,
+}) => {
+  await installAuthApiMock(page);
+  await installBookingApiMock(page);
+  let searchRequestCount = 0;
+  page.on("request", (req) => {
+    if (
+      req.method() === "POST" &&
+      req.url().includes("/api/v1/booking/search")
+    ) {
+      searchRequestCount += 1;
+    }
+  });
+  const l = en.deferred.booking.journey;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/en/booking");
+  const main = page.locator("main");
+  const button = (name: string) =>
+    main.getByRole("button", { name, exact: true }).first();
+
+  await main.locator("#trip-pickup").fill("Cairo International Airport");
+  await main.locator("#trip-destination").fill("Four Seasons Nile Plaza");
+  await main.locator("#trip-date").fill("2028-08-15");
+  await main.locator("#trip-time").fill("14:30");
+  await button(l.next).click();
+  await expect(main.getByRole("heading", { name: l.vehicle })).toBeFocused();
+  const initialSearchCount = searchRequestCount;
+  expect(initialSearchCount).toBeGreaterThanOrEqual(1);
+
+  // Reloading at Step 2 restores the trip and triggers a fresh vehicle search
+  await page.reload();
+  await expect(main.getByRole("heading", { name: l.vehicle })).toBeVisible();
+  await expect(main.locator("[data-booking-summary-desktop]")).toContainText(
+    "Cairo International Airport",
+  );
+  await expect(main.locator("[data-booking-summary-desktop]")).toContainText(
+    "Four Seasons Nile Plaza",
+  );
+  await expect
+    .poll(() => searchRequestCount)
+    .toBeGreaterThan(initialSearchCount);
+
+  // Advance to details and enter PII, then reload: must clamp back to vehicle with ZERO PII stored
+  await button(l.selectClass).click();
+  await button(l.continueNextMilestone).click();
+  await button(l.guest).click();
+  const contactName = "Nadia Mansour";
+  const contactEmail = "nadia@example.com";
+  const contactPhone = "+201009998877";
+  await main.locator("#name").fill(contactName);
+  await main.locator("#phone").fill(contactPhone);
+  await main.locator("#email").fill(contactEmail);
+
+  const storedBeforeReload = await page.evaluate(() =>
+    JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
+  );
+  expect(storedBeforeReload).not.toContain(contactName);
+  expect(storedBeforeReload).not.toContain(contactEmail);
+  expect(storedBeforeReload).not.toContain(contactPhone);
+  expect(await page.evaluate(() => window.localStorage.length)).toBe(0);
+
+  await page.reload();
+  await expect(main.getByRole("heading", { name: l.vehicle })).toBeVisible();
+  await expect(main.locator("[data-booking-summary-desktop]")).toContainText(
+    "Cairo International Airport",
+  );
+});

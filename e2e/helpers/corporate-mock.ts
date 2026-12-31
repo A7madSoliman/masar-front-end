@@ -861,16 +861,19 @@ export async function installCorporateApiMock(
         filtered = filtered.filter((t) => t.status === statusParam);
       }
       if (searchParam) {
-        filtered = filtered.filter((t) =>
-          [
-            t.reference,
-            t.receiptReference ?? "",
-            t.passengerName,
-            t.requesterName,
-            t.pickupLocation,
-            t.dropoffLocation ?? "",
-          ].some((v) => v.toLowerCase().includes(searchParam)),
-        );
+        const hasSearchableTerm = /[\p{L}\p{N}]/u.test(searchParam);
+        filtered = hasSearchableTerm
+          ? filtered.filter((t) =>
+              [
+                t.reference,
+                t.receiptReference ?? "",
+                t.passengerName,
+                t.requesterName,
+                t.pickupLocation,
+                t.dropoffLocation ?? "",
+              ].some((v) => v.toLowerCase().includes(searchParam)),
+            )
+          : [];
       }
 
       const total = filtered.length;

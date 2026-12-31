@@ -303,6 +303,12 @@ export interface AccountMockOptions {
   syncAuthUser?: (user: AuthUser) => void;
   passwordMode?:
     "success" | "wrong_current" | "concurrent_409" | "rate_limit_429";
+  cancelMode?:
+    | "success"
+    | "demo_restricted_403"
+    | "already_cancelled_409"
+    | "not_cancellable_409"
+    | "window_closed_409";
 }
 
 export async function installAccountApiMock(
@@ -315,6 +321,7 @@ export async function installAccountApiMock(
   };
   const records = options.bookings ?? createDefaultMockBookings();
   let passwordMode = options.passwordMode ?? "success";
+  let cancelMode = options.cancelMode ?? "success";
 
   function computeSummary() {
     let upcomingBookings = 0;
@@ -411,15 +418,18 @@ export async function installAccountApiMock(
         );
       }
       if (searchParam) {
-        filtered = filtered.filter(({ booking }) =>
-          [
-            booking.reference,
-            booking.receiptReference ?? "",
-            booking.passengerName,
-            booking.pickupLocation,
-            booking.dropoffLocation ?? "",
-          ].some((value) => value.toLowerCase().includes(searchParam)),
-        );
+        const hasSearchableTerm = /[\p{L}\p{N}]/u.test(searchParam);
+        filtered = hasSearchableTerm
+          ? filtered.filter(({ booking }) =>
+              [
+                booking.reference,
+                booking.receiptReference ?? "",
+                booking.passengerName,
+                booking.pickupLocation,
+                booking.dropoffLocation ?? "",
+              ].some((value) => value.toLowerCase().includes(searchParam)),
+            )
+          : [];
       }
 
       filtered.sort((a, b) => {
@@ -463,6 +473,102 @@ export async function installAccountApiMock(
             limit,
             total,
             totalPages,
+          },
+        },
+      });
+      return;
+    }
+
+    const cancelMatch = /\/api\/v1\/account\/bookings\/([^/]+)\/cancel$/.exec(
+      path,
+    );
+    if (cancelMatch && request.method() === "POST") {
+      if (cancelMode === "demo_restricted_403") {
+        await fulfillJson(route, 403, {
+          status: "fail",
+          data: {
+            code: "DEMO_ACCOUNT_RESTRICTED",
+            message:
+              "Booking cancellations are disabled for the shared portfolio demo account",
+          },
+        });
+        return;
+      }
+
+      const identifier = decodeURIComponent(cancelMatch[1]!);
+      const found = records.find(
+        (item) =>
+          item.booking.reference === identifier ||
+          item.booking.id === identifier,
+      );
+      if (!found) {
+        await fulfillJson(route, 404, {
+          status: "fail",
+          data: {
+            code: "BOOKING_NOT_FOUND",
+            message: "Booking was not found",
+          },
+        });
+        return;
+      }
+
+      if (
+        cancelMode === "already_cancelled_409" ||
+        found.booking.status === "cancelled"
+      ) {
+        await fulfillJson(route, 409, {
+          status: "fail",
+          data: {
+            code: "TRIP_ALREADY_CANCELLED",
+            message: "Booking has already been cancelled",
+          },
+        });
+        return;
+      }
+
+      if (
+        cancelMode === "not_cancellable_409" ||
+        found.booking.status === "inProgress" ||
+        found.booking.status === "completed"
+      ) {
+        await fulfillJson(route, 409, {
+          status: "fail",
+          data: {
+            code: "TRIP_NOT_CANCELLABLE",
+            message: "Only booked trips can be cancelled",
+          },
+        });
+        return;
+      }
+
+      if (
+        cancelMode === "window_closed_409" ||
+        Date.parse(found.booking.scheduledAt) <= Date.now()
+      ) {
+        await fulfillJson(route, 409, {
+          status: "fail",
+          data: {
+            code: "CANCELLATION_WINDOW_CLOSED",
+            message:
+              "Bookings can only be cancelled before the scheduled departure time",
+          },
+        });
+        return;
+      }
+
+      found.booking = {
+        ...found.booking,
+        status: "cancelled",
+      };
+      const receipt =
+        found.booking.receiptReference === null ? null : buildReceiptDto(found);
+      // Matches BE PR #24: no top-level `receipt` key in cancel response.
+      await fulfillJson(route, 200, {
+        status: "success",
+        data: {
+          booking: {
+            ...found.booking,
+            payment: receipt?.payment ?? null,
           },
         },
       });
@@ -622,6 +728,16 @@ export async function installAccountApiMock(
         "success" | "wrong_current" | "concurrent_409" | "rate_limit_429",
     ) => {
       passwordMode = nextMode;
+    },
+    setCancelMode: (
+      nextMode:
+        | "success"
+        | "demo_restricted_403"
+        | "already_cancelled_409"
+        | "not_cancellable_409"
+        | "window_closed_409",
+    ) => {
+      cancelMode = nextMode;
     },
     getProfile: () => profile,
   };
