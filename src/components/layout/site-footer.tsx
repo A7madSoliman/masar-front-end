@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import {
   FOOTER_COMPANY_ITEMS,
@@ -7,44 +6,6 @@ import {
 import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 import styles from "./site-footer.module.css";
-
-const SOCIAL_CHANNELS = [
-  {
-    key: "facebook",
-    label: "Facebook",
-    src: "/icons/social-facebook.svg",
-    width: 11,
-    height: 18,
-  },
-  {
-    key: "x",
-    label: "X",
-    src: "/icons/social-x.svg",
-    width: 18,
-    height: 18,
-  },
-  {
-    key: "whatsapp",
-    label: "WhatsApp",
-    src: "/icons/social-whatsapp.svg",
-    width: 24,
-    height: 24,
-  },
-  {
-    key: "instagram",
-    label: "Instagram",
-    src: "/icons/social-instagram.svg",
-    width: 16,
-    height: 18,
-  },
-  {
-    key: "linkedin",
-    label: "LinkedIn",
-    src: "/icons/social-linkedin.svg",
-    width: 16,
-    height: 18,
-  },
-] as const;
 
 /**
  * Shared 4-column MASAR marketing footer with temporary MASAR brand lockup,
@@ -64,7 +25,7 @@ export async function SiteFooter() {
       <div aria-hidden="true" className={styles.topHairline} />
       <div className={styles.inner}>
         <div className={styles.main}>
-          {/* Column 1: Brand Lockup + Social Channels + Desktop CTA */}
+          {/* Column 1: Brand Lockup + Desktop CTA */}
           <div className={styles.brandCol}>
             <Link href="/" className={styles.brandLink} aria-label={brand}>
               <span className={styles.brandLockup}>
@@ -110,30 +71,6 @@ export async function SiteFooter() {
               </span>
             </Link>
 
-            <ul
-              aria-label={tFooter("socialLabel")}
-              className={styles.socialList}
-            >
-              {SOCIAL_CHANNELS.map((channel) => (
-                <li key={channel.key} className={styles.socialItem}>
-                  <span
-                    role="img"
-                    aria-label={channel.label}
-                    title={tFooter("socialLabel")}
-                  >
-                    <Image
-                      src={channel.src}
-                      alt=""
-                      width={channel.width}
-                      height={channel.height}
-                      unoptimized
-                      className={styles.socialIcon}
-                    />
-                  </span>
-                </li>
-              ))}
-            </ul>
-
             <Link
               href="/booking"
               className={cn("primary-cta", styles.ctaButton, styles.ctaDesktop)}
@@ -165,7 +102,7 @@ export async function SiteFooter() {
                 {FOOTER_DESTINATION_KEYS.map((destKey) => (
                   <li key={destKey}>
                     <Link
-                      href="/services#destinations"
+                      href={`/services#destination-${destKey}`}
                       className={styles.navLink}
                     >
                       {tFooter(`destinations.${destKey}`)}

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
+import { FOOTER_DESTINATION_KEYS } from "@/components/layout/nav-config";
 import { HomeClosing } from "../home/home-closing";
 import styles from "./services-page.module.css";
 
@@ -39,7 +40,7 @@ export async function ServicesPageView() {
         </div>
       </section>
       <section
-        id="destinations"
+        id="services-catalog"
         className={styles.catalog}
         aria-labelledby="services-title"
       >
@@ -59,6 +60,28 @@ export async function ServicesPageView() {
             </article>
           ))}
         </div>
+      </section>
+      <section
+        id="destinations"
+        className={styles.destinations}
+        aria-labelledby="destinations-title"
+      >
+        <div className={styles.destinationsHeader}>
+          <h2 id="destinations-title">{t("destinations.title")}</h2>
+          <p>{t("destinations.subtitle")}</p>
+        </div>
+        <ul className={styles.destinationsGrid}>
+          {FOOTER_DESTINATION_KEYS.map((city) => (
+            <li
+              key={city}
+              id={`destination-${city}`}
+              className={styles.destinationCard}
+            >
+              <h3>{t(`destinations.cities.${city}.name`)}</h3>
+              <p>{t(`destinations.cities.${city}.body`)}</p>
+            </li>
+          ))}
+        </ul>
       </section>
       <section className={styles.details} aria-labelledby="standards-title">
         <h2 id="standards-title">{t("detailsTitle")}</h2>

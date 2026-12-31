@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
+import { installAccountApiMock } from "./helpers/account-mock";
 import { installAuthApiMock } from "./helpers/auth-mock";
 import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
 
@@ -36,6 +37,7 @@ for (const [locale, labels] of Object.entries({ en: en.auth, ar: ar.auth })) {
     page,
   }) => {
     await installAuthApiMock(page);
+    await installAccountApiMock(page);
     if (locale === "ar") {
       await page.setViewportSize({ width: 375, height: 812 });
     }
@@ -70,10 +72,8 @@ for (const [locale, labels] of Object.entries({ en: en.auth, ar: ar.auth })) {
     await page.keyboard.type("123456");
     await modal.getByRole("button", { name: labels.verify }).click();
     await expect(modal).toBeHidden();
-    await expect(main.getByText(labels.success, { exact: true })).toBeVisible();
-    await expect(
-      main.getByRole("link", { name: labels.booking }),
-    ).toHaveAttribute("href", "/" + locale + "/booking");
+    await expect(page).toHaveURL(new RegExp(`/${locale}/account$`));
+    await expect(page.locator("[data-account-shell]")).toBeVisible();
     await checkWidth(page);
 
     const stored = await page.evaluate(() =>

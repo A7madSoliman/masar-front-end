@@ -24,8 +24,13 @@ for (const [locale, messages] of Object.entries({ ar, en, fr })) {
         copy.sections.threeTitle,
       ]);
       await expect(
-        article.getByText(copy.noticeBody, { exact: false }),
+        article.getByText(`${copy.noticeTitle} · ${copy.noticeBody}`, {
+          exact: false,
+        }),
       ).toBeVisible();
+      await expect(article).not.toContainText(
+        /مسودة بانتظار الاعتماد القانوني|Draft pending legal approval|Projet en attente de validation juridique/i,
+      );
       await expect(article.locator("section p")).toHaveText([
         copy.sections.oneBody,
         copy.sections.twoBody,

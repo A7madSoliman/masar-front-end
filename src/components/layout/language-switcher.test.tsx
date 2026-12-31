@@ -125,9 +125,12 @@ describe("LanguageSwitcher", () => {
 
     const details = container.querySelector("details");
     expect(details).toBeInTheDocument();
-    expect(details?.querySelector("summary")).toHaveAttribute(
-      "aria-label",
-      "اختر اللغة English",
+    const summary = details?.querySelector("summary");
+    expect(summary).toHaveAttribute("aria-label", "اختر اللغة: العربية");
+    expect(summary).toHaveTextContent("العربية");
+    expect(screen.getByRole("link", { name: "العربية" })).toHaveAttribute(
+      "href",
+      "/ar/about?ref=nav#story",
     );
     expect(screen.getByRole("link", { name: "English" })).toHaveAttribute(
       "href",

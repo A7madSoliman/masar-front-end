@@ -58,10 +58,55 @@
   text-wrap: balance;
 }
 .catalog,
+.destinations,
 .details {
   margin: 48px auto 0;
   width: min(100% - 32px, var(--site-container-max));
   scroll-margin-top: 100px;
+}
+.destinationsHeader {
+  max-width: 680px;
+  margin: 0 auto 32px;
+}
+.destinationsHeader h2 {
+  font: 700 32px/1.25 var(--masar-font-display);
+  color: var(--color-brand-primary);
+}
+.destinationsHeader p {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #e5e5e5;
+}
+.destinationsGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.destinationCard {
+  scroll-margin-top: 100px;
+  border-radius: 16px;
+  border: 1px solid #dbb88255;
+  background: #0e0e0e;
+  padding: 24px 20px;
+  text-align: start;
+}
+.destinationCard h3 {
+  font: 700 22px/1.3 var(--masar-font-display);
+  color: #dbb882;
+  margin: 0 0 8px;
+}
+.destinationCard p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #f3f3f3;
+}
+.destinationCard:target {
+  border-color: #dbb882;
+  box-shadow: 0 0 0 1px #dbb88288;
 }
 .catalog h2 {
   color: var(--color-brand-primary);
@@ -169,10 +214,12 @@
   font-size: 20px;
 }
 @media (min-width: 48rem) {
-  .grid {
+  .grid,
+  .destinationsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .catalog h2,
+  .destinationsHeader h2,
   .details h2 {
     font-size: clamp(38px, 4.45vw, 64px);
     line-height: 1.1;
@@ -285,9 +332,19 @@
     margin-inline: 0;
   }
   .catalog,
+  .destinations,
   .details {
     width: min(100%, var(--site-container-max));
     padding-inline: 32px;
+  }
+  .destinations {
+    margin-top: 72px;
+  }
+  .destinationsHeader {
+    margin-bottom: 40px;
+  }
+  .destinationsHeader p {
+    font-size: 18px;
   }
   .catalog {
     margin-top: 54px;
@@ -330,6 +387,10 @@
   .catalog .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 56px 40px;
+  }
+  .destinationsGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 20px;
   }
   .details .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -8,14 +8,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { googleAuth, login } from "@/lib/api/auth";
-import type { AuthUser } from "@/lib/api/auth";
+import { resolvePostLoginDestination } from "@/lib/auth/post-login-redirect";
 import { Link, useRouter } from "@/lib/i18n/navigation";
 import {
   AuthCardPrompt,
   AuthCardShell,
   AuthSessionLoading,
   AuthSessionUnavailable,
-  AuthSuccessActions,
   authControlProps,
   authFieldProps,
 } from "./auth-card-shell";
@@ -38,7 +37,7 @@ import { validateLoginPassword } from "@/lib/validation/fields";
 const subscribe = () => () => {};
 type Field = "email" | "password";
 type Errors = Partial<Record<Field, string>>;
-type Phase = "editing" | "login" | "google" | "failed" | "success";
+type Phase = "editing" | "login" | "google" | "failed" | "redirecting";
 
 const loginHeading =
   "text-[22px] leading-[30px] font-semibold tracking-[-0.02em] sm:text-[26px] sm:leading-[34px] sm:font-bold sm:tracking-normal";
@@ -62,37 +61,27 @@ export function Login({
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [remember, setRemember] = useState(true);
-  const [authenticatedUser, setAuthenticatedUser] = useState<AuthUser | null>(
-    null,
-  );
   const [demoFilled, setDemoFilled] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const demoCredentials = getDemoAccountCredentials();
   const busy = phase === "login" || phase === "google";
-  const success = phase === "success";
+  const redirecting = phase === "redirecting";
   const sessionStatus = session?.status;
-  // An in-page login completion sets `authenticatedUser`; only direct visits
-  // by an already-authenticated user should redirect away from /login.
-  const inPageCompleted = authenticatedUser !== null || success;
-  const sessionChecking = sessionStatus === "loading" && !inPageCompleted;
-  const sessionUnavailable = sessionStatus === "error" && !inPageCompleted;
-  const sessionRedirecting =
-    sessionStatus === "authenticated" && !inPageCompleted;
+  const sessionUser = session?.user;
+  const sessionChecking = sessionStatus === "loading" && !redirecting;
+  const sessionUnavailable = sessionStatus === "error" && !redirecting;
+  const sessionRedirecting = sessionStatus === "authenticated" && !redirecting;
 
   useEffect(() => {
-    if (success) heading.current?.focus();
-  }, [success]);
-
-  useEffect(() => {
-    if (!hydrated || sessionStatus !== "authenticated" || inPageCompleted) {
+    if (!hydrated || sessionStatus !== "authenticated" || redirecting) {
       return;
     }
-    router.replace(returnPath ?? "/account");
-  }, [hydrated, inPageCompleted, returnPath, router, sessionStatus]);
+    router.replace(resolvePostLoginDestination(sessionUser, returnPath));
+  }, [hydrated, redirecting, returnPath, router, sessionStatus, sessionUser]);
 
   async function submitLogin(email: string, password: string) {
-    if (busy) return;
+    if (busy || redirecting) return;
     setErrors({});
     setFormError(null);
     setPhase("login");
@@ -102,13 +91,9 @@ export function Login({
         password,
         rememberMe: remember,
       });
-      setAuthenticatedUser(response.user);
+      setPhase("redirecting");
       session?.setAuthenticatedUser(response.user);
-      if (returnPath) {
-        router.replace(returnPath);
-        return;
-      }
-      setPhase("success");
+      router.replace(resolvePostLoginDestination(response.user, returnPath));
     } catch (error) {
       const fieldErrors = mapAuthFieldErrors<Field>(
         error,
@@ -126,19 +111,15 @@ export function Login({
   }
 
   async function submitGoogleAuth(idToken: string) {
-    if (busy) return;
+    if (busy || redirecting) return;
     setErrors({});
     setFormError(null);
     setPhase("google");
     try {
       const response = await googleAuth({ idToken });
-      setAuthenticatedUser(response.user);
+      setPhase("redirecting");
       session?.setAuthenticatedUser(response.user);
-      if (returnPath) {
-        router.replace(returnPath);
-        return;
-      }
-      setPhase("success");
+      router.replace(resolvePostLoginDestination(response.user, returnPath));
     } catch (error) {
       setFormError(mapAuthError(error, labels));
       setPhase("failed");
@@ -195,11 +176,12 @@ export function Login({
     void submitLogin(email, password);
   }
 
-  const hasCorporateAccess =
-    (authenticatedUser?.memberships.length ?? 0) > 0 ||
-    Boolean(session?.hasCorporateAccess);
-
-  if (sessionChecking || sessionUnavailable || sessionRedirecting) {
+  if (
+    sessionChecking ||
+    sessionUnavailable ||
+    sessionRedirecting ||
+    redirecting
+  ) {
     return (
       <AuthCardShell
         brand={labels.brand}
@@ -224,138 +206,123 @@ export function Login({
   return (
     <AuthCardShell
       brand={labels.brand}
-      title={success ? labels.login.success : labels.login.title}
-      subtitle={success ? labels.login.successBody : labels.login.subtitle}
+      title={labels.login.title}
+      subtitle={labels.login.subtitle}
       headingRef={heading}
-      variant={success ? "status" : "form"}
-      headingClassName={success ? undefined : loginHeading}
+      variant="form"
+      headingClassName={loginHeading}
       cardClassName="gap-4 sm:gap-5"
       footer={
-        success ? undefined : (
-          <AuthCardPrompt>
-            {labels.login.noAccount}{" "}
-            <Link
-              href={
-                rawNext
-                  ? { pathname: "/signup", query: { next: rawNext } }
-                  : "/signup"
-              }
-              className="font-bold text-brand-secondary hover:underline"
-            >
-              {labels.login.createAccount}
-            </Link>
-          </AuthCardPrompt>
-        )
+        <AuthCardPrompt>
+          {labels.login.noAccount}{" "}
+          <Link
+            href={
+              rawNext
+                ? { pathname: "/signup", query: { next: rawNext } }
+                : "/signup"
+            }
+            className="font-bold text-brand-secondary hover:underline"
+          >
+            {labels.login.createAccount}
+          </Link>
+        </AuthCardPrompt>
       }
     >
-      {success ? (
-        <AuthSuccessActions
-          labels={labels}
-          hasCorporateAccess={hasCorporateAccess}
-        />
-      ) : (
-        <form
-          ref={formRef}
-          method="dialog"
-          noValidate
-          onSubmit={submit}
-          className="w-full sm:pt-4"
+      <form
+        ref={formRef}
+        method="dialog"
+        noValidate
+        onSubmit={submit}
+        className="w-full sm:pt-4"
+      >
+        <fieldset
+          disabled={!hydrated || busy}
+          className="flex min-w-0 w-full flex-col items-center gap-4 sm:gap-5"
         >
-          <fieldset
-            disabled={!hydrated || busy}
-            className="flex min-w-0 w-full flex-col items-center gap-4 sm:gap-5"
-          >
-            <div className="w-full space-y-3 sm:space-y-4">
-              <FormField
-                {...authFieldProps("email", labels.email, errors.email)}
-              >
-                <Input
-                  {...authControlProps("email", { error: errors.email })}
-                  type="email"
-                  dir="ltr"
-                  autoComplete="email"
-                  placeholder={labels.emailPlaceholder}
-                />
-              </FormField>
-              <FormField
-                {...authFieldProps(
-                  "password",
-                  labels.password,
-                  errors.password,
-                )}
-              >
-                <PasswordInput
-                  {...authControlProps("password", {
-                    error: errors.password,
-                    password: true,
-                  })}
-                  labels={labels}
-                  autoComplete="current-password"
-                  placeholder={labels.passwordPlaceholder}
-                />
-              </FormField>
-              <div className="flex w-full items-center justify-between gap-3">
-                <div className="-my-2 [&_label]:gap-2">
-                  <Checkbox
-                    id="remember"
-                    checked={remember}
-                    onChange={(event) => setRemember(event.target.checked)}
-                    label={
-                      <span className="[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] block text-sm leading-5 font-normal text-black sm:text-[15px] sm:leading-[22px] sm:font-medium">
-                        {labels.login.remember}
-                      </span>
-                    }
-                  />
-                </div>
-                <Link
-                  href="/forgot-password"
-                  className="rounded-sm text-start [text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5 font-semibold text-[#c39754] hover:underline sm:text-[15px] sm:leading-[22px]"
-                >
-                  {labels.login.forgot}
-                </Link>
-              </div>
-            </div>
-            {phase === "failed" && formError && (
-              <Alert variant="danger" surface="light">
-                {formError}
-              </Alert>
-            )}
-            <div className="flex w-full flex-col items-center gap-1.5 sm:gap-2">
-              <Button
-                type="submit"
-                variant="secondary"
-                size="lg"
-                className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white"
-                loading={phase === "login"}
-                loadingLabel={labels.busy}
-              >
-                {labels.login.submit}
-              </Button>
-              <div className="flex w-full items-center gap-3 text-xs leading-4 text-[#868b89] before:h-px before:flex-1 before:bg-[#e5e7eb] after:h-px after:flex-1 after:bg-[#e5e7eb] sm:text-sm sm:leading-5">
-                {labels.or}
-              </div>
-              <GoogleSignInControl
+          <div className="w-full space-y-3 sm:space-y-4">
+            <FormField {...authFieldProps("email", labels.email, errors.email)}>
+              <Input
+                {...authControlProps("email", { error: errors.email })}
+                type="email"
+                dir="ltr"
+                autoComplete="email"
+                placeholder={labels.emailPlaceholder}
+              />
+            </FormField>
+            <FormField
+              {...authFieldProps("password", labels.password, errors.password)}
+            >
+              <PasswordInput
+                {...authControlProps("password", {
+                  error: errors.password,
+                  password: true,
+                })}
                 labels={labels}
-                locale={locale}
-                surface="light"
-                busy={busy}
-                className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
-                onCredential={(idToken) => submitGoogleAuth(idToken)}
-                onError={handleGoogleError}
+                autoComplete="current-password"
+                placeholder={labels.passwordPlaceholder}
               />
+            </FormField>
+            <div className="flex w-full items-center justify-between gap-3">
+              <div className="-my-2 [&_label]:gap-2">
+                <Checkbox
+                  id="remember"
+                  checked={remember}
+                  onChange={(event) => setRemember(event.target.checked)}
+                  label={
+                    <span className="[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] block text-sm leading-5 font-normal text-black sm:text-[15px] sm:leading-[22px] sm:font-medium">
+                      {labels.login.remember}
+                    </span>
+                  }
+                />
+              </div>
+              <Link
+                href="/forgot-password"
+                className="rounded-sm text-start [text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5 font-semibold text-[#c39754] hover:underline sm:text-[15px] sm:leading-[22px]"
+              >
+                {labels.login.forgot}
+              </Link>
             </div>
-            {demoCredentials ? (
-              <DemoAccountCard
-                credentials={demoCredentials}
-                labels={labels.login.demo}
-                disabled={!hydrated || busy}
-                filled={demoFilled}
-                onFill={handleFillDemoCredentials}
-              />
-            ) : null}
-          </fieldset>
-        </form>
-      )}
+          </div>
+          {phase === "failed" && formError && (
+            <Alert variant="danger" surface="light">
+              {formError}
+            </Alert>
+          )}
+          <div className="flex w-full flex-col items-center gap-1.5 sm:gap-2">
+            <Button
+              type="submit"
+              variant="secondary"
+              size="lg"
+              className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white"
+              loading={phase === "login"}
+              loadingLabel={labels.busy}
+            >
+              {labels.login.submit}
+            </Button>
+            <div className="flex w-full items-center gap-3 text-xs leading-4 text-[#868b89] before:h-px before:flex-1 before:bg-[#e5e7eb] after:h-px after:flex-1 after:bg-[#e5e7eb] sm:text-sm sm:leading-5">
+              {labels.or}
+            </div>
+            <GoogleSignInControl
+              labels={labels}
+              locale={locale}
+              surface="light"
+              busy={busy}
+              className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
+              onCredential={(idToken) => submitGoogleAuth(idToken)}
+              onError={handleGoogleError}
+            />
+          </div>
+          {demoCredentials ? (
+            <DemoAccountCard
+              credentials={demoCredentials}
+              labels={labels.login.demo}
+              disabled={!hydrated || busy}
+              filled={demoFilled}
+              onFill={handleFillDemoCredentials}
+            />
+          ) : null}
+        </fieldset>
+      </form>
     </AuthCardShell>
   );
 }

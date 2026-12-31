@@ -42,6 +42,9 @@ describe("dashboard formatting", () => {
   it("formats counts with grouping", () => {
     expect(formatCount(1234, "en")).toBe("1,234");
     expect(formatCount(0, "en")).toBe("0");
+    expect(formatCount(1234, "ar")).toBe("1,234");
+    expect(formatCount(0, "ar")).toBe("0");
+    expect(formatCount(12, "fr")).toBe("12");
   });
 
   it("formats trip instants in the Africa/Cairo timezone with Latin digits", () => {

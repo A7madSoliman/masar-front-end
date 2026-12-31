@@ -18,7 +18,7 @@ export function fillTemplate(
 
 /** Locale-aware count without currency. */
 export function formatCount(value: number, locale: AppLocale): string {
-  return new Intl.NumberFormat(locale).format(value);
+  return new Intl.NumberFormat(INTL_LOCALE_BY_APP_LOCALE[locale]).format(value);
 }
 
 /** Formats a UTC ISO instant as a calendar date for statement metadata. */

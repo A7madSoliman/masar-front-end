@@ -49,8 +49,7 @@
     },
     "copyright": "Copyright © 2026 MASAR. All rights reserved.",
     "terms": "Terms & Conditions",
-    "privacy": "Privacy Policy",
-    "socialLabel": "Social channels (coming soon)"
+    "privacy": "Privacy Policy"
   },
   "mediaAlt": {
     "heroChauffeur": "Uniformed executive chauffeur opening the rear door of a black luxury sedan at night",
@@ -96,11 +95,9 @@
     "testimonialsNext": "Next testimonial",
     "testimonials": {
       "quote1": "An effortless experience from start to finish. The cabin was immaculate, the chauffeur arrived well ahead of schedule, and every detail felt composed.",
-      "author1": "Ahmed Khaled",
-      "role1": "Entrepreneur — Illustrative preview",
+      "author1": "Individual travel scenario",
       "quote2": "We relied on MASAR for airport welcomes and executive meetings across the city. Every transfer ran calmly and precisely on schedule.",
-      "author2": "Nada Mansour",
-      "role2": "Corporate Operations Lead — Illustrative preview"
+      "author2": "Corporate travel scenario"
     },
     "ctaTitle": "Luxury in Every Journey",
     "ctaBook": "Book now",
@@ -112,8 +109,8 @@
       "action": "Book now"
     },
     "feedback": {
-      "title": "What our clients say about us.",
-      "preview": "Illustrative examples, not real customer reviews",
+      "title": "What clients can expect.",
+      "preview": "Representative service scenarios reflecting MASAR standards",
       "quote": "It was a wonderful experience in every way. The car was clean and luxurious, and the driver arrived right on time and was professional throughout the journey. A reliable service I’ll use for all my future trips.",
       "role": "Entrepreneur",
       "secondRole": "Corporate operations director"
@@ -305,6 +302,32 @@
       "threeBody": "Modern cars equipped for your comfort.",
       "fourTitle": "24/7 support",
       "fourBody": "Our customer service team is always here to help."
+    },
+    "destinations": {
+      "title": "Destinations & coverage",
+      "subtitle": "Executive chauffeur coverage across Egypt’s key cities, connecting airports, hotels, business districts, and intercity routes.",
+      "cities": {
+        "cairo": {
+          "name": "Cairo",
+          "body": "Cairo Airport transfers, executive meetings, and city rides across business hubs and flagship hotels."
+        },
+        "giza": {
+          "name": "Giza",
+          "body": "Scheduled rides covering the Pyramids plateau, Sheikh Zayed, Smart Village, and West Cairo."
+        },
+        "alexandria": {
+          "name": "Alexandria",
+          "body": "Comfortable Cairo–Alexandria intercity transfers and private chauffeur availability along the coast."
+        },
+        "luxor": {
+          "name": "Luxor",
+          "body": "Luxor Airport welcomes and composed private travel for guests, events, and cultural itineraries."
+        },
+        "aswan": {
+          "name": "Aswan",
+          "body": "Reliable Aswan Airport transfers and pre-scheduled rides between hotels and Nile-side destinations."
+        }
+      }
     }
   },
   "contact": {
@@ -358,22 +381,22 @@
       "generic": "We could not send your inquiry right now. Please try again."
     },
     "channels": {
-      "noticeBadge": "Pre-launch channels",
-      "phoneLabel": "Executive desk",
-      "phoneValue": "To be published at launch",
-      "emailLabel": "Email",
-      "emailValue": "To be published at launch",
-      "addressLabel": "Operations hubs",
-      "addressValue": "Cairo & Paris — full office details pending publication"
+      "noticeBadge": "Active inquiry channels",
+      "phoneLabel": "Inquiry form",
+      "phoneValue": "Submit your message here to receive an instant reference number",
+      "emailLabel": "Direct booking",
+      "emailValue": "Book your ride or check live availability and fares from the booking page",
+      "addressLabel": "Service coverage",
+      "addressValue": "Greater Cairo, Alexandria, Luxor, and Aswan"
     }
   },
   "legal": {
     "terms": {
       "metaTitle": "Terms & Conditions",
-      "metaDescription": "Browse MASAR’s services, destinations and corporate travel options. Draft pending legal approval.",
+      "metaDescription": "Platform terms of use for MASAR v1.0 covering browsing, accounts, bookings, corporate options, and inquiries.",
       "title": "Terms & Conditions",
-      "noticeTitle": "Preview",
-      "noticeBody": "Draft pending legal approval",
+      "noticeTitle": "Version 1.0",
+      "noticeBody": "Platform Terms of Use",
       "sections": {
         "oneTitle": "What you can do on this site",
         "oneBody": "In this v1.0 portfolio release of MASAR, you can browse services, create an account or sign in with email or Google, book personal or corporate trips, manage corporate memberships, and submit inquiries. Checkout runs in sandbox mode with zero real card charges.",
@@ -385,10 +408,10 @@
     },
     "privacy": {
       "metaTitle": "Privacy Policy",
-      "metaDescription": "How MASAR v1.0 handles cookies, accounts, bookings, Google sign-in and inquiries. Draft pending legal approval.",
+      "metaDescription": "How MASAR v1.0 handles cookies, accounts, bookings, Google sign-in, and inquiries.",
       "title": "Privacy Policy",
-      "noticeTitle": "Preview",
-      "noticeBody": "Draft pending legal approval",
+      "noticeTitle": "Version 1.0",
+      "noticeBody": "Platform Privacy Notice",
       "sections": {
         "oneTitle": "Language preference and session cookies",
         "oneBody": "The site stores your selected language in a NEXT_LOCALE cookie for up to one year and uses a secure HttpOnly masar_session cookie to keep you signed in across requests.",

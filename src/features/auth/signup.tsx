@@ -20,13 +20,13 @@ import {
   verifyEmail,
 } from "@/lib/api/auth";
 import type { AuthUser } from "@/lib/api/auth";
+import { resolvePostLoginDestination } from "@/lib/auth/post-login-redirect";
 import { Link, useRouter } from "@/lib/i18n/navigation";
 import {
   AuthCardPrompt,
   AuthCardShell,
   AuthSessionLoading,
   AuthSessionUnavailable,
-  AuthSuccessActions,
   authControlProps,
   authFieldProps,
 } from "./auth-card-shell";
@@ -57,7 +57,7 @@ const subscribe = () => () => {};
 type Field = "fullName" | "email" | "phone" | "password" | "confirmPassword";
 type Errors = Partial<Record<Field, string>>;
 type Phase =
-  "editing" | "register" | "google" | "failed" | "verification" | "success";
+  "editing" | "register" | "google" | "failed" | "verification" | "redirecting";
 
 export function Signup({
   labels,
@@ -81,36 +81,33 @@ export function Signup({
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [verifiedUser, setVerifiedUser] = useState<AuthUser | null>(null);
+  const verifiedUserRef = useRef<AuthUser | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const emailInput = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const closingForSuccessRef = useRef(false);
   const busy = phase === "register" || phase === "google";
-  const success = phase === "success";
+  const redirecting = phase === "redirecting";
   const sessionStatus = session?.status;
-  // An in-page signup/verification completion sets `verifiedUser` or advances
-  // the phase; only direct visits by an authenticated user should redirect.
-  const inPageCompleted =
-    verifiedUser !== null || phase === "verification" || success;
-  const sessionChecking = sessionStatus === "loading" && !inPageCompleted;
-  const sessionUnavailable = sessionStatus === "error" && !inPageCompleted;
-  const sessionRedirecting =
-    sessionStatus === "authenticated" && !inPageCompleted;
+  const sessionUser = session?.user;
+  // An in-page signup/verification completion keeps the dialog open until
+  // verified; only direct visits by an authenticated user should redirect.
+  const inPageFlow =
+    verifiedUser !== null || phase === "verification" || redirecting;
+  const sessionChecking = sessionStatus === "loading" && !inPageFlow;
+  const sessionUnavailable = sessionStatus === "error" && !inPageFlow;
+  const sessionRedirecting = sessionStatus === "authenticated" && !inPageFlow;
 
   useLayoutEffect(() => {
     if (phase === "verification") dialog.current?.showModal();
   }, [phase]);
 
   useEffect(() => {
-    if (success) heading.current?.focus();
-  }, [success]);
-
-  useEffect(() => {
-    if (!hydrated || sessionStatus !== "authenticated" || inPageCompleted) {
+    if (!hydrated || sessionStatus !== "authenticated" || inPageFlow) {
       return;
     }
-    router.replace(returnPath ?? "/account");
-  }, [hydrated, inPageCompleted, returnPath, router, sessionStatus]);
+    router.replace(resolvePostLoginDestination(sessionUser, returnPath));
+  }, [hydrated, inPageFlow, returnPath, router, sessionStatus, sessionUser]);
 
   async function submitSignup(payload: {
     fullName: string;
@@ -118,7 +115,7 @@ export function Signup({
     phone: string;
     password: string;
   }) {
-    if (busy) return;
+    if (busy || redirecting) return;
     setErrors({});
     setFormError(null);
     setPhase("register");
@@ -126,6 +123,7 @@ export function Signup({
       const response = await signup(payload);
       session?.setAuthenticatedUser(response.user);
       setVerifiedUser(response.user);
+      verifiedUserRef.current = response.user;
       closingForSuccessRef.current = false;
       setPhase("verification");
     } catch (error) {
@@ -145,19 +143,17 @@ export function Signup({
   }
 
   async function submitGoogleAuth(idToken: string) {
-    if (busy) return;
+    if (busy || redirecting) return;
     setErrors({});
     setFormError(null);
     setPhase("google");
     try {
       const response = await googleAuth({ idToken });
+      setPhase("redirecting");
       session?.setAuthenticatedUser(response.user);
       setVerifiedUser(response.user);
-      if (returnPath) {
-        router.replace(returnPath);
-        return;
-      }
-      setPhase("success");
+      verifiedUserRef.current = response.user;
+      router.replace(resolvePostLoginDestination(response.user, returnPath));
     } catch (error) {
       setFormError(mapAuthError(error, labels));
       setPhase("failed");
@@ -232,11 +228,12 @@ export function Signup({
     });
   }
 
-  const hasCorporateAccess =
-    (verifiedUser?.memberships.length ?? 0) > 0 ||
-    Boolean(session?.hasCorporateAccess);
-
-  if (sessionChecking || sessionUnavailable || sessionRedirecting) {
+  if (
+    sessionChecking ||
+    sessionUnavailable ||
+    sessionRedirecting ||
+    redirecting
+  ) {
     return (
       <AuthCardShell
         brand={labels.brand}
@@ -267,136 +264,123 @@ export function Signup({
       <AuthCardShell
         brand={labels.brand}
         title={
-          success ? (
-            labels.success
-          ) : (
-            <>
-              <span className="block">{labels.welcome}</span>{" "}
-              <span className="block">{labels.welcomeLead}</span>
-            </>
-          )
+          <>
+            <span className="block">{labels.welcome}</span>{" "}
+            <span className="block">{labels.welcomeLead}</span>
+          </>
         }
-        subtitle={success ? labels.successBody : labels.description}
+        subtitle={labels.description}
         headingRef={heading}
-        variant={success ? "status" : "form"}
-        cardClassName={success ? undefined : "sm:gap-3.5 sm:py-4"}
-        contentClassName={success ? undefined : "sm:gap-3"}
-        headerClassName={success ? undefined : "sm:gap-2"}
+        variant="form"
+        cardClassName="sm:gap-3.5 sm:py-4"
+        contentClassName="sm:gap-3"
+        headerClassName="sm:gap-2"
         footer={
-          success ? undefined : (
-            <AuthCardPrompt>
-              {labels.existing}{" "}
-              <Link
-                href={
-                  rawNext
-                    ? { pathname: "/login", query: { next: rawNext } }
-                    : "/login"
-                }
-                className="font-bold text-brand-secondary hover:underline"
-              >
-                {labels.loginLink}
-              </Link>
-            </AuthCardPrompt>
-          )
+          <AuthCardPrompt>
+            {labels.existing}{" "}
+            <Link
+              href={
+                rawNext
+                  ? { pathname: "/login", query: { next: rawNext } }
+                  : "/login"
+              }
+              className="font-bold text-brand-secondary hover:underline"
+            >
+              {labels.loginLink}
+            </Link>
+          </AuthCardPrompt>
         }
       >
-        {success ? (
-          <AuthSuccessActions
-            labels={labels}
-            hasCorporateAccess={hasCorporateAccess}
-          />
-        ) : (
-          <form
-            method="dialog"
-            noValidate
-            onSubmit={submit}
-            className="w-full sm:pt-1"
+        <form
+          method="dialog"
+          noValidate
+          onSubmit={submit}
+          className="w-full sm:pt-1"
+        >
+          <fieldset
+            disabled={!hydrated || busy}
+            className="flex min-w-0 w-full flex-col items-center gap-3 sm:gap-3.5"
           >
-            <fieldset
-              disabled={!hydrated || busy}
-              className="flex min-w-0 w-full flex-col items-center gap-3 sm:gap-3.5"
-            >
-              <div className="w-full space-y-2.5 sm:space-y-3">
-                <FormField {...field("fullName")}>
-                  <Input
-                    {...control("fullName")}
-                    type="text"
-                    autoComplete="name"
-                    placeholder={labels.fullNamePlaceholder}
-                  />
-                </FormField>
-                <FormField {...field("email")}>
-                  <Input
-                    {...control("email")}
-                    ref={emailInput}
-                    type="email"
-                    dir="ltr"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    placeholder={labels.emailPlaceholder}
-                  />
-                </FormField>
-                <FormField {...field("phone")}>
-                  <PhoneInput
-                    {...control("phone")}
-                    labels={labels}
-                    countryCode={countryCode}
-                    onCountryCodeChange={setCountryCode}
-                    autoComplete="tel-national"
-                    placeholder={labels.phonePlaceholder}
-                  />
-                </FormField>
-                <FormField {...field("password")}>
-                  <PasswordInput
-                    {...control("password")}
-                    labels={labels}
-                    autoComplete="new-password"
-                    placeholder={labels.passwordPlaceholder}
-                  />
-                </FormField>
-                <FormField {...field("confirmPassword")}>
-                  <PasswordInput
-                    {...control("confirmPassword")}
-                    labels={labels}
-                    autoComplete="new-password"
-                    placeholder={labels.confirmPlaceholder}
-                  />
-                </FormField>
-              </div>
-              {phase === "failed" && formError && (
-                <Alert variant="danger" surface="light">
-                  {formError}
-                </Alert>
-              )}
-              <div className="flex w-full flex-col items-center gap-1.5 sm:gap-2">
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  size="lg"
-                  className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white"
-                  loading={phase === "register"}
-                  loadingLabel={labels.busy}
-                >
-                  {labels.create}
-                </Button>
-                <div className="flex w-full items-center gap-3 text-xs leading-4 text-[#868b89] before:h-px before:flex-1 before:bg-[#e5e7eb] after:h-px after:flex-1 after:bg-[#e5e7eb] sm:text-sm sm:leading-5">
-                  {labels.or}
-                </div>
-                <GoogleSignInControl
-                  labels={labels}
-                  locale={locale}
-                  surface="light"
-                  busy={busy}
-                  className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
-                  onCredential={(idToken) => submitGoogleAuth(idToken)}
-                  onError={handleGoogleError}
+            <div className="w-full space-y-2.5 sm:space-y-3">
+              <FormField {...field("fullName")}>
+                <Input
+                  {...control("fullName")}
+                  type="text"
+                  autoComplete="name"
+                  placeholder={labels.fullNamePlaceholder}
                 />
+              </FormField>
+              <FormField {...field("email")}>
+                <Input
+                  {...control("email")}
+                  ref={emailInput}
+                  type="email"
+                  dir="ltr"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder={labels.emailPlaceholder}
+                />
+              </FormField>
+              <FormField {...field("phone")}>
+                <PhoneInput
+                  {...control("phone")}
+                  labels={labels}
+                  countryCode={countryCode}
+                  onCountryCodeChange={setCountryCode}
+                  autoComplete="tel-national"
+                  placeholder={labels.phonePlaceholder}
+                />
+              </FormField>
+              <FormField {...field("password")}>
+                <PasswordInput
+                  {...control("password")}
+                  labels={labels}
+                  autoComplete="new-password"
+                  placeholder={labels.passwordPlaceholder}
+                />
+              </FormField>
+              <FormField {...field("confirmPassword")}>
+                <PasswordInput
+                  {...control("confirmPassword")}
+                  labels={labels}
+                  autoComplete="new-password"
+                  placeholder={labels.confirmPlaceholder}
+                />
+              </FormField>
+            </div>
+            {phase === "failed" && formError && (
+              <Alert variant="danger" surface="light">
+                {formError}
+              </Alert>
+            )}
+            <div className="flex w-full flex-col items-center gap-1.5 sm:gap-2">
+              <Button
+                type="submit"
+                variant="secondary"
+                size="lg"
+                className="h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white"
+                loading={phase === "register"}
+                loadingLabel={labels.busy}
+              >
+                {labels.create}
+              </Button>
+              <div className="flex w-full items-center gap-3 text-xs leading-4 text-[#868b89] before:h-px before:flex-1 before:bg-[#e5e7eb] after:h-px after:flex-1 after:bg-[#e5e7eb] sm:text-sm sm:leading-5">
+                {labels.or}
               </div>
-            </fieldset>
-          </form>
-        )}
+              <GoogleSignInControl
+                labels={labels}
+                locale={locale}
+                surface="light"
+                busy={busy}
+                className="h-10 min-h-10 whitespace-nowrap text-sm font-medium sm:h-[42px] sm:min-h-[42px] sm:text-[15px]"
+                onCredential={(idToken) => submitGoogleAuth(idToken)}
+                onError={handleGoogleError}
+              />
+            </div>
+          </fieldset>
+        </form>
       </AuthCardShell>
       <dialog
         ref={dialog}
@@ -423,6 +407,7 @@ export function Signup({
             onVerifyCode={async (code) => {
               const response = await verifyEmail({ code });
               setVerifiedUser(response.user);
+              verifiedUserRef.current = response.user;
               session?.setAuthenticatedUser(response.user);
             }}
             onResendCode={async () => {
@@ -431,11 +416,13 @@ export function Signup({
             onVerified={() => {
               closingForSuccessRef.current = true;
               dialog.current?.close();
-              if (returnPath) {
-                router.replace(returnPath);
-                return;
-              }
-              setPhase("success");
+              setPhase("redirecting");
+              router.replace(
+                resolvePostLoginDestination(
+                  verifiedUserRef.current ?? verifiedUser,
+                  returnPath,
+                ),
+              );
             }}
           />
         )}

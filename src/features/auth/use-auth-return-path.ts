@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import {
-  buildInviteReturnPath,
+  buildAuthReturnPath,
   sanitizeAuthReturnPath,
   type SafeAuthReturnPath,
 } from "@/lib/auth/return-path";
@@ -37,6 +37,6 @@ export function useAuthReturnPath(locale: string): {
 
   return {
     returnPath,
-    rawNext: returnPath ? buildInviteReturnPath(locale) : null,
+    rawNext: returnPath ? buildAuthReturnPath(locale, returnPath) : null,
   };
 }

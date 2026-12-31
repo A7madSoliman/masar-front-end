@@ -4,6 +4,7 @@ import en from "../messages/en.json";
 import fr from "../messages/fr.json";
 import { installAccountApiMock } from "./helpers/account-mock";
 import { installAuthApiMock, MOCK_CORPORATE_USER } from "./helpers/auth-mock";
+import { installCorporateApiMock } from "./helpers/corporate-mock";
 import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
 
 test.beforeEach(async ({ page }) => {
@@ -26,10 +27,11 @@ async function checkWidth(page: Page) {
   ).toBe(true);
 }
 
-test("email login succeeds via BE-002 API without leaking credentials in URL or Web Storage", async ({
+test("email login redirects personal accounts to /account without leaking credentials in URL or Web Storage", async ({
   page,
 }) => {
   await installAuthApiMock(page);
+  await installAccountApiMock(page);
   await page.goto("/en/login");
   const labels = en.auth;
   const main = page.getByRole("main");
@@ -50,19 +52,10 @@ test("email login succeeds via BE-002 API without leaking credentials in URL or 
   await main
     .getByRole("button", { name: labels.login.submit, exact: true })
     .click();
-  await expect(
-    main.getByText(labels.login.success, { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(
-    main.getByRole("link", { name: labels.booking }),
-  ).toHaveAttribute("href", "/en/booking");
-  await expect(main.getByRole("link", { name: labels.home })).toHaveAttribute(
-    "href",
-    /\/en\/?$/,
-  );
+  await expect(page).toHaveURL(/\/en\/account$/);
+  await expect(page.locator("[data-account-shell]")).toBeVisible();
   const finalUrl = new URL(page.url());
-  expect(finalUrl.pathname).toBe("/en/login");
+  expect(finalUrl.pathname).toBe("/en/account");
   expect(finalUrl.search).toBe("");
   const stored = await page.evaluate(() =>
     JSON.stringify([localStorage, sessionStorage]),
@@ -104,6 +97,7 @@ test("401 invalid credentials shows localized alert and retries cleanly", async 
   page,
 }) => {
   await installAuthApiMock(page);
+  await installAccountApiMock(page);
   const labels = en.auth;
   await page.goto("/en/login");
   const main = page.getByRole("main");
@@ -122,9 +116,7 @@ test("401 invalid credentials shows localized alert and retries cleanly", async 
   await main
     .getByRole("button", { name: labels.login.submit, exact: true })
     .click();
-  await expect(
-    main.getByText(labels.login.success, { exact: true }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/account$/);
 });
 
 test("GET /api/v1/auth/me hydrates Single Identity header controls and logout clears session", async ({
@@ -163,12 +155,15 @@ test("delayed /auth/me never flashes Sign in in the header for a signed-in visit
 test("transient /auth/me failures stay neutral, show a retry card, and recover without flashing Sign in", async ({
   page,
 }) => {
-  await installAuthApiMock(page, {
+  const authMock = await installAuthApiMock(page, {
     initialUser: MOCK_CORPORATE_USER,
     meFailureCount: 3,
     meFailureStatus: 503,
   });
-  await installAccountApiMock(page);
+  await installCorporateApiMock(page, {
+    getCurrentUser: authMock.getCurrentUser,
+    setCurrentUser: authMock.setCurrentUser,
+  });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/en/login", { waitUntil: "domcontentloaded" });
   const main = page.getByRole("main");
@@ -187,17 +182,20 @@ test("transient /auth/me failures stay neutral, show a retry card, and recover w
   await expect(header.locator("[data-header-auth-loading]")).toBeVisible();
 
   await main.getByRole("button", { name: en.auth.sessionRetry }).click();
-  await expect(page).toHaveURL(/\/en\/account$/);
+  await expect(page).toHaveURL(/\/en\/dashboard$/);
 });
 
-test("authenticated visitor on /login sees a neutral session check and is redirected to /account", async ({
+test("authenticated corporate visitor on /login sees a neutral session check and is redirected to /dashboard", async ({
   page,
 }) => {
-  await installAuthApiMock(page, {
+  const authMock = await installAuthApiMock(page, {
     initialUser: MOCK_CORPORATE_USER,
     meDelayMs: 1200,
   });
-  await installAccountApiMock(page);
+  await installCorporateApiMock(page, {
+    getCurrentUser: authMock.getCurrentUser,
+    setCurrentUser: authMock.setCurrentUser,
+  });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/en/login", { waitUntil: "domcontentloaded" });
   const main = page.getByRole("main");
@@ -208,8 +206,8 @@ test("authenticated visitor on /login sees a neutral session check and is redire
   await expect(
     main.getByRole("button", { name: en.auth.login.submit, exact: true }),
   ).toHaveCount(0);
-  await expect(page).toHaveURL(/\/en\/account$/);
-  await expect(page.locator("[data-account-shell]")).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/dashboard$/);
+  await expect(page.locator("[data-workspace-shell]")).toBeVisible();
 });
 
 test("login cross-links reach localized forgot password and signup", async ({
@@ -270,6 +268,7 @@ test("Arabic login at 375px has zero horizontal overflow across states", async (
   page,
 }) => {
   await installAuthApiMock(page);
+  await installAccountApiMock(page);
   await page.setViewportSize({ width: 375, height: 812 });
   const labels = ar.auth;
   await page.goto("/ar/login");
@@ -289,9 +288,8 @@ test("Arabic login at 375px has zero horizontal overflow across states", async (
   await main
     .getByRole("button", { name: labels.login.submit, exact: true })
     .click();
-  await expect(
-    main.getByText(labels.login.success, { exact: true }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/ar\/account$/);
+  await expect(page.locator("[data-account-shell]")).toBeVisible();
   await checkWidth(page);
 });
 
@@ -300,7 +298,7 @@ for (const [locale, labels] of Object.entries({
   en: en.auth,
   fr: fr.auth,
 })) {
-  test(`sign-in success cross-links into the personal account in ${locale}`, async ({
+  test(`sign-in auto-redirects into the personal account in ${locale}`, async ({
     page,
   }) => {
     const authMock = await installAuthApiMock(page);
@@ -309,8 +307,6 @@ for (const [locale, labels] of Object.entries({
       { width: 1366, height: 768 },
       { width: 375, height: 812 },
     ]) {
-      // Start each viewport pass signed out: an authenticated visit to /login
-      // now redirects straight to /account.
       authMock.setCurrentUser(null);
       await page.setViewportSize(viewport);
       await page.goto(`/${locale}/login`);
@@ -319,13 +315,6 @@ for (const [locale, labels] of Object.entries({
       await main
         .getByRole("button", { name: labels.login.submit, exact: true })
         .click();
-      await expect(
-        main.getByText(labels.login.success, { exact: true }),
-      ).toBeVisible();
-      const accountLink = main.getByRole("link", { name: labels.account });
-      await expect(accountLink).toHaveAttribute("href", `/${locale}/account`);
-      await checkWidth(page);
-      await accountLink.click();
       await expect(page).toHaveURL(new RegExp(`/${locale}/account$`));
       await expect(page.locator("[data-account-shell]")).toBeVisible();
       await checkWidth(page);

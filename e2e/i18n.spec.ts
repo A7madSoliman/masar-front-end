@@ -100,6 +100,7 @@ test.describe("Internationalization foundation", () => {
   }) => {
     await page.goto("/ar?tab=vip&tag=a&tag=b#details");
 
+    await expect(page.locator("header summary")).toContainText("العربية");
     await page.locator("header summary").click();
     await expect(
       page.getByRole("navigation", { name: "اختر اللغة" }),
@@ -119,6 +120,7 @@ test.describe("Internationalization foundation", () => {
     await expect(page).toHaveURL(/\/en\?tab=vip&tag=a&tag=b#details$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+    await expect(page.locator("header summary")).toContainText("English");
     await page.locator("header summary").click();
     await expect(page.getByRole("link", { name: "English" })).toHaveAttribute(
       "aria-current",
@@ -141,6 +143,7 @@ test.describe("Internationalization foundation", () => {
     await expect(page).toHaveURL(/\/fr$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+    await expect(page.locator("header summary")).toContainText("Français");
 
     cookies = await context.cookies();
     expect(cookies.find((cookie) => cookie.name === "NEXT_LOCALE")?.value).toBe(

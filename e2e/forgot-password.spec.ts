@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
-import { installAccountApiMock } from "./helpers/account-mock";
 import { installAuthApiMock, MOCK_CORPORATE_USER } from "./helpers/auth-mock";
+import { installCorporateApiMock } from "./helpers/corporate-mock";
 import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
 
 test.beforeEach(async ({ page }) => {
@@ -21,14 +21,17 @@ async function checkWidth(page: Page) {
   ).toBe(true);
 }
 
-test("authenticated visitor on /forgot-password sees a neutral session check and redirects to /account", async ({
+test("authenticated corporate visitor on /forgot-password sees a neutral session check and redirects to /dashboard", async ({
   page,
 }) => {
-  await installAuthApiMock(page, {
+  const authMock = await installAuthApiMock(page, {
     initialUser: MOCK_CORPORATE_USER,
     meDelayMs: 1200,
   });
-  await installAccountApiMock(page);
+  await installCorporateApiMock(page, {
+    getCurrentUser: authMock.getCurrentUser,
+    setCurrentUser: authMock.setCurrentUser,
+  });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/en/forgot-password", { waitUntil: "domcontentloaded" });
   const main = page.getByRole("main");
@@ -39,8 +42,8 @@ test("authenticated visitor on /forgot-password sees a neutral session check and
   await expect(
     main.getByRole("button", { name: en.auth.recovery.sendCode, exact: true }),
   ).toHaveCount(0);
-  await expect(page).toHaveURL(/\/en\/account$/);
-  await expect(page.locator("[data-account-shell]")).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/dashboard$/);
+  await expect(page.locator("[data-workspace-shell]")).toBeVisible();
 });
 
 for (const [locale, labels] of Object.entries({

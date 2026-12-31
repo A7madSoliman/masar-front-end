@@ -111,7 +111,11 @@ test("rejects unsafe external ?next= parameter on /login without redirecting off
   page,
   baseURL,
 }) => {
-  await installAuthApiMock(page, { initialUser: null });
+  const authMock = await installAuthApiMock(page, { initialUser: null });
+  await installCorporateApiMock(page, {
+    getCurrentUser: authMock.getCurrentUser,
+    setCurrentUser: authMock.setCurrentUser,
+  });
   await page.goto(
     `/en/login?next=${encodeURIComponent("https://evil.example/steal")}`,
   );
@@ -122,9 +126,7 @@ test("rejects unsafe external ?next= parameter on /login without redirecting off
     .getByRole("button", { name: en.auth.login.submit, exact: true })
     .click();
 
-  await expect(
-    page.getByRole("heading", { level: 1, name: en.auth.login.success }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/dashboard$/);
   expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
-  expect(new URL(page.url()).pathname).toBe("/en/login");
+  expect(new URL(page.url()).pathname).toBe("/en/dashboard");
 });

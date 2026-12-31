@@ -260,12 +260,19 @@ test.describe("MASAR Marketing Website", () => {
         await expect(cards.last()).toContainText("24/7");
         await expect(cards.first()).toHaveId("point-to-point");
         await expect(cards.nth(3)).toHaveId("hourly");
+        const destinations = main.locator("#destinations");
+        await expect(destinations).toBeVisible();
+        for (const city of ["cairo", "giza", "alexandria", "luxor", "aswan"]) {
+          await expect(
+            destinations.locator(`#destination-${city}`),
+          ).toBeVisible();
+        }
         for (const width of [320, 400, 768, 1023, 1024, 1099, 1100, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.evaluate(() => document.fonts.ready);
           const columns = width >= 1100 ? 3 : width >= 768 ? 2 : 1;
           const positions = await main
-            .locator("#destinations article")
+            .locator("#services-catalog article")
             .evaluateAll((items) =>
               items.map((item) => item.getBoundingClientRect().left),
             );
@@ -722,7 +729,7 @@ test.describe("MASAR Marketing Website", () => {
     }
   });
 
-  test("Shared Footer preserves desktop and mobile geometry, links and non-misleading social indicators", async ({
+  test("Shared Footer preserves desktop and mobile geometry, destination links, and hides placeholder social icons", async ({
     page,
   }) => {
     for (const width of [1440, 400] as const) {
@@ -751,11 +758,16 @@ test.describe("MASAR Marketing Website", () => {
         footer.getByRole("link", { name: "سياسة الخصوصية" }),
       ).toHaveAttribute("href", "/ar/privacy");
 
-      // Social channels are rendered as accessible non-navigational indicators (no fake URLs)
-      const socialIcons = footer.locator(
-        'ul[aria-label*="التواصل"] [role="img"]',
+      await expect(
+        footer.getByRole("link", { name: "القاهرة" }),
+      ).toHaveAttribute("href", "/ar/services#destination-cairo");
+      await expect(footer.getByRole("link", { name: "أسوان" })).toHaveAttribute(
+        "href",
+        "/ar/services#destination-aswan",
       );
-      await expect(socialIcons).toHaveCount(5);
+
+      // Placeholder "coming soon" social icons remain hidden until live URLs exist
+      await expect(footer.locator('ul[aria-label*="التواصل"]')).toHaveCount(0);
 
       const hasOverflow = await page.evaluate(
         () =>
