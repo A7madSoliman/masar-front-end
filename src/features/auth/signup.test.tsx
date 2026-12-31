@@ -7,10 +7,11 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/api/auth";
 import en from "../../../messages/en.json";
 import { OtpVerificationPanel } from "./otp";
+import { AuthSessionProvider } from "./session-context";
 import { Signup } from "./signup";
 
 const mockReplace = vi.fn();
@@ -440,5 +441,85 @@ it("preserves safe ?next= invite return path across login link and redirects aft
 
   await waitFor(() => {
     expect(mockReplace).toHaveBeenCalledWith("/dashboard/accept-invite");
+  });
+});
+
+describe("authenticated session guard on signup", () => {
+  function renderWithSession() {
+    return render(
+      <AuthSessionProvider>
+        <Signup labels={labels} locale="en" />
+      </AuthSessionProvider>,
+    );
+  }
+
+  it("renders a neutral checking-session skeleton without any form while /auth/me is pending", () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      () => new Promise<Response>(() => {}),
+    );
+    const { container } = renderWithSession();
+
+    const loading = container.querySelector("[data-auth-session-loading]");
+    expect(loading).not.toBeNull();
+    expect(loading).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText(labels.checkingSession)).toBeVisible();
+    expect(document.getElementById("fullName")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: labels.create }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("redirects an already-authenticated visitor from /signup to /account", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: verifiedUser } }, 200),
+    );
+    renderWithSession();
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/account");
+    });
+    expect(document.getElementById("fullName")).toBeNull();
+  });
+
+  it("keeps the in-page verification dialog and success card without triggering the redirect guard", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            status: "fail",
+            data: { code: "UNAUTHORIZED", message: "Authentication required" },
+          },
+          401,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ status: "success", data: { user: createdUser } }, 201),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ status: "success", data: { user: verifiedUser } }, 200),
+      );
+
+    renderWithSession();
+    await waitFor(() => {
+      expect(document.getElementById("fullName")).not.toBeNull();
+    });
+
+    register();
+    const dialog = await screen.findByRole("dialog", {
+      name: labels.verificationTitle,
+    });
+    expect(dialog).toBeVisible();
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    paste("654321");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: labels.verify }),
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        labels.success,
+      );
+    });
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 });

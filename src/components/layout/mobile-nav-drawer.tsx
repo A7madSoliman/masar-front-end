@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import type { NavLinkItem } from "@/components/layout/nav-config";
 import { SiteNavLinks } from "@/components/layout/site-nav-links";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useOptionalAuthSession } from "@/features/auth/session-context";
 import styles from "./site-header.module.css";
 import { LanguageSwitcher } from "./language-switcher";
@@ -42,6 +43,7 @@ export function MobileNavDrawer({
   languageLabel,
 }: MobileNavDrawerProps) {
   const session = useOptionalAuthSession();
+  const status = session?.status ?? "loading";
   const [open, setOpen] = useState(false);
   const drawerId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -103,7 +105,15 @@ export function MobileNavDrawer({
               onNavigate={closeDrawer}
             />
             <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-              {session?.user ? (
+              {status === "loading" ? (
+                <span
+                  className="flex flex-1"
+                  data-header-auth-loading
+                  aria-hidden="true"
+                >
+                  <Skeleton className="h-11 w-full rounded-[var(--radius-pill)]" />
+                </span>
+              ) : session?.user ? (
                 <>
                   <Link
                     href="/account"

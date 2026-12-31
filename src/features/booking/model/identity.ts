@@ -29,6 +29,7 @@ function nameIssueKey(value: string) {
   if (issue === "required") return "required" as const;
   if (issue === "tooShort") return "badName" as const;
   if (issue === "tooLong") return "nameTooLong" as const;
+  if (issue === "invalidChars") return "nameInvalidChars" as const;
   return false as const;
 }
 

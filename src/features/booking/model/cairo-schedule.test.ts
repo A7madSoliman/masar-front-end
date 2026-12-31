@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   activeFields,
+  areLocationsIdentical,
+  evaluateTripCapacity,
   extractCairoIsoDate,
   extractCairoIsoTime,
+  normalizeComparableLocation,
   parseCairoSchedule,
   SCHEDULED_AT_PAST_SKEW_MS,
   validateTrip,
+  type FleetCapacity,
 } from "./cairo-schedule";
 import type { Trip } from "./trip";
 
@@ -186,5 +190,130 @@ describe("validateTrip schedule rules", () => {
       "passengers",
       "luggage",
     ]);
+  });
+});
+
+describe("validateTrip fleet capacity and identical location rules", () => {
+  const nowMs = Date.parse("2028-01-01T00:00:00.000Z");
+  const fleet: FleetCapacity = {
+    maxPassengers: 6,
+    maxLuggage: 5,
+    classes: [
+      { slug: "executive-sedan", maxPassengers: 3, maxLuggage: 2 },
+      { slug: "luxury-sedan", maxPassengers: 3, maxLuggage: 3 },
+      { slug: "executive-suv", maxPassengers: 6, maxLuggage: 5 },
+    ],
+  };
+
+  it("accepts trips within the active fleet envelope", () => {
+    expect(
+      validateTrip(
+        { ...baseTrip, passengers: "6", luggage: "5" },
+        nowMs,
+        fleet,
+      ),
+    ).toEqual({});
+  });
+
+  it("rejects passenger and luggage counts above the fleet maximum with specific issue keys", () => {
+    expect(
+      validateTrip({ ...baseTrip, passengers: "999" }, nowMs, fleet),
+    ).toEqual({ passengers: "maxPassengersExceeded" });
+    expect(validateTrip({ ...baseTrip, luggage: "999" }, nowMs, fleet)).toEqual(
+      { luggage: "maxLuggageExceeded" },
+    );
+    expect(
+      validateTrip(
+        { ...baseTrip, passengers: "999", luggage: "999" },
+        nowMs,
+        fleet,
+      ),
+    ).toEqual({
+      passengers: "maxPassengersExceeded",
+      luggage: "maxLuggageExceeded",
+    });
+  });
+
+  it("skips capacity checks when no fleet context is supplied and degrades safely to fleetUnavailable", () => {
+    expect(validateTrip({ ...baseTrip, passengers: "999" }, nowMs)).toEqual({});
+    expect(validateTrip({ ...baseTrip, passengers: "2" }, nowMs, null)).toEqual(
+      { passengers: "fleetUnavailable" },
+    );
+    expect(
+      validateTrip({ ...baseTrip, passengers: "2" }, nowMs, {
+        maxPassengers: 0,
+        maxLuggage: 0,
+        classes: [],
+      }),
+    ).toEqual({ passengers: "fleetUnavailable" });
+  });
+
+  it("does not duplicate capacity errors over invalid numeric input", () => {
+    expect(
+      validateTrip({ ...baseTrip, passengers: "abc" }, nowMs, fleet),
+    ).toEqual({ passengers: "passengerCount" });
+    expect(
+      validateTrip({ ...baseTrip, passengers: "0" }, nowMs, fleet),
+    ).toEqual({ passengers: "passengerCount" });
+  });
+
+  it("reports capacityCombination when each count fits the fleet max but no single class fits both", () => {
+    const splitFleet: FleetCapacity = {
+      maxPassengers: 4,
+      maxLuggage: 4,
+      classes: [
+        { slug: "people-mover", maxPassengers: 4, maxLuggage: 2 },
+        { slug: "luggage-van", maxPassengers: 2, maxLuggage: 4 },
+      ],
+    };
+    expect(evaluateTripCapacity(3, 3, splitFleet)).toEqual({
+      passengers: "capacityCombination",
+    });
+    expect(
+      validateTrip(
+        { ...baseTrip, passengers: "3", luggage: "3" },
+        nowMs,
+        splitFleet,
+      ),
+    ).toEqual({ passengers: "capacityCombination" });
+    expect(evaluateTripCapacity(4, 2, splitFleet)).toEqual({});
+  });
+
+  it("normalizes locations with NFKC, trim, collapsed whitespace, and lowercase", () => {
+    expect(normalizeComparableLocation("  Cairo   Airport ")).toBe(
+      "cairo airport",
+    );
+    expect(normalizeComparableLocation("Ｃａｉｒｏ　Ａｉｒｐｏｒｔ")).toBe(
+      "cairo airport",
+    );
+    expect(areLocationsIdentical("Cairo Airport", "  cairo   airport ")).toBe(
+      true,
+    );
+    expect(areLocationsIdentical("Cairo Airport", "Cairo")).toBe(false);
+  });
+
+  it("rejects identical point-to-point pickup and destination and ignores hourly trips", () => {
+    expect(
+      validateTrip(
+        {
+          ...baseTrip,
+          pickup: "Cairo Airport",
+          destination: "  cairo   airport ",
+        },
+        nowMs,
+      ),
+    ).toEqual({ destination: "sameLocation" });
+    expect(
+      validateTrip(
+        {
+          ...baseTrip,
+          service: "hourly",
+          pickup: "Cairo Airport",
+          destination: "  cairo   airport ",
+          hours: "2",
+        },
+        nowMs,
+      ),
+    ).toEqual({});
   });
 });

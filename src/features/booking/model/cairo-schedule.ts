@@ -3,6 +3,104 @@ import type { Trip } from "./trip";
 export const SCHEDULED_AT_PAST_SKEW_MS = 5 * 60 * 1000;
 const CAIRO_TIME_ZONE = "Africa/Cairo";
 
+export interface FleetCapacityClass {
+  slug: string;
+  maxPassengers: number;
+  maxLuggage: number;
+}
+
+/** Active fleet capacity envelope returned by `GET /api/v1/booking/fleet-capacity`. */
+export interface FleetCapacity {
+  maxPassengers: number;
+  maxLuggage: number;
+  classes: readonly FleetCapacityClass[];
+}
+
+export type CapacityIssue =
+  | "maxPassengersExceeded"
+  | "maxLuggageExceeded"
+  | "capacityCombination"
+  | "fleetUnavailable";
+
+export type TripIssue =
+  | "required"
+  | "positive"
+  | "passengerCount"
+  | "count"
+  | "invalidSchedule"
+  | "scheduleInPast"
+  | "sameLocation"
+  | CapacityIssue;
+
+export interface TripCapacityErrors {
+  passengers?: CapacityIssue;
+  luggage?: CapacityIssue;
+}
+
+/**
+ * Mirrors the backend location comparison (BE-010): NFKC, trim, collapsed
+ * whitespace, and lowercase.
+ */
+export function normalizeComparableLocation(value: string): string {
+  return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+export function areLocationsIdentical(
+  pickup: string,
+  destination: string,
+): boolean {
+  return (
+    normalizeComparableLocation(pickup) ===
+    normalizeComparableLocation(destination)
+  );
+}
+
+/**
+ * Evaluates requested passenger and luggage counts against the active fleet
+ * capacity envelope:
+ * - `undefined` skips capacity checks (no capacity context supplied);
+ * - `null` or an empty active catalog reports `fleetUnavailable`;
+ * - counts above the fleet maximum report `maxPassengersExceeded` /
+ *   `maxLuggageExceeded`;
+ * - counts within each independent maximum but not fitting any single active
+ *   vehicle class together report `capacityCombination`.
+ */
+export function evaluateTripCapacity(
+  passengers: number,
+  luggage: number,
+  fleet: FleetCapacity | null | undefined,
+): TripCapacityErrors {
+  if (fleet === undefined) {
+    return {};
+  }
+  if (
+    fleet === null ||
+    fleet.classes.length === 0 ||
+    fleet.maxPassengers <= 0
+  ) {
+    return { passengers: "fleetUnavailable" };
+  }
+
+  const issues: TripCapacityErrors = {};
+  const passengerExceeded = passengers > fleet.maxPassengers;
+  const luggageExceeded = luggage > fleet.maxLuggage;
+  if (passengerExceeded) {
+    issues.passengers = "maxPassengersExceeded";
+  }
+  if (luggageExceeded) {
+    issues.luggage = "maxLuggageExceeded";
+  }
+  if (!passengerExceeded && !luggageExceeded) {
+    const anyClassFits = fleet.classes.some(
+      (item) => item.maxPassengers >= passengers && item.maxLuggage >= luggage,
+    );
+    if (!anyClassFits) {
+      issues.passengers = "capacityCombination";
+    }
+  }
+  return issues;
+}
+
 const cairoPartsFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: CAIRO_TIME_ZONE,
   year: "numeric",
@@ -138,18 +236,12 @@ export function activeFields(trip: Trip): Field[] {
   return [...fields, "passengers", "luggage"];
 }
 
-export function validateTrip(trip: Trip, nowMs: number = Date.now()) {
-  const errors: Partial<
-    Record<
-      Field,
-      | "required"
-      | "positive"
-      | "passengerCount"
-      | "count"
-      | "invalidSchedule"
-      | "scheduleInPast"
-    >
-  > = {};
+export function validateTrip(
+  trip: Trip,
+  nowMs: number = Date.now(),
+  fleetCapacity?: FleetCapacity | null,
+) {
+  const errors: Partial<Record<Field, TripIssue>> = {};
   for (const field of activeFields(trip)) {
     const value = trip[field].trim();
     if (!value) errors[field] = "required";
@@ -191,5 +283,33 @@ export function validateTrip(trip: Trip, nowMs: number = Date.now()) {
       errors.time = "scheduleInPast";
     }
   }
+
+  if (
+    trip.service === "pointToPoint" &&
+    !errors.pickup &&
+    !errors.destination &&
+    areLocationsIdentical(trip.pickup, trip.destination)
+  ) {
+    errors.destination = "sameLocation";
+  }
+
+  if (!errors.passengers && !errors.luggage) {
+    const passengers = Number(trip.passengers.trim());
+    const luggage = Number(trip.luggage.trim());
+    if (Number.isSafeInteger(passengers) && Number.isSafeInteger(luggage)) {
+      const capacityIssues = evaluateTripCapacity(
+        passengers,
+        luggage,
+        fleetCapacity,
+      );
+      if (capacityIssues.passengers) {
+        errors.passengers = capacityIssues.passengers;
+      }
+      if (capacityIssues.luggage) {
+        errors.luggage = capacityIssues.luggage;
+      }
+    }
+  }
+
   return errors;
 }

@@ -42,9 +42,16 @@ export function PassengerDetails({
     () => splitInternationalPhone(d.passengerPhone).countryCode,
   );
   const errors = issues(d);
+  const emailLocked = access?.kind === "customer";
   function change(patch: Partial<Details>) {
     setChecked(false);
-    update({ ...d, ...patch });
+    // Signed-in customers cannot edit the booking email; it is bound to their
+    // session account email.
+    const next =
+      emailLocked && patch.email !== undefined && access?.kind === "customer"
+        ? { ...patch, email: access.email }
+        : patch;
+    update({ ...d, ...next });
   }
 
   function renderPhoneField(
@@ -125,16 +132,19 @@ export function PassengerDetails({
     const issue = errors[key];
     const error = checked && issue ? l[issue] : undefined;
     const required = key !== "flight";
+    const locked = key === "email" && emailLocked;
+    const hint = locked ? l.emailLockedHint : undefined;
     return (
       <FormField
         id={key}
         label={l[key]}
+        hint={hint}
         required={required}
         error={error}
         className="min-w-0"
       >
         <Input
-          {...getFieldA11yProps(key, { error })}
+          {...getFieldA11yProps(key, { hint, error })}
           required={required}
           type={type}
           dir={type === "text" ? "auto" : "ltr"}
@@ -142,9 +152,12 @@ export function PassengerDetails({
           autoCapitalize={type === "email" ? "none" : undefined}
           autoCorrect={type === "email" ? "off" : undefined}
           spellCheck={type === "email" ? false : undefined}
+          readOnly={locked || undefined}
+          aria-readonly={locked ? "true" : undefined}
+          className={locked ? "cursor-default opacity-90" : undefined}
           error={!!error}
           surface="dark"
-          value={d[key]}
+          value={locked && access?.kind === "customer" ? access.email : d[key]}
           onChange={(e) => change({ [key]: e.target.value })}
         />
       </FormField>

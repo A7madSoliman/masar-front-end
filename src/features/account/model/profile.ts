@@ -55,6 +55,7 @@ export type ProfileValidationError =
   | "fullNameRequired"
   | "fullNameTooShort"
   | "fullNameTooLong"
+  | "fullNameInvalidChars"
   | "phoneInvalid"
   | "phoneTooLong";
 
@@ -84,6 +85,8 @@ export function validateProfileUpdate(
     errors.fullName = "fullNameTooShort";
   } else if (nameIssue === "tooLong") {
     errors.fullName = "fullNameTooLong";
+  } else if (nameIssue === "invalidChars") {
+    errors.fullName = "fullNameInvalidChars";
   }
 
   const phone = input.phone.trim();

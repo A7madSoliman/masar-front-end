@@ -144,6 +144,44 @@ test("GET /api/v1/auth/me hydrates Single Identity header controls and logout cl
   expect(mock.getCurrentUser()).toBeNull();
 });
 
+test("delayed /auth/me never flashes Sign in in the header for a signed-in visitor", async ({
+  page,
+}) => {
+  await installAuthApiMock(page, {
+    initialUser: MOCK_CORPORATE_USER,
+    meDelayMs: 1200,
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/en", { waitUntil: "domcontentloaded" });
+  const header = page.getByRole("banner");
+  await expect(header.locator("[data-header-auth-loading]")).toBeVisible();
+  await expect(header.locator('a[href="/en/login"]')).toHaveCount(0);
+  await expect(header.locator('a[href="/en/account"]')).toBeVisible();
+  await expect(header.locator("[data-header-auth-loading]")).toHaveCount(0);
+});
+
+test("authenticated visitor on /login sees a neutral session check and is redirected to /account", async ({
+  page,
+}) => {
+  await installAuthApiMock(page, {
+    initialUser: MOCK_CORPORATE_USER,
+    meDelayMs: 1200,
+  });
+  await installAccountApiMock(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/en/login", { waitUntil: "domcontentloaded" });
+  const main = page.getByRole("main");
+  const loading = main.locator("[data-auth-session-loading]");
+  await expect(loading).toHaveAttribute("aria-busy", "true");
+  await expect(loading).toContainText(en.auth.checkingSession);
+  await expect(main.locator("#email")).toHaveCount(0);
+  await expect(
+    main.getByRole("button", { name: en.auth.login.submit, exact: true }),
+  ).toHaveCount(0);
+  await expect(page).toHaveURL(/\/en\/account$/);
+  await expect(page.locator("[data-account-shell]")).toBeVisible();
+});
+
 test("login cross-links reach localized forgot password and signup", async ({
   page,
 }) => {
@@ -235,12 +273,15 @@ for (const [locale, labels] of Object.entries({
   test(`sign-in success cross-links into the personal account in ${locale}`, async ({
     page,
   }) => {
-    await installAuthApiMock(page);
+    const authMock = await installAuthApiMock(page);
     await installAccountApiMock(page);
     for (const viewport of [
       { width: 1366, height: 768 },
       { width: 375, height: 812 },
     ]) {
+      // Start each viewport pass signed out: an authenticated visit to /login
+      // now redirects straight to /account.
+      authMock.setCurrentUser(null);
       await page.setViewportSize(viewport);
       await page.goto(`/${locale}/login`);
       const main = page.getByRole("main");

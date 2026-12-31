@@ -87,7 +87,7 @@ describe("booking journey", () => {
     expect(journeyReducer(next, { type: "back" })).toEqual(ready);
   });
 
-  it("preserves a separate booking contact when a guest signs in", () => {
+  it("locks the booking contact email to the customer account when a guest signs in", () => {
     const gateway = journeyReducer(
       { ...ready, step: "vehicle" },
       { type: "next" },
@@ -104,7 +104,112 @@ describe("booking journey", () => {
       type: "access",
       access: { kind: "customer", email: "customer@example.com" },
     });
-    expect(customer.draft.details?.email).toBe("contact@example.com");
+    expect(customer.draft.details?.email).toBe("customer@example.com");
+    expect(customer.draft.access).toEqual({
+      kind: "customer",
+      email: "customer@example.com",
+    });
+  });
+
+  it("prevents customer details actions from changing the locked email and supports clean sign-out before review", () => {
+    const gateway: Journey = { ...ready, step: "gateway" };
+    const customer = journeyReducer(gateway, {
+      type: "access",
+      access: { kind: "customer", email: "customer@example.com" },
+    });
+    expect(customer.step).toBe("details");
+    const tampered = journeyReducer(customer, {
+      type: "details",
+      details: { ...customer.draft.details!, email: "attacker@example.com" },
+    });
+    expect(tampered.draft.details?.email).toBe("customer@example.com");
+
+    // syncSessionAccess also overrides stale guest emails.
+    const staleGuest: Journey = {
+      ...ready,
+      step: "details",
+      draft: {
+        ...ready.draft,
+        access: { kind: "guest" },
+        details: { ...emptyDetails, email: "stale@example.com" },
+      },
+    };
+    const synced = journeyReducer(staleGuest, {
+      type: "syncSessionAccess",
+      access: { kind: "customer", email: "session@example.com" },
+    });
+    expect(synced.draft.details?.email).toBe("session@example.com");
+    expect(synced.draft.access).toEqual({
+      kind: "customer",
+      email: "session@example.com",
+    });
+
+    // Signing out before review cleanly returns to an editable guest draft.
+    const signedOut = journeyReducer(tampered, { type: "clearSessionAccess" });
+    expect(signedOut.draft.access).toEqual({ kind: "guest" });
+    expect(signedOut.draft.details?.email).toBe("customer@example.com");
+    const guestEdit = journeyReducer(signedOut, {
+      type: "details",
+      details: { ...signedOut.draft.details!, email: "edited@example.com" },
+    });
+    expect(guestEdit.draft.details?.email).toBe("edited@example.com");
+
+    // Once the journey reaches review the draft is frozen against sign-out.
+    const validCustomer = journeyReducer(customer, {
+      type: "details",
+      details: {
+        ...customer.draft.details!,
+        name: "Omar Hassan",
+        phone: "+201001234567",
+      },
+    });
+    const review = journeyReducer(validCustomer, { type: "next" });
+    expect(review.step).toBe("review");
+    expect(journeyReducer(review, { type: "clearSessionAccess" })).toEqual(
+      review,
+    );
+  });
+
+  it("enforces fleet capacity inside the reducer next guard so Step 1 cannot be bypassed", () => {
+    const fleet = {
+      maxPassengers: 6,
+      maxLuggage: 5,
+      classes: [
+        { slug: "executive-sedan", maxPassengers: 3, maxLuggage: 2 },
+        { slug: "luxury-sedan", maxPassengers: 3, maxLuggage: 3 },
+        { slug: "executive-suv", maxPassengers: 6, maxLuggage: 5 },
+      ],
+    };
+    expect(
+      journeyReducer(ready, { type: "next", fleetCapacity: fleet }).step,
+    ).toBe("vehicle");
+
+    const overloaded: Journey = {
+      ...ready,
+      draft: { ...ready.draft, trip: { ...trip, passengers: "999" } },
+    };
+    expect(
+      journeyReducer(overloaded, { type: "next", fleetCapacity: fleet }),
+    ).toEqual(overloaded);
+
+    const unavailableFleet: Journey = {
+      ...ready,
+      draft: { ...ready.draft, trip: { ...trip, luggage: "999" } },
+    };
+    expect(
+      journeyReducer(unavailableFleet, { type: "next", fleetCapacity: null }),
+    ).toEqual(unavailableFleet);
+
+    const sameLocation: Journey = {
+      ...ready,
+      draft: {
+        ...ready.draft,
+        trip: { ...trip, destination: "  AIRPORT " },
+      },
+    };
+    expect(
+      journeyReducer(sameLocation, { type: "next", fleetCapacity: fleet }),
+    ).toEqual(sameLocation);
   });
   it("drops a scheduled model and quote on timing change but retains schedule inputs and package context", () => {
     const edited = journeyReducer(ready, {

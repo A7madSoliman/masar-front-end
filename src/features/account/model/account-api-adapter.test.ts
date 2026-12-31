@@ -310,6 +310,25 @@ describe("account API adapter", () => {
     });
 
     expect(
+      mapProfileApiError(
+        new ApiClientError({
+          statusCode: 400,
+          code: "VALIDATION_ERROR",
+          message: "Validation failed",
+          fieldErrors: {
+            fullName: [
+              "Full name can contain only letters, spaces, hyphens, and apostrophes",
+            ],
+          },
+        }),
+        profileLabels,
+      ),
+    ).toEqual({
+      fieldErrors: { fullName: profileLabels.fullNameInvalidChars },
+      formError: null,
+    });
+
+    expect(
       mapPasswordApiError(
         new ApiClientError({
           statusCode: 400,

@@ -54,6 +54,7 @@ export function isStatementNotFoundError(error: unknown): boolean {
 export interface InviteMemberErrorLabels {
   fullNameTooShort: string;
   fullNameTooLong: string;
+  fullNameInvalidChars: string;
   invalidEmail: string;
   duplicateActive: string;
   duplicatePending: string;
@@ -118,7 +119,11 @@ export function mapInviteMemberApiError(
     if (error.fieldErrors?.fullName?.length) {
       const kind = classifyServerValidationMessage(error.fieldErrors.fullName);
       fieldErrors.fullName =
-        kind === "tooLong" ? labels.fullNameTooLong : labels.fullNameTooShort;
+        kind === "invalidChars"
+          ? labels.fullNameInvalidChars
+          : kind === "tooLong"
+            ? labels.fullNameTooLong
+            : labels.fullNameTooShort;
     }
 
     if (error.fieldErrors?.email?.length) {

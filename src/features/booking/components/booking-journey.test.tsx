@@ -403,6 +403,95 @@ describe("BookingJourney", () => {
     );
   });
 
+  it("blocks Step 1 with inline fleet capacity and identical-location errors, then advances once corrected", async () => {
+    const fleetCapacity = {
+      maxPassengers: 6,
+      maxLuggage: 5,
+      classes: [
+        { slug: "executive-sedan", maxPassengers: 3, maxLuggage: 2 },
+        { slug: "luxury-sedan", maxPassengers: 3, maxLuggage: 3 },
+        { slug: "executive-suv", maxPassengers: 6, maxLuggage: 5 },
+      ],
+    };
+    const { container } = render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        fleetCapacity={fleetCapacity}
+        searchVehicles={instantSearch}
+      />,
+    );
+    const edit = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+
+    edit(labels.pickup, "Cairo Airport");
+    edit(labels.destination, "  cairo   airport ");
+    edit(labels.date, "2028-02-29");
+    edit(labels.time, "12:00");
+    edit(labels.passengers, "999");
+    edit(labels.luggage, "999");
+    click(labels.next);
+
+    expect(
+      container.querySelector("#trip-destination-error"),
+    ).toHaveTextContent(labels.sameLocation);
+    expect(container.querySelector("#trip-passengers-error")).toHaveTextContent(
+      labels.maxPassengersExceeded.replace("{max}", "6"),
+    );
+    expect(container.querySelector("#trip-luggage-error")).toHaveTextContent(
+      labels.maxLuggageExceeded.replace("{max}", "5"),
+    );
+    expect(screen.getByRole("heading", { name: labels.trip })).toBeVisible();
+    expect(document.activeElement).toBe(
+      container.querySelector("#trip-destination"),
+    );
+    expect(screen.queryByText(labels.loadingVehicles)).toBeNull();
+
+    edit(labels.destination, "Hotel");
+    edit(labels.passengers, "6");
+    edit(labels.luggage, "5");
+    click(labels.next);
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+  });
+
+  it("surfaces fleetUnavailable and blocks Step 1 when fleet capacity could not be loaded", () => {
+    const { container } = render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        fleetCapacity={null}
+        searchVehicles={instantSearch}
+      />,
+    );
+    const edit = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+    edit(labels.pickup, "Airport");
+    edit(labels.destination, "Hotel");
+    edit(labels.date, "2028-02-29");
+    edit(labels.time, "12:00");
+    fireEvent.click(screen.getByRole("button", { name: labels.next }));
+
+    expect(container.querySelector("#trip-passengers-error")).toHaveTextContent(
+      labels.fleetUnavailable,
+    );
+    expect(screen.getByRole("heading", { name: labels.trip })).toBeVisible();
+    expect(document.activeElement).toBe(
+      container.querySelector("#trip-passengers"),
+    );
+  });
+
   it("shows the corporate prepaid context from the in-memory handoff without writing Web Storage", () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");
     stageBookingHandoff({

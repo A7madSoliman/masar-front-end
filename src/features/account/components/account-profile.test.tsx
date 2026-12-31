@@ -180,6 +180,68 @@ describe("AccountProfile", () => {
     ).toHaveTextContent(copy.securityCard.methods.notConnected);
   });
 
+  it("keeps the account email read-only, clearly explained, and never included in PATCH payloads", async () => {
+    mockUpdateAccountProfile.mockResolvedValueOnce({
+      profile: {
+        ...BASE_PROFILE,
+        fullName: "Nour Updated",
+        createdAt: "2026-11-01T09:00:00.000Z",
+      },
+    });
+
+    const { container } = renderProfile();
+    const email = inputData<HTMLInputElement>("[data-profile-email]");
+    expect(email).toHaveValue(BASE_PROFILE.email);
+    expect(email).toHaveAttribute("readonly");
+    expect(email).toHaveAttribute("aria-readonly", "true");
+    expect(
+      screen.getByText(copy.profileCard.singleIdentityNotice),
+    ).toBeVisible();
+
+    fill(
+      inputData<HTMLInputElement>("[data-profile-full-name]"),
+      "Nour Updated",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: copy.profileCard.save }),
+    );
+
+    await waitFor(() => {
+      expect(mockUpdateAccountProfile).toHaveBeenCalledTimes(1);
+    });
+    const payload = mockUpdateAccountProfile.mock.calls[0]![0] as Record<
+      string,
+      unknown
+    >;
+    expect(payload.fullName).toBe("Nour Updated");
+    expect(payload).not.toHaveProperty("email");
+    expect(
+      container.querySelector("[data-account-greeting], [data-profile-probe]"),
+    ).toBeTruthy();
+  });
+
+  it("rejects names with code or special symbols inline before calling PATCH", () => {
+    const { container } = renderProfile();
+    fill(
+      inputData<HTMLInputElement>("[data-profile-full-name]"),
+      "<script>alert(1)</script>",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: copy.profileCard.save }),
+    );
+
+    expect(mockUpdateAccountProfile).not.toHaveBeenCalled();
+    const error = container.querySelector(
+      "[data-profile-card='information'] [role='alert']",
+    );
+    expect(error).toHaveTextContent(
+      copy.profileCard.errors.fullNameInvalidChars,
+    );
+    expect(document.activeElement).toBe(
+      inputData<HTMLInputElement>("[data-profile-full-name]"),
+    );
+  });
+
   it("renders neutral Unverified badge when emailVerified is false and OAuth-only notice when hasPassword is false", () => {
     const oauthProfile: PersonalProfile = {
       ...BASE_PROFILE,

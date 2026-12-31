@@ -5,9 +5,24 @@ import type { ReactNode } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type * as NavigationModule from "@/lib/i18n/navigation";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 import type { NavLinkItem } from "@/components/layout/nav-config";
+
+const sessionState = vi.hoisted(() => ({
+  value: null as null | {
+    status: "loading" | "authenticated" | "unauthenticated";
+    user: { id: string; email: string; fullName: string } | null;
+    hasCorporateAccess?: boolean;
+    signOut: () => Promise<boolean>;
+    signOutError?: boolean;
+    clearSignOutError?: () => void;
+  },
+}));
+
+vi.mock("@/features/auth/session-context", () => ({
+  useOptionalAuthSession: () => sessionState.value,
+}));
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof NextNavigationModule>();
@@ -43,7 +58,76 @@ const NAV_ITEMS: NavLinkItem[] = [
   { key: "contact", href: "/contact", label: "Contact" },
 ];
 
+const DRAWER_LABELS = {
+  items: NAV_ITEMS,
+  languageLabel: "Choose language",
+  navLabel: "Mobile navigation",
+  openMenuLabel: "Open navigation menu",
+  closeMenuLabel: "Close navigation menu",
+  loginLabel: "Sign in",
+  accountLabel: "My account",
+  dashboardLabel: "Dashboard",
+  signOutLabel: "Sign out",
+  bookNowLabel: "Book now",
+};
+
+beforeEach(() => {
+  sessionState.value = null;
+});
+
 describe("MobileNavDrawer", () => {
+  it("shows a neutral auth skeleton instead of a sign-in link while the session is loading", () => {
+    sessionState.value = {
+      status: "loading",
+      user: null,
+      signOut: vi.fn().mockResolvedValue(true),
+    };
+    render(
+      <NextIntlClientProvider locale="en" messages={{}}>
+        <MobileNavDrawer {...DRAWER_LABELS} />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open navigation menu" }),
+    );
+    expect(document.querySelector("[data-header-auth-loading]")).not.toBeNull();
+    expect(document.querySelector('a[href="/login"]')).toBeNull();
+    expect(screen.getByRole("link", { name: "Book now" })).toBeInTheDocument();
+  });
+
+  it("renders account, dashboard and sign-out controls for an authenticated user", () => {
+    sessionState.value = {
+      status: "authenticated",
+      user: {
+        id: "usr_1",
+        email: "layla@nukhba.example",
+        fullName: "Layla Mansour",
+      },
+      hasCorporateAccess: true,
+      signOut: vi.fn().mockResolvedValue(true),
+    };
+    render(
+      <NextIntlClientProvider locale="en" messages={{}}>
+        <MobileNavDrawer {...DRAWER_LABELS} />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open navigation menu" }),
+    );
+    expect(document.querySelector("[data-header-auth-loading]")).toBeNull();
+    expect(screen.getByRole("link", { name: "My account" })).toHaveAttribute(
+      "href",
+      "/account",
+    );
+    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
+    expect(
+      screen.getByRole("button", { name: "Sign out" }),
+    ).toBeInTheDocument();
+  });
+
   it("toggles aria-expanded, renders nav items, and closes on Escape while restoring focus", () => {
     render(
       <NextIntlClientProvider locale="en" messages={{}}>

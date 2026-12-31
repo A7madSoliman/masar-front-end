@@ -40,7 +40,11 @@ export function isValidMemberEmail(email: string): boolean {
 }
 
 export type InviteValidationError =
-  "fullNameTooShort" | "fullNameTooLong" | "invalidEmail" | "invalidRole";
+  | "fullNameTooShort"
+  | "fullNameTooLong"
+  | "fullNameInvalidChars"
+  | "invalidEmail"
+  | "invalidRole";
 
 export interface InviteMemberInput {
   fullName?: string;
@@ -70,6 +74,9 @@ export function validateInviteMemberInput(input: InviteMemberInput):
   }
   if (fullNameIssue === "tooLong") {
     return { ok: false, error: "fullNameTooLong" };
+  }
+  if (fullNameIssue === "invalidChars") {
+    return { ok: false, error: "fullNameInvalidChars" };
   }
 
   const email = normalizeMemberEmail(input.email);

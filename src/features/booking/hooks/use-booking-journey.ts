@@ -272,19 +272,25 @@ export function useBookingJourney({
     };
   }, [refreshHoldAfterOutcome]);
 
-  // Hydrate authenticated Single Identity session into the booking draft without clobbering edits.
+  // Hydrate authenticated Single Identity session into the booking draft, and
+  // return to an editable guest email if the session signs out pre-checkout.
   useEffect(() => {
-    if (session?.status !== "authenticated" || !session.user) return;
-    if (step === "confirmation") return;
-    dispatchState({
-      type: "syncSessionAccess",
-      access: {
-        kind: "customer",
-        email: session.user.email,
-        fullName: session.user.fullName,
-        phone: session.user.phone,
-      },
-    });
+    if (session?.status === "authenticated" && session.user) {
+      if (step === "confirmation") return;
+      dispatchState({
+        type: "syncSessionAccess",
+        access: {
+          kind: "customer",
+          email: session.user.email,
+          fullName: session.user.fullName,
+          phone: session.user.phone,
+        },
+      });
+      return;
+    }
+    if (session?.status === "unauthenticated") {
+      dispatchState({ type: "clearSessionAccess" });
+    }
   }, [session?.status, session?.user, step]);
 
   // Consume any one-shot in-memory handoff from homepage search bar or package cards.

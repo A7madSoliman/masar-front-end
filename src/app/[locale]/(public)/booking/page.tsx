@@ -10,6 +10,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Container } from "@/components/ui/container";
 import { BookingJourney } from "@/features/booking/components/booking-journey";
+import { fetchBookingFleetCapacityServer } from "@/lib/api/booking.server";
 import { resolveLocalizedPackageName } from "@/lib/api/packages";
 import { fetchPublicPackagesServer } from "@/lib/api/packages.server";
 import { getLocaleAlternates } from "@/lib/i18n/metadata";
@@ -46,9 +47,10 @@ export default async function BookingPage({
 
   setRequestLocale(locale);
 
-  const [{ auth, deferred, home }, catalog] = await Promise.all([
+  const [{ auth, deferred, home }, catalog, fleetCapacity] = await Promise.all([
     getMessages({ locale }),
     fetchPublicPackagesServer(),
+    fetchBookingFleetCapacityServer(),
   ]);
   const packageLabels: Record<string, string> = {
     pyramids: home.packages.pyramids,
@@ -104,6 +106,7 @@ export default async function BookingPage({
             locale={locale}
             labels={deferred.booking.journey}
             packageLabels={packageLabels}
+            fleetCapacity={fleetCapacity}
           />
         </div>
       </Container>

@@ -326,6 +326,13 @@ for (const locale of LOCALES) {
       "readonly",
       "",
     );
+    await expect(page.locator("[data-profile-email]")).toHaveAttribute(
+      "aria-readonly",
+      "true",
+    );
+    await expect(
+      page.getByText(copy.profileCard.singleIdentityNotice),
+    ).toBeVisible();
     await expect(page.locator("[data-profile-email-verified]")).toBeVisible();
     await expect(
       page.locator("[data-profile-method='email-password']"),
@@ -395,6 +402,59 @@ for (const locale of LOCALES) {
     await expectCleanAccountUrl(page, locale, "/login");
   });
 }
+
+test("profile rejects code symbols in full name inline and never patches the account email", async ({
+  page,
+}) => {
+  const copy = en.account.profile;
+  await setupAuthenticatedAccount(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const patches: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() === "PATCH" &&
+      request.url().includes("/api/v1/account/profile")
+    ) {
+      patches.push(request.postData() ?? "");
+    }
+  });
+
+  await page.goto("/en/account/profile");
+  const email = page.locator("[data-profile-email]");
+  await expect(email).toHaveValue(E2E_DEFAULT_PROFILE.email);
+  await expect(email).toHaveAttribute("readonly", "");
+  await expect(email).toHaveAttribute("aria-readonly", "true");
+  await expect(
+    page.getByText(copy.profileCard.singleIdentityNotice),
+  ).toBeVisible();
+
+  const fullName = page.locator("[data-profile-full-name]");
+  await fullName.fill("<script>alert(1)</script>");
+  await page.getByRole("button", { name: copy.profileCard.save }).click();
+  await expect(
+    page.locator("[data-profile-card='information'] [role='alert']"),
+  ).toContainText(copy.profileCard.errors.fullNameInvalidChars);
+  await expect(fullName).toHaveAttribute("aria-invalid", "true");
+  await expect(fullName).toBeFocused();
+  expect(patches).toEqual([]);
+
+  // Hyphenated and accented names remain valid and PATCH only fullName/phone.
+  const savedResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PATCH" &&
+      response.url().includes("/api/v1/account/profile"),
+  );
+  await fullName.fill("Élodie Lefèvre");
+  await page.getByRole("button", { name: copy.profileCard.save }).click();
+  await savedResponse;
+  await expect(page.locator("[data-profile-save-status]")).toContainText(
+    copy.profileCard.saved,
+  );
+  expect(patches).toHaveLength(1);
+  const sentPayload = JSON.parse(patches[0] ?? "{}") as Record<string, unknown>;
+  expect(sentPayload.fullName).toBe("Élodie Lefèvre");
+  expect(sentPayload).not.toHaveProperty("email");
+});
 
 test("renders conditional corporate dashboard link when user has active corporate membership", async ({
   page,

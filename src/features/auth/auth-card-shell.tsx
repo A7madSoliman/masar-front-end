@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from "react";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { getFieldA11yProps } from "@/components/ui/form-field";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { AuthLabels } from "./simulation";
@@ -161,6 +162,29 @@ export function AuthCardShell({
         {footer}
       </div>
     </section>
+  );
+}
+
+/**
+ * Neutral auth-card placeholder shown while the Single Identity session is
+ * being resolved, preventing interactive forms or sign-in actions from
+ * flashing to already-authenticated visitors.
+ */
+export function AuthSessionLoading({ message }: { message: string }) {
+  return (
+    <div
+      data-auth-session-loading
+      role="status"
+      aria-busy="true"
+      className="flex w-full flex-col items-center gap-3 sm:gap-4"
+    >
+      <Skeleton className="h-11 w-full rounded-[22px]" />
+      <Skeleton className="h-11 w-full rounded-[22px]" />
+      <Skeleton className="h-4 w-2/3 rounded-full" />
+      <p className="text-sm leading-5 text-[#868b89] sm:text-[15px] sm:leading-[22px]">
+        {message}
+      </p>
+    </div>
   );
 }
 

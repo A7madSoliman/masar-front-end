@@ -52,7 +52,33 @@ describe("translation message catalogs", () => {
     }
   });
 
-  it("excludes technical bcrypt byte jargon and Eastern Arabic digits from validation copy", async () => {
+  it("keeps capacity placeholders and exact Arabic destination-difference copy across locales", async () => {
+    const catalogs = await Promise.all(
+      routing.locales.map(async (locale) => ({
+        locale,
+        messages: await loadMessages(locale),
+      })),
+    );
+
+    for (const { locale, messages } of catalogs) {
+      const journey = messages.deferred.booking.journey;
+      expect(journey.maxPassengersExceeded, locale).toContain("{max}");
+      expect(journey.maxLuggageExceeded, locale).toContain("{max}");
+      expect(journey.sameLocation.trim().length, locale).toBeGreaterThan(0);
+      expect(journey.emailLockedHint.trim().length, locale).toBeGreaterThan(0);
+      expect(
+        messages.account.profile.profileCard.singleIdentityNotice.trim().length,
+        locale,
+      ).toBeGreaterThan(0);
+    }
+
+    const ar = catalogs.find((catalog) => catalog.locale === "ar");
+    expect(ar?.messages.deferred.booking.journey.sameLocation).toBe(
+      "يجب أن تكون الوجهة مختلفة عن موقع الاستلام.",
+    );
+  });
+
+  it("excludes technical bcrypt jargon and Eastern Arabic digits from validation copy", async () => {
     const technicalJargon = /72\s*(?:bytes?|بايت|octets?)/i;
     const easternArabicDigits = /[\u0660-\u0669]/;
     const validationKeyPattern =
