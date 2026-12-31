@@ -192,13 +192,39 @@ describe("booking journey", () => {
       journeyReducer(overloaded, { type: "next", fleetCapacity: fleet }),
     ).toEqual(overloaded);
 
-    const unavailableFleet: Journey = {
+    const nullFleet: Journey = {
       ...ready,
       draft: { ...ready.draft, trip: { ...trip, luggage: "999" } },
     };
     expect(
-      journeyReducer(unavailableFleet, { type: "next", fleetCapacity: null }),
-    ).toEqual(unavailableFleet);
+      journeyReducer(nullFleet, { type: "next", fleetCapacity: null }).step,
+    ).toBe("vehicle");
+
+    const nullFleetSameLocation: Journey = {
+      ...ready,
+      draft: {
+        ...ready.draft,
+        trip: { ...trip, destination: "  AIRPORT " },
+      },
+    };
+    expect(
+      journeyReducer(nullFleetSameLocation, {
+        type: "next",
+        fleetCapacity: null,
+      }),
+    ).toEqual(nullFleetSameLocation);
+
+    const emptyCatalogFleet = {
+      maxPassengers: 0,
+      maxLuggage: 0,
+      classes: [],
+    };
+    expect(
+      journeyReducer(ready, {
+        type: "next",
+        fleetCapacity: emptyCatalogFleet,
+      }),
+    ).toEqual(ready);
 
     const sameLocation: Journey = {
       ...ready,

@@ -462,7 +462,7 @@ describe("BookingJourney", () => {
     });
   });
 
-  it("surfaces fleetUnavailable and blocks Step 1 when fleet capacity could not be loaded", () => {
+  it("degrades gracefully when fleet capacity is null (skips fleetUnavailable, keeps format and sameLocation checks)", async () => {
     const { container } = render(
       <BookingJourney
         authLabels={en.auth}
@@ -470,6 +470,49 @@ describe("BookingJourney", () => {
         locale="en"
         packageLabels={packageLabels}
         fleetCapacity={null}
+        searchVehicles={instantSearch}
+      />,
+    );
+    const edit = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+
+    edit(labels.pickup, "Cairo Airport");
+    edit(labels.destination, "  cairo airport ");
+    edit(labels.date, "2028-02-29");
+    edit(labels.time, "12:00");
+    edit(labels.passengers, "0");
+    click(labels.next);
+
+    expect(
+      container.querySelector("#trip-destination-error"),
+    ).toHaveTextContent(labels.sameLocation);
+    expect(container.querySelector("#trip-passengers-error")).toHaveTextContent(
+      labels.passengerCount,
+    );
+    expect(screen.queryByText(labels.fleetUnavailable)).toBeNull();
+    expect(screen.getByRole("heading", { name: labels.trip })).toBeVisible();
+
+    edit(labels.destination, "Hotel");
+    edit(labels.passengers, "2");
+    click(labels.next);
+
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+  });
+
+  it("surfaces fleetUnavailable and blocks Step 1 when the active fleet catalog is empty", () => {
+    const { container } = render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        fleetCapacity={{ maxPassengers: 0, maxLuggage: 0, classes: [] }}
         searchVehicles={instantSearch}
       />,
     );

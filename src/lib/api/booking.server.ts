@@ -30,8 +30,9 @@ function resolveFleetCapacityBackendOrigin(): string | null {
  * Server-side loader for the public active fleet capacity envelope.
  * Relies on the enclosing route segment's ISR `revalidate` setting (never sets
  * `cache: "no-store"`). Returns `null` when the backend origin is unset,
- * unreachable, times out, or returns invalid data so the booking page can
- * degrade safely and surface the localized `fleetUnavailable` field error.
+ * unreachable, times out, or returns invalid data so Step 1 degrades
+ * gracefully and leaves live `/booking/search` + backend validation
+ * authoritative.
  */
 export async function fetchBookingFleetCapacityServer(): Promise<BookingFleetCapacityApiDto | null> {
   const origin = resolveFleetCapacityBackendOrigin();

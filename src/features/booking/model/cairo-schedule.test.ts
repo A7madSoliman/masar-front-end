@@ -234,11 +234,29 @@ describe("validateTrip fleet capacity and identical location rules", () => {
     });
   });
 
-  it("skips capacity checks when no fleet context is supplied and degrades safely to fleetUnavailable", () => {
+  it("skips inline capacity checks when fleet context is undefined or null while keeping format and sameLocation checks", () => {
     expect(validateTrip({ ...baseTrip, passengers: "999" }, nowMs)).toEqual({});
-    expect(validateTrip({ ...baseTrip, passengers: "2" }, nowMs, null)).toEqual(
-      { passengers: "fleetUnavailable" },
-    );
+    expect(
+      validateTrip(
+        { ...baseTrip, passengers: "999", luggage: "999" },
+        nowMs,
+        null,
+      ),
+    ).toEqual({});
+    expect(
+      validateTrip(
+        {
+          ...baseTrip,
+          passengers: "0",
+          destination: "  airport  ",
+        },
+        nowMs,
+        null,
+      ),
+    ).toEqual({ passengers: "passengerCount", destination: "sameLocation" });
+  });
+
+  it("reports fleetUnavailable when the backend returns an empty active catalog", () => {
     expect(
       validateTrip({ ...baseTrip, passengers: "2" }, nowMs, {
         maxPassengers: 0,

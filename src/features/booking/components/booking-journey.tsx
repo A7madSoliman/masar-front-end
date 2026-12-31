@@ -46,7 +46,7 @@ export function BookingJourney({
   labels: Labels;
   locale?: AppLocale;
   packageLabels?: PackageLabels;
-  /** `undefined` skips capacity checks; `null` flags `fleetUnavailable`. */
+  /** `undefined` or `null` skips inline capacity checks; an empty active catalog flags `fleetUnavailable`. */
   fleetCapacity?: FleetCapacity | null;
   searchVehicles?: VehicleSearchService;
   services?: {
