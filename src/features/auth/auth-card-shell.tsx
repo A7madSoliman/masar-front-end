@@ -3,9 +3,7 @@ import { BrandMark } from "@/components/layout/brand-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { getFieldA11yProps } from "@/components/ui/form-field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { AuthLabels } from "./simulation";
 
 const formHeading =
   "text-[22px] leading-[30px] font-semibold tracking-[-0.02em] text-black sm:text-[26px] sm:leading-[34px] sm:font-bold sm:tracking-normal";
@@ -232,59 +230,5 @@ export function AuthCardPrompt({ children }: { children: ReactNode }) {
     <p className="[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5 tracking-[0.005em] text-[#868b89] sm:text-[15px] sm:leading-[22px]">
       {children}
     </p>
-  );
-}
-
-export function AuthSuccessActions({
-  labels,
-  hasCorporateAccess = false,
-}: {
-  labels: Pick<AuthLabels, "booking" | "home" | "account" | "dashboard">;
-  hasCorporateAccess?: boolean;
-}) {
-  return (
-    <div className="flex w-full flex-col items-center gap-2.5">
-      <Link
-        href="/booking"
-        className={buttonVariants({
-          variant: "secondary",
-          size: "lg",
-          className:
-            "h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white",
-        })}
-      >
-        {labels.booking}
-      </Link>
-      <Link
-        href="/account"
-        className={buttonVariants({
-          variant: "outline",
-          size: "lg",
-          className:
-            "h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-semibold",
-        })}
-      >
-        {labels.account}
-      </Link>
-      {hasCorporateAccess ? (
-        <Link
-          href="/dashboard"
-          className={buttonVariants({
-            variant: "outline",
-            size: "lg",
-            className:
-              "h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-semibold",
-          })}
-        >
-          {labels.dashboard}
-        </Link>
-      ) : null}
-      <Link
-        href="/"
-        className="text-sm font-bold text-brand-secondary hover:underline sm:text-[15px]"
-      >
-        {labels.home}
-      </Link>
-    </div>
   );
 }
