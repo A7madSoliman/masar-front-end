@@ -228,25 +228,6 @@ export async function installBookingApiMock(page: Page): Promise<{
     const nowIso = new Date().toISOString();
 
     if (
-      path.endsWith("/api/v1/booking/fleet-capacity") &&
-      request.method() === "GET"
-    ) {
-      await fulfillJson(route, 200, {
-        status: "success",
-        data: {
-          maxPassengers: Math.max(...FLEET.map((item) => item.maxPassengers)),
-          maxLuggage: Math.max(...FLEET.map((item) => item.maxLuggage)),
-          classes: FLEET.map((item) => ({
-            slug: item.slug,
-            maxPassengers: item.maxPassengers,
-            maxLuggage: item.maxLuggage,
-          })),
-        },
-      });
-      return;
-    }
-
-    if (
       path.endsWith("/api/v1/booking/search") &&
       request.method() === "POST"
     ) {

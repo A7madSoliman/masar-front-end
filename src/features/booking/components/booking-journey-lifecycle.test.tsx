@@ -6,7 +6,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { BookingJourney } from "./booking-journey";
-import { instantSearch, packageLabels } from "./booking-journey.test-helpers";
+import {
+  instantSearch,
+  packageLabels,
+  testFleetCapacity,
+} from "./booking-journey.test-helpers";
 import type { RevalidateBookingService } from "../model/checkout";
 
 vi.mock("@/lib/i18n/navigation", async (importOriginal) => {
@@ -66,6 +70,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
         services={{ revalidate, createHold, syncHold, pay }}
       />,
@@ -145,6 +150,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
         services={{ revalidate, createHold, releaseHold, pay }}
       />,
@@ -219,6 +225,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
         services={{ revalidate, createHold, releaseHold }}
       />,
@@ -264,5 +271,87 @@ describe("BookingJourney", () => {
     expect(releaseHold).toHaveBeenCalledWith("HLD-LEAVE-1", "guest-tok-leave", {
       keepalive: true,
     });
+  });
+
+  it("maps a released hold from post-payment sync to expired and offers renewal", async () => {
+    const revalidate: RevalidateBookingService = async (input) => ({
+      status: "valid",
+      quote: input.quote,
+    });
+    const createHold = vi.fn(async (input) => ({
+      holdId: "HLD-REL-SYNC",
+      quote: input.quote,
+      expiresAt: Date.now() + 600_000,
+      guestHoldToken: "guest-tok-rel-sync",
+    }));
+    const syncHold = vi.fn().mockResolvedValue({
+      status: "released" as const,
+      expiresAt: Date.now() + 600_000,
+    });
+    const pay = vi.fn().mockResolvedValueOnce({
+      status: "failed",
+      errorCode: "PAYMENT_FAILED",
+      isNetworkError: false,
+    });
+
+    render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
+        searchVehicles={instantSearch}
+        services={{ revalidate, createHold, syncHold, pay }}
+      />,
+    );
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+
+    click(labels.onDemand);
+    fill(labels.pickup, "Airport");
+    fill(labels.destination, "Hotel");
+    click(labels.next);
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: labels.selectClass })[0]!,
+    );
+    click(labels.continueNextMilestone);
+    click(labels.guest);
+    fireEvent.change(document.getElementById("name")!, {
+      target: { value: "Omar Hassan" },
+    });
+    fireEvent.change(document.getElementById("phone")!, {
+      target: { value: "+201001234567" },
+    });
+    fireEvent.change(document.getElementById("email")!, {
+      target: { value: "omar@example.com" },
+    });
+    click(labels.check);
+    await waitFor(() => {
+      expect(screen.getByText(labels.revalidationReadyTitle)).toBeVisible();
+    });
+    click(labels.createHold);
+    await waitFor(() => {
+      expect(screen.getByText(labels.holdActiveLabel)).toBeVisible();
+    });
+
+    click(labels.payNow);
+    await waitFor(() => {
+      expect(syncHold).toHaveBeenCalledWith(
+        "HLD-REL-SYNC",
+        "guest-tok-rel-sync",
+      );
+      expect(screen.getByText(labels.holdExpiredBody)).toBeVisible();
+    });
+    expect(
+      screen.getByRole("button", { name: labels.renewHold }),
+    ).toBeEnabled();
   });
 });

@@ -145,6 +145,17 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (req.method === "GET" && req.url === "/api/v1/auth/me") {
+    res.writeHead(401, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        status: "fail",
+        data: { code: "UNAUTHORIZED", message: "Authentication required" },
+      }),
+    );
+    return;
+  }
+
   if (req.method === "GET" && (req.url === "/health" || req.url === "/ready")) {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(

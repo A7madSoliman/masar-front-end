@@ -512,6 +512,47 @@ test("review quick edit links, guest gateway skip and guest sign-in switch", asy
   await expect(main.locator("#email")).toHaveAttribute("aria-readonly", "true");
 });
 
+test("delayed /auth/me gates the booking gateway, then auto-advances to details with a locked account email", async ({
+  page,
+}) => {
+  await installAuthApiMock(page, {
+    initialUser: MOCK_CORPORATE_USER,
+    meDelayMs: 3000,
+  });
+  await installBookingApiMock(page);
+  const l = en.deferred.booking.journey;
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/en/booking");
+  const main = page.locator("main");
+  const button = (name: string) =>
+    main.getByRole("button", { name, exact: true }).first();
+
+  await main.locator("#trip-pickup").fill("Airport");
+  await main.locator("#trip-destination").fill("Hotel");
+  await button(l.onDemand).click();
+  await button(l.next).click();
+  await button(l.selectClass).click();
+  await button(l.continueNextMilestone).click();
+
+  await expect(
+    main.locator('[data-gateway-session-gate="loading"]'),
+  ).toBeVisible();
+  await expect(main.getByText(en.auth.checkingSession)).toBeVisible();
+  await expect(
+    main.getByRole("button", { name: l.guest, exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    main.getByRole("button", { name: l.login, exact: true }),
+  ).toHaveCount(0);
+
+  await expect(main.getByRole("heading", { name: l.details })).toBeVisible({
+    timeout: 6000,
+  });
+  await expect(main.locator("#email")).toHaveValue(MOCK_CORPORATE_USER.email);
+  await expect(main.locator("#email")).toHaveAttribute("readonly", "");
+  await expect(main.locator("#email")).toHaveAttribute("aria-readonly", "true");
+});
+
 test("rejects over-capacity counts and identical pickup/dropoff inline in Step 1", async ({
   page,
 }) => {

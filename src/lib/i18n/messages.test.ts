@@ -79,6 +79,25 @@ describe("translation message catalogs", () => {
     );
   });
 
+  it("keeps the exact fleet-capacity loading copy across all locales", async () => {
+    const catalogs = await Promise.all(
+      routing.locales.map(async (locale) => ({
+        locale,
+        messages: await loadMessages(locale),
+      })),
+    );
+    const expected = {
+      en: "Checking fleet capacity…",
+      ar: "جارٍ التحقق من سعة الأسطول…",
+      fr: "Vérification de la capacité de la flotte…",
+    } as const;
+    for (const { locale, messages } of catalogs) {
+      expect(messages.deferred.booking.journey.loadingCapacity, locale).toBe(
+        expected[locale],
+      );
+    }
+  });
+
   it("excludes technical bcrypt jargon and Eastern Arabic digits from validation copy", async () => {
     const technicalJargon = /72\s*(?:bytes?|بايت|octets?)/i;
     const easternArabicDigits = /[\u0660-\u0669]/;
