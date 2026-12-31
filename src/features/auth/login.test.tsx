@@ -172,17 +172,14 @@ it("maps 401 INVALID_CREDENTIALS into a localized alert and retries cleanly", as
   fireEvent.click(button(labels.login.submit));
 
   await waitFor(() => {
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      labels.login.success,
-    );
+    expect(mockReplace).toHaveBeenCalledWith("/account");
   });
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(screen.queryByRole("link", { name: labels.dashboard })).toBeNull();
   expect(window.localStorage.length).toBe(0);
   expect(window.sessionStorage.length).toBe(0);
 });
 
-it("shows corporate dashboard navigation on success for Single Identity corporate members", async () => {
+it("redirects corporate members directly to /dashboard after sign-in", async () => {
   vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
     jsonResponse({ status: "success", data: { user: corporateUser } }, 200),
   );
@@ -191,26 +188,8 @@ it("shows corporate dashboard navigation on success for Single Identity corporat
   signIn("layla@nukhba.example");
 
   await waitFor(() => {
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      labels.login.success,
-    );
+    expect(mockReplace).toHaveBeenCalledWith("/dashboard");
   });
-  expect(screen.getByRole("link", { name: labels.booking })).toHaveAttribute(
-    "href",
-    "/booking",
-  );
-  expect(screen.getByRole("link", { name: labels.account })).toHaveAttribute(
-    "href",
-    "/account",
-  );
-  expect(screen.getByRole("link", { name: labels.dashboard })).toHaveAttribute(
-    "href",
-    "/dashboard",
-  );
-  expect(screen.getByRole("link", { name: labels.home })).toHaveAttribute(
-    "href",
-    "/",
-  );
 });
 
 it("shows unavailable notice for unconfigured Google sign-in without sending a fake token", async () => {
@@ -274,9 +253,7 @@ it("completes configured GIS Google sign-in and maps 409 conflicts cleanly", asy
 
   capturedCallback({ credential: "gis-token-ok" });
   await waitFor(() => {
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      labels.login.success,
-    );
+    expect(mockReplace).toHaveBeenCalledWith("/dashboard");
   });
   expect(fetchSpy).toHaveBeenCalledWith(
     expect.stringMatching(/\/api\/v1\/auth\/google$/),
@@ -285,10 +262,6 @@ it("completes configured GIS Google sign-in and maps 409 conflicts cleanly", asy
       credentials: "include",
       body: JSON.stringify({ idToken: "gis-token-ok" }),
     }),
-  );
-  expect(screen.getByRole("link", { name: labels.dashboard })).toHaveAttribute(
-    "href",
-    "/dashboard",
   );
 });
 
@@ -466,7 +439,22 @@ describe("authenticated session guard", () => {
     });
   });
 
-  it("keeps the in-page success card after login without triggering the authenticated redirect guard", async () => {
+  it("redirects an already-authenticated corporate member from /login to /dashboard without showing the form", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: corporateUser } }, 200),
+    );
+    const { container } = renderWithSession();
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/dashboard");
+    });
+    expect(document.getElementById("email")).toBeNull();
+    expect(
+      container.querySelector("[data-auth-session-loading]"),
+    ).not.toBeNull();
+  });
+
+  it("redirects directly to /account after email login instead of pausing on a success card", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
@@ -489,11 +477,9 @@ describe("authenticated session guard", () => {
 
     signIn();
     await waitFor(() => {
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-        labels.login.success,
-      );
+      expect(mockReplace).toHaveBeenCalledWith("/account");
     });
-    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledTimes(1);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });

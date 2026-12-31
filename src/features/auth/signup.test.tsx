@@ -217,9 +217,7 @@ it("submits signup, verifies OTP against backend API, and surfaces 409 conflicts
   fireEvent.click(within(dialog).getByRole("button", { name: labels.verify }));
 
   await waitFor(() => {
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      labels.success,
-    );
+    expect(mockReplace).toHaveBeenCalledWith("/account");
   });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(fetchSpy).toHaveBeenCalledWith(
@@ -274,9 +272,7 @@ it("completes configured GIS Google signup and skips OTP verification", async ()
 
   capturedCallback({ credential: "gis-signup-token" });
   await waitFor(() => {
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      labels.success,
-    );
+    expect(mockReplace).toHaveBeenCalledWith("/account");
   });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(fetchSpy).toHaveBeenCalledWith(
@@ -507,7 +503,7 @@ describe("authenticated session guard on signup", () => {
     expect(document.getElementById("fullName")).toBeNull();
   });
 
-  it("keeps the in-page verification dialog and success card without triggering the redirect guard", async () => {
+  it("keeps the in-page verification dialog open and redirects to /account after OTP verification", async () => {
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
         jsonResponse(
@@ -542,10 +538,8 @@ describe("authenticated session guard on signup", () => {
       within(dialog).getByRole("button", { name: labels.verify }),
     );
     await waitFor(() => {
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-        labels.success,
-      );
+      expect(mockReplace).toHaveBeenCalledWith("/account");
     });
-    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 });

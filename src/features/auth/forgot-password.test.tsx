@@ -328,7 +328,7 @@ describe("forgot-password session guard", () => {
     });
   });
 
-  it("redirects an authenticated visitor to /account with a neutral loading state", async () => {
+  it("redirects an authenticated personal visitor to /account with a neutral loading state", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       jsonResponse({ status: "success", data: { user: personalUser } }),
     );
@@ -344,5 +344,29 @@ describe("forgot-password session guard", () => {
     expect(
       screen.queryByRole("button", { name: labels.recovery.sendCode }),
     ).not.toBeInTheDocument();
+  });
+
+  it("redirects an authenticated corporate visitor to /dashboard", async () => {
+    const corporateUser: AuthUser = {
+      ...personalUser,
+      memberships: [
+        {
+          memberId: "mem_1",
+          organizationId: "org_1",
+          organizationName: "Nukhba Executive Group",
+          role: "admin",
+          status: "active",
+          joinedAt: "2026-11-01T09:00:00.000Z",
+        },
+      ],
+    };
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: corporateUser } }),
+    );
+    renderWithSession();
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/dashboard");
+    });
   });
 });

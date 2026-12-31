@@ -14,6 +14,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { forgotPassword, resetPassword } from "@/lib/api/auth";
 import { ApiClientError } from "@/lib/api/client";
+import { resolvePostLoginDestination } from "@/lib/auth/post-login-redirect";
 import { Link, useRouter } from "@/lib/i18n/navigation";
 import {
   AuthCardShell,
@@ -181,15 +182,16 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
   }, [phase]);
 
   const sessionStatus = session?.status;
+  const sessionUser = session?.user;
   const sessionChecking = sessionStatus === "loading";
   const sessionUnavailable = sessionStatus === "error";
   const sessionRedirecting = sessionStatus === "authenticated";
 
   useEffect(() => {
     if (sessionRedirecting) {
-      router.replace("/account");
+      router.replace(resolvePostLoginDestination(sessionUser));
     }
-  }, [router, sessionRedirecting]);
+  }, [router, sessionRedirecting, sessionUser]);
 
   async function submitEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
