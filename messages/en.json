@@ -642,6 +642,8 @@
     "fullNameTooLong": "Full name must be at most 80 characters.",
     "fullNameInvalidChars": "Full name can contain only letters, spaces, hyphens, and apostrophes.",
     "checkingSession": "Checking your session…",
+    "sessionUnavailable": "We could not verify your session right now. Check your connection and try again.",
+    "sessionRetry": "Try again",
     "badEmail": "Enter a valid email address.",
     "phoneRequired": "Please enter your phone number.",
     "badPhone": "Enter a valid phone number between 8 and 15 digits.",

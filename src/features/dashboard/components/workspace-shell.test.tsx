@@ -53,7 +53,7 @@ const {
     mockState: {
       pathname: "/dashboard",
       status: "authenticated" as
-        "loading" | "authenticated" | "unauthenticated",
+        "loading" | "authenticated" | "unauthenticated" | "error",
       memberships: [
         {
           memberId: "33333333-3333-4333-8333-333333333333",
@@ -200,6 +200,17 @@ describe("WorkspaceShell", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       en.dashboard.shell.checkingSession,
     );
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("shows the neutral loading shell without redirecting when session hydration has a transient error", () => {
+    mockState.status = "error";
+    const { container } = renderShell();
+
+    expect(
+      container.querySelector("[data-workspace-auth-loading]"),
+    ).not.toBeNull();
+    expect(screen.queryByTestId("ctx-probe")).toBeNull();
     expect(mockReplace).not.toHaveBeenCalled();
   });
 

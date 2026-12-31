@@ -198,6 +198,18 @@ describe("AccountShell", () => {
     expect(container).not.toHaveTextContent(/Tarek El-Masry/);
   });
 
+  it("shows the neutral loading shell without redirecting when session hydration has a transient error", () => {
+    mockState.session = buildSession({ user: null, status: "error" });
+    const { container } = renderShell();
+
+    expect(
+      container.querySelector("[data-account-auth-loading]"),
+    ).not.toBeNull();
+    expect(screen.queryByText("Account content")).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockGetAccountProfile).not.toHaveBeenCalled();
+  });
+
   it("redirects unauthenticated visitors cleanly to /login without flashing account UI", async () => {
     mockState.session = buildSession({
       user: null,

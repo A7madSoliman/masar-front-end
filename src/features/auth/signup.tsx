@@ -25,6 +25,7 @@ import {
   AuthCardPrompt,
   AuthCardShell,
   AuthSessionLoading,
+  AuthSessionUnavailable,
   AuthSuccessActions,
   authControlProps,
   authFieldProps,
@@ -92,6 +93,7 @@ export function Signup({
   const inPageCompleted =
     verifiedUser !== null || phase === "verification" || success;
   const sessionChecking = sessionStatus === "loading" && !inPageCompleted;
+  const sessionUnavailable = sessionStatus === "error" && !inPageCompleted;
   const sessionRedirecting =
     sessionStatus === "authenticated" && !inPageCompleted;
 
@@ -234,7 +236,7 @@ export function Signup({
     (verifiedUser?.memberships.length ?? 0) > 0 ||
     Boolean(session?.hasCorporateAccess);
 
-  if (sessionChecking || sessionRedirecting) {
+  if (sessionChecking || sessionUnavailable || sessionRedirecting) {
     return (
       <AuthCardShell
         brand={labels.brand}
@@ -247,7 +249,15 @@ export function Signup({
         subtitle={labels.description}
         variant="status"
       >
-        <AuthSessionLoading message={labels.checkingSession} />
+        {sessionUnavailable ? (
+          <AuthSessionUnavailable
+            message={labels.sessionUnavailable}
+            retryLabel={labels.sessionRetry}
+            onRetry={() => void session?.refreshSession()}
+          />
+        ) : (
+          <AuthSessionLoading message={labels.checkingSession} />
+        )}
       </AuthCardShell>
     );
   }

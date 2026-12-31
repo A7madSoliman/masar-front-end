@@ -12,9 +12,14 @@ import {
 import type { ReactNode } from "react";
 import { getMe, logout } from "@/lib/api/auth";
 import type { ActiveOrganizationMembership, AuthUser } from "@/lib/api/auth";
+import { ApiClientError } from "@/lib/api/client";
 import { clearInviteToken } from "@/lib/auth/invite-handoff";
 
-export type AuthSessionStatus = "loading" | "authenticated" | "unauthenticated";
+export type AuthSessionStatus =
+  "loading" | "authenticated" | "unauthenticated" | "error";
+
+/** Bounded retry backoff for transient `/auth/me` failures (network, 5xx, 429). */
+const ME_RETRY_DELAYS_MS = [200, 400] as const;
 
 export interface AuthSessionValue {
   user: AuthUser | null;
@@ -42,6 +47,37 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
+function isRetryableSessionError(error: unknown): boolean {
+  if (!(error instanceof ApiClientError)) {
+    return true;
+  }
+  if (error.isNetworkError) {
+    return true;
+  }
+  return (
+    error.statusCode === 408 ||
+    error.statusCode === 429 ||
+    error.statusCode >= 500
+  );
+}
+
+function waitForRetry(ms: number, signal: AbortSignal): Promise<boolean> {
+  if (signal.aborted) {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    function onAbort() {
+      clearTimeout(timer);
+      resolve(false);
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve(true);
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 /**
  * Hydrates the Single Identity session from the backend HttpOnly JWT cookie
  * via GET /api/v1/auth/me without storing tokens or PII in Web Storage.
@@ -51,6 +87,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthSessionStatus>("loading");
   const [signOutError, setSignOutError] = useState(false);
   const activeUserIdRef = useRef<string | null>(null);
+  const currentUserRef = useRef<AuthUser | null>(null);
   const sessionVersionRef = useRef(0);
   const activeMeControllerRef = useRef<AbortController | null>(null);
 
@@ -61,6 +98,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
   const commitUser = useCallback((nextUser: AuthUser | null) => {
     activeUserIdRef.current = nextUser?.id ?? null;
+    currentUserRef.current = nextUser;
     setUser(nextUser);
     setStatus(nextUser ? "authenticated" : "unauthenticated");
     if (nextUser) {
@@ -84,26 +122,71 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         }
       }
 
+      if (!currentUserRef.current) {
+        setStatus("loading");
+      }
+
       try {
-        const response = await getMe(controller.signal);
-        if (
-          controller.signal.aborted ||
-          sessionVersionRef.current !== version
-        ) {
-          return null;
+        const totalAttempts = ME_RETRY_DELAYS_MS.length + 1;
+        for (let attempt = 0; attempt < totalAttempts; attempt += 1) {
+          if (
+            controller.signal.aborted ||
+            sessionVersionRef.current !== version
+          ) {
+            return null;
+          }
+
+          try {
+            const response = await getMe(controller.signal);
+            if (
+              controller.signal.aborted ||
+              sessionVersionRef.current !== version
+            ) {
+              return null;
+            }
+            commitUser(response.user);
+            return response.user;
+          } catch (error) {
+            if (
+              controller.signal.aborted ||
+              isAbortError(error) ||
+              sessionVersionRef.current !== version
+            ) {
+              return null;
+            }
+
+            // Explicit auth rejections (401/403) and other non-transient HTTP
+            // responses (for example a missing /auth/me route) mean there is no
+            // resolvable session; never retry them as transient failures.
+            if (!isRetryableSessionError(error)) {
+              commitUser(null);
+              return null;
+            }
+
+            const retryDelay = ME_RETRY_DELAYS_MS[attempt];
+            if (retryDelay !== undefined) {
+              const shouldRetry = await waitForRetry(
+                retryDelay,
+                controller.signal,
+              );
+              if (!shouldRetry || sessionVersionRef.current !== version) {
+                return null;
+              }
+              continue;
+            }
+
+            // Transient failure after bounded retries: keep an existing signed-in
+            // session intact if possible, otherwise expose a neutral error state
+            // instead of misreporting the visitor as signed out.
+            if (currentUserRef.current) {
+              return currentUserRef.current;
+            }
+            activeUserIdRef.current = null;
+            setUser(null);
+            setStatus("error");
+            return null;
+          }
         }
-        commitUser(response.user);
-        return response.user;
-      } catch (error) {
-        if (
-          controller.signal.aborted ||
-          isAbortError(error) ||
-          sessionVersionRef.current !== version
-        ) {
-          return null;
-        }
-        // Treat 401 or unreachable API cleanly as unauthenticated with no console noise.
-        commitUser(null);
         return null;
       } finally {
         if (signal) {
@@ -118,43 +201,29 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    const version = ++sessionVersionRef.current;
-    abortInFlightMe();
     const controller = new AbortController();
-    activeMeControllerRef.current = controller;
-    getMe(controller.signal)
-      .then((response) => {
-        if (
-          controller.signal.aborted ||
-          sessionVersionRef.current !== version
-        ) {
-          return;
-        }
-        commitUser(response.user);
-      })
-      .catch((error) => {
-        if (
-          controller.signal.aborted ||
-          isAbortError(error) ||
-          sessionVersionRef.current !== version
-        ) {
-          return;
-        }
-        // Treat 401 or unreachable API cleanly as unauthenticated with no console noise.
-        commitUser(null);
-      })
-      .finally(() => {
-        if (activeMeControllerRef.current === controller) {
-          activeMeControllerRef.current = null;
-        }
-      });
+    void hydrate(controller.signal);
+    return () => controller.abort();
+  }, [hydrate]);
+
+  useEffect(() => {
     return () => {
-      controller.abort();
-      if (activeMeControllerRef.current === controller) {
-        activeMeControllerRef.current = null;
-      }
+      // Cancel any manual refreshSession retries when the provider unmounts.
+      sessionVersionRef.current += 1;
+      abortInFlightMe();
     };
-  }, [abortInFlightMe, commitUser]);
+  }, [abortInFlightMe]);
+
+  useEffect(() => {
+    if (status !== "error" || typeof window === "undefined") {
+      return;
+    }
+    const retryWhenOnline = () => {
+      void hydrate();
+    };
+    window.addEventListener("online", retryWhenOnline);
+    return () => window.removeEventListener("online", retryWhenOnline);
+  }, [hydrate, status]);
 
   const setAuthenticatedUser = useCallback(
     (nextUser: AuthUser | null) => {
@@ -171,17 +240,20 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       if (activeUserIdRef.current !== expectedUserId) {
         return;
       }
+      sessionVersionRef.current += 1;
+      abortInFlightMe();
       setUser((current) => {
         if (!current || current.id !== expectedUserId) {
           return current;
         }
         const updated = updater(current);
         activeUserIdRef.current = updated.id;
+        currentUserRef.current = updated;
         return updated;
       });
       setStatus("authenticated");
     },
-    [],
+    [abortInFlightMe],
   );
 
   const clearSessionIfMatches = useCallback(

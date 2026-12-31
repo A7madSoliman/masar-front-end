@@ -11,7 +11,7 @@ import type { NavLinkItem } from "@/components/layout/nav-config";
 
 const sessionState = vi.hoisted(() => ({
   value: null as null | {
-    status: "loading" | "authenticated" | "unauthenticated";
+    status: "loading" | "authenticated" | "unauthenticated" | "error";
     user: { id: string; email: string; fullName: string } | null;
     hasCorporateAccess?: boolean;
     signOut: () => Promise<boolean>;
@@ -93,6 +93,27 @@ describe("MobileNavDrawer", () => {
     expect(document.querySelector("[data-header-auth-loading]")).not.toBeNull();
     expect(document.querySelector('a[href="/login"]')).toBeNull();
     expect(screen.getByRole("link", { name: "Book now" })).toBeInTheDocument();
+  });
+
+  it("keeps the neutral auth skeleton instead of showing Sign in after a transient session error", () => {
+    sessionState.value = {
+      status: "error",
+      user: null,
+      signOut: vi.fn().mockResolvedValue(true),
+    };
+    render(
+      <NextIntlClientProvider locale="en" messages={{}}>
+        <MobileNavDrawer {...DRAWER_LABELS} />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open navigation menu" }),
+    );
+    expect(document.querySelector("[data-header-auth-loading]")).not.toBeNull();
+    expect(document.querySelector('a[href="/login"]')).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: "Sign in" }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders account, dashboard and sign-out controls for an authenticated user", () => {

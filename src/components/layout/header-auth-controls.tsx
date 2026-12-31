@@ -25,9 +25,10 @@ export function HeaderAuthControls({
   const session = useOptionalAuthSession();
   const status = session?.status ?? "loading";
 
-  // Keep the auth slot visually neutral until the session resolves so a
-  // signed-in visitor never sees a transient "Sign in" link.
-  if (status === "loading") {
+  // Keep the auth slot visually neutral until the session resolves (or while
+  // a transient /auth/me failure is being retried) so a signed-in visitor
+  // never sees a transient "Sign in" link.
+  if (status === "loading" || status === "error") {
     return (
       <span
         className="hidden items-center sm:inline-flex"

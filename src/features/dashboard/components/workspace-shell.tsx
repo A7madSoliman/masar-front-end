@@ -369,7 +369,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
     }
   }, [isAcceptInviteRoute, router, sessionStatus]);
 
-  if (sessionStatus === "loading") {
+  if (sessionStatus === "loading" || sessionStatus === "error") {
     return (
       <WorkspaceSessionLoadingShell
         brand={props.brand}

@@ -157,7 +157,8 @@ export function AccountProfileProvider({
     if (
       hasInitialProfile ||
       sessionStatus === "loading" ||
-      sessionStatus === "unauthenticated"
+      sessionStatus === "unauthenticated" ||
+      sessionStatus === "error"
     ) {
       return;
     }

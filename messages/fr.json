@@ -642,6 +642,8 @@
     "fullNameTooLong": "Le nom complet ne doit pas dépasser 80 caractères.",
     "fullNameInvalidChars": "Le nom complet ne peut contenir que des lettres, des espaces, des tirets et des apostrophes.",
     "checkingSession": "Vérification de votre session…",
+    "sessionUnavailable": "Impossible de vérifier votre session pour le moment. Vérifiez votre connexion et réessayez.",
+    "sessionRetry": "Réessayer",
     "badEmail": "Saisissez une adresse e-mail valide.",
     "phoneRequired": "Veuillez saisir votre numéro de téléphone.",
     "badPhone": "Saisissez un numéro de téléphone valide de 8 à 15 chiffres.",

@@ -239,7 +239,7 @@ export function AccountShell(props: AccountShellProps) {
     }
   }, [router, sessionStatus]);
 
-  if (sessionStatus === "loading") {
+  if (sessionStatus === "loading" || sessionStatus === "error") {
     return (
       <AccountSessionLoadingShell brand={props.brand} labels={props.labels} />
     );
