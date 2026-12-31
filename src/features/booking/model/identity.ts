@@ -1,6 +1,9 @@
 import { validEmail, type Customer } from "@/features/auth";
 import { validateFullName } from "@/lib/validation/fields";
-import { validatePhoneNumber } from "@/lib/validation/phone";
+import {
+  DEFAULT_PHONE_COUNTRY_CODE,
+  validatePhoneNumber,
+} from "@/lib/validation/phone";
 
 export type Access = { kind: "guest" } | Customer;
 export type Details = {
@@ -33,21 +36,28 @@ function nameIssueKey(value: string) {
   return false as const;
 }
 
-function phoneIssueKey(value: string) {
-  const result = validatePhoneNumber(value, { required: true });
+function phoneIssueKey(
+  value: string,
+  countryCode = DEFAULT_PHONE_COUNTRY_CODE,
+) {
+  const result = validatePhoneNumber(value, { countryCode, required: true });
   if (result.ok) return false as const;
   return result.error === "required"
     ? ("phoneRequired" as const)
     : ("badPhone" as const);
 }
 
-export function issues(d: Details) {
+export function issues(
+  d: Details,
+  countryCodes?: { phone?: string; passengerPhone?: string },
+) {
   return {
     name: nameIssueKey(d.name),
-    phone: phoneIssueKey(d.phone),
+    phone: phoneIssueKey(d.phone, countryCodes?.phone),
     email: !validEmail(d.email) && ("badEmail" as const),
     passengerName: d.other && nameIssueKey(d.passengerName),
-    passengerPhone: d.other && phoneIssueKey(d.passengerPhone),
+    passengerPhone:
+      d.other && phoneIssueKey(d.passengerPhone, countryCodes?.passengerPhone),
     flight:
       d.airport &&
       !!d.flight.trim() &&
