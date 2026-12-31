@@ -1,11 +1,43 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { LogOut, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOptionalAuthSession } from "@/features/auth/session-context";
+import type { ActiveAuthHint, AuthHint } from "@/lib/auth/auth-hint";
 import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
+
+const subscribeHydrated = () => () => {};
+
+function DesktopAuthSkeletonPills({
+  variant,
+  markItems = true,
+}: {
+  variant: ActiveAuthHint;
+  markItems?: boolean;
+}) {
+  const itemAttr = markItems ? "" : undefined;
+  return (
+    <>
+      {variant === "corporate" ? (
+        <Skeleton
+          data-auth-skeleton-item={itemAttr}
+          className="h-10 w-[7.5rem] rounded-[var(--radius-pill)]"
+        />
+      ) : null}
+      <Skeleton
+        data-auth-skeleton-item={itemAttr}
+        className="h-10 w-[5.5rem] rounded-[var(--radius-pill)]"
+      />
+      <Skeleton
+        data-auth-skeleton-item={itemAttr}
+        className="size-9 rounded-[var(--radius-pill)]"
+      />
+    </>
+  );
+}
 
 export interface HeaderAuthControlsProps {
   loginLabel: string;
@@ -22,25 +54,103 @@ export function HeaderAuthControls({
   signOutLabel,
   signOutFailedLabel = "Could not sign out. Please try again.",
 }: HeaderAuthControlsProps) {
+  const hydrated = useSyncExternalStore(
+    subscribeHydrated,
+    () => true,
+    () => false,
+  );
   const session = useOptionalAuthSession();
-  const status = session?.status ?? "loading";
 
-  // Keep the auth slot visually neutral until the session resolves (or while
-  // a transient /auth/me failure is being retried) so a signed-in visitor
-  // never sees a transient "Sign in" link.
-  if (status === "loading" || status === "error") {
+  // Keep a missing provider in a safe neutral loading fallback.
+  if (!session) {
     return (
       <span
         className="hidden items-center sm:inline-flex"
-        data-header-auth-loading
+        data-header-auth-loading=""
         aria-hidden="true"
       >
-        <Skeleton className="h-9 w-24 rounded-[var(--radius-pill)]" />
+        <Skeleton
+          data-auth-skeleton-item=""
+          className="h-10 w-24 rounded-[var(--radius-pill)]"
+        />
       </span>
     );
   }
 
-  if (!session?.user) {
+  const status = session.status;
+  const authHint: AuthHint = session.authHint ?? "none";
+
+  // Pre-hydration: emit static CSS-controlled slots keyed on html[data-auth-hint]
+  // so guests paint the login link directly and returning signed-in visitors
+  // paint matched personal (2) or corporate (3) skeletons with zero flash.
+  if (!hydrated && (status === "loading" || status === "error")) {
+    return (
+      <>
+        <span data-header-auth-guest="">
+          <Link
+            href="/login"
+            className={cn(
+              buttonVariants({ variant: "primary", size: "sm" }),
+              "hidden sm:inline-flex",
+            )}
+          >
+            {loginLabel}
+          </Link>
+        </span>
+        <span
+          data-header-auth-preload-shell=""
+          data-header-auth-loading=""
+          aria-hidden="true"
+          className="items-center"
+        >
+          <span
+            data-header-auth-preload="personal"
+            className="items-center gap-2"
+          >
+            <DesktopAuthSkeletonPills variant="personal" markItems={false} />
+          </span>
+          <span
+            data-header-auth-preload="corporate"
+            className="items-center gap-2"
+          >
+            <DesktopAuthSkeletonPills variant="corporate" markItems={false} />
+          </span>
+        </span>
+      </>
+    );
+  }
+
+  // Post-hydration loading/error: guests see the login link directly without a
+  // skeleton; returning signed-in visitors see matched sized skeletons and zero
+  // login link in the DOM.
+  if (status === "loading" || status === "error") {
+    if (authHint === "none") {
+      return (
+        <Link
+          href="/login"
+          className={cn(
+            buttonVariants({ variant: "primary", size: "sm" }),
+            "hidden sm:inline-flex",
+          )}
+        >
+          {loginLabel}
+        </Link>
+      );
+    }
+
+    return (
+      <span
+        className="hidden items-center gap-2 sm:inline-flex"
+        data-header-auth-loading=""
+        data-auth-hint-skeleton={authHint}
+        aria-hidden="true"
+      >
+        <DesktopAuthSkeletonPills variant={authHint} />
+      </span>
+    );
+  }
+
+  if (!session.user) {
     return (
       <Link
         href="/login"

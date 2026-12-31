@@ -4,6 +4,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import "@/app/globals.css";
 import { AuthSessionProvider } from "@/features/auth/session-context";
+import { AUTH_HINT_INLINE_SCRIPT } from "@/lib/auth/auth-hint";
 import { fontVariablesClassName } from "@/lib/fonts";
 import {
   getLocaleDirection,
@@ -86,7 +87,18 @@ export default async function LocaleLayout({
   const dir = getLocaleDirection(locale);
 
   return (
-    <html lang={locale} dir={dir} className={fontVariablesClassName}>
+    <html
+      lang={locale}
+      dir={dir}
+      suppressHydrationWarning
+      className={fontVariablesClassName}
+    >
+      <head>
+        <script
+          id="masar-auth-hint-init"
+          dangerouslySetInnerHTML={{ __html: AUTH_HINT_INLINE_SCRIPT }}
+        />
+      </head>
       <body className="flex min-h-dvh flex-col bg-canvas text-foreground">
         <noscript>
           <style>{`main [style*="opacity"] { opacity: 1 !important; transform: none !important; }`}</style>

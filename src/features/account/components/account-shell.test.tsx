@@ -95,6 +95,7 @@ function buildSession(
       memberships: [],
     },
     status: "authenticated",
+    authHint: "personal",
     memberships: [],
     hasCorporateAccess: false,
     setAuthenticatedUser: vi.fn(),

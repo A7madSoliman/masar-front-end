@@ -1,5 +1,8 @@
 import type { Page, Route } from "@playwright/test";
 import type { AuthUser } from "../../src/lib/api/auth";
+import { AUTH_HINT_COOKIE_NAME } from "../../src/lib/auth/auth-hint";
+
+const E2E_APP_ORIGIN = `http://127.0.0.1:${Number(process.env.PORT ?? 3100)}`;
 
 export const MOCK_PERSONAL_USER: AuthUser = {
   id: "usr_e2e_personal",
@@ -115,6 +118,17 @@ export async function installAuthApiMock(
     ),
   );
   const googleRequests: Array<Record<string, unknown>> = [];
+
+  if (currentUser) {
+    await page.context().addCookies([
+      {
+        name: AUTH_HINT_COOKIE_NAME,
+        value: currentUser.memberships.length > 0 ? "corporate" : "personal",
+        url: E2E_APP_ORIGIN,
+        sameSite: "Lax",
+      },
+    ]);
+  }
 
   await page.route("**/api/v1/auth/**", async (route) => {
     const request = route.request();

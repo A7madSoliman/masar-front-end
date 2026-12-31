@@ -8,11 +8,14 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
 import { getMe, logout } from "@/lib/api/auth";
 import type { ActiveOrganizationMembership, AuthUser } from "@/lib/api/auth";
 import { ApiClientError } from "@/lib/api/client";
+import { readAuthHintCookie, syncAuthHint } from "@/lib/auth/auth-hint";
+import type { AuthHint } from "@/lib/auth/auth-hint";
 import { clearInviteToken } from "@/lib/auth/invite-handoff";
 import { clearBookingDraft } from "@/features/booking/model/draft-storage";
 
@@ -25,6 +28,7 @@ const ME_RETRY_DELAYS_MS = [200, 400] as const;
 export interface AuthSessionValue {
   user: AuthUser | null;
   status: AuthSessionStatus;
+  authHint: AuthHint;
   memberships: ActiveOrganizationMembership[];
   hasCorporateAccess: boolean;
   setAuthenticatedUser: (user: AuthUser | null) => void;
@@ -40,6 +44,7 @@ export interface AuthSessionValue {
 }
 
 const AuthSessionContext = createContext<AuthSessionValue | null>(null);
+const subscribeNoop = () => () => {};
 
 function isAbortError(error: unknown): boolean {
   return (
@@ -94,6 +99,15 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<AuthSessionStatus>("loading");
   const [signOutError, setSignOutError] = useState(false);
+  const initialAuthHint = useSyncExternalStore<AuthHint>(
+    subscribeNoop,
+    readAuthHintCookie,
+    () => "none",
+  );
+  const [committedAuthHint, setCommittedAuthHint] = useState<AuthHint | null>(
+    null,
+  );
+  const authHint = committedAuthHint ?? initialAuthHint;
   const activeUserIdRef = useRef<string | null>(null);
   const currentUserRef = useRef<AuthUser | null>(null);
   const sessionVersionRef = useRef(0);
@@ -107,6 +121,8 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const commitUser = useCallback((nextUser: AuthUser | null) => {
     activeUserIdRef.current = nextUser?.id ?? null;
     currentUserRef.current = nextUser;
+    const nextHint = syncAuthHint(nextUser);
+    setCommittedAuthHint(nextHint);
     setUser(nextUser);
     setStatus(nextUser ? "authenticated" : "unauthenticated");
     if (nextUser) {
@@ -319,6 +335,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       status,
+      authHint,
       memberships,
       hasCorporateAccess,
       setAuthenticatedUser,
@@ -332,6 +349,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     [
       user,
       status,
+      authHint,
       memberships,
       hasCorporateAccess,
       setAuthenticatedUser,
