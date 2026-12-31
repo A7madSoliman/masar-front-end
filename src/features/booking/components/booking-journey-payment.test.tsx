@@ -6,7 +6,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { BookingJourney } from "./booking-journey";
-import { instantSearch, packageLabels } from "./booking-journey.test-helpers";
+import {
+  instantSearch,
+  packageLabels,
+  testFleetCapacity,
+} from "./booking-journey.test-helpers";
 import type { RevalidateBookingService } from "../model/checkout";
 
 vi.mock("@/lib/i18n/navigation", async (importOriginal) => {
@@ -102,6 +106,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
         services={{ revalidate, createHold, releaseHold, pay }}
       />,
@@ -192,6 +197,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
         services={{ revalidate, createHold, pay }}
       />,
@@ -282,6 +288,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
         services={{ revalidate, createHold, releaseHold, syncHold, pay }}
       />,
@@ -385,6 +392,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
         services={{ revalidate, createHold, releaseHold, pay }}
       />,
@@ -459,6 +467,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
         services={{ revalidate, createHold, releaseHold }}
       />,

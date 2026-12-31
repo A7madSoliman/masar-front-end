@@ -28,7 +28,7 @@ describe("Booking API client wrappers (BE-003 & BE-004)", () => {
     vi.restoreAllMocks();
   });
 
-  it("getBookingFleetCapacity fetches GET /api/v1/booking/fleet-capacity and validates its shape", async () => {
+  it("getBookingFleetCapacity fetches GET /api/v1/booking/fleet-capacity and rejects invalid payloads", async () => {
     const data = {
       maxPassengers: 6,
       maxLuggage: 5,
@@ -65,6 +65,19 @@ describe("Booking API client wrappers (BE-003 & BE-004)", () => {
     expect(url).toBe("http://localhost:4000/api/v1/booking/fleet-capacity");
     expect(init?.method).toBe("GET");
     expect(init?.credentials).toBe("include");
+
+    fetchSpy.mockResolvedValueOnce(
+      mockJsonResponse({
+        status: "success",
+        data: { ...data, maxPassengers: -1 },
+      }),
+    );
+    const rejection = await getBookingFleetCapacity().catch((error) => error);
+    expect(rejection).toBeInstanceOf(ApiClientError);
+    expect(rejection).toMatchObject({
+      statusCode: 200,
+      code: "INVALID_RESPONSE",
+    });
   });
 
   it("searchBookingFleet posts to /api/v1/booking/search with credentials", async () => {

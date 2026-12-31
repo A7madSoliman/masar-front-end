@@ -44,6 +44,16 @@ const sampleQuote: VehicleQuote = {
   pricingKind: "fixedPackage",
 };
 
+const fleet = {
+  maxPassengers: 6,
+  maxLuggage: 5,
+  classes: [
+    { slug: "executive-sedan", maxPassengers: 3, maxLuggage: 2 },
+    { slug: "luxury-sedan", maxPassengers: 3, maxLuggage: 3 },
+    { slug: "executive-suv", maxPassengers: 6, maxLuggage: 5 },
+  ],
+};
+
 const ready: Journey = {
   ...emptyCheckout(),
   step: "trip",
@@ -67,7 +77,10 @@ describe("booking journey", () => {
     expect(journeyReducer(initialJourney, { type: "back" })).toEqual(
       initialJourney,
     );
-    const next = journeyReducer(ready, { type: "next" });
+    const next = journeyReducer(ready, {
+      type: "next",
+      fleetCapacity: fleet,
+    });
     expect(next.step).toBe("vehicle");
     const gateway = journeyReducer(next, { type: "next" });
     expect(gateway.step).toBe("gateway");
@@ -170,16 +183,66 @@ describe("booking journey", () => {
     );
   });
 
-  it("enforces fleet capacity inside the reducer next guard so Step 1 cannot be bypassed", () => {
-    const fleet = {
-      maxPassengers: 6,
-      maxLuggage: 5,
-      classes: [
-        { slug: "executive-sedan", maxPassengers: 3, maxLuggage: 2 },
-        { slug: "luxury-sedan", maxPassengers: 3, maxLuggage: 3 },
-        { slug: "executive-suv", maxPassengers: 6, maxLuggage: 5 },
-      ],
+  it("skips the gateway when an authenticated session hydrates and freezes session access once a hold exists", () => {
+    const gateway: Journey = { ...ready, step: "gateway" };
+    const synced = journeyReducer(gateway, {
+      type: "syncSessionAccess",
+      access: {
+        kind: "customer",
+        email: "session@example.com",
+        fullName: "Salma Mansour",
+        phone: "+201001112222",
+      },
+    });
+    expect(synced.step).toBe("details");
+    expect(synced.draft.access).toEqual({
+      kind: "customer",
+      email: "session@example.com",
+    });
+    expect(synced.draft.details).toMatchObject({
+      name: "Salma Mansour",
+      email: "session@example.com",
+      phone: "+201001112222",
+    });
+
+    // Re-syncing the same authenticated identity is referentially stable.
+    expect(
+      journeyReducer(synced, {
+        type: "syncSessionAccess",
+        access: { kind: "customer", email: "session@example.com" },
+      }),
+    ).toBe(synced);
+
+    const inPayment: Journey = {
+      ...ready,
+      step: "payment",
+      draft: {
+        ...ready.draft,
+        access: { kind: "guest" },
+        details: {
+          ...emptyDetails,
+          name: "Omar Hassan",
+          email: "guest@example.com",
+          phone: "+201001234567",
+        },
+      },
+      hold: {
+        status: "active",
+        holdId: "HLD-1",
+        quote: sampleQuote,
+        expiresAt: Date.now() + 600_000,
+      },
+      payment: "idle",
     };
+    expect(
+      journeyReducer(inPayment, {
+        type: "syncSessionAccess",
+        access: { kind: "customer", email: "session@example.com" },
+      }),
+    ).toBe(inPayment);
+  });
+
+  it("enforces fleet capacity inside the reducer next guard so Step 1 cannot be bypassed", () => {
     expect(
       journeyReducer(ready, { type: "next", fleetCapacity: fleet }).step,
     ).toBe("vehicle");
@@ -197,8 +260,14 @@ describe("booking journey", () => {
       draft: { ...ready.draft, trip: { ...trip, luggage: "999" } },
     };
     expect(
-      journeyReducer(nullFleet, { type: "next", fleetCapacity: null }).step,
-    ).toBe("vehicle");
+      journeyReducer(nullFleet, { type: "next", fleetCapacity: null }),
+    ).toEqual(nullFleet);
+    expect(
+      journeyReducer(nullFleet, { type: "next", fleetCapacity: undefined }),
+    ).toEqual(nullFleet);
+    expect(
+      journeyReducer(ready, { type: "next", fleetCapacity: null }),
+    ).toEqual(ready);
 
     const nullFleetSameLocation: Journey = {
       ...ready,
@@ -405,7 +474,9 @@ describe("booking journey", () => {
     { luggage: "" },
   ])("blocks invalid fields %o", (changes) => {
     const state = journeyReducer(ready, { type: "edit", changes });
-    expect(journeyReducer(state, { type: "next" }).step).toBe("trip");
+    expect(
+      journeyReducer(state, { type: "next", fleetCapacity: fleet }).step,
+    ).toBe("trip");
   });
 
   it("requires only applicable fields for hourly on-demand trips", () => {
@@ -415,11 +486,15 @@ describe("booking journey", () => {
       timing: "onDemand" as const,
       pickup: "Hotel",
     };
-    expect(validateTrip(hourly)).toEqual({ hours: "required" });
-    expect(validateTrip({ ...hourly, hours: "-1" })).toEqual({
+    expect(validateTrip(hourly, undefined, fleet)).toEqual({
+      hours: "required",
+    });
+    expect(validateTrip({ ...hourly, hours: "-1" }, undefined, fleet)).toEqual({
       hours: "positive",
     });
-    expect(validateTrip({ ...hourly, hours: "2.5" })).toEqual({});
+    expect(validateTrip({ ...hourly, hours: "2.5" }, undefined, fleet)).toEqual(
+      {},
+    );
   });
 });
 

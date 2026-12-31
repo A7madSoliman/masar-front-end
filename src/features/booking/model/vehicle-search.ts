@@ -78,6 +78,7 @@ export type VehicleSearchResult =
       status: "error";
       code: "SERVICE_UNAVAILABLE";
       errorCode?: string;
+      fieldErrors?: Record<string, string[] | undefined>;
     };
 
 export type VehicleSearchService = (

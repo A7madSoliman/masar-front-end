@@ -603,13 +603,27 @@ describe("checkout journey state machine", () => {
 
   it("rejects scheduled pickups older than the 5-minute Cairo skew allowance and spring-forward DST gaps", () => {
     const nowMs = Date.parse("2028-07-10T09:00:00.000Z"); // 12:00 Africa/Cairo (+03:00)
+    const fleet = {
+      maxPassengers: 6,
+      maxLuggage: 5,
+      classes: [
+        { slug: "executive-sedan", maxPassengers: 3, maxLuggage: 2 },
+        { slug: "executive-suv", maxPassengers: 6, maxLuggage: 5 },
+      ],
+    };
     const pastTrip = { ...trip, date: "2028-07-10", time: "11:54" };
     const withinSkewTrip = { ...trip, date: "2028-07-10", time: "11:56" };
     const springForwardGap = { ...trip, date: "2028-04-28", time: "00:30" };
-    expect(validateTrip(pastTrip, nowMs)).toEqual({ time: "scheduleInPast" });
-    expect(validateTrip(withinSkewTrip, nowMs)).toEqual({});
+    expect(validateTrip(pastTrip, nowMs, fleet)).toEqual({
+      time: "scheduleInPast",
+    });
+    expect(validateTrip(withinSkewTrip, nowMs, fleet)).toEqual({});
     expect(
-      validateTrip(springForwardGap, Date.parse("2028-04-01T00:00:00.000Z")),
+      validateTrip(
+        springForwardGap,
+        Date.parse("2028-04-01T00:00:00.000Z"),
+        fleet,
+      ),
     ).toEqual({ date: "invalidSchedule" });
   });
 

@@ -14,6 +14,7 @@ import {
   AuthCardPrompt,
   AuthCardShell,
   AuthSessionLoading,
+  AuthSessionUnavailable,
   AuthSuccessActions,
   authControlProps,
   authFieldProps,
@@ -75,6 +76,7 @@ export function Login({
   // by an already-authenticated user should redirect away from /login.
   const inPageCompleted = authenticatedUser !== null || success;
   const sessionChecking = sessionStatus === "loading" && !inPageCompleted;
+  const sessionUnavailable = sessionStatus === "error" && !inPageCompleted;
   const sessionRedirecting =
     sessionStatus === "authenticated" && !inPageCompleted;
 
@@ -197,7 +199,7 @@ export function Login({
     (authenticatedUser?.memberships.length ?? 0) > 0 ||
     Boolean(session?.hasCorporateAccess);
 
-  if (sessionChecking || sessionRedirecting) {
+  if (sessionChecking || sessionUnavailable || sessionRedirecting) {
     return (
       <AuthCardShell
         brand={labels.brand}
@@ -206,7 +208,15 @@ export function Login({
         variant="status"
         cardClassName="gap-4 sm:gap-5"
       >
-        <AuthSessionLoading message={labels.checkingSession} />
+        {sessionUnavailable ? (
+          <AuthSessionUnavailable
+            message={labels.sessionUnavailable}
+            retryLabel={labels.sessionRetry}
+            onRetry={() => void session?.refreshSession()}
+          />
+        ) : (
+          <AuthSessionLoading message={labels.checkingSession} />
+        )}
       </AuthCardShell>
     );
   }

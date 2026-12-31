@@ -32,6 +32,7 @@ function SessionProbe() {
     memberships,
     signOut,
     signOutError,
+    refreshSession,
     setAuthenticatedUser,
   } = useAuthSession();
   return (
@@ -43,6 +44,9 @@ function SessionProbe() {
       <span data-testid="sign-out-error">{String(Boolean(signOutError))}</span>
       <button type="button" onClick={() => void signOut()}>
         sign-out
+      </button>
+      <button type="button" onClick={() => void refreshSession()}>
+        refresh-session
       </button>
       <button type="button" onClick={() => setAuthenticatedUser(corporateUser)}>
         login-corp
@@ -106,11 +110,11 @@ describe("AuthSessionProvider", () => {
     );
   });
 
-  it("handles 401 and network failures silently as unauthenticated without console errors", async () => {
+  it("treats an explicit 401 from /auth/me as unauthenticated immediately without retries or console errors", async () => {
     const consoleErrorSpy = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       jsonResponse(
         {
           status: "fail",
@@ -131,7 +135,229 @@ describe("AuthSessionProvider", () => {
     });
     expect(screen.getByTestId("email")).toHaveTextContent("none");
     expect(screen.getByTestId("corporate")).toHaveTextContent("false");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(consoleErrorSpy).not.toHaveBeenCalled();
+  });
+
+  it("keeps non-401 4xx /auth/me responses as a neutral error instead of unauthenticated", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            status: "fail",
+            data: { code: "FORBIDDEN", message: "Forbidden" },
+          },
+          403,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            status: "fail",
+            data: { code: "NOT_FOUND", message: "Route not found" },
+          },
+          404,
+        ),
+      );
+
+    const first = render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("error");
+    });
+    expect(screen.getByTestId("email")).toHaveTextContent("none");
+    first.unmount();
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("error");
+    });
+    expect(screen.getByTestId("email")).toHaveTextContent("none");
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("treats UNAUTHORIZED code responses as unauthenticated even with a non-401 HTTP status", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: { code: "UNAUTHORIZED", message: "Authentication required" },
+        },
+        403,
+      ),
+    );
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("unauthenticated");
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps non-JSON 200 and malformed 200 user payloads as a neutral error", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response("not-json", {
+          status: 200,
+          headers: { "Content-Type": "text/plain" },
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ status: "success", data: {} }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          status: "success",
+          data: { user: { id: "usr_partial" } },
+        }),
+      );
+
+    for (let index = 0; index < 3; index += 1) {
+      const view = render(
+        <AuthSessionProvider>
+          <SessionProbe />
+        </AuthSessionProvider>,
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId("status")).toHaveTextContent("error");
+      });
+      expect(screen.getByTestId("email")).toHaveTextContent("none");
+      view.unmount();
+    }
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it("retries a transient /auth/me failure and resolves to authenticated when a retry succeeds", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { status: "error", message: "Temporary upstream failure" },
+          503,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ status: "success", data: { user: corporateUser } }),
+      );
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
+      },
+      { timeout: 2000 },
+    );
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("email")).toHaveTextContent(
+      "layla@nukhba.example",
+    );
+  });
+
+  it("exposes a neutral error state after bounded retries on persistent network failure instead of signing the visitor out", async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new TypeError("Failed to fetch"));
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("status")).toHaveTextContent("error");
+      },
+      { timeout: 2500 },
+    );
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(screen.getByTestId("email")).toHaveTextContent("none");
+    expect(screen.getByTestId("corporate")).toHaveTextContent("false");
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+  });
+
+  it("retries session hydration when the browser comes back online after a transient failure", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(
+        jsonResponse({ status: "success", data: { user: corporateUser } }),
+      );
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("status")).toHaveTextContent("error");
+      },
+      { timeout: 2500 },
+    );
+    window.dispatchEvent(new Event("online"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    expect(screen.getByTestId("email")).toHaveTextContent(
+      "layla@nukhba.example",
+    );
+  });
+
+  it("keeps an existing authenticated session intact when refreshSession fails transiently", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse({ status: "success", data: { user: corporateUser } }),
+      )
+      .mockRejectedValue(new TypeError("Failed to fetch"));
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
+    });
+    fireEvent.click(screen.getByRole("button", { name: "refresh-session" }));
+
+    await waitFor(
+      () => {
+        expect(fetchSpy).toHaveBeenCalledTimes(4);
+      },
+      { timeout: 2500 },
+    );
+    expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
+    expect(screen.getByTestId("email")).toHaveTextContent(
+      "layla@nukhba.example",
+    );
   });
 
   it("keeps the session active and exposes signOutError when logout fails", async () => {

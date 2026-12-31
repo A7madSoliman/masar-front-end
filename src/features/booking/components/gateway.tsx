@@ -11,6 +11,8 @@ import {
 } from "@/lib/api/auth";
 import type { AppMessages } from "@/lib/i18n/messages";
 import {
+  AuthSessionLoading,
+  AuthSessionUnavailable,
   GoogleSignInControl,
   PasswordInput,
   OtpVerificationPanel,
@@ -80,6 +82,37 @@ export function Gateway({
       active.current = false;
     };
   }, []);
+
+  // When a session provider is present, never expose login/guest actions while
+  // the Single Identity session is unresolved or already authenticated.
+  if (
+    session &&
+    (session.status === "loading" ||
+      session.status === "error" ||
+      session.status === "authenticated")
+  ) {
+    return (
+      <div
+        data-gateway-session-gate={session.status}
+        className="space-y-4 rounded-[var(--radius-md)] border border-border-gold bg-surface-elevated p-4 sm:p-6"
+      >
+        {session.status === "error" ? (
+          <AuthSessionUnavailable
+            message={authLabels.sessionUnavailable}
+            retryLabel={authLabels.sessionRetry}
+            onRetry={() => void session.refreshSession()}
+          />
+        ) : (
+          <AuthSessionLoading message={authLabels.checkingSession} />
+        )}
+        <div className="flex justify-center">
+          <Button type="button" variant="outline" onClick={back}>
+            {l.back}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   async function authenticate(operation: Operation, idToken?: string) {
     if (busy) return;

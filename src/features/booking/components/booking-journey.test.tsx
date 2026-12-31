@@ -2,11 +2,22 @@
 
 import type { ReactNode } from "react";
 import type * as NavigationModule from "@/lib/i18n/navigation";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { BookingJourney } from "./booking-journey";
-import { instantSearch, packageLabels } from "./booking-journey.test-helpers";
+import {
+  instantSearch,
+  packageLabels,
+  testFleetCapacity,
+} from "./booking-journey.test-helpers";
+import type { FleetCapacity } from "../model/cairo-schedule";
 import type { RevalidateBookingService } from "../model/checkout";
 import { stageBookingHandoff } from "../model/handoff";
 import {
@@ -43,6 +54,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
       />,
     );
@@ -111,6 +123,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
       />,
     );
@@ -139,6 +152,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
       />,
     );
@@ -187,6 +201,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={flakySearch}
       />,
     );
@@ -220,6 +235,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
       />,
     );
@@ -263,6 +279,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
         services={{ revalidate, createHold }}
       />,
@@ -321,6 +338,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
         services={{ revalidate }}
       />,
@@ -462,7 +480,17 @@ describe("BookingJourney", () => {
     });
   });
 
-  it("degrades gracefully when fleet capacity is null (skips fleetUnavailable, keeps format and sameLocation checks)", async () => {
+  it("fails closed when SSR fleet capacity is null: loading disables Next, failure shows fleetUnavailable + Retry + focus, and retry success validates", async () => {
+    const pending: Array<{
+      resolve: (value: FleetCapacity | null) => void;
+      reject: (error: unknown) => void;
+    }> = [];
+    const loadFleetCapacity = vi.fn(
+      () =>
+        new Promise<FleetCapacity | null>((resolve, reject) => {
+          pending.push({ resolve, reject });
+        }),
+    );
     const { container } = render(
       <BookingJourney
         authLabels={en.auth}
@@ -470,6 +498,7 @@ describe("BookingJourney", () => {
         locale="en"
         packageLabels={packageLabels}
         fleetCapacity={null}
+        loadFleetCapacity={loadFleetCapacity}
         searchVehicles={instantSearch}
       />,
     );
@@ -480,29 +509,145 @@ describe("BookingJourney", () => {
     const click = (name: string) =>
       fireEvent.click(screen.getByRole("button", { name }));
 
-    edit(labels.pickup, "Cairo Airport");
-    edit(labels.destination, "  cairo airport ");
+    await waitFor(() => {
+      expect(loadFleetCapacity).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByText(labels.loadingCapacity)).toBeVisible();
+    expect(screen.getByRole("button", { name: labels.next })).toBeDisabled();
+
+    edit(labels.pickup, "Airport");
+    edit(labels.destination, "Hotel");
     edit(labels.date, "2028-02-29");
     edit(labels.time, "12:00");
-    edit(labels.passengers, "0");
-    click(labels.next);
 
-    expect(
-      container.querySelector("#trip-destination-error"),
-    ).toHaveTextContent(labels.sameLocation);
-    expect(container.querySelector("#trip-passengers-error")).toHaveTextContent(
-      labels.passengerCount,
+    await act(async () => {
+      pending[0]!.reject(new Error("capacity unavailable"));
+    });
+    await waitFor(() => {
+      expect(
+        container.querySelector("#trip-passengers-error"),
+      ).toHaveTextContent(labels.fleetUnavailable);
+    });
+    expect(screen.queryByText(labels.loadingCapacity)).toBeNull();
+    expect(screen.getByRole("button", { name: labels.retry })).toBeVisible();
+    expect(document.activeElement).toBe(
+      container.querySelector("#trip-passengers"),
     );
-    expect(screen.queryByText(labels.fleetUnavailable)).toBeNull();
     expect(screen.getByRole("heading", { name: labels.trip })).toBeVisible();
 
-    edit(labels.destination, "Hotel");
-    edit(labels.passengers, "2");
     click(labels.next);
+    expect(screen.getByRole("heading", { name: labels.trip })).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: labels.vehicle }),
+    ).not.toBeInTheDocument();
 
+    click(labels.retry);
+    await waitFor(() => {
+      expect(loadFleetCapacity).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByText(labels.loadingCapacity)).toBeVisible();
+    expect(screen.getByRole("button", { name: labels.next })).toBeDisabled();
+    expect(container.querySelector("#trip-passengers-error")).toBeNull();
+
+    await act(async () => {
+      pending[1]!.resolve(testFleetCapacity);
+    });
+    await waitFor(() => {
+      expect(container.querySelector("#trip-passengers")).toHaveAttribute(
+        "max",
+        "6",
+      );
+    });
+    expect(screen.queryByText(labels.loadingCapacity)).toBeNull();
+
+    edit(labels.passengers, "7");
+    click(labels.next);
+    expect(container.querySelector("#trip-passengers-error")).toHaveTextContent(
+      labels.maxPassengersExceeded.replace("{max}", "6"),
+    );
+
+    edit(labels.passengers, "6");
+    click(labels.next);
     await waitFor(() => {
       expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
     });
+  });
+
+  it("treats an invalid client fleet-capacity payload as fail-closed and allows retrying", async () => {
+    const loadFleetCapacity = vi.fn().mockResolvedValue({
+      maxPassengers: -1,
+      maxLuggage: 5,
+      classes: [],
+    });
+    const { container } = render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        fleetCapacity={null}
+        loadFleetCapacity={loadFleetCapacity}
+        searchVehicles={instantSearch}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        container.querySelector("#trip-passengers-error"),
+      ).toHaveTextContent(labels.fleetUnavailable);
+    });
+    expect(screen.getByRole("button", { name: labels.retry })).toBeVisible();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        container.querySelector("#trip-passengers"),
+      );
+    });
+  });
+
+  it("maps search VALIDATION_ERROR field errors back onto Step 1 and clears them on edit", async () => {
+    const searchVehicles: VehicleSearchService = vi.fn().mockResolvedValue({
+      status: "error",
+      code: "SERVICE_UNAVAILABLE",
+      errorCode: "VALIDATION_ERROR",
+      fieldErrors: {
+        dropoffLocation: ["Pickup and dropoff locations must be different"],
+        scheduledAt: ["scheduledAt must not be in the past"],
+      },
+    });
+    const { container } = render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
+        searchVehicles={searchVehicles}
+      />,
+    );
+    const edit = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+    edit(labels.pickup, "Airport");
+    edit(labels.destination, "Hotel");
+    edit(labels.date, "2028-02-29");
+    edit(labels.time, "12:00");
+    fireEvent.click(screen.getByRole("button", { name: labels.next }));
+
+    await waitFor(() => {
+      expect(searchVehicles).toHaveBeenCalledTimes(1);
+      expect(
+        container.querySelector("#trip-destination-error"),
+      ).toHaveTextContent(labels.sameLocation);
+    });
+    expect(container.querySelector("#trip-time-error")).toHaveTextContent(
+      labels.scheduleInPast,
+    );
+    expect(screen.getByRole("heading", { name: labels.trip })).toBeVisible();
+
+    edit(labels.destination, "New Cairo");
+    expect(container.querySelector("#trip-destination-error")).toBeNull();
+    expect(container.querySelector("#trip-time-error")).toBeNull();
   });
 
   it("surfaces fleetUnavailable and blocks Step 1 when the active fleet catalog is empty", () => {
@@ -549,6 +694,7 @@ describe("BookingJourney", () => {
         labels={labels}
         locale="en"
         packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
         searchVehicles={instantSearch}
       />,
     );

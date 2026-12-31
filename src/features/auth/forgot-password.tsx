@@ -14,9 +14,11 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { forgotPassword, resetPassword } from "@/lib/api/auth";
 import { ApiClientError } from "@/lib/api/client";
-import { Link } from "@/lib/i18n/navigation";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import {
   AuthCardShell,
+  AuthSessionLoading,
+  AuthSessionUnavailable,
   authControlProps,
   authFieldProps,
 } from "./auth-card-shell";
@@ -157,6 +159,7 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
     () => false,
   );
   const session = useOptionalAuthSession();
+  const router = useRouter();
   const [phase, setPhase] = useState<Phase>("email");
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
@@ -176,6 +179,17 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
       heading.current?.focus();
     }
   }, [phase]);
+
+  const sessionStatus = session?.status;
+  const sessionChecking = sessionStatus === "loading";
+  const sessionUnavailable = sessionStatus === "error";
+  const sessionRedirecting = sessionStatus === "authenticated";
+
+  useEffect(() => {
+    if (sessionRedirecting) {
+      router.replace("/account");
+    }
+  }, [router, sessionRedirecting]);
 
   async function submitEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -285,6 +299,28 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
       );
       setPhase("password");
     }
+  }
+
+  if (sessionChecking || sessionUnavailable || sessionRedirecting) {
+    return (
+      <AuthCardShell
+        brand={labels.brand}
+        title={labels.recovery.title}
+        subtitle={labels.recovery.subtitle}
+        variant="status"
+        cardClassName="gap-4 sm:gap-5"
+      >
+        {sessionUnavailable ? (
+          <AuthSessionUnavailable
+            message={labels.sessionUnavailable}
+            retryLabel={labels.sessionRetry}
+            onRetry={() => void session?.refreshSession()}
+          />
+        ) : (
+          <AuthSessionLoading message={labels.checkingSession} />
+        )}
+      </AuthCardShell>
+    );
   }
 
   if (phase === "otp") {

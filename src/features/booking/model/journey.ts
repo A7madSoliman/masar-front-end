@@ -461,6 +461,11 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       };
     }
     case "syncSessionAccess": {
+      // Never mutate a draft once a hold/payment is in flight: the hold is
+      // already bound to the actor that created it on the backend.
+      if (step === "payment" || state.hold || isPaymentLocked(state.payment)) {
+        return state;
+      }
       const existingDetails = draft.details ?? emptyDetails;
       const nextDetails: Details = {
         ...existingDetails,
@@ -473,6 +478,29 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           ? existingDetails.phone
           : (action.access.phone ?? ""),
       };
+      // A freshly hydrated authenticated session skips the booking gateway,
+      // matching the explicit customer-access flow.
+      if (step === "gateway" && draft.vehicle && draft.quote) {
+        return {
+          step: "details",
+          draft: {
+            ...draft,
+            access: { kind: "customer", email: action.access.email },
+            details: nextDetails,
+          },
+          ...freshCheckout(),
+          corporate: state.corporate,
+        };
+      }
+      const alreadySynced =
+        draft.access?.kind === "customer" &&
+        draft.access.email === action.access.email &&
+        existingDetails.name === nextDetails.name &&
+        existingDetails.email === nextDetails.email &&
+        existingDetails.phone === nextDetails.phone;
+      if (alreadySynced) {
+        return state;
+      }
       return {
         ...state,
         draft: {

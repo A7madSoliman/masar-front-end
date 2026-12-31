@@ -198,6 +198,30 @@ describe("AccountShell", () => {
     expect(container).not.toHaveTextContent(/Tarek El-Masry/);
   });
 
+  it("renders AuthSessionUnavailable with a working Retry button on session error without redirecting", () => {
+    const refreshSession = vi.fn().mockResolvedValue(null);
+    mockState.session = buildSession({
+      user: null,
+      status: "error",
+      refreshSession,
+    });
+    const { container } = renderShell();
+
+    expect(container.querySelector("[data-account-auth-loading]")).toBeNull();
+    expect(container.querySelector("[data-account-auth-error]")).not.toBeNull();
+    expect(
+      container.querySelector("[data-auth-session-error]"),
+    ).toHaveTextContent(en.account.shell.sessionUnavailable);
+    expect(screen.queryByText("Account content")).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockGetAccountProfile).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: en.account.shell.sessionRetry }),
+    );
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+  });
+
   it("redirects unauthenticated visitors cleanly to /login without flashing account UI", async () => {
     mockState.session = buildSession({
       user: null,

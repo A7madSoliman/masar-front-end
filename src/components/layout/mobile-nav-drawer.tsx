@@ -105,7 +105,7 @@ export function MobileNavDrawer({
               onNavigate={closeDrawer}
             />
             <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-              {status === "loading" ? (
+              {status === "loading" || status === "error" ? (
                 <span
                   className="flex flex-1"
                   data-header-auth-loading

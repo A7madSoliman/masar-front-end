@@ -11,6 +11,7 @@ import en from "../../../../messages/en.json";
 import * as authApi from "@/lib/api/auth";
 import { ApiClientError } from "@/lib/api/client";
 import { Gateway } from "./gateway";
+import { AuthSessionProvider } from "@/features/auth/session-context";
 
 vi.mock("@/lib/api/auth", () => ({
   login: vi.fn(),
@@ -18,6 +19,8 @@ vi.mock("@/lib/api/auth", () => ({
   verifyEmail: vi.fn(),
   resendVerificationOtp: vi.fn(),
   googleAuth: vi.fn(),
+  getMe: vi.fn(),
+  logout: vi.fn(),
 }));
 
 const auth = en.auth;
@@ -53,11 +56,13 @@ function setup() {
 describe("Booking Gateway (BE-002 Auth Integration)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(authApi.getMe).mockReset();
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.useRealTimers();
+    vi.restoreAllMocks();
     delete window.google;
   });
 
@@ -235,6 +240,119 @@ describe("Booking Gateway (BE-002 Auth Integration)", () => {
       kind: "customer",
       email: "test@example.com",
     });
+  });
+
+  it("preserves guest checkout when rendered without AuthSessionProvider", () => {
+    const access = setup();
+    click(l.guest);
+    expect(access).toHaveBeenCalledWith({ kind: "guest" });
+  });
+
+  it("hides guest and login actions behind a neutral loading state while the session resolves", () => {
+    vi.mocked(authApi.getMe).mockImplementationOnce(
+      () => new Promise<authApi.AuthUserResponse>(() => {}),
+    );
+    const access = vi.fn();
+    const { container } = render(
+      <AuthSessionProvider>
+        <Gateway
+          authLabels={auth}
+          labels={l}
+          back={vi.fn()}
+          onAccess={access}
+        />
+      </AuthSessionProvider>,
+    );
+
+    expect(
+      container.querySelector('[data-gateway-session-gate="loading"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector("[data-auth-session-loading]"),
+    ).not.toBeNull();
+    expect(screen.getByText(auth.checkingSession)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: l.guest }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: l.login }),
+    ).not.toBeInTheDocument();
+    expect(access).not.toHaveBeenCalled();
+  });
+
+  it("shows AuthSessionUnavailable on session error and retries via refreshSession without allowing guest checkout", async () => {
+    vi.mocked(authApi.getMe)
+      .mockRejectedValueOnce(new Error("Session service unavailable"))
+      .mockResolvedValueOnce({ user: mockUser });
+    const access = vi.fn();
+    const { container } = render(
+      <AuthSessionProvider>
+        <Gateway
+          authLabels={auth}
+          labels={l}
+          back={vi.fn()}
+          onAccess={access}
+        />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        container.querySelector('[data-gateway-session-gate="error"]'),
+      ).not.toBeNull();
+    });
+    expect(
+      container.querySelector("[data-auth-session-error]"),
+    ).toHaveTextContent(auth.sessionUnavailable);
+    expect(
+      screen.queryByRole("button", { name: l.guest }),
+    ).not.toBeInTheDocument();
+
+    click(auth.sessionRetry);
+    await waitFor(() => {
+      expect(authApi.getMe).toHaveBeenCalledTimes(2);
+      expect(
+        container.querySelector('[data-gateway-session-gate="authenticated"]'),
+      ).not.toBeNull();
+    });
+    expect(
+      container.querySelector("[data-auth-session-loading]"),
+    ).not.toBeNull();
+    expect(
+      screen.queryByRole("button", { name: l.guest }),
+    ).not.toBeInTheDocument();
+    expect(access).not.toHaveBeenCalled();
+  });
+
+  it("shows a neutral holding state and hides guest/login when already authenticated", async () => {
+    vi.mocked(authApi.getMe).mockResolvedValueOnce({ user: mockUser });
+    const access = vi.fn();
+    const { container } = render(
+      <AuthSessionProvider>
+        <Gateway
+          authLabels={auth}
+          labels={l}
+          back={vi.fn()}
+          onAccess={access}
+        />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        container.querySelector('[data-gateway-session-gate="authenticated"]'),
+      ).not.toBeNull();
+    });
+    expect(
+      container.querySelector("[data-auth-session-loading]"),
+    ).not.toBeNull();
+    expect(
+      screen.queryByRole("button", { name: l.guest }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: l.login }),
+    ).not.toBeInTheDocument();
+    expect(access).not.toHaveBeenCalled();
   });
 
   it("returns from verification to edit the email without retaining the password or granting access", async () => {

@@ -46,6 +46,10 @@ export interface AuthMockOptions {
   googleError?: AuthMockGoogleError | null;
   /** Artificial latency applied to GET /api/v1/auth/me to exercise session loading states. */
   meDelayMs?: number;
+  /** Number of initial transient failures returned by GET /api/v1/auth/me before succeeding. */
+  meFailureCount?: number;
+  /** HTTP status used for simulated GET /api/v1/auth/me failures (defaults to 503). */
+  meFailureStatus?: number;
   /** Emails accepted by the mocked password-recovery flow. Defaults to the main E2E fixture account. */
   recoveryEmails?: string[];
   /** Protected demo emails that must return the same recovery responses as unknown/protected accounts. */
@@ -98,6 +102,8 @@ export async function installAuthApiMock(
   let googleUser: AuthUser | null = options.googleUser ?? null;
   let googleError: AuthMockGoogleError | null = options.googleError ?? null;
   const meDelayMs = options.meDelayMs ?? 0;
+  let meFailuresRemaining = options.meFailureCount ?? 0;
+  const meFailureStatus = options.meFailureStatus ?? 503;
   const recoveryEmails = new Set(
     (options.recoveryEmails ?? ["private-recovery@example.com"]).map((email) =>
       email.trim().toLowerCase(),
@@ -127,6 +133,14 @@ export async function installAuthApiMock(
     if (path.endsWith("/api/v1/auth/me") && request.method() === "GET") {
       if (meDelayMs > 0) {
         await new Promise((resolve) => setTimeout(resolve, meDelayMs));
+      }
+      if (meFailuresRemaining > 0) {
+        meFailuresRemaining -= 1;
+        await fulfillJson(route, meFailureStatus, {
+          status: "error",
+          message: "Temporary session service failure",
+        });
+        return;
       }
       if (!currentUser) {
         await fulfillJson(route, 401, {

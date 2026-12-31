@@ -40,6 +40,7 @@ const {
   mockRouter,
   mockSignOut,
   mockClearSignOutError,
+  mockRefreshSession,
   mockState,
 } = vi.hoisted(() => {
   const replace = vi.fn();
@@ -50,10 +51,11 @@ const {
     mockRouter: { replace },
     mockSignOut: vi.fn().mockResolvedValue(true),
     mockClearSignOutError: vi.fn(),
+    mockRefreshSession: vi.fn().mockResolvedValue(null),
     mockState: {
       pathname: "/dashboard",
       status: "authenticated" as
-        "loading" | "authenticated" | "unauthenticated",
+        "loading" | "authenticated" | "unauthenticated" | "error",
       memberships: [
         {
           memberId: "33333333-3333-4333-8333-333333333333",
@@ -90,6 +92,7 @@ vi.mock("@/features/auth/session-context", () => ({
       memberships: user ? mockState.memberships : [],
       hasCorporateAccess: Boolean(user && mockState.memberships.length > 0),
       signOut: mockSignOut,
+      refreshSession: mockRefreshSession,
       signOutError: mockState.signOutError,
       clearSignOutError: mockClearSignOutError,
     };
@@ -158,6 +161,8 @@ beforeEach(() => {
   mockSignOut.mockReset();
   mockSignOut.mockResolvedValue(true);
   mockClearSignOutError.mockClear();
+  mockRefreshSession.mockReset();
+  mockRefreshSession.mockResolvedValue(null);
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: (query: string) => ({
@@ -201,6 +206,26 @@ describe("WorkspaceShell", () => {
       en.dashboard.shell.checkingSession,
     );
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("renders AuthSessionUnavailable with a working Retry button on session error without redirecting", () => {
+    mockState.status = "error";
+    const { container } = renderShell();
+
+    expect(container.querySelector("[data-workspace-auth-loading]")).toBeNull();
+    expect(
+      container.querySelector("[data-workspace-auth-error]"),
+    ).not.toBeNull();
+    expect(
+      container.querySelector("[data-auth-session-error]"),
+    ).toHaveTextContent(en.dashboard.shell.sessionUnavailable);
+    expect(screen.queryByTestId("ctx-probe")).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: en.dashboard.shell.sessionRetry }),
+    );
+    expect(mockRefreshSession).toHaveBeenCalledTimes(1);
   });
 
   it("redirects unauthenticated visitors to /login without rendering workspace chrome", async () => {

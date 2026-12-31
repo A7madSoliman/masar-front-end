@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
-import { installAuthApiMock } from "./helpers/auth-mock";
+import { installAccountApiMock } from "./helpers/account-mock";
+import { installAuthApiMock, MOCK_CORPORATE_USER } from "./helpers/auth-mock";
 import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
 
 test.beforeEach(async ({ page }) => {
@@ -19,6 +20,28 @@ async function checkWidth(page: Page) {
     ),
   ).toBe(true);
 }
+
+test("authenticated visitor on /forgot-password sees a neutral session check and redirects to /account", async ({
+  page,
+}) => {
+  await installAuthApiMock(page, {
+    initialUser: MOCK_CORPORATE_USER,
+    meDelayMs: 1200,
+  });
+  await installAccountApiMock(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/en/forgot-password", { waitUntil: "domcontentloaded" });
+  const main = page.getByRole("main");
+  const loading = main.locator("[data-auth-session-loading]");
+  await expect(loading).toHaveAttribute("aria-busy", "true");
+  await expect(loading).toContainText(en.auth.checkingSession);
+  await expect(main.locator("#email")).toHaveCount(0);
+  await expect(
+    main.getByRole("button", { name: en.auth.recovery.sendCode, exact: true }),
+  ).toHaveCount(0);
+  await expect(page).toHaveURL(/\/en\/account$/);
+  await expect(page.locator("[data-account-shell]")).toBeVisible();
+});
 
 for (const [locale, labels] of Object.entries({
   en: en.auth,

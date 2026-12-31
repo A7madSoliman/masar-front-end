@@ -3,6 +3,7 @@ import {
   MAX_FULL_NAME_LENGTH,
   MAX_PASSWORD_UTF8_BYTES,
   MIN_FULL_NAME_LENGTH,
+  PERSON_NAME_PATTERN,
   classifyServerValidationMessage,
   normalizePersonName,
   validateFullName,
@@ -67,6 +68,75 @@ describe("shared full name validation (3-80 chars)", () => {
     // Decomposed accented input normalizes to NFC and remains valid.
     expect(validateFullName("E\u0301lodie")).toBeNull();
     expect(normalizePersonName("E\u0301lodie")).toBe("Élodie");
+  });
+
+  it("mirrors the final BE-012 Arabic/Latin BMP letter and combining-mark allowlist with the u flag", () => {
+    expect(PERSON_NAME_PATTERN.flags).toBe("u");
+
+    const rejectedNames = [
+      "Ａli Hassan", // Fullwidth Latin
+      "𞸀𞸁𞸂", // Arabic Mathematical Alphabetic Symbols
+      "ﭐﭑﭒ", // Arabic Presentation Forms
+      "Aʰi", // Modifier letter
+      "ªbc", // Feminine ordinal indicator
+      "AliºHassan", // Masculine ordinal indicator
+      "Ali×Hassan", // Multiplication sign lookalike
+      "Ali÷Hassan", // Division sign lookalike
+      "aिल", // Devanagari combining mark U+093F
+      "Aliְְְ", // Hebrew combining mark U+05B0
+      "٠١٢٣", // Arabic-Indic digits
+      "Ali٠١",
+      "۰۱۲", // Extended Arabic-Indic digits
+      "أحـمد", // Tatweel
+      "Ali،Hassan", // Arabic comma
+      "Ali؛Hassan", // Arabic semicolon
+      "Ali؟Hassan", // Arabic question mark
+      "\u0301Ali", // Leading combining acute accent
+      "\u064Eلي", // Leading Arabic fatha
+      "李 Ali", // Han script
+      "Иван Петров", // Cyrillic script
+      "Αλέξανδρος", // Greek script
+      "Ali\tHassan", // Tab control character
+      "Ali\u00A0Hassan", // Non-breaking space separator
+      "Ali  Hassan", // Repeated space separator
+      "Ali - Hassan", // Space around hyphen
+      "Ali--Hassan",
+      "'Ali",
+      "Ali'",
+      "Ali-",
+    ];
+
+    for (const fullName of rejectedNames) {
+      expect(PERSON_NAME_PATTERN.test(fullName), fullName).toBe(false);
+      expect(validateFullName(fullName), fullName).toBe("invalidChars");
+    }
+
+    const acceptedNames = [
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      "abcdefghijklmnopqrstuvwxyz",
+      "ÉÈÊËÀÂÄÇÎÏÔÖÙÛÜŸŒÆ",
+      "éèêëàâäçîïôöùûüÿœæ",
+      "ءآأؤإئةابتثجحخدذرزسشصضطظعغفقكلمنهوىي",
+      "أَحْمَد",
+      "Tarek El-Masry",
+      "Salma El-Sayed",
+      "Nour El-Din",
+      "Jean-Marc Dubois",
+      "Élodie Lefèvre",
+      "O’Connor",
+      "D'Artagnan",
+    ];
+
+    for (const fullName of acceptedNames) {
+      expect(
+        PERSON_NAME_PATTERN.test(normalizePersonName(fullName)),
+        fullName,
+      ).toBe(true);
+      expect(validateFullName(fullName), fullName).toBeNull();
+    }
+
+    // Decomposed French accents normalize to NFC before matching the mark allowlist.
+    expect(validateFullName("e\u0301lodie Lefèvre")).toBeNull();
   });
 });
 

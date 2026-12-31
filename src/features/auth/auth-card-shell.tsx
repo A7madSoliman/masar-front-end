@@ -188,6 +188,45 @@ export function AuthSessionLoading({ message }: { message: string }) {
   );
 }
 
+/**
+ * Neutral retry state shown when a transient `/auth/me` failure prevents the
+ * session from resolving. Never exposes the signed-out auth form while the
+ * visitor's real session state is still unknown.
+ */
+export function AuthSessionUnavailable({
+  message,
+  retryLabel,
+  onRetry,
+}: {
+  message: string;
+  retryLabel: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div
+      data-auth-session-error
+      role="alert"
+      className="flex w-full flex-col items-center gap-3 sm:gap-4"
+    >
+      <p className="max-w-[360px] text-sm leading-5 text-[#5a5a5a] sm:text-[15px] sm:leading-[22px]">
+        {message}
+      </p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className={buttonVariants({
+          variant: "secondary",
+          size: "lg",
+          className:
+            "h-11 min-h-11 w-full rounded-[22px] px-5 text-base font-medium text-white hover:text-white active:text-white",
+        })}
+      >
+        {retryLabel}
+      </button>
+    </div>
+  );
+}
+
 export function AuthCardPrompt({ children }: { children: ReactNode }) {
   return (
     <p className="[text-box-trim:trim-both] [text-box-edge:cap_alphabetic] text-sm leading-5 tracking-[0.005em] text-[#868b89] sm:text-[15px] sm:leading-[22px]">

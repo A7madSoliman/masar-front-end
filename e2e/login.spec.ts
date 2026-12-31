@@ -160,6 +160,36 @@ test("delayed /auth/me never flashes Sign in in the header for a signed-in visit
   await expect(header.locator("[data-header-auth-loading]")).toHaveCount(0);
 });
 
+test("transient /auth/me failures stay neutral, show a retry card, and recover without flashing Sign in", async ({
+  page,
+}) => {
+  await installAuthApiMock(page, {
+    initialUser: MOCK_CORPORATE_USER,
+    meFailureCount: 3,
+    meFailureStatus: 503,
+  });
+  await installAccountApiMock(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/en/login", { waitUntil: "domcontentloaded" });
+  const main = page.getByRole("main");
+  const header = page.getByRole("banner");
+
+  await expect(main.locator("[data-auth-session-error]")).toBeVisible({
+    timeout: 5000,
+  });
+  await expect(main.locator("[data-auth-session-error]")).toContainText(
+    en.auth.sessionUnavailable,
+  );
+  await expect(main.locator("#email")).toHaveCount(0);
+  await expect(
+    header.getByRole("link", { name: en.nav.login, exact: true }),
+  ).toHaveCount(0);
+  await expect(header.locator("[data-header-auth-loading]")).toBeVisible();
+
+  await main.getByRole("button", { name: en.auth.sessionRetry }).click();
+  await expect(page).toHaveURL(/\/en\/account$/);
+});
+
 test("authenticated visitor on /login sees a neutral session check and is redirected to /account", async ({
   page,
 }) => {

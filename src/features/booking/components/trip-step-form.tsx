@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   CalendarDays,
   Clock,
@@ -73,12 +73,20 @@ export function TripStepForm({
   labels,
   trip,
   fleetCapacity,
+  capacityLoading = false,
+  capacityFailed = false,
+  onRetryCapacity,
+  serverErrors,
   dispatch,
   runVehicleSearch,
 }: {
   labels: Labels;
   trip: Trip;
   fleetCapacity?: FleetCapacity | null;
+  capacityLoading?: boolean;
+  capacityFailed?: boolean;
+  onRetryCapacity?: () => void;
+  serverErrors?: Partial<Record<Field, TripIssue>>;
   dispatch: (action: Action) => void;
   runVehicleSearch: () => Promise<void>;
 }) {
@@ -89,11 +97,27 @@ export function TripStepForm({
     () => false,
   );
   const fields = activeFields(trip);
-  const errors = validateTrip(trip, undefined, fleetCapacity);
+  const errors = {
+    ...validateTrip(trip, undefined, fleetCapacity),
+    ...serverErrors,
+  };
+
+  useEffect(() => {
+    if (!capacityLoading && capacityFailed) {
+      document.getElementById("trip-passengers")?.focus();
+    }
+  }, [capacityFailed, capacityLoading]);
 
   function renderTripField(field: Field) {
     const id = "trip-" + field;
-    const issue = attempted && errors[field];
+    const suppressedByCapacityLoading =
+      capacityLoading &&
+      field === "passengers" &&
+      errors[field] === "fleetUnavailable";
+    const issue =
+      !suppressedByCapacityLoading &&
+      (attempted || capacityFailed || Boolean(serverErrors?.[field])) &&
+      errors[field];
     const error = issue
       ? formatTripIssue(field, issue, labels, fleetCapacity)
       : undefined;
@@ -152,6 +176,7 @@ export function TripStepForm({
       className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
+        if (capacityLoading) return;
         const first = fields.find((field) => errors[field]);
         if (first) {
           setAttempted(true);
@@ -265,10 +290,31 @@ export function TripStepForm({
           <div className="grid gap-4 sm:grid-cols-2">
             {peopleFields.map(renderTripField)}
           </div>
+          {capacityFailed && onRetryCapacity ? (
+            <div className="mt-4">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onRetryCapacity}
+              >
+                {labels.retry}
+              </Button>
+            </div>
+          ) : null}
         </fieldset>
       </fieldset>
-      <div className="flex justify-end">
-        <Button type="submit" disabled={!hydrated} className="w-full sm:w-auto">
+      <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
+        {capacityLoading ? (
+          <p role="status" className="text-sm text-foreground-muted">
+            {labels.loadingCapacity}
+          </p>
+        ) : null}
+        <Button
+          type="submit"
+          disabled={!hydrated || capacityLoading}
+          className="w-full sm:w-auto"
+        >
           {labels.next}
         </Button>
       </div>

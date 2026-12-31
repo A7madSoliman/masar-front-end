@@ -19,6 +19,7 @@ import type { AppMessages } from "@/lib/i18n/messages";
 import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { clearBookingHandoff } from "@/features/booking";
+import { AuthSessionUnavailable } from "@/features/auth/auth-card-shell";
 import { useOptionalAuthSession } from "@/features/auth/session-context";
 import { fillTemplate } from "@/lib/format-workspace";
 import {
@@ -178,14 +179,17 @@ function AccountSidebarContent({
 function AccountSessionLoadingShell({
   brand,
   labels,
+  error,
 }: {
   brand: string;
   labels: ShellLabels;
+  error?: { message: string; retryLabel: string; onRetry: () => void };
 }) {
   return (
     <div
       data-account-shell
-      data-account-auth-loading
+      data-account-auth-loading={error ? undefined : "true"}
+      data-account-auth-error={error ? "true" : undefined}
       className="surface-ivory flex min-h-dvh bg-surface-ivory text-foreground"
     >
       <aside className="hidden w-64 shrink-0 border-e border-workspace-gold bg-black lg:sticky lg:top-0 lg:block lg:h-dvh">
@@ -200,22 +204,34 @@ function AccountSessionLoadingShell({
         <main
           id="main-content"
           tabIndex={-1}
-          aria-busy="true"
+          aria-busy={error ? undefined : "true"}
           className="flex-1 space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
         >
-          <p role="status" className="sr-only">
-            {labels.checkingSession}
-          </p>
-          <Skeleton className="h-8 w-56" />
-          <div className="grid gap-3 sm:grid-cols-3">
-            {Array.from({ length: 3 }, (_, index) => (
-              <Skeleton
-                key={index}
-                className="h-[104px] w-full rounded-[16px]"
+          {error ? (
+            <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center py-16">
+              <AuthSessionUnavailable
+                message={error.message}
+                retryLabel={error.retryLabel}
+                onRetry={error.onRetry}
               />
-            ))}
-          </div>
-          <Skeleton className="h-64 w-full rounded-[16px]" />
+            </div>
+          ) : (
+            <>
+              <p role="status" className="sr-only">
+                {labels.checkingSession}
+              </p>
+              <Skeleton className="h-8 w-56" />
+              <div className="grid gap-3 sm:grid-cols-3">
+                {Array.from({ length: 3 }, (_, index) => (
+                  <Skeleton
+                    key={index}
+                    className="h-[104px] w-full rounded-[16px]"
+                  />
+                ))}
+              </div>
+              <Skeleton className="h-64 w-full rounded-[16px]" />
+            </>
+          )}
         </main>
       </div>
     </div>
@@ -242,6 +258,20 @@ export function AccountShell(props: AccountShellProps) {
   if (sessionStatus === "loading") {
     return (
       <AccountSessionLoadingShell brand={props.brand} labels={props.labels} />
+    );
+  }
+
+  if (sessionStatus === "error") {
+    return (
+      <AccountSessionLoadingShell
+        brand={props.brand}
+        labels={props.labels}
+        error={{
+          message: props.labels.sessionUnavailable,
+          retryLabel: props.labels.sessionRetry,
+          onRetry: () => void session?.refreshSession(),
+        }}
+      />
     );
   }
 

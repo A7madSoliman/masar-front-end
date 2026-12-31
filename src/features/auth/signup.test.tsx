@@ -469,6 +469,32 @@ describe("authenticated session guard on signup", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows a neutral session error with retry and no signup form when /auth/me fails persistently", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(
+      new TypeError("Failed to fetch"),
+    );
+    const { container } = renderWithSession();
+
+    await waitFor(
+      () => {
+        expect(
+          container.querySelector("[data-auth-session-error]"),
+        ).not.toBeNull();
+      },
+      { timeout: 2500 },
+    );
+    expect(
+      container.querySelector("[data-auth-session-error]"),
+    ).toHaveTextContent(labels.sessionUnavailable);
+    expect(document.getElementById("fullName")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: labels.create }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: labels.sessionRetry }),
+    ).toBeVisible();
+  });
+
   it("redirects an already-authenticated visitor from /signup to /account", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       jsonResponse({ status: "success", data: { user: verifiedUser } }, 200),

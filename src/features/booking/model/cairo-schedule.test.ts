@@ -27,6 +27,16 @@ const baseTrip: Trip = {
   luggage: "0",
 };
 
+const defaultFleet: FleetCapacity = {
+  maxPassengers: 6,
+  maxLuggage: 5,
+  classes: [
+    { slug: "executive-sedan", maxPassengers: 3, maxLuggage: 2 },
+    { slug: "luxury-sedan", maxPassengers: 3, maxLuggage: 3 },
+    { slug: "executive-suv", maxPassengers: 6, maxLuggage: 5 },
+  ],
+};
+
 describe("parseCairoSchedule", () => {
   it("resolves winter wall times at +02:00", () => {
     expect(parseCairoSchedule("2028-01-15", "10:30")).toEqual({
@@ -200,9 +210,15 @@ describe("SCHEDULED_AT_PAST_SKEW_MS", () => {
   it("accepts a pickup exactly at the five-minute boundary and rejects one minute earlier", () => {
     // 2028-07-10T09:00:00Z is 12:00 in Africa/Cairo (+03:00).
     const nowMs = Date.parse("2028-07-10T09:00:00.000Z");
-    expect(validateTrip({ ...baseTrip, time: "11:56" }, nowMs)).toEqual({});
-    expect(validateTrip({ ...baseTrip, time: "11:55" }, nowMs)).toEqual({});
-    expect(validateTrip({ ...baseTrip, time: "11:54" }, nowMs)).toEqual({
+    expect(
+      validateTrip({ ...baseTrip, time: "11:56" }, nowMs, defaultFleet),
+    ).toEqual({});
+    expect(
+      validateTrip({ ...baseTrip, time: "11:55" }, nowMs, defaultFleet),
+    ).toEqual({});
+    expect(
+      validateTrip({ ...baseTrip, time: "11:54" }, nowMs, defaultFleet),
+    ).toEqual({
       time: "scheduleInPast",
     });
   });
@@ -211,10 +227,18 @@ describe("SCHEDULED_AT_PAST_SKEW_MS", () => {
     // 2028-01-15T08:35:00Z is 10:35 in Africa/Cairo (+02:00).
     const nowMs = Date.parse("2028-01-15T08:35:00.000Z");
     expect(
-      validateTrip({ ...baseTrip, date: "2028-01-15", time: "10:30" }, nowMs),
+      validateTrip(
+        { ...baseTrip, date: "2028-01-15", time: "10:30" },
+        nowMs,
+        defaultFleet,
+      ),
     ).toEqual({});
     expect(
-      validateTrip({ ...baseTrip, date: "2028-01-15", time: "10:29" }, nowMs),
+      validateTrip(
+        { ...baseTrip, date: "2028-01-15", time: "10:29" },
+        nowMs,
+        defaultFleet,
+      ),
     ).toEqual({
       time: "scheduleInPast",
     });
@@ -226,21 +250,31 @@ describe("validateTrip schedule rules", () => {
 
   it("rejects non-existent spring-forward gap wall times as invalidSchedule", () => {
     expect(
-      validateTrip({ ...baseTrip, date: "2028-04-28", time: "00:30" }, nowMs),
+      validateTrip(
+        { ...baseTrip, date: "2028-04-28", time: "00:30" },
+        nowMs,
+        defaultFleet,
+      ),
     ).toEqual({ date: "invalidSchedule" });
   });
 
   it("rejects malformed dates and times as invalidSchedule", () => {
-    expect(validateTrip({ ...baseTrip, date: "2028-02-30" }, nowMs)).toEqual({
+    expect(
+      validateTrip({ ...baseTrip, date: "2028-02-30" }, nowMs, defaultFleet),
+    ).toEqual({
       date: "invalidSchedule",
     });
-    expect(validateTrip({ ...baseTrip, time: "24:00" }, nowMs)).toEqual({
+    expect(
+      validateTrip({ ...baseTrip, time: "24:00" }, nowMs, defaultFleet),
+    ).toEqual({
       time: "invalidSchedule",
     });
   });
 
   it("requires scheduled date and time", () => {
-    expect(validateTrip({ ...baseTrip, date: "", time: "" }, nowMs)).toEqual({
+    expect(
+      validateTrip({ ...baseTrip, date: "", time: "" }, nowMs, defaultFleet),
+    ).toEqual({
       date: "required",
       time: "required",
     });
@@ -251,6 +285,7 @@ describe("validateTrip schedule rules", () => {
       validateTrip(
         { ...baseTrip, timing: "onDemand", date: "not-a-date", time: "25:99" },
         nowMs,
+        defaultFleet,
       ),
     ).toEqual({});
   });
@@ -283,15 +318,7 @@ describe("validateTrip schedule rules", () => {
 
 describe("validateTrip fleet capacity and identical location rules", () => {
   const nowMs = Date.parse("2028-01-01T00:00:00.000Z");
-  const fleet: FleetCapacity = {
-    maxPassengers: 6,
-    maxLuggage: 5,
-    classes: [
-      { slug: "executive-sedan", maxPassengers: 3, maxLuggage: 2 },
-      { slug: "luxury-sedan", maxPassengers: 3, maxLuggage: 3 },
-      { slug: "executive-suv", maxPassengers: 6, maxLuggage: 5 },
-    ],
-  };
+  const fleet: FleetCapacity = defaultFleet;
 
   it("accepts trips within the active fleet envelope", () => {
     expect(
@@ -322,15 +349,23 @@ describe("validateTrip fleet capacity and identical location rules", () => {
     });
   });
 
-  it("skips inline capacity checks when fleet context is undefined or null while keeping format and sameLocation checks", () => {
-    expect(validateTrip({ ...baseTrip, passengers: "999" }, nowMs)).toEqual({});
+  it("fails closed with fleetUnavailable when capacity is undefined or null while keeping format and sameLocation checks", () => {
+    expect(evaluateTripCapacity(2, 0, undefined)).toEqual({
+      passengers: "fleetUnavailable",
+    });
+    expect(evaluateTripCapacity(2, 0, null)).toEqual({
+      passengers: "fleetUnavailable",
+    });
+    expect(
+      validateTrip({ ...baseTrip, passengers: "999" }, nowMs, undefined),
+    ).toEqual({ passengers: "fleetUnavailable" });
     expect(
       validateTrip(
         { ...baseTrip, passengers: "999", luggage: "999" },
         nowMs,
         null,
       ),
-    ).toEqual({});
+    ).toEqual({ passengers: "fleetUnavailable" });
     expect(
       validateTrip(
         {
@@ -407,6 +442,7 @@ describe("validateTrip fleet capacity and identical location rules", () => {
           destination: "  cairo   airport ",
         },
         nowMs,
+        fleet,
       ),
     ).toEqual({ destination: "sameLocation" });
     expect(
@@ -419,6 +455,7 @@ describe("validateTrip fleet capacity and identical location rules", () => {
           hours: "2",
         },
         nowMs,
+        fleet,
       ),
     ).toEqual({});
   });

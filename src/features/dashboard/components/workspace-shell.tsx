@@ -8,6 +8,7 @@ import { WorkspaceDrawer } from "@/components/layout/workspace-drawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AuthSessionUnavailable } from "@/features/auth/auth-card-shell";
 import { useOptionalAuthSession } from "@/features/auth/session-context";
 import { clearBookingHandoff, stageBookingHandoff } from "@/features/booking";
 import { STATEMENT_ID_REGEX } from "@/lib/api/corporate";
@@ -53,15 +54,18 @@ function WorkspaceSessionLoadingShell({
   brand,
   labels,
   fallbackContent,
+  error,
 }: {
   brand: string;
   labels: ShellLabels;
   fallbackContent?: ReactNode;
+  error?: { message: string; retryLabel: string; onRetry: () => void };
 }) {
   return (
     <div
       data-workspace-shell
-      data-workspace-auth-loading
+      data-workspace-auth-loading={error ? undefined : "true"}
+      data-workspace-auth-error={error ? "true" : undefined}
       className="surface-ivory flex min-h-dvh bg-surface-ivory text-foreground"
     >
       <aside className="hidden w-64 shrink-0 border-e border-workspace-gold bg-black lg:sticky lg:top-0 lg:block lg:h-dvh">
@@ -76,24 +80,36 @@ function WorkspaceSessionLoadingShell({
         <main
           id="main-content"
           tabIndex={-1}
-          aria-busy="true"
+          aria-busy={error ? undefined : "true"}
           className="flex-1 space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
         >
-          <p role="status" className="sr-only">
-            {labels.checkingSession}
-          </p>
-          {fallbackContent ?? (
+          {error ? (
+            <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center py-16">
+              <AuthSessionUnavailable
+                message={error.message}
+                retryLabel={error.retryLabel}
+                onRetry={error.onRetry}
+              />
+            </div>
+          ) : (
             <>
-              <Skeleton className="h-8 w-56" />
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {Array.from({ length: 4 }, (_, index) => (
-                  <Skeleton
-                    key={index}
-                    className="h-[120px] w-full rounded-[12px]"
-                  />
-                ))}
-              </div>
-              <Skeleton className="h-64 w-full rounded-[12px]" />
+              <p role="status" className="sr-only">
+                {labels.checkingSession}
+              </p>
+              {fallbackContent ?? (
+                <>
+                  <Skeleton className="h-8 w-56" />
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {Array.from({ length: 4 }, (_, index) => (
+                      <Skeleton
+                        key={index}
+                        className="h-[120px] w-full rounded-[12px]"
+                      />
+                    ))}
+                  </div>
+                  <Skeleton className="h-64 w-full rounded-[12px]" />
+                </>
+              )}
             </>
           )}
         </main>
@@ -377,6 +393,20 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
         fallbackContent={
           isMalformedExpenseDetailPath(pathname) ? props.children : undefined
         }
+      />
+    );
+  }
+
+  if (sessionStatus === "error") {
+    return (
+      <WorkspaceSessionLoadingShell
+        brand={props.brand}
+        labels={props.labels}
+        error={{
+          message: props.labels.sessionUnavailable,
+          retryLabel: props.labels.sessionRetry,
+          onRetry: () => void session?.refreshSession(),
+        }}
       />
     );
   }

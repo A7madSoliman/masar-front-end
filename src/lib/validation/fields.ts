@@ -6,13 +6,21 @@ export const MAX_PASSWORD_UTF8_BYTES = 72;
 const utf8Encoder = new TextEncoder();
 
 /**
- * Mirrors the backend `PERSON_NAME_PATTERN` (BE-010): Unicode letters and
- * combining marks (Arabic, English, French) with single internal spaces,
- * hyphens, or apostrophes. Digits, markup/code fragments, emoji, and all other
- * symbols are rejected.
+ * Mirrors the final backend `PERSON_NAME_PATTERN` (BE-012): standard Arabic
+ * and Latin BMP letters plus Latin/French diacritic and Arabic tashkeel
+ * combining marks, with single internal spaces, hyphens, or apostrophes
+ * between letter runs. Fullwidth Latin, Arabic presentation/mathematical
+ * forms, modifier letters, lookalike symbols, foreign-script combining marks,
+ * Arabic-Indic/Persian digits, tatweel, punctuation, leading/standalone
+ * combining marks, digits, markup/code fragments, emoji, control characters,
+ * non-Arabic/non-Latin scripts, and all other symbols are rejected.
  */
-export const PERSON_NAME_PATTERN =
-  /^[\p{L}\p{M}]+(?:(?: +|[-'’])[\p{L}\p{M}]+)*$/u;
+const PERSON_NAME_LETTER_RUN_SOURCE = String.raw`(?:(?=[\p{Script=Arabic}\p{Script=Latin}])(?=[\p{L}])(?![\p{Lm}])[\u0041-\u005A\u0061-\u007A\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF\u0621-\u063A\u0641-\u064A\u0671-\u06D3\u06D5][\u0300-\u036F\u064B-\u065F\u0670]*)+`;
+
+export const PERSON_NAME_PATTERN = new RegExp(
+  `^${PERSON_NAME_LETTER_RUN_SOURCE}(?:[ \\-'’]${PERSON_NAME_LETTER_RUN_SOURCE})*$`,
+  "u",
+);
 
 export type FullNameValidationError =
   "required" | "tooShort" | "tooLong" | "invalidChars";

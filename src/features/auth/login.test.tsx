@@ -400,6 +400,38 @@ describe("authenticated session guard", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows a neutral session error with retry and no sign-in form when /auth/me fails persistently", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new TypeError("Failed to fetch"));
+    const { container } = renderWithSession();
+
+    await waitFor(
+      () => {
+        expect(
+          container.querySelector("[data-auth-session-error]"),
+        ).not.toBeNull();
+      },
+      { timeout: 2500 },
+    );
+    expect(
+      container.querySelector("[data-auth-session-error]"),
+    ).toHaveTextContent(labels.sessionUnavailable);
+    expect(document.getElementById("email")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: labels.login.submit }),
+    ).not.toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+
+    fireEvent.click(screen.getByRole("button", { name: labels.sessionRetry }));
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(4);
+      expect(
+        container.querySelector("[data-auth-session-loading]"),
+      ).not.toBeNull();
+    });
+  });
+
   it("redirects an already-authenticated visitor from /login to /account without showing the form", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       jsonResponse({ status: "success", data: { user: personalUser } }, 200),
