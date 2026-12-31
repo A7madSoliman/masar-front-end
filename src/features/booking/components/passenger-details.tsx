@@ -53,9 +53,11 @@ export function PassengerDetails({
     };
   });
 
-  function resolvePhoneState(
-    key: "phone" | "passengerPhone",
-  ): { raw: string; countryCode: string; localNumber: string } {
+  function resolvePhoneState(key: "phone" | "passengerPhone"): {
+    raw: string;
+    countryCode: string;
+    localNumber: string;
+  } {
     const rawValue = d[key];
     const current = key === "phone" ? contactPhoneState : passengerPhoneState;
     if (current.raw === rawValue) {
@@ -91,8 +93,7 @@ export function PassengerDetails({
     key: "phone" | "passengerPhone",
     autoComplete: string,
   ) {
-    const current =
-      key === "phone" ? activeContactPhone : activePassengerPhone;
+    const current = key === "phone" ? activeContactPhone : activePassengerPhone;
     const setPhoneState =
       key === "phone" ? setContactPhoneState : setPassengerPhoneState;
     const activeCode = current.countryCode;

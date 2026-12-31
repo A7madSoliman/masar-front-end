@@ -212,7 +212,23 @@ describe("country-aware phone validation and E.164 normalization", () => {
 
     expect(splitInternationalPhone("+20 100 123 4567")).toEqual({
       countryCode: "+20",
-      localNumber: "100 123 4567",
+      localNumber: "0100 123 4567",
+    });
+    expect(splitInternationalPhone("+201000000000")).toEqual({
+      countryCode: "+20",
+      localNumber: "01000000000",
+    });
+    expect(splitInternationalPhone("+2001000000000")).toEqual({
+      countryCode: "+20",
+      localNumber: "01000000000",
+    });
+    expect(splitInternationalPhone("+20100")).toEqual({
+      countryCode: "+20",
+      localNumber: "100",
+    });
+    expect(splitInternationalPhone("+33612345678")).toEqual({
+      countryCode: "+33",
+      localNumber: "612345678",
     });
     expect(splitInternationalPhone("+97336123456")).toEqual({
       countryCode: "+973",

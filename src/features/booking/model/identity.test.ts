@@ -5,6 +5,24 @@ it("validates booking contacts with shared email and phone rules", () => {
     issues({ ...emptyDetails, email: "invalid", phone: "123" }),
   ).toMatchObject({ email: "badEmail", phone: "badPhone" });
 });
+it("enforces country-code length rules for local Egyptian numbers", () => {
+  expect(issues({ ...emptyDetails, phone: "010000000" }).phone).toBe(
+    "badPhone",
+  );
+  expect(issues({ ...emptyDetails, phone: "01000000000" }).phone).toBe(false);
+  expect(
+    issues(
+      { ...emptyDetails, other: true, passengerPhone: "010000000" },
+      { passengerPhone: "+20" },
+    ).passengerPhone,
+  ).toBe("badPhone");
+  expect(
+    issues(
+      { ...emptyDetails, other: true, passengerPhone: "0612345678" },
+      { passengerPhone: "+33" },
+    ).passengerPhone,
+  ).toBe(false);
+});
 it("validates only active passenger fields and enforces 3-80 character names", () => {
   const contact = {
     ...emptyDetails,

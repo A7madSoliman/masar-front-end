@@ -212,12 +212,13 @@ describe("HeroBookingBar", () => {
   });
 
   it("refreshes a stale ISR-cached default on mount after Cairo midnight", () => {
-    // 2026-12-31T22:00:05Z is already 2027-01-01 00:00:05 in Cairo, so the
-    // server-cached 2027-01-01 default must advance to 2027-01-02.
+    // 2026-12-31T22:00:05Z is already 2027-01-01 00:00:05 in Cairo, so both the
+    // server-cached min date (2026-12-31) and default (2027-01-01) must advance.
     vi.setSystemTime(new Date("2026-12-31T22:00:05.000Z"));
     renderHero({ locale: "ar" });
 
     const dateInput = screen.getByLabelText("Date");
+    expect(dateInput).toHaveAttribute("min", "2027-01-01");
     expect(dateInput).toHaveValue("2027-01-02");
     expect(screen.getByText("2 يناير 2027")).toBeInTheDocument();
   });
@@ -225,11 +226,13 @@ describe("HeroBookingBar", () => {
   it("refreshes an untouched date before submit if the page stays open past Cairo midnight", () => {
     renderHero();
     expect(screen.getByLabelText("Date")).toHaveValue("2027-01-01");
+    expect(screen.getByLabelText("Date")).toHaveAttribute("min", "2026-12-31");
 
     // Advance past Cairo midnight into 2027-01-02 without remounting/re-rendering.
     vi.setSystemTime(new Date("2027-01-01T22:00:05.000Z"));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
+    expect(screen.getByLabelText("Date")).toHaveAttribute("min", "2027-01-02");
     expect(screen.getByLabelText("Date")).toHaveValue("2027-01-03");
     expect(consumeBookingHandoff()).toMatchObject({
       kind: "search",
@@ -246,6 +249,7 @@ describe("HeroBookingBar", () => {
     vi.setSystemTime(new Date("2027-01-01T22:00:05.000Z"));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
+    expect(screen.getByLabelText("Date")).toHaveAttribute("min", "2027-01-02");
     expect(screen.getByLabelText("Date")).toHaveValue("2027-02-14");
     expect(consumeBookingHandoff()).toMatchObject({
       kind: "search",

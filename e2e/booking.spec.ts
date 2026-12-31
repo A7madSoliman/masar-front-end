@@ -592,3 +592,63 @@ test("rejects over-capacity counts and identical pickup/dropoff inline in Step 1
   await button(l.next).click();
   await expect(main.getByRole("heading", { name: l.vehicle })).toBeFocused();
 });
+
+test("localizes Arabic Step 1 schedule overlay, formats USD with $/no double parens, and preserves Egyptian leading 0 on Edit/Back", async ({
+  page,
+}) => {
+  await installAuthApiMock(page);
+  await installBookingApiMock(page);
+  const l = ar.deferred.booking.journey;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/ar/booking");
+  const main = page.locator("main");
+  const button = (name: string) =>
+    main.getByRole("button", { name, exact: true }).first();
+
+  await expect(main.locator("#trip-date")).toHaveAttribute(
+    "min",
+    /^\d{4}-\d{2}-\d{2}$/,
+  );
+  await main.locator("#trip-pickup").fill("مطار القاهرة الدولي");
+  await main.locator("#trip-destination").fill("فندق رمسيس");
+  await main.locator("#trip-date").fill("2028-09-20");
+  await main.locator("#trip-time").fill("18:00");
+
+  await expect(main.locator('[data-trip-field-display="date"]')).toHaveText(
+    "20 سبتمبر 2028",
+  );
+  await expect(main.locator('[data-trip-field-display="time"]')).toHaveText(
+    "06:00 مساءً",
+  );
+
+  const desktopSummary = main.locator("[data-booking-summary-desktop]");
+  await expect(desktopSummary).toContainText("20 سبتمبر 2028");
+  await expect(desktopSummary).toContainText("06:00 مساءً");
+  await expect(desktopSummary).not.toContainText("2028-09-20");
+  await expect(desktopSummary).not.toContainText("18:00");
+
+  await button(l.next).click();
+  await button(l.selectClass).click();
+  await expect(desktopSummary).toContainText("$");
+  await expect(desktopSummary).not.toContainText("US$");
+  await expect(desktopSummary).not.toContainText("))");
+
+  await button(l.continueNextMilestone).click();
+  await button(l.guest).click();
+  await main.locator("#name").fill("Omar Hassan");
+  await main.locator("#phone").fill("01000000000");
+  await main.locator("#email").fill("omar@example.com");
+  await button(l.check).click();
+
+  await expect(main.getByRole("heading", { name: l.review })).toBeFocused();
+  await expect(main).toContainText("+201000000000");
+  await expect(main).toContainText("$");
+  await expect(main).not.toContainText("US$");
+  await expect(main).not.toContainText("))");
+
+  await main.getByRole("button", { name: `${l.edit} ${l.details}` }).click();
+  await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+  await expect(main.locator("#phone-country")).toHaveValue("+20");
+  await expect(main.locator("#phone")).toHaveValue("01000000000");
+});

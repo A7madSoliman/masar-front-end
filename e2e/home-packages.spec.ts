@@ -32,7 +32,9 @@ test("package links expose live localized SSR fares on focus and mobile", async 
       const card = allCards[i]!;
       await expect(card).toHaveAttribute("href", "/" + locale + "/booking");
       await expect(card.locator("bdi")).toHaveText(
-        formatter.format(EXPECTED_AMOUNTS[i]!),
+        locale === "ar"
+          ? `\u2066$${EXPECTED_AMOUNTS[i]!}\u2069`
+          : formatter.format(EXPECTED_AMOUNTS[i]!),
       );
       await expect(card.locator("bdi")).toHaveCSS("opacity", "1");
     }

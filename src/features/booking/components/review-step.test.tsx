@@ -3,6 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
+import ar from "../../../../messages/ar.json";
 import { ReviewStep } from "./review-step";
 import type { VehicleQuote } from "../model/journey";
 
@@ -185,5 +186,17 @@ describe("ReviewStep", () => {
       screen.getByRole("button", { name: `${l.edit} ${l.details}` }),
     );
     expect(props.onEditDetails).toHaveBeenCalledTimes(1);
+  });
+
+  it("formats Arabic fares with $ (no US$) and avoids double closing parentheses", () => {
+    const arLabels = ar.deferred.booking.journey;
+    const { container } = setup(
+      { status: "valid", quote },
+      { labels: arLabels, locale: "ar" },
+    );
+    expect(container.textContent).toContain("$120");
+    expect(container.textContent).not.toContain("US$");
+    expect(container.textContent).not.toContain("))");
+    expect(container.textContent).toContain(arLabels.customFare);
   });
 });

@@ -211,4 +211,67 @@ describe("PassengerDetails booking email lock and name validation", () => {
     expect(screen.getByText(labels.nameInvalidChars)).toBeVisible();
     expect(onNext).not.toHaveBeenCalled();
   });
+
+  it("submits Egyptian 01000000000 as E.164, preserves leading 0 on Back/Edit, and rejects 9-digit 010000000", () => {
+    let latestDetails: Details = {
+      ...baseDetails,
+      phone: "",
+    };
+    const onNext = vi.fn();
+
+    const first = render(
+      <Harness
+        initial={latestDetails}
+        access={{ kind: "guest" }}
+        onDetailsChange={(nextDetails) => {
+          latestDetails = nextDetails;
+        }}
+        onNext={onNext}
+      />,
+    );
+
+    const phone = document.getElementById("phone") as HTMLInputElement;
+    fireEvent.change(phone, { target: { value: "010000000" } });
+    fireEvent.click(screen.getByRole("button", { name: labels.check }));
+    expect(phone).toHaveAttribute("aria-invalid", "true");
+    expect(onNext).not.toHaveBeenCalled();
+
+    fireEvent.change(phone, { target: { value: "01000000000" } });
+    fireEvent.click(screen.getByRole("button", { name: labels.check }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(latestDetails.phone).toBe("+201000000000");
+    first.unmount();
+
+    // Simulate returning via Back / Edit Details with canonical E.164 from state
+    const second = render(
+      <Harness
+        initial={latestDetails}
+        access={{ kind: "guest" }}
+        onDetailsChange={(nextDetails) => {
+          latestDetails = nextDetails;
+        }}
+        onNext={onNext}
+      />,
+    );
+    const reloadedPhone = document.getElementById("phone") as HTMLInputElement;
+    expect(document.getElementById("phone-country")).toHaveValue("+20");
+    expect(reloadedPhone).toHaveValue("01000000000");
+
+    // Removing the leading zero while editing must not snap back immediately
+    fireEvent.change(reloadedPhone, { target: { value: "1000000000" } });
+    expect(reloadedPhone).toHaveValue("1000000000");
+    second.unmount();
+
+    // Non-Egyptian E.164 numbers stay unchanged
+    render(
+      <Harness
+        initial={{ ...baseDetails, phone: "+33612345678" }}
+        access={{ kind: "guest" }}
+        onDetailsChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    expect(document.getElementById("phone-country")).toHaveValue("+33");
+    expect(document.getElementById("phone")).toHaveValue("612345678");
+  });
 });

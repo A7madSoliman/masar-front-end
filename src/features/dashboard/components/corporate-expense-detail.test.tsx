@@ -7,6 +7,7 @@ import { ApiClientError } from "@/lib/api/client";
 import type * as CorporateApiModule from "@/lib/api/corporate";
 import type { GetCorporateStatementDetailResponse } from "@/lib/api/corporate";
 import en from "../../../../messages/en.json";
+import ar from "../../../../messages/ar.json";
 import {
   CorporateExpenseDetail,
   type ExpenseDetailData,
@@ -306,5 +307,32 @@ describe("CorporateExpenseDetail", () => {
         container.querySelector("[data-statement-total]"),
       ).toHaveTextContent("$360");
     });
+  });
+
+  it("isolates interpolated Arabic currency amount inside <bdi dir='ltr'> in cancelledNote with no US$", async () => {
+    mockGetCorporateStatementDetail.mockResolvedValueOnce(
+      makeStatementDetailResponse("123-456-789"),
+    );
+
+    const { container } = render(
+      <CorporateWorkspaceProvider initialMemberships={makeMembership("admin")}>
+        <CorporateExpenseDetail
+          id="STM-2026-12"
+          labels={ar.dashboard.expenses}
+          locale="ar"
+        />
+      </CorporateWorkspaceProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-statement-cancelled-note]"),
+      ).not.toBeNull();
+    });
+    const note = container.querySelector("[data-statement-cancelled-note]")!;
+    const bdi = note.querySelector("bdi[dir='ltr']");
+    expect(bdi).not.toBeNull();
+    expect(bdi).toHaveTextContent("$120");
+    expect(note.textContent).not.toContain("US$");
   });
 });

@@ -11,13 +11,14 @@ import {
 } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
+import ar from "../../../../messages/ar.json";
 import { BookingJourney } from "./booking-journey";
 import {
   instantSearch,
   packageLabels,
   testFleetCapacity,
 } from "./booking-journey.test-helpers";
-import type { FleetCapacity } from "../model/cairo-schedule";
+import { getCairoTodayDate, type FleetCapacity } from "../model/cairo-schedule";
 import type { RevalidateBookingService } from "../model/checkout";
 import { stageBookingHandoff } from "../model/handoff";
 import {
@@ -709,5 +710,72 @@ describe("BookingJourney", () => {
       ),
     ).toBeVisible();
     expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("renders client-fresh Cairo minDate, localized Arabic date/time overlay, and formatted Arabic BookingSummary without raw ISO or US$/double parens", async () => {
+    const arLabels = ar.deferred.booking.journey;
+    const { container } = render(
+      <BookingJourney
+        authLabels={ar.auth}
+        labels={arLabels}
+        locale="ar"
+        packageLabels={{
+          pyramids: ar.home.packages.pyramids,
+          coast: ar.home.packages.coast,
+          settlement: ar.home.packages.settlement,
+          alexandria: ar.home.packages.alexandria,
+          october: ar.home.packages.october,
+          ramses: ar.home.packages.ramses,
+        }}
+        fleetCapacity={testFleetCapacity}
+        searchVehicles={instantSearch}
+      />,
+    );
+
+    const dateInput = container.querySelector("#trip-date") as HTMLInputElement;
+    const timeInput = container.querySelector("#trip-time") as HTMLInputElement;
+    expect(dateInput).toHaveAttribute("min", getCairoTodayDate());
+
+    fireEvent.change(container.querySelector("#trip-pickup")!, {
+      target: { value: "مطار القاهرة" },
+    });
+    fireEvent.change(container.querySelector("#trip-destination")!, {
+      target: { value: "فندق رمسيس" },
+    });
+    fireEvent.change(dateInput, { target: { value: "2028-09-20" } });
+    fireEvent.change(timeInput, { target: { value: "06:00" } });
+
+    expect(
+      container.querySelector('[data-trip-field-display="date"]'),
+    ).toHaveTextContent("20 سبتمبر 2028");
+    expect(
+      container.querySelector('[data-trip-field-display="time"]'),
+    ).toHaveTextContent("06:00 صباحاً");
+
+    fireEvent.change(timeInput, { target: { value: "18:00" } });
+    expect(
+      container.querySelector('[data-trip-field-display="time"]'),
+    ).toHaveTextContent("06:00 مساءً");
+
+    const desktopSummary = container.querySelector(
+      "[data-booking-summary-desktop] dl",
+    )!;
+    expect(desktopSummary).toHaveTextContent("20 سبتمبر 2028");
+    expect(desktopSummary).toHaveTextContent("06:00 مساءً");
+    expect(desktopSummary.textContent).not.toContain("2028-09-20");
+    expect(desktopSummary.textContent).not.toContain("18:00");
+
+    fireEvent.click(screen.getByRole("button", { name: arLabels.next }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(arLabels.classes["executive-sedan"]),
+      ).toBeVisible();
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: arLabels.selectClass })[0]!,
+    );
+    expect(desktopSummary.textContent).toContain("$");
+    expect(desktopSummary.textContent).not.toContain("US$");
+    expect(desktopSummary.textContent).not.toContain("))");
   });
 });
