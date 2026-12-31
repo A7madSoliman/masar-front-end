@@ -2,11 +2,11 @@
 
 import { useSearchParams } from "next/navigation";
 import styles from "./site-header.module.css";
-import { Globe } from "lucide-react";
+import { ChevronDown, Globe } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Suspense, useSyncExternalStore } from "react";
 import { getPathname, usePathname } from "@/lib/i18n/navigation";
-import { LOCALE_NATIVE_LABELS, routing } from "@/lib/i18n/routing";
+import { LOCALE_NATIVE_LABELS, routing, type AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
 
 function subscribeToHash(onChange: () => void) {
@@ -91,7 +91,10 @@ export function LanguageSwitcher({
     </Suspense>
   );
   if (!compact) return links;
-  const target = locale === "ar" ? "en" : "ar";
+  const activeLocale = (
+    routing.locales.includes(locale as AppLocale) ? locale : routing.defaultLocale
+  ) as AppLocale;
+  const activeLabel = LOCALE_NATIVE_LABELS[activeLocale];
   return (
     <details
       className="relative hidden xl:block"
@@ -107,22 +110,23 @@ export function LanguageSwitcher({
       }}
     >
       <summary
-        aria-label={`${label} ${LOCALE_NATIVE_LABELS[target]}`}
-        className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xl text-white hover:text-brand-primary [&::-webkit-details-marker]:hidden"
+        aria-label={`${label}: ${activeLabel}`}
+        className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 whitespace-nowrap text-base font-medium text-white transition-colors hover:text-brand-primary [&::-webkit-details-marker]:hidden"
       >
+        <span aria-hidden="true" className={cn(styles.earth, "size-5 shrink-0")} />
         <span
-          lang={target}
+          lang={activeLocale}
           className={
-            target === "ar"
+            activeLocale === "ar"
               ? "font-(family-name:--font-arabic)"
-              : "font-(family-name:--font-display-latin)"
+              : "font-(family-name:--font-sans-latin)"
           }
         >
-          {LOCALE_NATIVE_LABELS[target]}
+          {activeLabel}
         </span>
-        <span aria-hidden="true" className={styles.earth} />
+        <ChevronDown aria-hidden="true" className="size-4 shrink-0 opacity-80" />
       </summary>
-      <div className="absolute end-0 top-full w-max rounded-full bg-black">
+      <div className="absolute end-0 top-full w-max rounded-full bg-black pt-1">
         {links}
       </div>
     </details>

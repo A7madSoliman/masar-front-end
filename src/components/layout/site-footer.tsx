@@ -165,7 +165,7 @@ export async function SiteFooter() {
                 {FOOTER_DESTINATION_KEYS.map((destKey) => (
                   <li key={destKey}>
                     <Link
-                      href="/services#destinations"
+                      href={`/services#destination-${destKey}`}
                       className={styles.navLink}
                     >
                       {tFooter(`destinations.${destKey}`)}

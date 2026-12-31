@@ -305,6 +305,32 @@
       "threeBody": "Des véhicules modernes équipés pour votre confort.",
       "fourTitle": "Assistance 24/7",
       "fourBody": "Notre équipe est à votre écoute à toute heure."
+    },
+    "destinations": {
+      "title": "Destinations et couverture",
+      "subtitle": "Un service de chauffeur exécutif dans les principales villes d’Égypte, reliant aéroports, hôtels, quartiers d’affaires et trajets interurbains.",
+      "cities": {
+        "cairo": {
+          "name": "Le Caire",
+          "body": "Transferts depuis l’aéroport du Caire, réunions d’affaires et trajets urbains vers les grands hôtels."
+        },
+        "giza": {
+          "name": "Gizeh",
+          "body": "Déplacements ponctuels couvrant les Pyramides, Sheikh Zayed, Smart Village et l’ouest du Caire."
+        },
+        "alexandria": {
+          "name": "Alexandrie",
+          "body": "Trajets interurbains confortables entre Le Caire et Alexandrie, avec mise à disposition sur la côte."
+        },
+        "luxor": {
+          "name": "Louxor",
+          "body": "Accueil à l’aéroport de Louxor et déplacements privés pour vos invités et événements."
+        },
+        "aswan": {
+          "name": "Assouan",
+          "body": "Transferts fiables depuis l’aéroport d’Assouan et trajets planifiés vers les hôtels et rives du Nil."
+        }
+      }
     }
   },
   "contact": {

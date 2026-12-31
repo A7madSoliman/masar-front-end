@@ -305,6 +305,32 @@
       "threeBody": "Modern cars equipped for your comfort.",
       "fourTitle": "24/7 support",
       "fourBody": "Our customer service team is always here to help."
+    },
+    "destinations": {
+      "title": "Destinations & coverage",
+      "subtitle": "Executive chauffeur coverage across Egypt’s key cities, connecting airports, hotels, business districts, and intercity routes.",
+      "cities": {
+        "cairo": {
+          "name": "Cairo",
+          "body": "Cairo Airport transfers, executive meetings, and city rides across business hubs and flagship hotels."
+        },
+        "giza": {
+          "name": "Giza",
+          "body": "Scheduled rides covering the Pyramids plateau, Sheikh Zayed, Smart Village, and West Cairo."
+        },
+        "alexandria": {
+          "name": "Alexandria",
+          "body": "Comfortable Cairo–Alexandria intercity transfers and private chauffeur availability along the coast."
+        },
+        "luxor": {
+          "name": "Luxor",
+          "body": "Luxor Airport welcomes and composed private travel for guests, events, and cultural itineraries."
+        },
+        "aswan": {
+          "name": "Aswan",
+          "body": "Reliable Aswan Airport transfers and pre-scheduled rides between hotels and Nile-side destinations."
+        }
+      }
     }
   },
   "contact": {
