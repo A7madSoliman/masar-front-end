@@ -79,8 +79,9 @@ export function BookingJourney({
   locale?: AppLocale;
   packageLabels?: PackageLabels;
   /**
-   * `undefined` skips inline capacity checks; `null` skips them initially and
-   * retries client-side; an empty active catalog flags `fleetUnavailable`.
+   * Active fleet capacity envelope. `null` retries client-side with a
+   * fail-closed loading/error UI; `undefined` also fails closed on submit; an
+   * empty active catalog flags `fleetUnavailable`.
    */
   fleetCapacity?: FleetCapacity | null;
   /** Optional client-side retry loader used when SSR fleet capacity is `null`. */
@@ -137,33 +138,56 @@ export function BookingJourney({
 
   const heading = useRef<HTMLHeadingElement>(null);
   const previous = useRef(step);
-  const [fallbackFleetCapacity, setFallbackFleetCapacity] =
-    useState<FleetCapacity | null>(null);
+  const [fallbackCapacity, setFallbackCapacity] = useState<
+    { status: "ready"; capacity: FleetCapacity } | { status: "error" } | null
+  >(null);
+  const [capacityAttempt, setCapacityAttempt] = useState(0);
+  const capacityLoading = fleetCapacity === null && fallbackCapacity === null;
+  const capacityFailed =
+    fleetCapacity === null && fallbackCapacity?.status === "error";
   const resolvedFleetCapacity =
-    fleetCapacity === null ? fallbackFleetCapacity : fleetCapacity;
+    fleetCapacity === null
+      ? fallbackCapacity?.status === "ready"
+        ? fallbackCapacity.capacity
+        : null
+      : fleetCapacity;
 
   useEffect(() => {
     if (previous.current !== step) heading.current?.focus();
     previous.current = step;
   }, [step]);
 
-  // SSR fleet-capacity can time out on a cold backend; retry once from the
-  // browser without blocking guest checkout while the retry is in flight.
+  // SSR fleet-capacity can time out on a cold backend; retry from the browser
+  // while keeping Step-1 fail-closed (loading / inline error + Retry) until
+  // the active envelope resolves.
   useEffect(() => {
     if (fleetCapacity !== null) return;
     const controller = new AbortController();
     let active = true;
     void loadFleetCapacity(controller.signal)
       .then((capacity) => {
-        if (!active || !capacity) return;
-        setFallbackFleetCapacity(capacity);
+        if (!active) return;
+        if (capacity && isValidBookingFleetCapacity(capacity)) {
+          setFallbackCapacity({ status: "ready", capacity });
+        } else {
+          setFallbackCapacity({ status: "error" });
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) {
+          setFallbackCapacity({ status: "error" });
+        }
+      });
     return () => {
       active = false;
       controller.abort();
     };
-  }, [fleetCapacity, loadFleetCapacity]);
+  }, [capacityAttempt, fleetCapacity, loadFleetCapacity]);
+
+  function retryFleetCapacity() {
+    setFallbackCapacity(null);
+    setCapacityAttempt((attempt) => attempt + 1);
+  }
 
   function renderStep() {
     if (step === "trip") {
@@ -172,6 +196,11 @@ export function BookingJourney({
           labels={labels}
           trip={trip}
           fleetCapacity={resolvedFleetCapacity}
+          capacityLoading={capacityLoading}
+          capacityFailed={capacityFailed}
+          onRetryCapacity={
+            fleetCapacity === null ? retryFleetCapacity : undefined
+          }
           serverErrors={serverTripErrors}
           dispatch={dispatch}
           runVehicleSearch={runVehicleSearch}

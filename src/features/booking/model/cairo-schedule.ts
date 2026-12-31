@@ -27,6 +27,8 @@ export type TripIssue =
   | "positive"
   | "passengerCount"
   | "count"
+  | "hoursTooLong"
+  | "locationTooLong"
   | "invalidSchedule"
   | "scheduleInPast"
   | "sameLocation"
@@ -58,9 +60,8 @@ export function areLocationsIdentical(
 /**
  * Evaluates requested passenger and luggage counts against the active fleet
  * capacity envelope:
- * - `undefined` or `null` skips inline max-capacity checks (degrading
- *   gracefully when the server loader fails/times out so live
- *   `/booking/search` + backend validation remain authoritative);
+ * - `undefined` or `null` capacity fails closed and reports `fleetUnavailable`
+ *   (missing/stale capacity can never skip Step-1 validation);
  * - an empty active catalog (`classes.length === 0` or `maxPassengers <= 0`)
  *   reports `fleetUnavailable`;
  * - counts above the fleet maximum report `maxPassengersExceeded` /
@@ -73,10 +74,12 @@ export function evaluateTripCapacity(
   luggage: number,
   fleet: FleetCapacity | null | undefined,
 ): TripCapacityErrors {
-  if (fleet === undefined || fleet === null) {
-    return {};
-  }
-  if (fleet.classes.length === 0 || fleet.maxPassengers <= 0) {
+  if (
+    fleet === undefined ||
+    fleet === null ||
+    fleet.classes.length === 0 ||
+    fleet.maxPassengers <= 0
+  ) {
     return { passengers: "fleetUnavailable" };
   }
 
