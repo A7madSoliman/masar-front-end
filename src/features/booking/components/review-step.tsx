@@ -414,11 +414,9 @@ export function ReviewStep({
                       )}
                 </bdi>{" "}
                 <span className="text-xs font-normal text-foreground-muted">
-                  (
                   {quote.pricingKind === "fixedPackage"
                     ? l.fixedPackageFare
                     : l.customFare}
-                  )
                 </span>
               </dd>
             </div>

@@ -81,11 +81,9 @@ export function BookingSummary({
                 : formatIllustrativeUsd(quote.amount, locale, quote.currency)}
             </bdi>{" "}
             <span className="text-xs font-normal text-foreground-muted">
-              (
               {quote.pricingKind === "fixedPackage"
                 ? labels.fixedPackageFare
                 : labels.customFare}
-              )
             </span>
           </dd>
         </div>

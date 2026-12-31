@@ -14,6 +14,7 @@ import {
   formatStatementPeriodRange,
 } from "../model/format";
 import type { ExpenseStatementSummary } from "../model/types";
+import { renderStatementAmountNote } from "./statement-amount-note";
 import { PaidOnlineBadge, StatementCycleBadge } from "./statement-badges";
 import { StatementSummaryEmblem } from "./statement-summary-emblem";
 
@@ -122,10 +123,11 @@ export function ExpensesHero({
                 className="mt-0.5 size-3.5 shrink-0 text-workspace-gold-soft"
               />
               <span>
-                {fillTemplate(labels.hero.grossNote, {
-                  amount: cancelledAmount,
-                  count: formatCount(statement.cancelledCount, locale),
-                })}
+                {renderStatementAmountNote(
+                  labels.hero.grossNote,
+                  cancelledAmount,
+                  formatCount(statement.cancelledCount, locale),
+                )}
               </span>
             </p>
           ) : null}
