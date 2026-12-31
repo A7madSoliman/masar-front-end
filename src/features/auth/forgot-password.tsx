@@ -199,6 +199,14 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
       setRecoveryEmail(email);
       setPhase("otp");
     } catch (error) {
+      if (
+        error instanceof ApiClientError &&
+        error.code === "DEMO_ACCOUNT_RESTRICTED"
+      ) {
+        setRecoveryEmail(email);
+        setPhase("otp");
+        return;
+      }
       const fieldErrors = mapAuthFieldErrors<"email">(error, ["email"], labels);
       if (fieldErrors.email) {
         setEmailErrors(fieldErrors);
@@ -262,13 +270,19 @@ export function ForgotPassword({ labels }: { labels: AuthLabels }) {
         setPhase("password");
         return;
       }
-      const isCodeIssue =
+      const isDemoRestricted =
         error instanceof ApiClientError &&
-        (error.code === "INVALID_OR_EXPIRED_CODE" ||
-          error.code === "OTP_MAX_ATTEMPTS_EXCEEDED" ||
-          Boolean(error.fieldErrors?.code));
+        error.code === "DEMO_ACCOUNT_RESTRICTED";
+      const isCodeIssue =
+        isDemoRestricted ||
+        (error instanceof ApiClientError &&
+          (error.code === "INVALID_OR_EXPIRED_CODE" ||
+            error.code === "OTP_MAX_ATTEMPTS_EXCEEDED" ||
+            Boolean(error.fieldErrors?.code)));
       setOfferBackToCode(isCodeIssue);
-      setResetError(mapAuthError(error, labels));
+      setResetError(
+        isDemoRestricted ? labels.invalidCode : mapAuthError(error, labels),
+      );
       setPhase("password");
     }
   }

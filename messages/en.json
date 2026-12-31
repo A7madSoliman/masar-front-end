@@ -595,6 +595,7 @@
         "viewCorporateTrips": "View corporate trips",
         "holdIdLabel": "Hold ID",
         "errors": {
+          "cardLast4Invalid": "Enter exactly 4 digits (0-9) for the last 4 card digits.",
           "holdExpired": "This hold has expired. Revalidate availability and create a new hold to continue.",
           "holdNotFound": "This booking hold could not be found or is no longer accessible.",
           "holdReleased": "This booking hold has been released. Create a new hold to continue.",

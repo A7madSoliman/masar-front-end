@@ -184,6 +184,12 @@ describe("account API adapter", () => {
     );
     expect(formatCardSummary(null, "1234")).toBe("•••• 1234");
     expect(formatCardSummary("visa", null)).toBeNull();
+    expect(formatCardSummary("visa", undefined)).toBeNull();
+    expect(formatCardSummary("visa", "")).toBeNull();
+    expect(formatCardSummary("visa", "4242 ")).toBe("Visa •••• 4242");
+    expect(formatCardSummary("visa", "424")).toBeNull();
+    expect(formatCardSummary("visa", "12ab")).toBeNull();
+    expect(formatCardSummary("visa", "12345")).toBeNull();
 
     expect(
       isUnauthorizedApiError(

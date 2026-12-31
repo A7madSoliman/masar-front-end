@@ -69,8 +69,9 @@ export function ConfirmationStep({
       : quote.fareCents !== undefined
         ? formatUsdFromCents(quote.fareCents, locale, quote.currency)
         : formatIllustrativeUsd(quote.amount, locale, quote.currency);
-  const cardSummary = confirmation.cardLast4
-    ? `${(confirmation.cardBrand ?? "Card").toUpperCase()} •••• ${confirmation.cardLast4}`
+  const cardLast4 = confirmation.cardLast4?.trim() ?? "";
+  const cardSummary = /^\d{4}$/.test(cardLast4)
+    ? `${(confirmation.cardBrand ?? "Card").toUpperCase()} •••• ${cardLast4}`
     : null;
 
   async function copyReference() {

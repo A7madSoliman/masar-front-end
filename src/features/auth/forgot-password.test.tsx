@@ -153,6 +153,90 @@ it("offers returning to OTP step when backend rejects reset code", async () => {
   });
 });
 
+it("treats a legacy DEMO_ACCOUNT_RESTRICTED forgot-password response as generic success and advances to OTP", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    jsonResponse(
+      {
+        status: "fail",
+        data: {
+          code: "DEMO_ACCOUNT_RESTRICTED",
+          message:
+            "Password reset is disabled for the shared portfolio demo account",
+        },
+      },
+      403,
+    ),
+  );
+
+  render(<ForgotPassword labels={labels} />);
+  fill("email", "demo@masar.test");
+  fireEvent.click(button(labels.recovery.sendCode));
+
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.verificationTitle,
+    );
+  });
+  expect(
+    screen.queryByText(labels.errors.demoAccountRestricted),
+  ).not.toBeInTheDocument();
+});
+
+it("hides DEMO_ACCOUNT_RESTRICTED during reset and shows the same invalid-code recovery UI as unknown emails", async () => {
+  vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { message: "Sent" } }, 200),
+    )
+    .mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: {
+            code: "DEMO_ACCOUNT_RESTRICTED",
+            message:
+              "Password reset is disabled for the shared portfolio demo account",
+          },
+        },
+        403,
+      ),
+    );
+
+  render(<ForgotPassword labels={labels} />);
+  fill("email", "demo@masar.test");
+  fireEvent.click(button(labels.recovery.sendCode));
+
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.verificationTitle,
+    );
+  });
+  fireEvent.paste(digit(1), { clipboardData: { getData: () => "123456" } });
+  fireEvent.click(button(labels.verify));
+
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.recovery.resetTitle,
+    );
+  });
+  fill("password", newPassword);
+  fill("confirmPassword", newPassword);
+  fireEvent.click(button(labels.verify));
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(labels.invalidCode);
+  expect(
+    screen.queryByText(labels.errors.demoAccountRestricted),
+  ).not.toBeInTheDocument();
+  const back = button(labels.recovery.backToCode);
+  expect(back).toBeVisible();
+  fireEvent.click(back);
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      labels.verificationTitle,
+    );
+  });
+});
+
 it("shows localized alert when forgot-password is rate limited", async () => {
   vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
     jsonResponse(

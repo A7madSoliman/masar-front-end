@@ -39,6 +39,23 @@ test("package links expose live localized SSR fares on focus and mobile", async 
   }
 });
 
+test("localized and unlocalized /packages routes permanently resolve to the homepage packages anchor", async ({
+  page,
+}) => {
+  for (const locale of ["ar", "en", "fr"]) {
+    const response = await page.goto(`/${locale}/packages`);
+    expect(response?.status(), `${locale} final response`).toBe(200);
+    await expect(page).toHaveURL(new RegExp(`/${locale}#packages$`));
+    await expect(page.locator("section#packages")).toBeVisible();
+  }
+
+  await page.context().clearCookies();
+  const unlocalizedResponse = await page.goto("/packages");
+  expect(unlocalizedResponse?.status()).toBe(200);
+  await expect(page).toHaveURL(/\/ar#packages$/);
+  await expect(page.locator("section#packages")).toBeVisible();
+});
+
 test("package captions fit at doubled text size", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const locale of ["ar", "en", "fr"]) {

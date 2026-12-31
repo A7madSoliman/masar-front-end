@@ -5,6 +5,10 @@ import { getImageProps } from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { HeroBookingBar } from "@/features/marketing/home/hero-booking-bar";
 import {
+  getCairoTodayDate,
+  getDefaultCairoPickupDate,
+} from "@/features/booking/model/cairo-schedule";
+import {
   HomeHowItWorks,
   type HowItWorksStepItem,
 } from "@/features/marketing/home/home-how-it-works";
@@ -29,6 +33,9 @@ export async function HomePageView() {
     getTranslations("mediaAlt"),
     getTranslations("metadata"),
   ]);
+
+  const minDate = getCairoTodayDate();
+  const defaultDate = getDefaultCairoPickupDate();
 
   const pillarsPointAsset = MARKETING_MEDIA.pillarsPoint;
   const pillarsHourlyAsset = MARKETING_MEDIA.pillarsHourly;
@@ -162,6 +169,8 @@ export async function HomePageView() {
 
           <HeroBookingBar
             locale={locale as AppLocale}
+            defaultDate={defaultDate}
+            minDate={minDate}
             labels={{
               modeLabel: t("bookingBar.modeLabel"),
               pointToPoint: t("bookingBar.pointToPoint"),

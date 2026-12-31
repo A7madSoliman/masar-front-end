@@ -668,4 +668,24 @@ describe("checkout journey state machine", () => {
       reconciled,
     );
   });
+
+  it("stores payment field errors on failure and clears them on the next payment attempt", () => {
+    const payment = atPayment();
+    const processing = journeyReducer(payment, { type: "paymentStart" });
+    const failed = journeyReducer(processing, {
+      type: "paymentFailed",
+      errorCode: "VALIDATION_ERROR",
+      fieldErrors: {
+        "paymentMethod.last4": ["last4 must be exactly 4 digits"],
+      },
+    });
+    expect(failed.payment).toBe("failed");
+    expect(failed.paymentFieldErrors).toEqual({
+      "paymentMethod.last4": ["last4 must be exactly 4 digits"],
+    });
+
+    const retry = journeyReducer(failed, { type: "paymentStart" });
+    expect(retry.payment).toBe("processing");
+    expect(retry.paymentFieldErrors).toBeUndefined();
+  });
 });

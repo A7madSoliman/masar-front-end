@@ -133,6 +133,40 @@ describe("ConfirmationStep", () => {
     expect(screen.getByText("$145")).toBeVisible();
   });
 
+  it("renders actual submitted card digits and never fabricates card metadata when absent or malformed", () => {
+    const { rerender } = render(
+      <ConfirmationStep
+        labels={l}
+        locale="en"
+        confirmation={{
+          ...confirmation,
+          cardBrand: "mastercard",
+          cardLast4: "5555",
+        }}
+        onNewBooking={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("MASTERCARD •••• 5555")).toBeVisible();
+    expect(screen.queryByText(/4242/)).not.toBeInTheDocument();
+
+    for (const cardLast4 of [null, undefined, "", "424", "12ab", "12345"]) {
+      rerender(
+        <ConfirmationStep
+          labels={l}
+          locale="en"
+          confirmation={{
+            ...confirmation,
+            cardBrand: "visa",
+            cardLast4,
+          }}
+          onNewBooking={vi.fn()}
+        />,
+      );
+      expect(screen.queryByText(/••••/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/4242/)).not.toBeInTheDocument();
+    }
+  });
+
   it("copies the booking reference and reports success", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     mockClipboard(writeText);

@@ -303,6 +303,66 @@ for (const locale of ["ar", "en", "fr"] as const) {
   });
 }
 
+test("blocks invalid card last-4 inline and shows the entered 5555 on confirmation and receipt", async ({
+  page,
+}) => {
+  await installAuthApiMock(page);
+  const { state } = await installBookingApiMock(page);
+  const l = en.deferred.booking.journey;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/en/booking");
+  const main = page.locator("main");
+  const button = (name: string) =>
+    main.getByRole("button", { name, exact: true }).first();
+
+  await main.locator("#trip-pickup").fill("Cairo International Airport");
+  await main.locator("#trip-destination").fill("Four Seasons Nile Plaza");
+  await main.locator("#trip-date").fill("2028-07-10");
+  await main.locator("#trip-time").fill("12:00");
+  await button(l.next).click();
+  await button(l.selectClass).click();
+  await button(l.continueNextMilestone).click();
+  await button(l.guest).click();
+  await main.locator("#name").fill("Omar Hassan");
+  await main.locator("#phone").fill("+201001234567");
+  await main.locator("#email").fill("omar@example.com");
+  await button(l.check).click();
+  await expect(button(l.createHold)).toBeEnabled();
+  await button(l.createHold).click();
+  await expect(main.getByRole("heading", { name: l.payment })).toBeFocused();
+
+  const last4 = main.locator("#card-last4");
+  await expect(last4).toHaveValue("4242");
+  await last4.fill("12ab");
+  await expect(last4).toHaveValue("12ab");
+  await expect(last4).toHaveAttribute("aria-invalid", "true");
+  await expect(main.getByText(l.errors.cardLast4Invalid)).toBeVisible();
+  await button(l.payNow).click();
+  await expect(last4).toBeFocused();
+  expect(state.paymentRequests).toHaveLength(0);
+  await expect(main.getByRole("heading", { name: l.confirmation })).toHaveCount(
+    0,
+  );
+
+  await last4.fill("5555");
+  await expect(last4).not.toHaveAttribute("aria-invalid", "true");
+  await expect(main.getByText(l.errors.cardLast4Invalid)).toHaveCount(0);
+  await button(l.payNow).click();
+
+  await expect(
+    main.getByRole("heading", { name: l.confirmation }),
+  ).toBeFocused();
+  await expect(main.getByText("VISA •••• 5555")).toBeVisible();
+  await expect(main.getByText(/4242/)).toHaveCount(0);
+  expect(state.paymentRequests).toHaveLength(1);
+  expect(state.paymentRequests[0]?.body.paymentMethod).toEqual({
+    type: "card",
+    brand: "visa",
+    last4: "5555",
+  });
+});
+
 test("authenticated corporate member books scheduled model under corporate scope and sees RCP receipt", async ({
   page,
 }) => {

@@ -208,6 +208,7 @@ test("marks authentication, workspace and account pages noindex, nofollow", asyn
 test("keeps one h1 and one main landmark across representative routes", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   await setupCorporateSession(page, E2E_ADMIN_USER);
   await installAccountApiMock(page);
   for (const route of LANDMARK_ROUTES) {

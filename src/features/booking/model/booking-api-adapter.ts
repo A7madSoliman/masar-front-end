@@ -410,6 +410,7 @@ export async function submitBookingPaymentLive(
         status: "failed",
         errorCode: error.code,
         isNetworkError: false,
+        ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}),
       };
     }
     return {

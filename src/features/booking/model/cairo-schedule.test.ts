@@ -5,6 +5,8 @@ import {
   evaluateTripCapacity,
   extractCairoIsoDate,
   extractCairoIsoTime,
+  getCairoTodayDate,
+  getDefaultCairoPickupDate,
   normalizeComparableLocation,
   parseCairoSchedule,
   SCHEDULED_AT_PAST_SKEW_MS,
@@ -101,6 +103,92 @@ describe("extractCairoIsoDate and extractCairoIsoTime", () => {
   it("returns empty strings for invalid ISO timestamps", () => {
     expect(extractCairoIsoDate("not-a-date")).toBe("");
     expect(extractCairoIsoTime("not-a-date")).toBe("");
+  });
+});
+
+describe("getCairoTodayDate and getDefaultCairoPickupDate", () => {
+  it("rolls over at Cairo midnight in winter and advances the default pickup to the next day", () => {
+    const beforeMidnight = Date.parse("2026-12-31T21:59:59.000Z");
+    const atMidnight = Date.parse("2026-12-31T22:00:00.000Z");
+
+    expect(getCairoTodayDate(beforeMidnight)).toBe("2026-12-31");
+    expect(getDefaultCairoPickupDate(beforeMidnight)).toBe("2027-01-01");
+    expect(getCairoTodayDate(atMidnight)).toBe("2027-01-01");
+    expect(getDefaultCairoPickupDate(atMidnight)).toBe("2027-01-02");
+  });
+
+  it("rolls over at Cairo midnight in summer DST (+03:00)", () => {
+    const beforeMidnight = Date.parse("2028-07-09T20:59:59.000Z");
+    const atMidnight = Date.parse("2028-07-09T21:00:00.000Z");
+
+    expect(getCairoTodayDate(beforeMidnight)).toBe("2028-07-09");
+    expect(getDefaultCairoPickupDate(beforeMidnight)).toBe("2028-07-10");
+    expect(getCairoTodayDate(atMidnight)).toBe("2028-07-10");
+    expect(getDefaultCairoPickupDate(atMidnight)).toBe("2028-07-11");
+  });
+
+  it("resolves calendar days accurately across spring-forward and fall-back DST transitions", () => {
+    // Spring forward: 2028-04-27 23:59:59 Cairo (+02:00) is 21:59:59Z.
+    // 22:00Z is 2028-04-28 01:00:00 Cairo after the clock jump.
+    expect(getCairoTodayDate(Date.parse("2028-04-27T21:59:59.000Z"))).toBe(
+      "2028-04-27",
+    );
+    expect(
+      getDefaultCairoPickupDate(Date.parse("2028-04-27T21:59:59.000Z")),
+    ).toBe("2028-04-28");
+    expect(getCairoTodayDate(Date.parse("2028-04-27T22:00:00.000Z"))).toBe(
+      "2028-04-28",
+    );
+    expect(
+      getDefaultCairoPickupDate(Date.parse("2028-04-27T22:00:00.000Z")),
+    ).toBe("2028-04-29");
+
+    // Fall back: 2028-10-26 22:59:59 Cairo (+03:00) is 19:59:59Z; 21:00Z is
+    // 23:00 Cairo after the repeated hour, and 22:00Z is the next Cairo day.
+    expect(getCairoTodayDate(Date.parse("2028-10-26T19:59:59.000Z"))).toBe(
+      "2028-10-26",
+    );
+    expect(
+      getDefaultCairoPickupDate(Date.parse("2028-10-26T19:59:59.000Z")),
+    ).toBe("2028-10-27");
+    expect(getCairoTodayDate(Date.parse("2028-10-26T21:00:00.000Z"))).toBe(
+      "2028-10-26",
+    );
+    expect(
+      getDefaultCairoPickupDate(Date.parse("2028-10-26T21:00:00.000Z")),
+    ).toBe("2028-10-27");
+    expect(getCairoTodayDate(Date.parse("2028-10-26T22:00:00.000Z"))).toBe(
+      "2028-10-27",
+    );
+    expect(
+      getDefaultCairoPickupDate(Date.parse("2028-10-26T22:00:00.000Z")),
+    ).toBe("2028-10-28");
+  });
+
+  it("rolls over month, leap-day, and year boundaries", () => {
+    expect(getCairoTodayDate(Date.parse("2028-02-28T21:30:00.000Z"))).toBe(
+      "2028-02-28",
+    );
+    expect(
+      getDefaultCairoPickupDate(Date.parse("2028-02-28T21:30:00.000Z")),
+    ).toBe("2028-02-29");
+    expect(getCairoTodayDate(Date.parse("2028-02-28T22:00:00.000Z"))).toBe(
+      "2028-02-29",
+    );
+    expect(
+      getDefaultCairoPickupDate(Date.parse("2028-02-28T22:00:00.000Z")),
+    ).toBe("2028-03-01");
+    expect(getCairoTodayDate(Date.parse("2028-12-31T22:00:00.000Z"))).toBe(
+      "2029-01-01",
+    );
+    expect(
+      getDefaultCairoPickupDate(Date.parse("2028-12-31T22:00:00.000Z")),
+    ).toBe("2029-01-02");
+  });
+
+  it("returns empty strings for non-finite timestamps", () => {
+    expect(getCairoTodayDate(Number.NaN)).toBe("");
+    expect(getDefaultCairoPickupDate(Number.POSITIVE_INFINITY)).toBe("");
   });
 });
 

@@ -92,6 +92,7 @@ export interface Journey {
   hold: JourneyHold | null;
   payment: PaymentStatus;
   paymentErrorCode?: string | null;
+  paymentFieldErrors?: Record<string, string[] | undefined> | null;
   confirmation: ConfirmedBooking | null;
   corporate: CorporateContext | null;
 }
@@ -158,7 +159,11 @@ export type Action =
       errorCode?: string;
       reconciliationRequired?: boolean;
     }
-  | { type: "paymentFailed"; errorCode?: string }
+  | {
+      type: "paymentFailed";
+      errorCode?: string;
+      fieldErrors?: Record<string, string[] | undefined>;
+    }
   | { type: "paymentCancelled"; errorCode?: string }
   | { type: "paymentExpired"; errorCode?: string }
   | { type: "paymentConfirmed"; confirmation: ConfirmedBooking }

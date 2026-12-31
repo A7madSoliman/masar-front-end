@@ -7,6 +7,7 @@ import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { useBookingJourney } from "../hooks/use-booking-journey";
 import { mapBookingErrorCode } from "../model/booking-api-adapter";
+import { mapCardLast4FieldError } from "../model/booking-adapter-helpers";
 import type {
   CreateBookingHoldService,
   ReleaseBookingHoldService,
@@ -70,6 +71,7 @@ export function BookingJourney({
     hold,
     payment,
     paymentErrorCode,
+    paymentFieldErrors,
     confirmation,
     corporate,
     paymentLocked,
@@ -198,6 +200,10 @@ export function BookingJourney({
               ? mapBookingErrorCode(paymentErrorCode, labels)
               : null
           }
+          serverCardLast4Error={mapCardLast4FieldError(
+            paymentFieldErrors,
+            labels,
+          )}
           releaseErrorMessage={releaseError}
           syncingHold={isSyncingHold}
           renewing={renewingHold || releasingBack}

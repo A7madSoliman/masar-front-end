@@ -1,12 +1,38 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  clearBookingHandoff,
+  consumeBookingHandoff,
+} from "@/features/booking/model/handoff";
 import type * as NavigationModule from "@/lib/i18n/navigation";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   HeroBookingBar,
   type HeroBookingBarLabels,
 } from "@/features/marketing/home/hero-booking-bar";
+
+const SERVER_MIN_DATE = "2026-12-31";
+const SERVER_DEFAULT_DATE = "2027-01-01";
+
+function renderHero({
+  locale = "en",
+  defaultDate = SERVER_DEFAULT_DATE,
+  minDate = SERVER_MIN_DATE,
+}: {
+  locale?: "ar" | "en" | "fr";
+  defaultDate?: string;
+  minDate?: string;
+} = {}) {
+  return render(
+    <HeroBookingBar
+      labels={LABELS}
+      locale={locale}
+      defaultDate={defaultDate}
+      minDate={minDate}
+    />,
+  );
+}
 
 const { mockPush } = vi.hoisted(() => ({
   mockPush: vi.fn<(href: string) => void>(),
@@ -48,11 +74,19 @@ const LABELS: HeroBookingBarLabels = {
 
 describe("HeroBookingBar", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-31T12:00:00.000Z"));
     mockPush.mockReset();
+    clearBookingHandoff();
+  });
+
+  afterEach(() => {
+    clearBookingHandoff();
+    vi.useRealTimers();
   });
 
   it("toggles between Point-to-Point and Hourly modes and swaps the secondary field", () => {
-    render(<HeroBookingBar labels={LABELS} />);
+    renderHero();
 
     const pointToPointBtn = screen.getByRole("button", {
       name: "Point to Point",
@@ -73,7 +107,7 @@ describe("HeroBookingBar", () => {
   });
 
   it("uses method=dialog and omits name attributes across both modes to prevent GET serialization", () => {
-    const { container } = render(<HeroBookingBar labels={LABELS} />);
+    const { container } = renderHero();
     const form = container.querySelector("form");
 
     expect(form).not.toBeNull();
@@ -88,7 +122,7 @@ describe("HeroBookingBar", () => {
   });
 
   it("navigates to /booking on form submission without transferring entered values", () => {
-    render(<HeroBookingBar labels={LABELS} />);
+    renderHero();
 
     fireEvent.change(screen.getByLabelText("Pickup location"), {
       target: { value: "Private Residence 42" },
@@ -105,7 +139,7 @@ describe("HeroBookingBar", () => {
   });
 
   it("navigates to /booking on programmatic form submission in hourly mode", () => {
-    const { container } = render(<HeroBookingBar labels={LABELS} />);
+    const { container } = renderHero();
 
     fireEvent.click(screen.getByRole("button", { name: "Hourly" }));
     fireEvent.change(screen.getByLabelText("Duration"), {
@@ -120,36 +154,102 @@ describe("HeroBookingBar", () => {
     expect(mockPush).toHaveBeenCalledWith("/booking");
   });
 
-  it("formats selected date and time dynamically for Arabic with Latin digits and صباحاً / مساءً", () => {
-    render(<HeroBookingBar locale="ar" labels={LABELS} />);
+  it("formats the dynamic Cairo date and selected time for Arabic with Latin digits and صباحاً / مساءً", () => {
+    renderHero({ locale: "ar" });
 
     const dateInput = screen.getByLabelText("Date");
     const timeInput = screen.getByLabelText("Time");
 
-    expect(screen.getByText("20 ديسمبر 2026")).toBeInTheDocument();
+    expect(dateInput).toHaveValue(SERVER_DEFAULT_DATE);
+    expect(dateInput).toHaveAttribute("min", SERVER_MIN_DATE);
+    expect(screen.getByText("1 يناير 2027")).toBeInTheDocument();
     expect(screen.getByText("09:00 صباحاً")).toBeInTheDocument();
 
-    fireEvent.change(dateInput, { target: { value: "2026-09-20" } });
+    fireEvent.change(dateInput, { target: { value: "2027-09-20" } });
     fireEvent.change(timeInput, { target: { value: "06:00" } });
 
-    expect(screen.getByText("20 سبتمبر 2026")).toBeInTheDocument();
+    expect(screen.getByText("20 سبتمبر 2027")).toBeInTheDocument();
     expect(screen.getByText("06:00 صباحاً")).toBeInTheDocument();
 
     fireEvent.change(timeInput, { target: { value: "18:00" } });
     expect(screen.getByText("06:00 مساءً")).toBeInTheDocument();
   });
 
-  it("formats selected date and time dynamically for French", () => {
-    render(<HeroBookingBar locale="fr" labels={LABELS} />);
+  it("formats the dynamic Cairo date and selected time for French", () => {
+    renderHero({ locale: "fr" });
 
-    fireEvent.change(screen.getByLabelText("Date"), {
-      target: { value: "2026-09-20" },
+    const dateInput = screen.getByLabelText("Date");
+    expect(dateInput).toHaveValue(SERVER_DEFAULT_DATE);
+    expect(dateInput).toHaveAttribute("min", SERVER_MIN_DATE);
+    expect(screen.getByText("1 janv. 2027")).toBeInTheDocument();
+
+    fireEvent.change(dateInput, {
+      target: { value: "2027-09-20" },
     });
     fireEvent.change(screen.getByLabelText("Time"), {
       target: { value: "18:00" },
     });
 
-    expect(screen.getByText("20 sept. 2026")).toBeInTheDocument();
+    expect(screen.getByText("20 sept. 2027")).toBeInTheDocument();
     expect(screen.getByText("18:00")).toBeInTheDocument();
+  });
+
+  it("renders the dynamic Cairo default and min date in English, Arabic, and French", () => {
+    const expectedDateCopy = {
+      ar: "1 يناير 2027",
+      en: "Jan 1, 2027",
+      fr: "1 janv. 2027",
+    } as const;
+
+    for (const locale of ["ar", "en", "fr"] as const) {
+      const view = renderHero({ locale });
+      const dateInput = view.getByLabelText("Date");
+      expect(dateInput).toHaveValue(SERVER_DEFAULT_DATE);
+      expect(dateInput).toHaveAttribute("min", SERVER_MIN_DATE);
+      expect(view.getByText(expectedDateCopy[locale])).toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
+  it("refreshes a stale ISR-cached default on mount after Cairo midnight", () => {
+    // 2026-12-31T22:00:05Z is already 2027-01-01 00:00:05 in Cairo, so the
+    // server-cached 2027-01-01 default must advance to 2027-01-02.
+    vi.setSystemTime(new Date("2026-12-31T22:00:05.000Z"));
+    renderHero({ locale: "ar" });
+
+    const dateInput = screen.getByLabelText("Date");
+    expect(dateInput).toHaveValue("2027-01-02");
+    expect(screen.getByText("2 يناير 2027")).toBeInTheDocument();
+  });
+
+  it("refreshes an untouched date before submit if the page stays open past Cairo midnight", () => {
+    renderHero();
+    expect(screen.getByLabelText("Date")).toHaveValue("2027-01-01");
+
+    // Advance past Cairo midnight into 2027-01-02 without remounting/re-rendering.
+    vi.setSystemTime(new Date("2027-01-01T22:00:05.000Z"));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(screen.getByLabelText("Date")).toHaveValue("2027-01-03");
+    expect(consumeBookingHandoff()).toMatchObject({
+      kind: "search",
+      trip: { date: "2027-01-03" },
+    });
+    expect(mockPush).toHaveBeenCalledWith("/booking");
+  });
+
+  it("does not overwrite a date the user edited even after Cairo midnight", () => {
+    renderHero();
+    fireEvent.change(screen.getByLabelText("Date"), {
+      target: { value: "2027-02-14" },
+    });
+    vi.setSystemTime(new Date("2027-01-01T22:00:05.000Z"));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(screen.getByLabelText("Date")).toHaveValue("2027-02-14");
+    expect(consumeBookingHandoff()).toMatchObject({
+      kind: "search",
+      trip: { date: "2027-02-14" },
+    });
   });
 });

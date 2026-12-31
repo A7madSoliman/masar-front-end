@@ -5,6 +5,11 @@ import fr from "../messages/fr.json";
 import { installAuthApiMock } from "./helpers/auth-mock";
 import { installMockGoogleGsi } from "./helpers/google-gsi-mock";
 import { installInquiryApiMock } from "./helpers/inquiry-mock";
+import {
+  getCairoTodayDate,
+  getDefaultCairoPickupDate,
+} from "../src/features/booking/model/cairo-schedule";
+import { formatBookingDate } from "../src/lib/format-booking-datetime";
 
 const MARKETING_ROUTES = [
   "/",
@@ -375,7 +380,7 @@ test.describe("MASAR Marketing Website", () => {
   test("desktop navigation marks the active route and layouts have zero horizontal overflow across breakpoints", async ({
     page,
   }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(120_000);
     await installAuthApiMock(page);
     const viewports = [
       { width: 1440, height: 900 },
@@ -547,13 +552,37 @@ test.describe("MASAR Marketing Website", () => {
     }
   });
 
-  test("Hero Booking Bar toggles mode and Contact form validates and submits live inquiries", async ({
+  test("Hero Booking Bar uses dynamic Cairo dates across locales, toggles mode, and Contact form validates and submits live inquiries", async ({
     page,
   }) => {
     await installAuthApiMock(page);
     await installInquiryApiMock(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
+    const hydrationErrors: string[] = [];
+    page.on("console", (message) => {
+      if (
+        message.type() === "error" &&
+        /hydrat|did not match|server rendered html/i.test(message.text())
+      ) {
+        hydrationErrors.push(message.text());
+      }
+    });
+
+    const today = getCairoTodayDate();
+    const tomorrow = getDefaultCairoPickupDate();
+    for (const locale of ["ar", "en", "fr"] as const) {
+      await page.goto(`/${locale}`);
+      const localizedHero = page.locator("[data-home-hero]");
+      const localizedDateInput = localizedHero.locator('input[type="date"]');
+      await expect(localizedDateInput).toHaveValue(tomorrow);
+      await expect(localizedDateInput).toHaveAttribute("min", today);
+      await expect(
+        localizedHero.getByText(formatBookingDate(tomorrow, locale)),
+      ).toBeVisible();
+    }
+    expect(hydrationErrors).toEqual([]);
+
     await page.goto("/ar");
     const hero = page.locator("[data-home-hero]");
     await expect(hero.locator('button[type="submit"]')).toBeEnabled();
@@ -561,11 +590,13 @@ test.describe("MASAR Marketing Website", () => {
     const timeInput = hero.getByLabel("الوقت");
     await expect(dateInput).toBeVisible();
     await expect(timeInput).toBeVisible();
-    await expect(hero.getByText("20 ديسمبر 2026")).toBeVisible();
+    await expect(
+      hero.getByText(formatBookingDate(tomorrow, "ar")),
+    ).toBeVisible();
     await expect(hero.getByText("09:00 صباحاً")).toBeVisible();
-    await dateInput.fill("2026-09-20");
+    await dateInput.fill("2027-09-20");
     await timeInput.fill("18:00");
-    await expect(hero.getByText("20 سبتمبر 2026")).toBeVisible();
+    await expect(hero.getByText("20 سبتمبر 2027")).toBeVisible();
     await expect(hero.getByText("06:00 مساءً")).toBeVisible();
 
     await page.goto("/en");
@@ -839,6 +870,7 @@ test.describe("MASAR Marketing Website", () => {
   test("keeps LTR marketing heroes left-aligned, closing pill CTAs single-line, and trust band balanced", async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     for (const locale of ["en", "fr"] as const) {

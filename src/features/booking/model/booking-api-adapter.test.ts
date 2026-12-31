@@ -13,6 +13,7 @@ import {
   toScheduledAtIso,
 } from "./booking-api-adapter";
 import type { CreateBookingHoldInput } from "./checkout";
+import { mapCardLast4FieldError } from "./booking-adapter-helpers";
 
 const labels = en.deferred.booking.journey;
 
@@ -246,6 +247,91 @@ describe("booking-api-adapter (Audit Round 3)", () => {
       // 09:00 UTC in summer Cairo DST (+03:00) is 12:00 wall-clock time.
       expect(paid.booking.trip.date).toBe("2028-07-10");
       expect(paid.booking.trip.time).toBe("12:00");
+      expect(paid.booking.cardBrand).toBeNull();
+      expect(paid.booking.cardLast4).toBeNull();
+    }
+  });
+
+  it("maps the backend's actual payment.card.last4 into the confirmation snapshot", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "success",
+          data: {
+            bookingReference: "MSR-20280710-0002",
+            confirmedAt: "2028-07-01T10:00:00.000Z",
+            paymentStatus: "paid",
+            idempotentReplay: false,
+            trip: {
+              id: "trip-2",
+              reference: "MSR-20280710-0002",
+              scope: "personal",
+              organizationId: null,
+              requesterMemberId: null,
+              requesterNameSnapshot: null,
+              status: "booked",
+              paymentStatus: "paid",
+              service: "pointToPoint",
+              timing: "scheduled",
+              pickupLocation: "Cairo Airport",
+              dropoffLocation: "Zamalek",
+              hours: null,
+              scheduledAt: "2028-07-10T09:00:00.000Z",
+              bookedAt: "2028-07-01T10:00:00.000Z",
+              vehicleClassSlug: "executive-sedan",
+              vehicleClassName: "Executive Sedan",
+              vehicleModel: null,
+              pricingKind: "customQuote",
+              packageId: null,
+              fareCents: 15000,
+              currency: "USD",
+              contactName: "Omar Hassan",
+              contactEmail: "omar@example.com",
+              contactPhone: "+201001234567",
+              passengerName: "Omar Hassan",
+              passengerPhone: null,
+              isAirportPickup: false,
+              flightNumber: null,
+            },
+            payment: {
+              id: "pay-2",
+              tripId: "trip-2",
+              bookingHoldId: "hld-2",
+              idempotencyKey: "pay-key-55551234",
+              amountCents: 15000,
+              currency: "USD",
+              status: "succeeded",
+              provider: "simulated",
+              providerReference: "ref_2",
+              paidAt: "2028-07-01T10:00:00.000Z",
+              card: { brand: "mastercard", last4: "5555" },
+            },
+            receipt: {
+              id: "rcp-2",
+              tripId: "trip-2",
+              paymentId: "pay-2",
+              receiptReference: "RCP-202807-0002",
+              amountCents: 15000,
+              currency: "USD",
+              issuedAt: "2028-07-01T10:00:00.000Z",
+              snapshot: { cardBrand: "mastercard", cardLast4: "5555" },
+            },
+          },
+        },
+        201,
+      ),
+    );
+
+    const paid = await submitBookingPaymentLive({
+      holdId: "hld-2",
+      idempotencyKey: "pay-key-55551234",
+      outcome: "success",
+      paymentMethod: { type: "card", brand: "mastercard", last4: "5555" },
+    });
+    expect(paid.status).toBe("paid");
+    if (paid.status === "paid") {
+      expect(paid.booking.cardBrand).toBe("mastercard");
+      expect(paid.booking.cardLast4).toBe("5555");
     }
   });
 
@@ -340,6 +426,51 @@ describe("booking-api-adapter (Audit Round 3)", () => {
       });
       expect(res).toEqual(item.expected);
     }
+  });
+
+  it("preserves backend payment VALIDATION_ERROR field errors and maps paymentMethod.last4 or last4 to the localized card error", async () => {
+    const fieldErrorCases: Array<Record<string, string[] | undefined>> = [
+      { "paymentMethod.last4": ["last4 must be exactly 4 digits"] },
+      { last4: ["last4 must be exactly 4 digits"] },
+    ];
+
+    for (const fields of fieldErrorCases) {
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        jsonResponse(
+          {
+            status: "fail",
+            data: {
+              code: "VALIDATION_ERROR",
+              message: "Request validation failed",
+              fields,
+            },
+          },
+          400,
+        ),
+      );
+      const result = await submitBookingPaymentLive({
+        holdId: "hld-1",
+        idempotencyKey: "pay-key-card-validation",
+        outcome: "success",
+        paymentMethod: { type: "card", brand: "visa", last4: "12ab" },
+      });
+      expect(result).toEqual({
+        status: "failed",
+        errorCode: "VALIDATION_ERROR",
+        isNetworkError: false,
+        fieldErrors: fields,
+      });
+      if (result.status === "failed") {
+        expect(mapCardLast4FieldError(result.fieldErrors, labels)).toBe(
+          labels.errors.cardLast4Invalid,
+        );
+      }
+    }
+
+    expect(
+      mapCardLast4FieldError({ contactName: ["Required"] }, labels),
+    ).toBeNull();
+    expect(mapCardLast4FieldError(undefined, labels)).toBeNull();
   });
 
   it("keeps 422 SCHEDULED_AT_IN_PAST as an error (not unavailable) and surfaces 422 field errors and 429 TOO_MANY_ACTIVE_HOLDS", async () => {

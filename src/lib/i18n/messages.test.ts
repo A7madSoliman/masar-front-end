@@ -66,6 +66,7 @@ describe("translation message catalogs", () => {
       expect(journey.maxLuggageExceeded, locale).toContain("{max}");
       expect(journey.sameLocation.trim().length, locale).toBeGreaterThan(0);
       expect(journey.emailLockedHint.trim().length, locale).toBeGreaterThan(0);
+      expect(journey.errors.cardLast4Invalid, locale).toContain("4");
       expect(
         messages.account.profile.profileCard.singleIdentityNotice.trim().length,
         locale,
@@ -82,7 +83,7 @@ describe("translation message catalogs", () => {
     const technicalJargon = /72\s*(?:bytes?|بايت|octets?)/i;
     const easternArabicDigits = /[\u0660-\u0669]/;
     const validationKeyPattern =
-      /^(?:auth\.(?:bad|weak|fullName|phone|password|mismatch|invalidCode|expired)|contact\.validation\.|account\.profile\.(?:profileCard|password)\.errors\.|deferred\.booking\.journey\.(?:bad|nameTooLong|phoneRequired|required)|dashboard\.members\.inviteDialog\.errors\.|legal\.)/;
+      /^(?:auth\.(?:bad|weak|fullName|phone|password|mismatch|invalidCode|expired)|contact\.validation\.|account\.profile\.(?:profileCard|password)\.errors\.|deferred\.booking\.journey\.(?:bad|nameTooLong|phoneRequired|required|errors\.cardLast4Invalid)|dashboard\.members\.inviteDialog\.errors\.|legal\.)/;
 
     for (const locale of routing.locales) {
       const entries = collectLeafEntries(await loadMessages(locale));

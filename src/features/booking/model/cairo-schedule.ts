@@ -224,6 +224,28 @@ export function extractCairoIsoTime(iso: string): string {
   return `${hour}:${parts.minute}`;
 }
 
+/** Returns the current calendar date (`YYYY-MM-DD`) in `Africa/Cairo`. */
+export function getCairoTodayDate(nowMs: number = Date.now()): string {
+  if (!Number.isFinite(nowMs)) return "";
+  return extractCairoIsoDate(new Date(nowMs).toISOString());
+}
+
+/**
+ * Returns tomorrow's calendar date (`YYYY-MM-DD`) in `Africa/Cairo`.
+ * Uses UTC calendar arithmetic on the already-resolved Cairo date so DST
+ * transitions cannot skip or repeat a day.
+ */
+export function getDefaultCairoPickupDate(nowMs: number = Date.now()): string {
+  const today = getCairoTodayDate(nowMs);
+  if (!today) return "";
+  const [year, month, day] = today.split("-").map(Number);
+  const next = new Date(Date.UTC(year!, month! - 1, day! + 1));
+  const nextYear = next.getUTCFullYear();
+  const nextMonth = String(next.getUTCMonth() + 1).padStart(2, "0");
+  const nextDay = String(next.getUTCDate()).padStart(2, "0");
+  return `${nextYear}-${nextMonth}-${nextDay}`;
+}
+
 export type Field = Exclude<keyof Trip, "service" | "timing">;
 
 export function activeFields(trip: Trip): Field[] {
