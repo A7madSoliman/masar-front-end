@@ -194,6 +194,7 @@ export function BookingJourney({
       return (
         <TripStepForm
           labels={labels}
+          locale={locale}
           trip={trip}
           fleetCapacity={resolvedFleetCapacity}
           capacityLoading={capacityLoading}

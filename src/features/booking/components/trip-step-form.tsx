@@ -11,9 +11,15 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { fieldControlVariants } from "@/components/ui/field-control";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import {
+  formatBookingDate,
+  formatBookingTime,
+} from "@/lib/format-booking-datetime";
 import type { AppMessages } from "@/lib/i18n/messages";
+import type { AppLocale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
 import {
   activeFields,
@@ -53,6 +59,15 @@ function formatTripIssue(
 }
 
 const subscribe = () => () => {};
+
+function openNativePicker(input: HTMLInputElement) {
+  try {
+    input.showPicker?.();
+  } catch {
+    // Browsers without showPicker or restricted gesture calls fall back to native behavior.
+  }
+}
+
 const controls = {
   pickup: { type: "text" },
   destination: { type: "text" },
@@ -75,6 +90,7 @@ const fieldIcons: Record<Field, LucideIcon> = {
 
 export function TripStepForm({
   labels,
+  locale = "en",
   trip,
   fleetCapacity,
   capacityLoading = false,
@@ -85,6 +101,7 @@ export function TripStepForm({
   runVehicleSearch,
 }: {
   labels: Labels;
+  locale?: AppLocale;
   trip: Trip;
   fleetCapacity?: FleetCapacity | null;
   capacityLoading?: boolean;
@@ -138,6 +155,68 @@ export function TripStepForm({
       ? formatTripIssue(field, issue, labels, fleetCapacity)
       : undefined;
     const Icon = fieldIcons[field];
+    if (field === "date" || field === "time") {
+      const hasValue = Boolean(trip[field].trim());
+      const displayValue = hasValue
+        ? field === "date"
+          ? formatBookingDate(trip.date, locale)
+          : formatBookingTime(trip.time, locale)
+        : "—";
+      return (
+        <FormField
+          key={field}
+          id={id}
+          label={labels[field]}
+          error={error}
+          required
+          className="min-w-0"
+        >
+          <div
+            className={cn(
+              fieldControlVariants({ surface: "dark", error: !!error }),
+              "relative flex min-h-12 items-center px-4 py-3 ps-11",
+              "has-[:focus-visible]:border-brand-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-primary/40",
+              !hydrated && "cursor-not-allowed opacity-55",
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute start-3.5 inline-flex items-center text-foreground-muted"
+            >
+              <Icon className="size-4" />
+            </span>
+            <span
+              aria-hidden="true"
+              data-trip-field-display={field}
+              className={cn(
+                "block min-w-0 flex-1 truncate text-start",
+                hasValue ? "text-[#fdfdfd]" : "text-[#9ea3a1]",
+              )}
+            >
+              {displayValue}
+            </span>
+            <input
+              {...controls[field]}
+              {...(field === "date" && effectiveMinDate
+                ? { min: effectiveMinDate }
+                : {})}
+              {...getFieldA11yProps(id, { error })}
+              required
+              aria-invalid={error ? true : undefined}
+              value={trip[field]}
+              onChange={(event) =>
+                dispatch({
+                  type: "edit",
+                  changes: { [field]: event.target.value },
+                })
+              }
+              onClick={(event) => openNativePicker(event.currentTarget)}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-calendar-picker-indicator]:opacity-0"
+            />
+          </div>
+        </FormField>
+      );
+    }
     const max =
       field === "passengers" && fleetCapacity && fleetCapacity.maxPassengers > 0
         ? fleetCapacity.maxPassengers
@@ -155,9 +234,6 @@ export function TripStepForm({
       >
         <Input
           {...controls[field]}
-          {...(field === "date" && effectiveMinDate
-            ? { min: effectiveMinDate }
-            : {})}
           {...(max !== undefined ? { max } : {})}
           {...getFieldA11yProps(id, { error })}
           className="min-w-0"
