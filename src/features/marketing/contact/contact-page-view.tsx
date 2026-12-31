@@ -7,7 +7,7 @@ import styles from "./contact-page.module.css";
 
 /**
  * Multilingual Contact Us page with Figma-faithful hero, live inquiry form
- * connected to `POST /api/v1/inquiries`, and pre-launch channel details.
+ * connected to `POST /api/v1/inquiries`, and active inquiry guidance.
  */
 export async function ContactPageView({
   locale,
