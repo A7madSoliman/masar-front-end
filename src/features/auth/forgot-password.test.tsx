@@ -1,12 +1,29 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { AuthUser } from "@/lib/api/auth";
 import en from "../../../messages/en.json";
 import { ForgotPassword } from "./forgot-password";
+import { AuthSessionProvider } from "./session-context";
 
-vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
+const { mockReplace } = vi.hoisted(() => ({ mockReplace: vi.fn() }));
+
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: "a",
+  useRouter: () => ({ replace: mockReplace }),
+}));
 
 const labels = en.auth;
+const personalUser: AuthUser = {
+  id: "usr_reset_1",
+  email: "user@example.com",
+  fullName: "Tarek El-Masry",
+  phone: "+201005551234",
+  emailVerified: true,
+  emailVerifiedAt: "2026-11-01T09:00:00.000Z",
+  createdAt: "2026-11-01T09:00:00.000Z",
+  memberships: [],
+};
 const newPassword = "ResetDemo123";
 const button = (name: string) => screen.getByRole("button", { name });
 const digit = (index: number) => document.getElementById("otp-" + index)!;
@@ -24,6 +41,7 @@ function fill(id: string, value: string) {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  mockReplace.mockReset();
 });
 
 it("completes the 4-step password recovery flow against BE-002 APIs", async () => {
@@ -254,4 +272,77 @@ it("shows localized alert when forgot-password is rate limited", async () => {
 
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent(labels.errors.rateLimited);
+});
+
+describe("forgot-password session guard", () => {
+  function renderWithSession() {
+    return render(
+      <AuthSessionProvider>
+        <ForgotPassword labels={labels} />
+      </AuthSessionProvider>,
+    );
+  }
+
+  it("renders a neutral checking-session state while /auth/me is pending", () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      () => new Promise<Response>(() => {}),
+    );
+    const { container } = renderWithSession();
+
+    const loading = container.querySelector("[data-auth-session-loading]");
+    expect(loading).not.toBeNull();
+    expect(loading).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText(labels.checkingSession)).toBeVisible();
+    expect(document.getElementById("email")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: labels.recovery.sendCode }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders a retryable session error and never shows the recovery form when /auth/me fails persistently", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new TypeError("Failed to fetch"));
+    const { container } = renderWithSession();
+
+    await waitFor(
+      () => {
+        expect(
+          container.querySelector("[data-auth-session-error]"),
+        ).not.toBeNull();
+      },
+      { timeout: 2500 },
+    );
+    expect(
+      container.querySelector("[data-auth-session-error]"),
+    ).toHaveTextContent(labels.sessionUnavailable);
+    expect(document.getElementById("email")).toBeNull();
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+
+    fireEvent.click(screen.getByRole("button", { name: labels.sessionRetry }));
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(4);
+      expect(
+        container.querySelector("[data-auth-session-loading]"),
+      ).not.toBeNull();
+    });
+  });
+
+  it("redirects an authenticated visitor to /account with a neutral loading state", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: personalUser } }),
+    );
+    const { container } = renderWithSession();
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/account");
+    });
+    expect(
+      container.querySelector("[data-auth-session-loading]"),
+    ).not.toBeNull();
+    expect(document.getElementById("email")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: labels.recovery.sendCode }),
+    ).not.toBeInTheDocument();
+  });
 });

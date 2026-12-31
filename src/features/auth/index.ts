@@ -1,3 +1,4 @@
+export { AuthSessionLoading, AuthSessionUnavailable } from "./auth-card-shell";
 export { GoogleAuthButton, PasswordInput, PhoneInput } from "./controls";
 export { GoogleSignInControl } from "./google-sign-in-control";
 export {

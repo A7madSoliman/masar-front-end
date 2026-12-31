@@ -47,9 +47,16 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
+function isUnauthorizedSessionError(error: unknown): boolean {
+  return (
+    error instanceof ApiClientError &&
+    (error.statusCode === 401 || error.code === "UNAUTHORIZED")
+  );
+}
+
 function isRetryableSessionError(error: unknown): boolean {
   if (!(error instanceof ApiClientError)) {
-    return true;
+    return false;
   }
   if (error.isNetworkError) {
     return true;
@@ -126,6 +133,17 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         setStatus("loading");
       }
 
+      const failSession = (): AuthUser | null => {
+        // Keep an already-authenticated session intact if a refresh fails.
+        if (currentUserRef.current) {
+          return currentUserRef.current;
+        }
+        activeUserIdRef.current = null;
+        setUser(null);
+        setStatus("error");
+        return null;
+      };
+
       try {
         const totalAttempts = ME_RETRY_DELAYS_MS.length + 1;
         for (let attempt = 0; attempt < totalAttempts; attempt += 1) {
@@ -155,12 +173,15 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
               return null;
             }
 
-            // Explicit auth rejections (401/403) and other non-transient HTTP
-            // responses (for example a missing /auth/me route) mean there is no
-            // resolvable session; never retry them as transient failures.
-            if (!isRetryableSessionError(error)) {
+            // Only an explicit 401 / UNAUTHORIZED confirms the visitor is
+            // signed out. Everything else (403/404, invalid JSON, malformed
+            // 200 payloads, etc.) is a neutral error state.
+            if (isUnauthorizedSessionError(error)) {
               commitUser(null);
               return null;
+            }
+            if (!isRetryableSessionError(error)) {
+              return failSession();
             }
 
             const retryDelay = ME_RETRY_DELAYS_MS[attempt];
@@ -178,13 +199,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
             // Transient failure after bounded retries: keep an existing signed-in
             // session intact if possible, otherwise expose a neutral error state
             // instead of misreporting the visitor as signed out.
-            if (currentUserRef.current) {
-              return currentUserRef.current;
-            }
-            activeUserIdRef.current = null;
-            setUser(null);
-            setStatus("error");
-            return null;
+            return failSession();
           }
         }
         return null;

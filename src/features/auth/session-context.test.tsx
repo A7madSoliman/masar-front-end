@@ -139,14 +139,59 @@ describe("AuthSessionProvider", () => {
     expect(consoleErrorSpy).not.toHaveBeenCalled();
   });
 
-  it("treats non-transient 4xx /auth/me responses as unauthenticated without retrying", async () => {
+  it("keeps non-401 4xx /auth/me responses as a neutral error instead of unauthenticated", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            status: "fail",
+            data: { code: "FORBIDDEN", message: "Forbidden" },
+          },
+          403,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            status: "fail",
+            data: { code: "NOT_FOUND", message: "Route not found" },
+          },
+          404,
+        ),
+      );
+
+    const first = render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("error");
+    });
+    expect(screen.getByTestId("email")).toHaveTextContent("none");
+    first.unmount();
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("error");
+    });
+    expect(screen.getByTestId("email")).toHaveTextContent("none");
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("treats UNAUTHORIZED code responses as unauthenticated even with a non-401 HTTP status", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       jsonResponse(
         {
           status: "fail",
-          data: { code: "NOT_FOUND", message: "Route not found" },
+          data: { code: "UNAUTHORIZED", message: "Authentication required" },
         },
-        404,
+        403,
       ),
     );
 
@@ -160,6 +205,38 @@ describe("AuthSessionProvider", () => {
       expect(screen.getByTestId("status")).toHaveTextContent("unauthenticated");
     });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps non-JSON 200 and malformed 200 user payloads as a neutral error", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response("not-json", {
+          status: 200,
+          headers: { "Content-Type": "text/plain" },
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ status: "success", data: {} }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          status: "success",
+          data: { user: { id: "usr_partial" } },
+        }),
+      );
+
+    for (let index = 0; index < 3; index += 1) {
+      const view = render(
+        <AuthSessionProvider>
+          <SessionProbe />
+        </AuthSessionProvider>,
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId("status")).toHaveTextContent("error");
+      });
+      expect(screen.getByTestId("email")).toHaveTextContent("none");
+      view.unmount();
+    }
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
 
   it("retries a transient /auth/me failure and resolves to authenticated when a retry succeeds", async () => {
