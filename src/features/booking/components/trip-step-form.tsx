@@ -22,7 +22,11 @@ import {
   type Field,
   type Trip,
 } from "../model/journey";
-import type { FleetCapacity, TripIssue } from "../model/cairo-schedule";
+import {
+  getCairoTodayDate,
+  type FleetCapacity,
+  type TripIssue,
+} from "../model/cairo-schedule";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
 
@@ -91,6 +95,9 @@ export function TripStepForm({
   runVehicleSearch: () => Promise<void>;
 }) {
   const [attempted, setAttempted] = useState(false);
+  const [effectiveMinDate, setEffectiveMinDate] = useState<string | undefined>(
+    undefined,
+  );
   const hydrated = useSyncExternalStore(
     subscribe,
     () => true,
@@ -101,6 +108,15 @@ export function TripStepForm({
     ...validateTrip(trip, undefined, fleetCapacity),
     ...serverErrors,
   };
+
+  useEffect(() => {
+    const freshToday = getCairoTodayDate();
+    if (freshToday) {
+      // Refresh client-side Cairo today date so Step 1 never uses a stale build/ISR date.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setEffectiveMinDate(freshToday);
+    }
+  }, []);
 
   useEffect(() => {
     if (!capacityLoading && capacityFailed) {
@@ -139,6 +155,9 @@ export function TripStepForm({
       >
         <Input
           {...controls[field]}
+          {...(field === "date" && effectiveMinDate
+            ? { min: effectiveMinDate }
+            : {})}
           {...(max !== undefined ? { max } : {})}
           {...getFieldA11yProps(id, { error })}
           className="min-w-0"
@@ -177,6 +196,10 @@ export function TripStepForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (capacityLoading) return;
+        const freshToday = getCairoTodayDate();
+        if (freshToday && freshToday !== effectiveMinDate) {
+          setEffectiveMinDate(freshToday);
+        }
         const first = fields.find((field) => errors[field]);
         if (first) {
           setAttempted(true);
