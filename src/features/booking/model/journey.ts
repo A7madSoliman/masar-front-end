@@ -1,4 +1,3 @@
-import { validEmail } from "@/features/auth";
 import type { RevalidationResult } from "./checkout";
 import { emptyDetails, issues, type Details } from "./identity";
 import { activeFields, validateTrip } from "./cairo-schedule";
@@ -217,8 +216,9 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         draft: {
           ...draft,
           access: action.access,
+          // Signed-in customers always book under their session account email.
           details:
-            action.access.kind === "customer" && !validEmail(details.email)
+            action.access.kind === "customer"
               ? { ...details, email: action.access.email }
               : details,
         },
@@ -230,7 +230,13 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       return step === "details"
         ? {
             ...state,
-            draft: { ...draft, details: action.details },
+            draft: {
+              ...draft,
+              details:
+                draft.access?.kind === "customer"
+                  ? { ...action.details, email: draft.access.email }
+                  : action.details,
+            },
             ...freshCheckout(),
           }
         : state;
@@ -447,16 +453,14 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       };
     }
     case "syncSessionAccess": {
-      if (draft.access?.kind === "customer") return state;
       const existingDetails = draft.details ?? emptyDetails;
       const nextDetails: Details = {
         ...existingDetails,
         name: existingDetails.name.trim()
           ? existingDetails.name
           : (action.access.fullName ?? ""),
-        email: existingDetails.email.trim()
-          ? existingDetails.email
-          : action.access.email,
+        // The authenticated session email always wins over any stale guest email.
+        email: action.access.email,
         phone: existingDetails.phone.trim()
           ? existingDetails.phone
           : (action.access.phone ?? ""),
@@ -467,6 +471,21 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           ...draft,
           access: { kind: "customer", email: action.access.email },
           details: nextDetails,
+        },
+      };
+    }
+    case "clearSessionAccess": {
+      if (draft.access?.kind !== "customer") return state;
+      // Once checkout is under way (review/payment/confirmation) the draft is
+      // frozen; before that, return to an editable guest email cleanly.
+      if (step === "review" || step === "payment" || step === "confirmation") {
+        return state;
+      }
+      return {
+        ...state,
+        draft: {
+          ...draft,
+          access: { kind: "guest" },
         },
       };
     }
@@ -518,23 +537,29 @@ export function journeyReducer(state: Journey, action: Action): Journey {
     }
     case "next":
       if (step === "trip") {
-        return Object.keys(validateTrip(draft.trip)).length
+        return Object.keys(
+          validateTrip(draft.trip, Date.now(), action.fleetCapacity),
+        ).length
           ? state
           : { ...state, step: "vehicle", ...freshCheckout() };
       }
       if (step === "vehicle") {
         if (!draft.vehicle || !draft.quote) return state;
         if (draft.access) {
+          const existingDetails =
+            draft.details ??
+            (draft.access.kind === "customer"
+              ? { ...emptyDetails, email: draft.access.email }
+              : emptyDetails);
           return {
             ...state,
             step: "details",
             draft: {
               ...draft,
               details:
-                draft.details ??
-                (draft.access.kind === "customer"
-                  ? { ...emptyDetails, email: draft.access.email }
-                  : emptyDetails),
+                draft.access.kind === "customer"
+                  ? { ...existingDetails, email: draft.access.email }
+                  : existingDetails,
             },
             ...freshCheckout(),
           };

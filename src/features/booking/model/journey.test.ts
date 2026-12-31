@@ -528,6 +528,35 @@ describe("checkout journey state machine", () => {
     ).toEqual(emptyDetails);
   });
 
+  it("overwrites stale guest contact emails with the signed-in account email", () => {
+    const gatewayWithStale: Journey = {
+      ...ready,
+      step: "gateway",
+      draft: {
+        ...ready.draft,
+        details: { ...validDetails, email: "guest@example.com" },
+      },
+    };
+    const signed = journeyReducer(gatewayWithStale, {
+      type: "access",
+      access: { kind: "customer", email: "account@example.com" },
+    });
+    expect(signed.draft.details?.email).toBe("account@example.com");
+
+    const vehicle: Journey = {
+      ...ready,
+      step: "vehicle",
+      draft: {
+        ...ready.draft,
+        access: { kind: "customer", email: "account@example.com" },
+        details: { ...validDetails, email: "guest@example.com" },
+      },
+    };
+    const advanced = journeyReducer(vehicle, { type: "next" });
+    expect(advanced.step).toBe("details");
+    expect(advanced.draft.details?.email).toBe("account@example.com");
+  });
+
   it("opens the gateway from guest details and supports review quick edit actions", () => {
     const detailsState = atDetails();
     expect(detailsState.step).toBe("details");

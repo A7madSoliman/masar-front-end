@@ -28,6 +28,8 @@ function getValidationMessage(
       return labels.fullNameTooShort;
     case "fullNameTooLong":
       return labels.fullNameTooLong;
+    case "fullNameInvalidChars":
+      return labels.fullNameInvalidChars;
     case "invalidEmail":
       return labels.invalidEmail;
     case "invalidRole":
@@ -92,7 +94,8 @@ function InviteMemberForm({
       const message = getValidationMessage(validated.error, copy.errors);
       if (
         validated.error === "fullNameTooShort" ||
-        validated.error === "fullNameTooLong"
+        validated.error === "fullNameTooLong" ||
+        validated.error === "fullNameInvalidChars"
       ) {
         setNameError(message);
         nameRef.current?.focus();

@@ -4,6 +4,7 @@ import {
   MAX_PASSWORD_UTF8_BYTES,
   MIN_FULL_NAME_LENGTH,
   classifyServerValidationMessage,
+  normalizePersonName,
   validateFullName,
   validateLoginPassword,
   validateStrongPassword,
@@ -31,6 +32,41 @@ describe("shared full name validation (3-80 chars)", () => {
     expect(validateFullName("A".repeat(81), { required: false })).toBe(
       "tooLong",
     );
+  });
+
+  it("enforces the backend person-name character allowlist with NFC normalization", () => {
+    const validNames = [
+      "Ali Hassan",
+      "علي حسن",
+      "Élodie Lefèvre",
+      "Jean-Marc Dubois",
+      "O’Connor",
+      "Nour El-Din",
+    ];
+    const invalidNames = [
+      "<script>alert(1)</script>",
+      "Nadia <script>alert(1)</script>",
+      "Ali123",
+      "Ali_Hassan",
+      "Ali😀",
+      "Ali.Hassan",
+      "Ali@Hassan",
+      "'Ali",
+      "Ali'",
+      "Ali--Hassan",
+      "Ali- Hassan",
+    ];
+
+    for (const name of validNames) {
+      expect(validateFullName(name), name).toBeNull();
+    }
+    for (const name of invalidNames) {
+      expect(validateFullName(name), name).toBe("invalidChars");
+    }
+
+    // Decomposed accented input normalizes to NFC and remains valid.
+    expect(validateFullName("E\u0301lodie")).toBeNull();
+    expect(normalizePersonName("E\u0301lodie")).toBe("Élodie");
   });
 });
 
@@ -80,5 +116,15 @@ describe("shared password validation with silent 72-byte bcrypt ceiling", () => 
     expect(classifyServerValidationMessage(["Password is required"])).toBe(
       "required",
     );
+    expect(
+      classifyServerValidationMessage([
+        "Full name can contain only letters, spaces, hyphens, and apostrophes",
+      ]),
+    ).toBe("invalidChars");
+    expect(
+      classifyServerValidationMessage([
+        "Full name cannot contain line breaks or control characters",
+      ]),
+    ).toBe("invalidChars");
   });
 });

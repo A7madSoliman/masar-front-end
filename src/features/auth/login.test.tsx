@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/api/auth";
 import en from "../../../messages/en.json";
 import { Login } from "./login";
+import { AuthSessionProvider } from "./session-context";
 
 const mockReplace = vi.fn();
 vi.mock("@/lib/i18n/navigation", () => ({
@@ -369,4 +370,98 @@ it("renders the demo quick-fill card when enabled, fills fields, clears errors, 
   expect(screen.queryByText(labels.passwordRequired)).toBeNull();
   expect(button(labels.login.submit)).toHaveFocus();
   expect(fetchSpy).not.toHaveBeenCalled();
+});
+
+describe("authenticated session guard", () => {
+  function renderWithSession() {
+    return render(
+      <AuthSessionProvider>
+        <Login labels={labels} />
+      </AuthSessionProvider>,
+    );
+  }
+
+  it("renders a neutral checking-session skeleton without any sign-in action while /auth/me is pending", () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      () => new Promise<Response>(() => {}),
+    );
+    const { container } = renderWithSession();
+
+    const loading = container.querySelector("[data-auth-session-loading]");
+    expect(loading).not.toBeNull();
+    expect(loading).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText(labels.checkingSession)).toBeVisible();
+    expect(document.getElementById("email")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: labels.login.submit }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: labels.login.createAccount }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("redirects an already-authenticated visitor from /login to /account without showing the form", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: personalUser } }, 200),
+    );
+    const { container } = renderWithSession();
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/account");
+    });
+    expect(document.getElementById("email")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: labels.login.submit }),
+    ).not.toBeInTheDocument();
+    expect(
+      container.querySelector("[data-auth-session-loading]"),
+    ).not.toBeNull();
+  });
+
+  it("preserves a safe ?next= return path when redirecting an authenticated visitor", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      `/en/login?next=${encodeURIComponent("/en/dashboard/accept-invite")}`,
+    );
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({ status: "success", data: { user: personalUser } }, 200),
+    );
+    renderWithSession();
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/dashboard/accept-invite");
+    });
+  });
+
+  it("keeps the in-page success card after login without triggering the authenticated redirect guard", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            status: "fail",
+            data: { code: "UNAUTHORIZED", message: "Authentication required" },
+          },
+          401,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ status: "success", data: { user: personalUser } }, 200),
+      );
+
+    renderWithSession();
+    await waitFor(() => {
+      expect(document.getElementById("email")).not.toBeNull();
+    });
+
+    signIn();
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        labels.login.success,
+      );
+    });
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
 });

@@ -24,6 +24,7 @@ import { Link, useRouter } from "@/lib/i18n/navigation";
 import {
   AuthCardPrompt,
   AuthCardShell,
+  AuthSessionLoading,
   AuthSuccessActions,
   authControlProps,
   authFieldProps,
@@ -85,6 +86,14 @@ export function Signup({
   const closingForSuccessRef = useRef(false);
   const busy = phase === "register" || phase === "google";
   const success = phase === "success";
+  const sessionStatus = session?.status;
+  // An in-page signup/verification completion sets `verifiedUser` or advances
+  // the phase; only direct visits by an authenticated user should redirect.
+  const inPageCompleted =
+    verifiedUser !== null || phase === "verification" || success;
+  const sessionChecking = sessionStatus === "loading" && !inPageCompleted;
+  const sessionRedirecting =
+    sessionStatus === "authenticated" && !inPageCompleted;
 
   useLayoutEffect(() => {
     if (phase === "verification") dialog.current?.showModal();
@@ -93,6 +102,13 @@ export function Signup({
   useEffect(() => {
     if (success) heading.current?.focus();
   }, [success]);
+
+  useEffect(() => {
+    if (!hydrated || sessionStatus !== "authenticated" || inPageCompleted) {
+      return;
+    }
+    router.replace(returnPath ?? "/account");
+  }, [hydrated, inPageCompleted, returnPath, router, sessionStatus]);
 
   async function submitSignup(payload: {
     fullName: string;
@@ -217,6 +233,24 @@ export function Signup({
   const hasCorporateAccess =
     (verifiedUser?.memberships.length ?? 0) > 0 ||
     Boolean(session?.hasCorporateAccess);
+
+  if (sessionChecking || sessionRedirecting) {
+    return (
+      <AuthCardShell
+        brand={labels.brand}
+        title={
+          <>
+            <span className="block">{labels.welcome}</span>{" "}
+            <span className="block">{labels.welcomeLead}</span>
+          </>
+        }
+        subtitle={labels.description}
+        variant="status"
+      >
+        <AuthSessionLoading message={labels.checkingSession} />
+      </AuthCardShell>
+    );
+  }
 
   return (
     <>

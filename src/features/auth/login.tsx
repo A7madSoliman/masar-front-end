@@ -13,6 +13,7 @@ import { Link, useRouter } from "@/lib/i18n/navigation";
 import {
   AuthCardPrompt,
   AuthCardShell,
+  AuthSessionLoading,
   AuthSuccessActions,
   authControlProps,
   authFieldProps,
@@ -69,10 +70,24 @@ export function Login({
   const demoCredentials = getDemoAccountCredentials();
   const busy = phase === "login" || phase === "google";
   const success = phase === "success";
+  const sessionStatus = session?.status;
+  // An in-page login completion sets `authenticatedUser`; only direct visits
+  // by an already-authenticated user should redirect away from /login.
+  const inPageCompleted = authenticatedUser !== null || success;
+  const sessionChecking = sessionStatus === "loading" && !inPageCompleted;
+  const sessionRedirecting =
+    sessionStatus === "authenticated" && !inPageCompleted;
 
   useEffect(() => {
     if (success) heading.current?.focus();
   }, [success]);
+
+  useEffect(() => {
+    if (!hydrated || sessionStatus !== "authenticated" || inPageCompleted) {
+      return;
+    }
+    router.replace(returnPath ?? "/account");
+  }, [hydrated, inPageCompleted, returnPath, router, sessionStatus]);
 
   async function submitLogin(email: string, password: string) {
     if (busy) return;
@@ -181,6 +196,20 @@ export function Login({
   const hasCorporateAccess =
     (authenticatedUser?.memberships.length ?? 0) > 0 ||
     Boolean(session?.hasCorporateAccess);
+
+  if (sessionChecking || sessionRedirecting) {
+    return (
+      <AuthCardShell
+        brand={labels.brand}
+        title={labels.login.title}
+        subtitle={labels.login.subtitle}
+        variant="status"
+        cardClassName="gap-4 sm:gap-5"
+      >
+        <AuthSessionLoading message={labels.checkingSession} />
+      </AuthCardShell>
+    );
+  }
 
   return (
     <AuthCardShell

@@ -10,6 +10,48 @@ export type PaymentSimulateOutcome = "success" | "failure" | "cancellation";
 export type SafeCardBrand = "visa" | "mastercard" | "amex" | "card";
 export type BookingPackageId = string;
 
+export interface FleetCapacityClassApiDto {
+  slug: string;
+  maxPassengers: number;
+  maxLuggage: number;
+}
+
+export interface BookingFleetCapacityApiDto {
+  maxPassengers: number;
+  maxLuggage: number;
+  classes: FleetCapacityClassApiDto[];
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isValidFleetCapacityClass(
+  value: unknown,
+): value is FleetCapacityClassApiDto {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.slug === "string" &&
+    record.slug.trim().length > 0 &&
+    isNonNegativeInteger(record.maxPassengers) &&
+    isNonNegativeInteger(record.maxLuggage)
+  );
+}
+
+export function isValidBookingFleetCapacity(
+  value: unknown,
+): value is BookingFleetCapacityApiDto {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    isNonNegativeInteger(record.maxPassengers) &&
+    isNonNegativeInteger(record.maxLuggage) &&
+    Array.isArray(record.classes) &&
+    record.classes.every(isValidFleetCapacityClass)
+  );
+}
+
 export interface FareBreakdownDto {
   baseCents: number;
   routeFactorCents: number;
@@ -276,6 +318,18 @@ function buildHoldTokenHeaders(
     return undefined;
   }
   return { "X-Hold-Token": token };
+}
+
+export function getBookingFleetCapacity(
+  signal?: AbortSignal,
+): Promise<BookingFleetCapacityApiDto> {
+  return apiRequest<BookingFleetCapacityApiDto>(
+    "/api/v1/booking/fleet-capacity",
+    {
+      method: "GET",
+      signal,
+    },
+  );
 }
 
 export function searchBookingFleet(

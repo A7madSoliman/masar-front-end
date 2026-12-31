@@ -22,8 +22,31 @@ import {
   type Field,
   type Trip,
 } from "../model/journey";
+import type { FleetCapacity, TripIssue } from "../model/cairo-schedule";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
+
+function formatTripIssue(
+  field: Field,
+  issue: TripIssue,
+  labels: Labels,
+  fleetCapacity?: FleetCapacity | null,
+): string {
+  switch (issue) {
+    case "maxPassengersExceeded":
+      return labels.maxPassengersExceeded.replace(
+        "{max}",
+        String(fleetCapacity?.maxPassengers ?? 0),
+      );
+    case "maxLuggageExceeded":
+      return labels.maxLuggageExceeded.replace(
+        "{max}",
+        String(fleetCapacity?.maxLuggage ?? 0),
+      );
+    default:
+      return labels[issue];
+  }
+}
 
 const subscribe = () => () => {};
 const controls = {
@@ -49,11 +72,13 @@ const fieldIcons: Record<Field, LucideIcon> = {
 export function TripStepForm({
   labels,
   trip,
+  fleetCapacity,
   dispatch,
   runVehicleSearch,
 }: {
   labels: Labels;
   trip: Trip;
+  fleetCapacity?: FleetCapacity | null;
   dispatch: (action: Action) => void;
   runVehicleSearch: () => Promise<void>;
 }) {
@@ -64,13 +89,21 @@ export function TripStepForm({
     () => false,
   );
   const fields = activeFields(trip);
-  const errors = validateTrip(trip);
+  const errors = validateTrip(trip, undefined, fleetCapacity);
 
   function renderTripField(field: Field) {
     const id = "trip-" + field;
     const issue = attempted && errors[field];
-    const error = issue ? labels[issue] : undefined;
+    const error = issue
+      ? formatTripIssue(field, issue, labels, fleetCapacity)
+      : undefined;
     const Icon = fieldIcons[field];
+    const max =
+      field === "passengers" && fleetCapacity && fleetCapacity.maxPassengers > 0
+        ? fleetCapacity.maxPassengers
+        : field === "luggage" && fleetCapacity && fleetCapacity.maxLuggage >= 0
+          ? fleetCapacity.maxLuggage
+          : undefined;
     return (
       <FormField
         key={field}
@@ -82,6 +115,7 @@ export function TripStepForm({
       >
         <Input
           {...controls[field]}
+          {...(max !== undefined ? { max } : {})}
           {...getFieldA11yProps(id, { error })}
           className="min-w-0"
           required
@@ -127,7 +161,7 @@ export function TripStepForm({
           return;
         }
         setAttempted(false);
-        dispatch({ type: "next" });
+        dispatch({ type: "next", fleetCapacity });
         void runVehicleSearch();
       }}
     >

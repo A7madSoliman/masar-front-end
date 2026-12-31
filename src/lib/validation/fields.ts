@@ -5,7 +5,25 @@ export const MAX_PASSWORD_UTF8_BYTES = 72;
 
 const utf8Encoder = new TextEncoder();
 
-export type FullNameValidationError = "required" | "tooShort" | "tooLong";
+/**
+ * Mirrors the backend `PERSON_NAME_PATTERN` (BE-010): Unicode letters and
+ * combining marks (Arabic, English, French) with single internal spaces,
+ * hyphens, or apostrophes. Digits, markup/code fragments, emoji, and all other
+ * symbols are rejected.
+ */
+export const PERSON_NAME_PATTERN =
+  /^[\p{L}\p{M}]+(?:(?: +|[-'’])[\p{L}\p{M}]+)*$/u;
+
+export type FullNameValidationError =
+  "required" | "tooShort" | "tooLong" | "invalidChars";
+
+/**
+ * Normalizes person names to Unicode NFC so decomposed accented letters match
+ * the backend canonical form.
+ */
+export function normalizePersonName(value: string): string {
+  return value.normalize("NFC");
+}
 
 export type LoginPasswordValidationError = "required" | "tooShort" | "tooLong";
 
@@ -20,7 +38,8 @@ export function withinPasswordByteLimit(value: string): boolean {
 }
 
 /**
- * Validates a full name using realistic 3-80 character bounds.
+ * Validates a full name using realistic 3-80 character bounds and the shared
+ * Unicode letter allowlist (NFC-normalized).
  * When `required` is false (e.g. optional corporate invite name), empty input is valid.
  */
 export function validateFullName(
@@ -31,11 +50,15 @@ export function validateFullName(
   if (!trimmed) {
     return required ? "required" : null;
   }
-  if (trimmed.length < MIN_FULL_NAME_LENGTH) {
+  const normalized = normalizePersonName(trimmed);
+  if (normalized.length < MIN_FULL_NAME_LENGTH) {
     return "tooShort";
   }
-  if (trimmed.length > MAX_FULL_NAME_LENGTH) {
+  if (normalized.length > MAX_FULL_NAME_LENGTH) {
     return "tooLong";
+  }
+  if (!PERSON_NAME_PATTERN.test(normalized)) {
+    return "invalidChars";
   }
   return null;
 }
@@ -95,7 +118,7 @@ export function isValidLoginPassword(value: string): boolean {
 
 export function classifyServerValidationMessage(
   messages: readonly string[] | undefined,
-): "tooLong" | "tooShort" | "required" | "other" {
+): "tooLong" | "tooShort" | "required" | "invalidChars" | "other" {
   const raw = messages?.[0]?.toLowerCase() ?? "";
   if (
     /too long|at most|max(?:imum)?|cannot exceed|exceed|72 bytes/i.test(raw)
@@ -107,6 +130,13 @@ export function classifyServerValidationMessage(
   }
   if (/required|cannot be empty|must not be empty/i.test(raw)) {
     return "required";
+  }
+  if (
+    /only (?:contain )?letters|contain only letters|letters, spaces|line break|control character|invalid characters|unsupported characters/i.test(
+      raw,
+    )
+  ) {
+    return "invalidChars";
   }
   return "other";
 }

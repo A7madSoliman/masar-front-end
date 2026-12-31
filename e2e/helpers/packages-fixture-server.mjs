@@ -109,6 +109,21 @@ const FIXTURE_RESPONSE = {
 
 const body = JSON.stringify(FIXTURE_RESPONSE);
 
+const FLEET_CAPACITY_RESPONSE = {
+  status: "success",
+  data: {
+    maxPassengers: 6,
+    maxLuggage: 5,
+    classes: [
+      { slug: "executive-sedan", maxPassengers: 3, maxLuggage: 2 },
+      { slug: "luxury-sedan", maxPassengers: 3, maxLuggage: 3 },
+      { slug: "executive-suv", maxPassengers: 6, maxLuggage: 5 },
+    ],
+  },
+};
+
+const fleetCapacityBody = JSON.stringify(FLEET_CAPACITY_RESPONSE);
+
 const server = http.createServer((req, res) => {
   if (req.method === "GET" && req.url === "/api/v1/packages") {
     res.writeHead(200, {
@@ -117,6 +132,16 @@ const server = http.createServer((req, res) => {
         "public, max-age=0, s-maxage=30, stale-while-revalidate=60",
     });
     res.end(body);
+    return;
+  }
+
+  if (req.method === "GET" && req.url === "/api/v1/booking/fleet-capacity") {
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Cache-Control":
+        "public, max-age=0, s-maxage=30, stale-while-revalidate=60",
+    });
+    res.end(fleetCapacityBody);
     return;
   }
 

@@ -25,3 +25,32 @@ it("validates only active passenger fields and enforces 3-80 character names", (
     flight: "badFlight",
   });
 });
+it("rejects code and special symbols in contact and passenger names", () => {
+  const contact = {
+    ...emptyDetails,
+    name: "<script>alert(1)</script>",
+    email: "a@example.com",
+    phone: "+20 1001234567",
+  };
+  expect(issues(contact).name).toBe("nameInvalidChars");
+  expect(
+    issues({
+      ...contact,
+      name: "Jean-Marc Dubois",
+      other: true,
+      passengerName: "Ali123",
+      passengerPhone: "+20 1001234567",
+    }).passengerName,
+  ).toBe("nameInvalidChars");
+  expect(
+    Object.values(
+      issues({
+        ...contact,
+        name: "Élodie Lefèvre",
+        other: true,
+        passengerName: "علي حسن",
+        passengerPhone: "+20 1001234567",
+      }),
+    ).some(Boolean),
+  ).toBe(false);
+});

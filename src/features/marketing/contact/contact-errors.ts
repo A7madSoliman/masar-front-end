@@ -46,7 +46,10 @@ function mapServerFieldMessage(
       if (kind === "tooShort") {
         return { field: "name", message: validation.nameTooShort };
       }
-      if (/line break|control character/i.test(raw)) {
+      if (
+        kind === "invalidChars" ||
+        /line break|control character/i.test(raw)
+      ) {
         return { field: "name", message: validation.nameInvalidChars };
       }
       return { field: "name", message: validation.nameTooShort };

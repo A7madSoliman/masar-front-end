@@ -3,6 +3,7 @@ import type {
   ConfirmedBooking,
   RevalidationResult,
 } from "./checkout";
+import type { FleetCapacity } from "./cairo-schedule";
 import type { Access, Details } from "./identity";
 import type { BookingHandoff, PackageId } from "./handoff";
 import type { Trip } from "./trip";
@@ -171,10 +172,11 @@ export type Action =
         phone?: string | null;
       };
     }
+  | { type: "clearSessionAccess" }
   | { type: "changeVehicle" }
   | { type: "editTrip" }
   | { type: "editDetails" }
   | { type: "openGateway" }
   | { type: "newBooking" }
-  | { type: "next" }
+  | { type: "next"; fleetCapacity?: FleetCapacity | null }
   | { type: "back" };

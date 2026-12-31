@@ -44,6 +44,8 @@ export interface AuthMockOptions {
   resendEmailUnavailable?: boolean;
   googleUser?: AuthUser | null;
   googleError?: AuthMockGoogleError | null;
+  /** Artificial latency applied to GET /api/v1/auth/me to exercise session loading states. */
+  meDelayMs?: number;
 }
 
 function corsHeaders(route: Route): Record<string, string> {
@@ -91,6 +93,7 @@ export async function installAuthApiMock(
   let resendEmailUnavailable = options.resendEmailUnavailable ?? false;
   let googleUser: AuthUser | null = options.googleUser ?? null;
   let googleError: AuthMockGoogleError | null = options.googleError ?? null;
+  const meDelayMs = options.meDelayMs ?? 0;
   const googleRequests: Array<Record<string, unknown>> = [];
 
   await page.route("**/api/v1/auth/**", async (route) => {
@@ -108,6 +111,9 @@ export async function installAuthApiMock(
     const body = parseJsonBody(route);
 
     if (path.endsWith("/api/v1/auth/me") && request.method() === "GET") {
+      if (meDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, meDelayMs));
+      }
       if (!currentUser) {
         await fulfillJson(route, 401, {
           status: "fail",

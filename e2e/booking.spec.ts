@@ -196,6 +196,7 @@ for (const locale of ["ar", "en", "fr"] as const) {
     await button(l.guest).click();
     await expect(main.locator("#name")).toBeVisible();
     await expectNoOverflow("details");
+    await expect(main.locator("#email")).not.toHaveAttribute("readonly");
     await main.locator("#name").fill(contactName);
     await main.locator("#phone").fill(contactPhone);
     await main.locator("#email").fill(contactEmail);
@@ -222,6 +223,7 @@ for (const locale of ["ar", "en", "fr"] as const) {
     // Back navigation releases the active hold via DELETE /api/v1/booking/holds/:id.
     const firstHoldCount = state.holdRequests.length;
     expect(firstHoldCount).toBe(1);
+    expect(state.holdRequests[0]?.contactEmail).toBe(contactEmail);
     await button(l.back).click();
     await expect(main.getByRole("heading", { name: l.review })).toBeFocused();
     await expect
@@ -328,9 +330,12 @@ test("authenticated corporate member books scheduled model under corporate scope
   await main.getByRole("button", { name: /Mercedes-Benz E-Class/ }).click();
   await button(l.continueNextMilestone).click();
 
-  // Signed-in corporate user skips gateway and sees prefilled contact fields.
+  // Signed-in corporate user skips gateway and sees locked, prefilled contact fields.
   await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
   await expect(main.locator("#email")).toHaveValue(MOCK_CORPORATE_USER.email);
+  await expect(main.locator("#email")).toHaveAttribute("readonly", "");
+  await expect(main.locator("#email")).toHaveAttribute("aria-readonly", "true");
+  await expect(main.getByText(l.emailLockedHint)).toBeVisible();
   await button(l.check).click();
 
   await expect(main.getByRole("heading", { name: l.review })).toBeFocused();
@@ -342,6 +347,7 @@ test("authenticated corporate member books scheduled model under corporate scope
     organizationId: MOCK_CORPORATE_USER.memberships[0]!.organizationId,
     vehicleClassId: "executive-sedan",
     vehicleModelId: "mercedes-e-class",
+    contactEmail: MOCK_CORPORATE_USER.email,
   });
 
   await expect(main.getByRole("heading", { name: l.payment })).toBeFocused();
@@ -423,9 +429,10 @@ test("review quick edit links, guest gateway skip and guest sign-in switch", asy
   await button(l.selectClass).click();
   await button(l.continueNextMilestone).click();
   await button(l.guest).click();
+  await expect(main.locator("#email")).not.toHaveAttribute("readonly");
   await main.locator("#name").fill("Omar Hassan");
   await main.locator("#phone").fill("+201001234567");
-  await main.locator("#email").fill("omar@example.com");
+  await main.locator("#email").fill("guest@example.com");
   await button(l.check).click();
   await expect(main.getByText(l.revalidationReadyTitle)).toBeVisible();
 
@@ -439,5 +446,48 @@ test("review quick edit links, guest gateway skip and guest sign-in switch", asy
   await main.locator("#password").fill("StrongPass123");
   await button(l.login).click();
   await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+  // Signing in overwrites the stale guest email with the locked account email.
   await expect(main.locator("#email")).toHaveValue("omar@example.com");
+  await expect(main.locator("#email")).toHaveAttribute("readonly", "");
+  await expect(main.locator("#email")).toHaveAttribute("aria-readonly", "true");
+});
+
+test("rejects over-capacity counts and identical pickup/dropoff inline in Step 1", async ({
+  page,
+}) => {
+  await installAuthApiMock(page);
+  await installBookingApiMock(page);
+  const l = en.deferred.booking.journey;
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/en/booking");
+  const main = page.locator("main");
+  const button = (name: string) =>
+    main.getByRole("button", { name, exact: true }).first();
+
+  await main.locator("#trip-pickup").fill("Cairo Airport");
+  await main.locator("#trip-destination").fill("  cairo   airport ");
+  await main.locator("#trip-passengers").fill("999");
+  await main.locator("#trip-luggage").fill("999");
+  await button(l.next).click();
+
+  await expect(main.locator("#trip-destination-error")).toHaveText(
+    l.sameLocation,
+  );
+  await expect(main.locator("#trip-passengers-error")).toHaveText(
+    l.maxPassengersExceeded.replace("{max}", "6"),
+  );
+  await expect(main.locator("#trip-luggage-error")).toHaveText(
+    l.maxLuggageExceeded.replace("{max}", "5"),
+  );
+  await expect(main.getByRole("heading", { name: l.trip })).toBeVisible();
+  await expect(main.getByRole("heading", { name: l.vehicle })).toHaveCount(0);
+  await expect(main.locator("#trip-destination")).toBeFocused();
+  await expect(main.locator("#trip-passengers")).toHaveValue("999");
+
+  await main.locator("#trip-destination").fill("Hotel");
+  await main.locator("#trip-passengers").fill("6");
+  await main.locator("#trip-luggage").fill("5");
+  await button(l.onDemand).click();
+  await button(l.next).click();
+  await expect(main.getByRole("heading", { name: l.vehicle })).toBeFocused();
 });

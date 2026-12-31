@@ -48,6 +48,8 @@ function profileErrorText(
       return copy.fullNameTooShort;
     case "fullNameTooLong":
       return copy.fullNameTooLong;
+    case "fullNameInvalidChars":
+      return copy.fullNameInvalidChars;
     case "phoneTooLong":
       return copy.phoneTooLong;
     case "phoneInvalid":
@@ -322,6 +324,7 @@ export function ProfileInformationCard({
               type="email"
               dir="ltr"
               readOnly
+              aria-readonly="true"
               autoComplete="email"
               autoCapitalize="none"
               autoCorrect="off"

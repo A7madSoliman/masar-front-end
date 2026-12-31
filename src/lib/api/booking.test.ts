@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createBookingHold,
+  getBookingFleetCapacity,
   getBookingHold,
+  isValidBookingFleetCapacity,
   releaseBookingHold,
   revalidateBookingSelection,
   searchBookingFleet,
@@ -24,6 +26,45 @@ describe("Booking API client wrappers (BE-003 & BE-004)", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+  });
+
+  it("getBookingFleetCapacity fetches GET /api/v1/booking/fleet-capacity and validates its shape", async () => {
+    const data = {
+      maxPassengers: 6,
+      maxLuggage: 5,
+      classes: [
+        { slug: "executive-sedan", maxPassengers: 3, maxLuggage: 2 },
+        { slug: "luxury-sedan", maxPassengers: 3, maxLuggage: 3 },
+        { slug: "executive-suv", maxPassengers: 6, maxLuggage: 5 },
+      ],
+    };
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      mockJsonResponse({
+        status: "success",
+        data,
+      }),
+    );
+
+    const result = await getBookingFleetCapacity();
+    expect(result).toEqual(data);
+    expect(isValidBookingFleetCapacity(data)).toBe(true);
+    expect(isValidBookingFleetCapacity({ ...data, maxPassengers: -1 })).toBe(
+      false,
+    );
+    expect(
+      isValidBookingFleetCapacity({
+        ...data,
+        classes: [{ slug: " ", maxPassengers: 3, maxLuggage: 2 }],
+      }),
+    ).toBe(false);
+    expect(
+      isValidBookingFleetCapacity({ ...data, classes: "not-an-array" }),
+    ).toBe(false);
+
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(url).toBe("http://localhost:4000/api/v1/booking/fleet-capacity");
+    expect(init?.method).toBe("GET");
+    expect(init?.credentials).toBe("include");
   });
 
   it("searchBookingFleet posts to /api/v1/booking/search with credentials", async () => {

@@ -255,7 +255,7 @@ type PasswordErrors = AppMessages["account"]["profile"]["password"]["errors"];
 
 function classifyFieldValidationMessage(
   messages: readonly string[] | undefined,
-): "tooLong" | "tooShort" | "required" | "other" {
+): "tooLong" | "tooShort" | "required" | "invalidChars" | "other" {
   const raw = messages?.[0]?.toLowerCase() ?? "";
   if (/too long|at most|max(?:imum)?|cannot exceed|exceed/i.test(raw)) {
     return "tooLong";
@@ -265,6 +265,13 @@ function classifyFieldValidationMessage(
   }
   if (/required|cannot be empty|must not be empty/i.test(raw)) {
     return "required";
+  }
+  if (
+    /only (?:contain )?letters|contain only letters|letters, spaces|invalid characters|unsupported characters/i.test(
+      raw,
+    )
+  ) {
+    return "invalidChars";
   }
   return "other";
 }
@@ -305,7 +312,9 @@ export function mapProfileApiError(
             ? labels.fullNameTooShort
             : kind === "required"
               ? labels.fullNameRequired
-              : labels.fullNameInvalid;
+              : kind === "invalidChars"
+                ? labels.fullNameInvalidChars
+                : labels.fullNameInvalid;
     }
     if (error.fieldErrors?.phone?.length) {
       const kind = classifyFieldValidationMessage(error.fieldErrors.phone);

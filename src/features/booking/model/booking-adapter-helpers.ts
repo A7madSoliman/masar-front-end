@@ -126,6 +126,12 @@ export function buildCreateHoldPayload(
       ? input.quote.fareCents
       : Math.max(1, Math.round(input.expectedTotal * 100));
 
+  // Signed-in customers always submit their session account email; guests keep
+  // whatever verified booking contact they entered.
+  const contactEmail =
+    input.access?.kind === "customer"
+      ? input.access.email
+      : input.details.email;
   const passengerName = input.details.other
     ? input.details.passengerName.trim()
     : input.details.name.trim();
@@ -150,7 +156,7 @@ export function buildCreateHoldPayload(
       ? { organizationId: input.organizationId }
       : {}),
     contactName: input.details.name.trim(),
-    contactEmail: input.details.email.trim().toLowerCase(),
+    contactEmail: contactEmail.trim().toLowerCase(),
     contactPhone: input.details.phone.trim(),
     passengerName,
     passengerPhone,

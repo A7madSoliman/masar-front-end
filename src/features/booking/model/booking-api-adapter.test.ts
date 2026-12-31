@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { ApiClientError } from "@/lib/api/client";
 import {
+  buildCreateHoldPayload,
   createBookingHoldLive,
   mapBookingErrorCode,
   releaseBookingHoldLive,
@@ -521,5 +522,65 @@ describe("booking-api-adapter (Audit Round 3)", () => {
       String(fetchSpy.mock.calls[0]?.[1]?.body ?? "{}"),
     ) as Record<string, unknown>;
     expect(sentBody).not.toHaveProperty("simulateOutcome");
+  });
+
+  it("buildCreateHoldPayload always uses the signed-in customer account email and keeps guest emails editable", () => {
+    const customerPayload = buildCreateHoldPayload({
+      ...baseInput,
+      access: { kind: "customer", email: "Account@Example.com" },
+      details: { ...baseInput.details, email: "tampered@example.com" },
+    });
+    expect(customerPayload.contactEmail).toBe("account@example.com");
+
+    const guestPayload = buildCreateHoldPayload({
+      ...baseInput,
+      access: { kind: "guest" },
+      details: { ...baseInput.details, email: "Guest@Example.com" },
+    });
+    expect(guestPayload.contactEmail).toBe("guest@example.com");
+  });
+
+  it("sends the customer account email in the live hold request body even when details.email differs", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "success",
+          data: {
+            hold: {
+              id: "hld-account",
+              scope: "personal",
+              organizationId: null,
+              status: "active",
+              expiresAt: "2028-07-10T12:10:00.000Z",
+              expiresInMs: 600000,
+              quotedFareCents: 12000,
+              currency: "USD",
+              pricingKind: "customQuote",
+              vehicleClass: {
+                id: "cls-1",
+                slug: "executive-sedan",
+                nameEn: "Executive Sedan",
+                nameAr: "سيدان تنفيذية",
+                nameFr: "Berline exécutive",
+              },
+              vehicleModel: null,
+            },
+            guestHoldToken: null,
+          },
+        },
+        201,
+      ),
+    );
+
+    await createBookingHoldLive({
+      ...baseInput,
+      access: { kind: "customer", email: "Account@Example.com" },
+      details: { ...baseInput.details, email: "tampered@example.com" },
+    });
+
+    const sentBody = JSON.parse(
+      String(fetchSpy.mock.calls[0]?.[1]?.body ?? "{}"),
+    ) as Record<string, unknown>;
+    expect(sentBody.contactEmail).toBe("account@example.com");
   });
 });

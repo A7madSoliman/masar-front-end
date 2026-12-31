@@ -2,6 +2,7 @@
 
 import { LogOut, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useOptionalAuthSession } from "@/features/auth/session-context";
 import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,21 @@ export function HeaderAuthControls({
   signOutFailedLabel = "Could not sign out. Please try again.",
 }: HeaderAuthControlsProps) {
   const session = useOptionalAuthSession();
+  const status = session?.status ?? "loading";
+
+  // Keep the auth slot visually neutral until the session resolves so a
+  // signed-in visitor never sees a transient "Sign in" link.
+  if (status === "loading") {
+    return (
+      <span
+        className="hidden items-center sm:inline-flex"
+        data-header-auth-loading
+        aria-hidden="true"
+      >
+        <Skeleton className="h-9 w-24 rounded-[var(--radius-pill)]" />
+      </span>
+    );
+  }
 
   if (!session?.user) {
     return (

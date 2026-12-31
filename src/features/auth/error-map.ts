@@ -32,6 +32,8 @@ export function formatFullNameError(
       return labels.fullNameTooShort;
     case "tooLong":
       return labels.fullNameTooLong;
+    case "invalidChars":
+      return labels.fullNameInvalidChars;
   }
 }
 
@@ -151,6 +153,7 @@ function localizedValidationFallback(
     case "fullName":
       if (kind === "required") return labels.fullNameRequired;
       if (kind === "tooLong") return labels.fullNameTooLong;
+      if (kind === "invalidChars") return labels.fullNameInvalidChars;
       return labels.fullNameTooShort;
     case "email":
       return labels.badEmail;

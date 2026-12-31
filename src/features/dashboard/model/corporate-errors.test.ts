@@ -16,6 +16,7 @@ import {
 const INVITE_LABELS = {
   fullNameTooShort: "Name too short",
   fullNameTooLong: "Name too long",
+  fullNameInvalidChars: "Name has invalid characters",
   invalidEmail: "Invalid email",
   duplicateActive: "Already active",
   duplicatePending: "Already pending",
@@ -171,6 +172,25 @@ describe("corporate-errors", () => {
         email: INVITE_LABELS.invalidEmail,
         role: INVITE_LABELS.invalidRole,
       },
+      formError: null,
+    });
+
+    expect(
+      mapInviteMemberApiError(
+        new ApiClientError({
+          statusCode: 400,
+          code: "VALIDATION_ERROR",
+          message: "Validation failed",
+          fieldErrors: {
+            fullName: [
+              "Full name can contain only letters, spaces, hyphens, and apostrophes",
+            ],
+          },
+        }),
+        INVITE_LABELS,
+      ),
+    ).toEqual({
+      fieldErrors: { fullName: INVITE_LABELS.fullNameInvalidChars },
       formError: null,
     });
 

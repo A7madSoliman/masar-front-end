@@ -14,6 +14,7 @@ import type {
   SubmitSimulatedPaymentService,
   SyncBookingHoldService,
 } from "../model/checkout";
+import type { FleetCapacity } from "../model/cairo-schedule";
 import type { PackageId } from "../model/handoff";
 import type { VehicleSearchService } from "../model/vehicle-search";
 import {
@@ -37,6 +38,7 @@ export function BookingJourney({
   labels,
   locale = "en",
   packageLabels,
+  fleetCapacity,
   searchVehicles,
   services = {},
 }: {
@@ -44,6 +46,8 @@ export function BookingJourney({
   labels: Labels;
   locale?: AppLocale;
   packageLabels?: PackageLabels;
+  /** `undefined` or `null` skips inline capacity checks; an empty active catalog flags `fleetUnavailable`. */
+  fleetCapacity?: FleetCapacity | null;
   searchVehicles?: VehicleSearchService;
   services?: {
     revalidate?: RevalidateBookingService;
@@ -105,6 +109,7 @@ export function BookingJourney({
         <TripStepForm
           labels={labels}
           trip={trip}
+          fleetCapacity={fleetCapacity}
           dispatch={dispatch}
           runVehicleSearch={runVehicleSearch}
         />

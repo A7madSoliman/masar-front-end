@@ -46,6 +46,32 @@ describe("personal profile validation and payload helpers", () => {
     ).toEqual({});
   });
 
+  it("rejects code and special symbols in the full name while allowing accented and hyphenated names", () => {
+    expect(
+      validateProfileUpdate({
+        fullName: "<script>alert(1)</script>",
+        phone: "",
+      }),
+    ).toEqual({ fullName: "fullNameInvalidChars" });
+    expect(validateProfileUpdate({ fullName: "Nour123", phone: "" })).toEqual({
+      fullName: "fullNameInvalidChars",
+    });
+    expect(
+      validateProfileUpdate({ fullName: "Nour_Hassan", phone: "" }),
+    ).toEqual({ fullName: "fullNameInvalidChars" });
+
+    for (const fullName of [
+      "Jean-Marc Dubois",
+      "Élodie Lefèvre",
+      "O’Connor",
+      "علي حسن",
+    ]) {
+      expect(validateProfileUpdate({ fullName, phone: "" }), fullName).toEqual(
+        {},
+      );
+    }
+  });
+
   it("builds PATCH payloads cleanly for phone-less users and explicit phone clearing", () => {
     // Phone-less user updating fullName only -> omit phone
     expect(
