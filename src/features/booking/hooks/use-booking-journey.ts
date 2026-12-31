@@ -6,12 +6,14 @@ import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import {
   createBookingHoldLive,
+  mapTripFieldErrors,
   releaseBookingHoldLive,
   revalidateBookingLive,
   searchBookingVehiclesLive,
   submitBookingPaymentLive,
   syncBookingHoldLive,
 } from "../model/booking-api-adapter";
+import type { Field, TripIssue } from "../model/cairo-schedule";
 import {
   BookingHoldRejectedError,
   type CreateBookingHoldService,
@@ -89,6 +91,9 @@ export function useBookingJourney({
   const [searchResult, setSearchResult] = useState<VehicleSearchResult | null>(
     null,
   );
+  const [serverTripErrors, setServerTripErrors] = useState<
+    Partial<Record<Field, TripIssue>> | undefined
+  >(undefined);
   const [holdCreating, setHoldCreating] = useState(false);
   const [renewingHold, setRenewingHold] = useState(false);
   const [releasingBack, setReleasingBack] = useState(false);
@@ -97,6 +102,9 @@ export function useBookingJourney({
   const [canCheckPaymentStatus, setCanCheckPaymentStatus] = useState(false);
   const searchRequestId = useRef(0);
   const revalidationRequestId = useRef(0);
+  const holdCreateInFlight = useRef(false);
+  const renewHoldInFlight = useRef(false);
+  const mountedRef = useRef(true);
   const paymentInFlight = useRef(false);
   const paymentLocked =
     payment === "processing" ||
@@ -122,6 +130,13 @@ export function useBookingJourney({
   } | null>(null);
   const releaseHoldServiceRef = useRef(releaseHoldService);
   const syncHoldServiceRef = useRef(syncHoldService);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     releaseHoldServiceRef.current = releaseHoldService;
@@ -170,6 +185,15 @@ export function useBookingJourney({
       ) {
         return;
       }
+      if (
+        action.type === "edit" ||
+        action.type === "hydrate" ||
+        action.type === "clearPackage" ||
+        action.type === "newBooking" ||
+        action.type === "back"
+      ) {
+        setServerTripErrors(undefined);
+      }
       if (activeHoldRef.current) {
         const shouldRelease =
           action.type === "edit" ||
@@ -209,7 +233,7 @@ export function useBookingJourney({
         const synced = await syncFn(holdId, guestHoldToken);
         if (!synced) return;
         if (currentHoldRef.current?.holdId !== holdId) return;
-        if (synced.status === "expired") {
+        if (synced.status === "expired" || synced.status === "released") {
           dispatchState({ type: "holdExpired" });
         } else if (synced.status === "active") {
           activeHoldRef.current = { holdId, guestHoldToken };
@@ -313,12 +337,23 @@ export function useBookingJourney({
     searchRequestId.current = requestId;
     setSearchLoading(true);
     setSearchResult(null);
+    setServerTripErrors(undefined);
     const query = buildVehicleSearchQuery(trip, packageId);
     try {
       const result = searchVehicles
         ? await searchVehicles(query)
         : await searchBookingVehiclesLive(query, locale);
       if (searchRequestId.current === requestId) {
+        if (result.status === "error") {
+          const mapped = mapTripFieldErrors(result.fieldErrors);
+          if (Object.keys(mapped).length > 0) {
+            setServerTripErrors(mapped);
+            setSearchResult(null);
+            setSearchLoading(false);
+            dispatchState({ type: "back" });
+            return;
+          }
+        }
         setSearchResult(result);
         setSearchLoading(false);
       }
@@ -374,7 +409,7 @@ export function useBookingJourney({
   ]);
 
   async function handleCreateHold() {
-    if (holdCreating || step !== "review") return;
+    if (holdCreating || holdCreateInFlight.current || step !== "review") return;
     if (!vehicle || !quote || !details) return;
     const revalidatedQuote =
       revalidation.status === "priceChanged"
@@ -386,8 +421,9 @@ export function useBookingJourney({
     if (revalidation.status === "priceChanged" && !revalidation.accepted) {
       return;
     }
+    holdCreateInFlight.current = true;
     setHoldCreating(true);
-    let action: Action;
+    let action: Action | null = null;
     try {
       releaseActiveHold();
       const newHold = await createHoldService({
@@ -401,6 +437,14 @@ export function useBookingJourney({
         scope: corporate ? "corporate" : "personal",
         organizationId: corporate ? corporate.organizationId : null,
       });
+      if (!mountedRef.current || stepRef.current !== "review") {
+        void releaseHoldServiceRef.current(
+          newHold.holdId,
+          newHold.guestHoldToken,
+          { keepalive: true },
+        );
+        return;
+      }
       clearPendingPaymentAttempt();
       setReleaseError(null);
       activeHoldRef.current = {
@@ -410,23 +454,38 @@ export function useBookingJourney({
       currentHoldRef.current = activeHoldRef.current;
       action = { type: "holdCreated", hold: newHold };
     } catch (error) {
-      action = {
-        type: "revalidateResult",
-        result:
-          error instanceof BookingHoldRejectedError
-            ? error.result
-            : { status: "error", errorCode: "NETWORK_ERROR" },
-      };
+      if (mountedRef.current) {
+        action = {
+          type: "revalidateResult",
+          result:
+            error instanceof BookingHoldRejectedError
+              ? error.result
+              : { status: "error", errorCode: "NETWORK_ERROR" },
+        };
+      }
+    } finally {
+      holdCreateInFlight.current = false;
+      if (mountedRef.current) {
+        setHoldCreating(false);
+      }
     }
-    setHoldCreating(false);
+    if (!action || !mountedRef.current) return;
     dispatch(action);
   }
 
   async function handleRenewHold() {
-    if (renewingHold || !hold || hold.status !== "expired") return;
+    if (
+      renewingHold ||
+      renewHoldInFlight.current ||
+      !hold ||
+      hold.status !== "expired"
+    ) {
+      return;
+    }
     if (!vehicle || !quote || !details) return;
+    renewHoldInFlight.current = true;
     setRenewingHold(true);
-    let action: Action;
+    let action: Action | null = null;
     try {
       const newHold = await createHoldService({
         trip,
@@ -439,6 +498,18 @@ export function useBookingJourney({
         scope: corporate ? "corporate" : "personal",
         organizationId: corporate ? corporate.organizationId : null,
       });
+      if (
+        !mountedRef.current ||
+        stepRef.current !== "payment" ||
+        currentHoldRef.current?.holdId !== hold.holdId
+      ) {
+        void releaseHoldServiceRef.current(
+          newHold.holdId,
+          newHold.guestHoldToken,
+          { keepalive: true },
+        );
+        return;
+      }
       clearPendingPaymentAttempt();
       setReleaseError(null);
       activeHoldRef.current = {
@@ -448,15 +519,22 @@ export function useBookingJourney({
       currentHoldRef.current = activeHoldRef.current;
       action = { type: "holdCreated", hold: newHold };
     } catch (error) {
-      action = {
-        type: "renewalRejected",
-        result:
-          error instanceof BookingHoldRejectedError
-            ? error.result
-            : { status: "error", errorCode: "NETWORK_ERROR" },
-      };
+      if (mountedRef.current) {
+        action = {
+          type: "renewalRejected",
+          result:
+            error instanceof BookingHoldRejectedError
+              ? error.result
+              : { status: "error", errorCode: "NETWORK_ERROR" },
+        };
+      }
+    } finally {
+      renewHoldInFlight.current = false;
+      if (mountedRef.current) {
+        setRenewingHold(false);
+      }
     }
-    setRenewingHold(false);
+    if (!action || !mountedRef.current) return;
     dispatch(action);
   }
 
@@ -640,6 +718,7 @@ export function useBookingJourney({
     paymentLocked,
     searchLoading,
     searchResult,
+    serverTripErrors,
     holdCreating,
     renewingHold,
     releasingBack,

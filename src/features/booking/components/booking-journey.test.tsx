@@ -505,6 +505,106 @@ describe("BookingJourney", () => {
     });
   });
 
+  it("retries fleet capacity client-side when SSR returned null and applies the fetched envelope without blocking guest checkout", async () => {
+    const fleetCapacity = {
+      maxPassengers: 6,
+      maxLuggage: 5,
+      classes: [
+        { slug: "executive-sedan", maxPassengers: 3, maxLuggage: 2 },
+        { slug: "executive-suv", maxPassengers: 6, maxLuggage: 5 },
+      ],
+    };
+    const loadFleetCapacity = vi.fn().mockResolvedValue(fleetCapacity);
+    const { container } = render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        fleetCapacity={null}
+        loadFleetCapacity={loadFleetCapacity}
+        searchVehicles={instantSearch}
+      />,
+    );
+    const edit = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+
+    await waitFor(() => {
+      expect(loadFleetCapacity).toHaveBeenCalledTimes(1);
+      expect(container.querySelector("#trip-passengers")).toHaveAttribute(
+        "max",
+        "6",
+      );
+    });
+
+    edit(labels.pickup, "Airport");
+    edit(labels.destination, "Hotel");
+    edit(labels.date, "2028-02-29");
+    edit(labels.time, "12:00");
+    edit(labels.passengers, "7");
+    click(labels.next);
+
+    expect(container.querySelector("#trip-passengers-error")).toHaveTextContent(
+      labels.maxPassengersExceeded.replace("{max}", "6"),
+    );
+    expect(screen.getByRole("heading", { name: labels.trip })).toBeVisible();
+
+    edit(labels.passengers, "6");
+    click(labels.next);
+    await waitFor(() => {
+      expect(screen.getByText(labels.classes["executive-sedan"])).toBeVisible();
+    });
+  });
+
+  it("maps search VALIDATION_ERROR field errors back onto Step 1 and clears them on edit", async () => {
+    const searchVehicles: VehicleSearchService = vi.fn().mockResolvedValue({
+      status: "error",
+      code: "SERVICE_UNAVAILABLE",
+      errorCode: "VALIDATION_ERROR",
+      fieldErrors: {
+        dropoffLocation: ["Pickup and dropoff locations must be different"],
+        scheduledAt: ["scheduledAt must not be in the past"],
+      },
+    });
+    const { container } = render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        searchVehicles={searchVehicles}
+      />,
+    );
+    const edit = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+        target: { value },
+      });
+    edit(labels.pickup, "Airport");
+    edit(labels.destination, "Hotel");
+    edit(labels.date, "2028-02-29");
+    edit(labels.time, "12:00");
+    fireEvent.click(screen.getByRole("button", { name: labels.next }));
+
+    await waitFor(() => {
+      expect(searchVehicles).toHaveBeenCalledTimes(1);
+      expect(
+        container.querySelector("#trip-destination-error"),
+      ).toHaveTextContent(labels.sameLocation);
+    });
+    expect(container.querySelector("#trip-time-error")).toHaveTextContent(
+      labels.scheduleInPast,
+    );
+    expect(screen.getByRole("heading", { name: labels.trip })).toBeVisible();
+
+    edit(labels.destination, "New Cairo");
+    expect(container.querySelector("#trip-destination-error")).toBeNull();
+    expect(container.querySelector("#trip-time-error")).toBeNull();
+  });
+
   it("surfaces fleetUnavailable and blocks Step 1 when the active fleet catalog is empty", () => {
     const { container } = render(
       <BookingJourney

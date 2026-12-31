@@ -6,7 +6,11 @@ import type {
 } from "@/lib/api/booking";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { parseCairoSchedule } from "./cairo-schedule";
+import {
+  parseCairoSchedule,
+  type Field,
+  type TripIssue,
+} from "./cairo-schedule";
 import type {
   CreateBookingHoldInput,
   RevalidateBookingInput,
@@ -181,6 +185,78 @@ export const TERMINAL_RELEASE_ERROR_CODES = new Set([
   "HOLD_EXPIRED",
   "HOLD_ALREADY_CONSUMED",
 ]);
+
+/**
+ * Maps backend booking-search validation field keys onto Step 1 trip fields
+ * using only existing localized trip issues. Unsupported fields are ignored
+ * so the vehicle step can keep showing its own error/retry state.
+ */
+export function mapTripFieldErrors(
+  fieldErrors: Record<string, string[] | undefined> | undefined,
+): Partial<Record<Field, TripIssue>> {
+  const mapped: Partial<Record<Field, TripIssue>> = {};
+  if (!fieldErrors) {
+    return mapped;
+  }
+  const messageFor = (...keys: string[]) =>
+    keys
+      .flatMap((key) => fieldErrors[key] ?? [])
+      .join(" ")
+      .toLowerCase();
+  const set = (field: Field, issue: TripIssue) => {
+    if (!mapped[field]) {
+      mapped[field] = issue;
+    }
+  };
+
+  const pickup = messageFor("pickupLocation");
+  if (pickup && /required/.test(pickup)) {
+    set("pickup", "required");
+  }
+
+  const dropoff = messageFor("dropoffLocation");
+  if (dropoff) {
+    if (/different/.test(dropoff)) {
+      set("destination", "sameLocation");
+    } else if (/required/.test(dropoff)) {
+      set("destination", "required");
+    }
+  }
+
+  const hours = messageFor("hours");
+  if (hours) {
+    if (
+      /at least|greater than zero|positive|whole number|invalid/.test(hours)
+    ) {
+      set("hours", "positive");
+    } else if (/only allowed|not allowed/.test(hours)) {
+      set("hours", "positive");
+    }
+  }
+
+  const schedule = messageFor("scheduledAt");
+  if (schedule) {
+    if (/past/.test(schedule)) {
+      set("time", "scheduleInPast");
+    } else if (/required/.test(schedule)) {
+      set("date", "required");
+    } else {
+      set("date", "invalidSchedule");
+    }
+  }
+
+  const passengers = messageFor("passengers");
+  if (passengers && /at least 1|whole number|integer/.test(passengers)) {
+    set("passengers", "passengerCount");
+  }
+
+  const luggage = messageFor("luggage");
+  if (luggage && /negative|whole number|integer/.test(luggage)) {
+    set("luggage", "count");
+  }
+
+  return mapped;
+}
 
 export function mapCardLast4FieldError(
   fieldErrors: Record<string, string[] | undefined> | null | undefined,

@@ -170,6 +170,65 @@ describe("booking journey", () => {
     );
   });
 
+  it("skips the gateway when an authenticated session hydrates and freezes session access once a hold exists", () => {
+    const gateway: Journey = { ...ready, step: "gateway" };
+    const synced = journeyReducer(gateway, {
+      type: "syncSessionAccess",
+      access: {
+        kind: "customer",
+        email: "session@example.com",
+        fullName: "Salma Mansour",
+        phone: "+201001112222",
+      },
+    });
+    expect(synced.step).toBe("details");
+    expect(synced.draft.access).toEqual({
+      kind: "customer",
+      email: "session@example.com",
+    });
+    expect(synced.draft.details).toMatchObject({
+      name: "Salma Mansour",
+      email: "session@example.com",
+      phone: "+201001112222",
+    });
+
+    // Re-syncing the same authenticated identity is referentially stable.
+    expect(
+      journeyReducer(synced, {
+        type: "syncSessionAccess",
+        access: { kind: "customer", email: "session@example.com" },
+      }),
+    ).toBe(synced);
+
+    const inPayment: Journey = {
+      ...ready,
+      step: "payment",
+      draft: {
+        ...ready.draft,
+        access: { kind: "guest" },
+        details: {
+          ...emptyDetails,
+          name: "Omar Hassan",
+          email: "guest@example.com",
+          phone: "+201001234567",
+        },
+      },
+      hold: {
+        status: "active",
+        holdId: "HLD-1",
+        quote: sampleQuote,
+        expiresAt: Date.now() + 600_000,
+      },
+      payment: "idle",
+    };
+    expect(
+      journeyReducer(inPayment, {
+        type: "syncSessionAccess",
+        access: { kind: "customer", email: "session@example.com" },
+      }),
+    ).toBe(inPayment);
+  });
+
   it("enforces fleet capacity inside the reducer next guard so Step 1 cannot be bypassed", () => {
     const fleet = {
       maxPassengers: 6,

@@ -655,6 +655,51 @@ describe("booking-api-adapter (Audit Round 3)", () => {
     expect(sentBody).not.toHaveProperty("simulateOutcome");
   });
 
+  it("preserves booking search VALIDATION_ERROR field errors and error code for the journey", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: {
+            code: "VALIDATION_ERROR",
+            message: "Request validation failed",
+            fields: {
+              dropoffLocation: [
+                "Pickup and dropoff locations must be different",
+              ],
+              scheduledAt: ["scheduledAt must not be in the past"],
+            },
+          },
+        },
+        400,
+      ),
+    );
+
+    const result = await searchBookingVehiclesLive(
+      {
+        service: "pointToPoint",
+        timing: "scheduled",
+        pickup: "Cairo Airport",
+        destination: "cairo airport",
+        hours: null,
+        date: "2028-07-10",
+        time: "12:00",
+        passengers: 1,
+        luggage: 0,
+      },
+      "en",
+    );
+    expect(result).toEqual({
+      status: "error",
+      code: "SERVICE_UNAVAILABLE",
+      errorCode: "VALIDATION_ERROR",
+      fieldErrors: {
+        dropoffLocation: ["Pickup and dropoff locations must be different"],
+        scheduledAt: ["scheduledAt must not be in the past"],
+      },
+    });
+  });
+
   it("buildCreateHoldPayload always uses the signed-in customer account email and keeps guest emails editable", () => {
     const customerPayload = buildCreateHoldPayload({
       ...baseInput,

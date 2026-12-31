@@ -44,6 +44,7 @@ export {
   buildRevalidatePayload,
   buildSearchFleetPayload,
   mapBookingErrorCode,
+  mapTripFieldErrors,
   normalizeClassId,
   resolveClassImageSrc,
   resolveLocalizedClassName,
@@ -108,10 +109,13 @@ export async function searchBookingVehiclesLive(
     }
     const errorCode =
       error instanceof ApiClientError ? error.code : "NETWORK_ERROR";
+    const fieldErrors =
+      error instanceof ApiClientError ? error.fieldErrors : undefined;
     return {
       status: "error",
       code: "SERVICE_UNAVAILABLE",
       errorCode,
+      ...(fieldErrors ? { fieldErrors } : {}),
     };
   }
 }

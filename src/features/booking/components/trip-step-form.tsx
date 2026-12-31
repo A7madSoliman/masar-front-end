@@ -73,12 +73,14 @@ export function TripStepForm({
   labels,
   trip,
   fleetCapacity,
+  serverErrors,
   dispatch,
   runVehicleSearch,
 }: {
   labels: Labels;
   trip: Trip;
   fleetCapacity?: FleetCapacity | null;
+  serverErrors?: Partial<Record<Field, TripIssue>>;
   dispatch: (action: Action) => void;
   runVehicleSearch: () => Promise<void>;
 }) {
@@ -89,11 +91,15 @@ export function TripStepForm({
     () => false,
   );
   const fields = activeFields(trip);
-  const errors = validateTrip(trip, undefined, fleetCapacity);
+  const errors = {
+    ...validateTrip(trip, undefined, fleetCapacity),
+    ...serverErrors,
+  };
 
   function renderTripField(field: Field) {
     const id = "trip-" + field;
-    const issue = attempted && errors[field];
+    const issue =
+      (attempted || Boolean(serverErrors?.[field])) && errors[field];
     const error = issue
       ? formatTripIssue(field, issue, labels, fleetCapacity)
       : undefined;

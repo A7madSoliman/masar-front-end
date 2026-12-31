@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Route } from "lucide-react";
 import type { AuthLabels } from "@/features/auth";
+import {
+  getBookingFleetCapacity,
+  isValidBookingFleetCapacity,
+  type BookingFleetCapacityApiDto,
+} from "@/lib/api/booking";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { useBookingJourney } from "../hooks/use-booking-journey";
@@ -34,6 +39,31 @@ import { VehicleSelectionStep } from "./vehicle-selection-step";
 type Labels = AppMessages["deferred"]["booking"]["journey"];
 type PackageLabels = Partial<Record<PackageId, string>>;
 
+function adaptFleetCapacity(dto: BookingFleetCapacityApiDto): FleetCapacity {
+  return {
+    maxPassengers: dto.maxPassengers,
+    maxLuggage: dto.maxLuggage,
+    classes: dto.classes.map((item) => ({
+      slug: item.slug,
+      maxPassengers: item.maxPassengers,
+      maxLuggage: item.maxLuggage,
+    })),
+  };
+}
+
+async function loadFleetCapacityClient(
+  signal?: AbortSignal,
+): Promise<FleetCapacity | null> {
+  try {
+    const response = await getBookingFleetCapacity(signal);
+    return isValidBookingFleetCapacity(response)
+      ? adaptFleetCapacity(response)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function BookingJourney({
   authLabels,
   labels,
@@ -41,14 +71,20 @@ export function BookingJourney({
   packageLabels,
   fleetCapacity,
   searchVehicles,
+  loadFleetCapacity = loadFleetCapacityClient,
   services = {},
 }: {
   authLabels: AuthLabels;
   labels: Labels;
   locale?: AppLocale;
   packageLabels?: PackageLabels;
-  /** `undefined` or `null` skips inline capacity checks; an empty active catalog flags `fleetUnavailable`. */
+  /**
+   * `undefined` skips inline capacity checks; `null` skips them initially and
+   * retries client-side; an empty active catalog flags `fleetUnavailable`.
+   */
   fleetCapacity?: FleetCapacity | null;
+  /** Optional client-side retry loader used when SSR fleet capacity is `null`. */
+  loadFleetCapacity?: (signal?: AbortSignal) => Promise<FleetCapacity | null>;
   searchVehicles?: VehicleSearchService;
   services?: {
     revalidate?: RevalidateBookingService;
@@ -77,6 +113,7 @@ export function BookingJourney({
     paymentLocked,
     searchLoading,
     searchResult,
+    serverTripErrors,
     holdCreating,
     renewingHold,
     releasingBack,
@@ -100,10 +137,33 @@ export function BookingJourney({
 
   const heading = useRef<HTMLHeadingElement>(null);
   const previous = useRef(step);
+  const [fallbackFleetCapacity, setFallbackFleetCapacity] =
+    useState<FleetCapacity | null>(null);
+  const resolvedFleetCapacity =
+    fleetCapacity === null ? fallbackFleetCapacity : fleetCapacity;
+
   useEffect(() => {
     if (previous.current !== step) heading.current?.focus();
     previous.current = step;
   }, [step]);
+
+  // SSR fleet-capacity can time out on a cold backend; retry once from the
+  // browser without blocking guest checkout while the retry is in flight.
+  useEffect(() => {
+    if (fleetCapacity !== null) return;
+    const controller = new AbortController();
+    let active = true;
+    void loadFleetCapacity(controller.signal)
+      .then((capacity) => {
+        if (!active || !capacity) return;
+        setFallbackFleetCapacity(capacity);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [fleetCapacity, loadFleetCapacity]);
 
   function renderStep() {
     if (step === "trip") {
@@ -111,7 +171,8 @@ export function BookingJourney({
         <TripStepForm
           labels={labels}
           trip={trip}
-          fleetCapacity={fleetCapacity}
+          fleetCapacity={resolvedFleetCapacity}
+          serverErrors={serverTripErrors}
           dispatch={dispatch}
           runVehicleSearch={runVehicleSearch}
         />
