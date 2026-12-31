@@ -138,6 +138,12 @@ export type Action =
       handoff: BookingHandoff;
       packageDestination?: string;
     }
+  | {
+      type: "restoreDraft";
+      step: "trip" | "vehicle";
+      trip: Trip;
+      packageId?: PackageId;
+    }
   | { type: "clearPackage" }
   | {
       type: "selectVehicle";

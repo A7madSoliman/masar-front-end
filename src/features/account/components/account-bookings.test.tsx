@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
+import { ApiClientError } from "@/lib/api/client";
 import type {
   GetAccountBookingDetailResponse,
   PersonalBookingApiDto,
@@ -20,6 +21,7 @@ import type { PersonalBooking } from "../model/types";
 const {
   mockListAccountBookings,
   mockGetAccountBookingDetail,
+  mockCancelAccountBooking,
   mockReplace,
   mockRouter,
 } = vi.hoisted(() => {
@@ -27,6 +29,7 @@ const {
   return {
     mockListAccountBookings: vi.fn(),
     mockGetAccountBookingDetail: vi.fn(),
+    mockCancelAccountBooking: vi.fn(),
     mockReplace: replace,
     mockRouter: { replace },
   };
@@ -35,6 +38,7 @@ const {
 vi.mock("@/lib/api/account", () => ({
   listAccountBookings: mockListAccountBookings,
   getAccountBookingDetail: mockGetAccountBookingDetail,
+  cancelAccountBooking: mockCancelAccountBooking,
   MAX_ACCOUNT_SEARCH_LENGTH: 100,
 }));
 
@@ -186,6 +190,7 @@ function makeDetailResponse(
 beforeEach(() => {
   mockListAccountBookings.mockReset();
   mockGetAccountBookingDetail.mockReset();
+  mockCancelAccountBooking.mockReset();
   mockReplace.mockClear();
 
   document.addEventListener("focusin", handleFocusIn);
@@ -524,5 +529,358 @@ describe("AccountBookings", () => {
 
     expect(screen.getByText(copy.emptyTitle)).toBeVisible();
     expect(container.querySelector("[data-booking-status-filter]")).toBeNull();
+  });
+
+  it("passes symbols-only search verbatim and renders clean no-matches state without Page 1 of 0", async () => {
+    const dto = makeBookingDto();
+    mockListAccountBookings
+      .mockResolvedValueOnce({
+        bookings: [dto],
+        pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      })
+      .mockResolvedValueOnce({
+        bookings: [],
+        pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+      });
+
+    const { container } = renderBookings();
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-booking-row='trip_0003']"),
+      ).not.toBeNull();
+    });
+
+    const search = screen.getByRole("searchbox", { name: copy.filters.search });
+    fireEvent.change(search, { target: { value: "---" } });
+    fireEvent.change(
+      container.querySelector("[data-booking-status-filter]") as HTMLElement,
+      { target: { value: "all" } },
+    );
+
+    await waitFor(() => {
+      expect(mockListAccountBookings).toHaveBeenLastCalledWith(
+        expect.objectContaining({ search: "---" }),
+        expect.any(AbortSignal),
+      );
+      expect(screen.getByText(copy.noMatchesTitle)).toBeVisible();
+    });
+    expect(container.querySelector("[data-booking-pagination]")).toBeNull();
+    expect(container.textContent).not.toMatch(/Page 1 of 0/i);
+  });
+
+  it("requires confirmation dialog to cancel a future booked trip, preserves receipt, keeps paid, and guards double-click", async () => {
+    const futureBooking = makeBookingDto({
+      id: "trip_future",
+      reference: "MSR-20290115-2001",
+      receiptReference: "RCP-202901-2001",
+      status: "booked",
+      scheduledAt: "2029-01-15T12:00:00.000Z",
+    });
+    const cancelledDto = { ...futureBooking, status: "cancelled" as const };
+    let resolveCancel!: (value: unknown) => void;
+    const pendingCancel = new Promise((resolve) => {
+      resolveCancel = resolve;
+    });
+
+    mockListAccountBookings
+      .mockResolvedValueOnce({
+        bookings: [futureBooking],
+        pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      })
+      .mockResolvedValueOnce({
+        bookings: [cancelledDto],
+        pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      });
+    mockGetAccountBookingDetail
+      .mockResolvedValueOnce(makeDetailResponse(futureBooking))
+      .mockResolvedValueOnce(makeDetailResponse(cancelledDto));
+    mockCancelAccountBooking.mockReturnValueOnce(pendingCancel);
+
+    const { container } = renderBookings();
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-booking-row='trip_future']"),
+      ).not.toBeNull();
+    });
+
+    fireEvent.click(
+      container.querySelector(
+        "[data-booking-row='trip_future'] [data-booking-details-trigger]",
+      ) as HTMLElement,
+    );
+
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-booking-cancel-trigger]"),
+      ).not.toBeNull();
+    });
+
+    // Clicking Cancel opens confirmation dialog — never cancels in 1 click
+    fireEvent.click(
+      container.querySelector("[data-booking-cancel-trigger]") as HTMLElement,
+    );
+    expect(mockCancelAccountBooking).not.toHaveBeenCalled();
+
+    const confirmDialog = container.querySelector(
+      "[data-cancel-booking-dialog]",
+    ) as HTMLElement;
+    expect(confirmDialog).toHaveTextContent(copy.cancel.dialogTitle);
+    expect(confirmDialog).toHaveTextContent("MSR-20290115-2001");
+    expect(confirmDialog).toHaveTextContent(copy.cancel.refundNotice);
+
+    // Double-clicking Confirm only issues ONE API call
+    const confirmBtn = confirmDialog.querySelector(
+      "[data-cancel-booking-confirm]",
+    ) as HTMLButtonElement;
+    fireEvent.click(confirmBtn);
+    fireEvent.click(confirmBtn);
+    expect(mockCancelAccountBooking).toHaveBeenCalledTimes(1);
+    expect(mockCancelAccountBooking).toHaveBeenCalledWith("MSR-20290115-2001");
+
+    await act(async () => {
+      resolveCancel({
+        booking: {
+          ...cancelledDto,
+          payment: makeDetailResponse(futureBooking).booking.payment,
+        },
+      });
+      await pendingCancel;
+    });
+
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-cancel-booking-notice='success']"),
+      ).toHaveTextContent(copy.cancel.success);
+    });
+    expect(
+      container.querySelector("[data-receipt-dialog-card]"),
+    ).toHaveTextContent("Visa •••• 4242");
+    expect(container.querySelector("[data-booking-cancel-trigger]")).toBeNull();
+    expect(mockListAccountBookings).toHaveBeenCalledTimes(2);
+    expect(mockGetAccountBookingDetail).toHaveBeenCalledTimes(2);
+  });
+
+  it("hides cancel button for past booked trips and non-booked statuses", async () => {
+    const pastBooked = makeBookingDto({
+      id: "trip_past",
+      reference: "MSR-20200101-1000",
+      status: "booked",
+      scheduledAt: "2020-01-01T10:00:00.000Z",
+    });
+    mockListAccountBookings.mockResolvedValueOnce({
+      bookings: [pastBooked],
+      pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+    });
+    mockGetAccountBookingDetail.mockResolvedValueOnce(
+      makeDetailResponse(pastBooked),
+    );
+
+    const { container } = renderBookings();
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-booking-row='trip_past']"),
+      ).not.toBeNull();
+    });
+    fireEvent.click(
+      container.querySelector(
+        "[data-booking-row='trip_past'] [data-booking-details-trigger]",
+      ) as HTMLElement,
+    );
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-receipt-dialog-card]"),
+      ).not.toBeNull();
+    });
+    expect(container.querySelector("[data-booking-cancel-trigger]")).toBeNull();
+  });
+
+  it("shows localized restriction notice on 403 DEMO_ACCOUNT_RESTRICTED without mutating state", async () => {
+    const futureBooking = makeBookingDto({
+      id: "trip_demo",
+      reference: "MSR-20290115-2002",
+      status: "booked",
+      scheduledAt: "2029-01-15T12:00:00.000Z",
+    });
+    mockListAccountBookings.mockResolvedValueOnce({
+      bookings: [futureBooking],
+      pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+    });
+    mockGetAccountBookingDetail.mockResolvedValueOnce(
+      makeDetailResponse(futureBooking),
+    );
+    mockCancelAccountBooking.mockRejectedValueOnce(
+      new ApiClientError({
+        statusCode: 403,
+        code: "DEMO_ACCOUNT_RESTRICTED",
+        message: "Demo restricted",
+      }),
+    );
+
+    const { container } = renderBookings();
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-booking-row='trip_demo']"),
+      ).not.toBeNull();
+    });
+    fireEvent.click(
+      container.querySelector(
+        "[data-booking-row='trip_demo'] [data-booking-details-trigger]",
+      ) as HTMLElement,
+    );
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-booking-cancel-trigger]"),
+      ).not.toBeNull();
+    });
+    fireEvent.click(
+      container.querySelector("[data-booking-cancel-trigger]") as HTMLElement,
+    );
+    fireEvent.click(
+      container.querySelector("[data-cancel-booking-confirm]") as HTMLElement,
+    );
+
+    await waitFor(() => {
+      expect(
+        container.querySelector(
+          "[data-cancel-booking-code='DEMO_ACCOUNT_RESTRICTED']",
+        ),
+      ).toHaveTextContent(copy.cancel.errors.demoAccountRestricted);
+    });
+    expect(mockListAccountBookings).toHaveBeenCalledTimes(1);
+    expect(
+      container.querySelector("[data-booking-row='trip_demo']"),
+    ).toHaveTextContent(labels.status.booked);
+  });
+
+  it.each([
+    [409, "TRIP_ALREADY_CANCELLED", copy.cancel.errors.alreadyCancelled, true],
+    [409, "TRIP_NOT_CANCELLABLE", copy.cancel.errors.notCancellable, true],
+    [409, "CANCELLATION_WINDOW_CLOSED", copy.cancel.errors.windowClosed, true],
+    [404, "BOOKING_NOT_FOUND", copy.cancel.errors.notFound, false],
+  ] as const)(
+    "maps %i %s and refreshes server state",
+    async (statusCode, code, expectedMessage, refreshDetail) => {
+      const futureBooking = makeBookingDto({
+        id: "trip_err",
+        reference: "MSR-20290115-2003",
+        status: "booked",
+        scheduledAt: "2029-01-15T12:00:00.000Z",
+      });
+      mockListAccountBookings.mockResolvedValue({
+        bookings: [futureBooking],
+        pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+      });
+      mockGetAccountBookingDetail.mockResolvedValue(
+        makeDetailResponse(futureBooking),
+      );
+      mockCancelAccountBooking.mockRejectedValueOnce(
+        new ApiClientError({ statusCode, code, message: code }),
+      );
+
+      const { container } = renderBookings();
+      await waitFor(() => {
+        expect(
+          container.querySelector("[data-booking-row='trip_err']"),
+        ).not.toBeNull();
+      });
+      fireEvent.click(
+        container.querySelector(
+          "[data-booking-row='trip_err'] [data-booking-details-trigger]",
+        ) as HTMLElement,
+      );
+      await waitFor(() => {
+        expect(
+          container.querySelector("[data-booking-cancel-trigger]"),
+        ).not.toBeNull();
+      });
+      fireEvent.click(
+        container.querySelector("[data-booking-cancel-trigger]") as HTMLElement,
+      );
+      fireEvent.click(
+        container.querySelector("[data-cancel-booking-confirm]") as HTMLElement,
+      );
+
+      await waitFor(() => {
+        expect(
+          container.querySelector(`[data-cancel-booking-code='${code}']`),
+        ).toHaveTextContent(expectedMessage);
+      });
+      expect(mockListAccountBookings).toHaveBeenCalledTimes(2);
+      expect(mockGetAccountBookingDetail).toHaveBeenCalledTimes(
+        refreshDetail ? 2 : 1,
+      );
+    },
+  );
+
+  it("keeps confirmation dialog open on retryable network error and redirects on 401", async () => {
+    const futureBooking = makeBookingDto({
+      id: "trip_net",
+      reference: "MSR-20290115-2004",
+      status: "booked",
+      scheduledAt: "2029-01-15T12:00:00.000Z",
+    });
+    mockListAccountBookings.mockResolvedValueOnce({
+      bookings: [futureBooking],
+      pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+    });
+    mockGetAccountBookingDetail.mockResolvedValueOnce(
+      makeDetailResponse(futureBooking),
+    );
+    mockCancelAccountBooking
+      .mockRejectedValueOnce(
+        new ApiClientError({
+          statusCode: 0,
+          code: "NETWORK_ERROR",
+          message: "offline",
+          isNetworkError: true,
+        }),
+      )
+      .mockRejectedValueOnce(
+        new ApiClientError({
+          statusCode: 401,
+          code: "UNAUTHORIZED",
+          message: "expired",
+        }),
+      );
+
+    const { container } = renderBookings();
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-booking-row='trip_net']"),
+      ).not.toBeNull();
+    });
+    fireEvent.click(
+      container.querySelector(
+        "[data-booking-row='trip_net'] [data-booking-details-trigger]",
+      ) as HTMLElement,
+    );
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-booking-cancel-trigger]"),
+      ).not.toBeNull();
+    });
+    fireEvent.click(
+      container.querySelector("[data-booking-cancel-trigger]") as HTMLElement,
+    );
+    fireEvent.click(
+      container.querySelector("[data-cancel-booking-confirm]") as HTMLElement,
+    );
+
+    await waitFor(() => {
+      expect(
+        container.querySelector("[data-cancel-booking-dialog-error]"),
+      ).toHaveTextContent(copy.cancel.errors.networkError);
+    });
+    expect(
+      container.querySelector("[data-cancel-booking-dialog]"),
+    ).toHaveAttribute("open");
+
+    // Retry resets cleanly and handles 401 via session guard
+    fireEvent.click(
+      container.querySelector("[data-cancel-booking-confirm]") as HTMLElement,
+    );
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/login");
+    });
   });
 });

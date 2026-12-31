@@ -1,4 +1,8 @@
 export {
+  BOOKING_DRAFT_STORAGE_KEY,
+  clearBookingDraft,
+} from "./model/draft-storage";
+export {
   buildSearchHandoff,
   clearBookingHandoff,
   PACKAGE_IDS,

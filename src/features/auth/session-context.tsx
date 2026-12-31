@@ -14,6 +14,7 @@ import { getMe, logout } from "@/lib/api/auth";
 import type { ActiveOrganizationMembership, AuthUser } from "@/lib/api/auth";
 import { ApiClientError } from "@/lib/api/client";
 import { clearInviteToken } from "@/lib/auth/invite-handoff";
+import { clearBookingDraft } from "@/features/booking/model/draft-storage";
 
 export type AuthSessionStatus =
   "loading" | "authenticated" | "unauthenticated" | "error";
@@ -298,6 +299,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     try {
       await logout({ keepalive: true });
       clearInviteToken();
+      clearBookingDraft();
       if (sessionVersionRef.current === version) {
         commitUser(null);
       }

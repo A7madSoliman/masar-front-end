@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { Info, Printer, RotateCcw, X } from "lucide-react";
+import { Ban, Info, Printer, RotateCcw, X } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,11 +9,15 @@ import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import { formatUsdFromCents } from "@/features/booking";
 import { formatTripDateTime } from "@/lib/format-workspace";
-import { formatCardSummary } from "../model/account-api-adapter";
+import {
+  formatCardSummary,
+  isBookingCancellable,
+} from "../model/account-api-adapter";
 import type {
   PersonalBooking,
   PersonalBookingDetailBundle,
 } from "../model/types";
+import type { CancelBookingNotice } from "../hooks/use-account-bookings";
 import {
   AccountBookingStatusBadge,
   AccountPaidOnlineBadge,
@@ -42,6 +46,8 @@ export interface BookingReceiptDialogProps {
   detailState: BookingDetailLoadState;
   labels: BookingReceiptLabels;
   locale: AppLocale;
+  cancelNotice?: CancelBookingNotice | null;
+  onRequestCancel?: () => void;
   onRetry?: () => void;
   onClose: () => void;
 }
@@ -58,6 +64,8 @@ export function BookingReceiptDialog({
   detailState,
   labels,
   locale,
+  cancelNotice,
+  onRequestCancel,
   onRetry,
   onClose,
 }: BookingReceiptDialogProps) {
@@ -112,6 +120,12 @@ export function BookingReceiptDialog({
         : copy.classOnlyVehicle))
     : null;
   const canPrint = detailState.status === "ready" && Boolean(readyBundle);
+  const canCancel = Boolean(
+    onRequestCancel &&
+    detailState.status === "ready" &&
+    readyBundle &&
+    isBookingCancellable(readyBundle.booking),
+  );
 
   return (
     <dialog
@@ -197,6 +211,29 @@ export function BookingReceiptDialog({
               </div>
             ) : booking ? (
               <div className="space-y-4">
+                {cancelNotice ? (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                    data-cancel-booking-notice={cancelNotice.variant}
+                    data-cancel-booking-code={cancelNotice.code ?? undefined}
+                  >
+                    <Alert
+                      variant={
+                        cancelNotice.variant === "success"
+                          ? "success"
+                          : "danger"
+                      }
+                      surface="light"
+                      role="presentation"
+                    >
+                      <AlertDescription>
+                        {cancelNotice.message}
+                      </AlertDescription>
+                    </Alert>
+                  </div>
+                ) : null}
                 <dl className="grid gap-3 rounded-[12px] border border-border/80 bg-surface-field/70 p-4 sm:grid-cols-2">
                   <div>
                     <dt className="text-xs font-medium text-foreground-muted">
@@ -425,7 +462,7 @@ export function BookingReceiptDialog({
             ) : null}
           </div>
 
-          <div className="shrink-0 border-t border-border/70 bg-surface-light px-4 py-3 sm:px-5">
+          <div className="shrink-0 space-y-2 border-t border-border/70 bg-surface-light px-4 py-3 sm:px-5">
             <Button
               type="button"
               variant="primary"
@@ -439,7 +476,21 @@ export function BookingReceiptDialog({
               <Printer aria-hidden="true" className="size-4" />
               <span>{copy.print}</span>
             </Button>
-            <p className="mt-2 text-xs leading-relaxed text-foreground-muted">
+            {canCancel ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                shape="pill"
+                data-booking-cancel-trigger
+                onClick={onRequestCancel}
+                className="min-h-11 w-full border-danger-fg/50 text-danger-fg hover:border-danger-fg hover:bg-danger-bg/60"
+              >
+                <Ban aria-hidden="true" className="size-4" />
+                <span>{labels.bookings.cancel.action}</span>
+              </Button>
+            ) : null}
+            <p className="text-xs leading-relaxed text-foreground-muted">
               {copy.printHint}
             </p>
           </div>

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  cancelAccountBooking,
   changeAccountPassword,
   getAccountBookingDetail,
   getAccountOverview,
@@ -143,6 +144,53 @@ describe("Account API client wrappers (BE-005)", () => {
     expect(fetchSpy.mock.calls[0]?.[0]).toBe(
       "http://localhost:4000/api/v1/account/bookings/MSR-20261228-1001",
     );
+  });
+
+  it("cancelAccountBooking sends POST /api/v1/account/bookings/:ref/cancel with no body and credentials", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        mockJsonResponse({
+          status: "success",
+          data: {
+            booking: {
+              reference: "MSR-20261228-1001",
+              status: "cancelled",
+              paymentStatus: "paid",
+            },
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        mockJsonResponse(
+          {
+            status: "fail",
+            data: {
+              code: "DEMO_ACCOUNT_RESTRICTED",
+              message: "Restricted",
+            },
+          },
+          403,
+        ),
+      );
+
+    const res = await cancelAccountBooking(" MSR-20261228-1001 ");
+    expect(res.booking.status).toBe("cancelled");
+    expect(res.booking.paymentStatus).toBe("paid");
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(url).toBe(
+      "http://localhost:4000/api/v1/account/bookings/MSR-20261228-1001/cancel",
+    );
+    expect(init?.method).toBe("POST");
+    expect(init?.credentials).toBe("include");
+    expect(init?.body).toBeUndefined();
+
+    await expect(
+      cancelAccountBooking("MSR-20261228-1001"),
+    ).rejects.toMatchObject<Partial<ApiClientError>>({
+      statusCode: 403,
+      code: "DEMO_ACCOUNT_RESTRICTED",
+    });
   });
 
   it("listAccountReceipts and getAccountReceiptDetail call receipt endpoints", async () => {

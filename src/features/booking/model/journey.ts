@@ -139,6 +139,21 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         corporate: null,
       };
     }
+    case "restoreDraft": {
+      return {
+        step: action.step,
+        draft: {
+          trip: action.trip,
+          access: state.draft.access,
+          details: state.draft.details,
+          packageId: action.packageId,
+          vehicle: undefined,
+          quote: undefined,
+        },
+        ...freshCheckout(),
+        corporate: state.corporate,
+      };
+    }
     case "clearPackage":
       if (isPaymentLocked(state.payment)) return state;
       return {

@@ -13,7 +13,15 @@ import {
   submitBookingPaymentLive,
   syncBookingHoldLive,
 } from "../model/booking-api-adapter";
-import type { Field, TripIssue } from "../model/cairo-schedule";
+import type { Field, FleetCapacity, TripIssue } from "../model/cairo-schedule";
+import { validateTrip } from "../model/cairo-schedule";
+import {
+  clearBookingDraft,
+  isEmptyBookingDraft,
+  loadBookingDraft,
+  saveBookingDraft,
+  type PersistedBookingDraft,
+} from "../model/draft-storage";
 import {
   BookingHoldRejectedError,
   type CreateBookingHoldService,
@@ -30,6 +38,7 @@ import {
   buildVehicleSearchQuery,
   type VehicleSearchResult,
   type VehicleSearchService,
+  type VehicleSelection,
 } from "../model/vehicle-search";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
@@ -50,12 +59,16 @@ export function useBookingJourney({
   labels,
   locale = "en",
   packageLabels,
+  fleetCapacity,
+  capacityLoading = false,
   searchVehicles,
   services = {},
 }: {
   labels: Labels;
   locale?: AppLocale;
   packageLabels?: PackageLabels;
+  fleetCapacity?: FleetCapacity | null;
+  capacityLoading?: boolean;
   searchVehicles?: VehicleSearchService;
   services?: {
     revalidate?: RevalidateBookingService;
@@ -130,6 +143,13 @@ export function useBookingJourney({
   } | null>(null);
   const releaseHoldServiceRef = useRef(releaseHoldService);
   const syncHoldServiceRef = useRef(syncHoldService);
+  const initStartedRef = useRef(false);
+  const pendingDraftRef = useRef<PersistedBookingDraft | null>(null);
+  const pendingRestoreSearchRef = useRef(false);
+  const pendingVehicleRef = useRef<VehicleSelection | null>(null);
+  const suppressSaveUntilEditRef = useRef(false);
+  const prevAuthStatusRef = useRef(session?.status ?? null);
+  const [draftHydrated, setDraftHydrated] = useState(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -184,6 +204,21 @@ export function useBookingJourney({
         (holdCreating || renewingHold || paymentLocked)
       ) {
         return;
+      }
+      if (
+        action.type === "edit" ||
+        action.type === "hydrate" ||
+        action.type === "selectVehicle" ||
+        action.type === "next" ||
+        action.type === "clearPackage"
+      ) {
+        suppressSaveUntilEditRef.current = false;
+      }
+      if (action.type === "newBooking") {
+        suppressSaveUntilEditRef.current = false;
+        pendingVehicleRef.current = null;
+        pendingRestoreSearchRef.current = false;
+        clearBookingDraft();
       }
       if (
         action.type === "edit" ||
@@ -300,6 +335,10 @@ export function useBookingJourney({
   // Hydrate authenticated Single Identity session into the booking draft, and
   // return to an editable guest email if the session signs out pre-checkout.
   useEffect(() => {
+    const nextStatus = session?.status ?? null;
+    const prevStatus = prevAuthStatusRef.current;
+    prevAuthStatusRef.current = nextStatus;
+
     if (session?.status === "authenticated" && session.user) {
       if (step === "confirmation") return;
       dispatchState({
@@ -314,23 +353,119 @@ export function useBookingJourney({
       return;
     }
     if (session?.status === "unauthenticated") {
+      if (prevStatus === "authenticated") {
+        suppressSaveUntilEditRef.current = true;
+        clearBookingDraft();
+      }
       dispatchState({ type: "clearSessionAccess" });
     }
   }, [session?.status, session?.user, step]);
 
-  // Consume any one-shot in-memory handoff from homepage search bar or package cards.
+  // Consume any one-shot in-memory handoff from homepage search bar or package
+  // cards first (always overrides stored drafts), otherwise stage a stored
+  // non-PII sessionStorage draft for validation and restoration.
   useEffect(() => {
+    if (initStartedRef.current) return;
+    initStartedRef.current = true;
+
     const handoff = consumeBookingHandoff();
-    if (!handoff) return;
-    dispatchState({
-      type: "hydrate",
-      handoff,
-      packageDestination:
-        handoff.kind === "package"
-          ? packageLabels?.[handoff.packageId]
-          : undefined,
-    });
+    if (handoff) {
+      pendingDraftRef.current = null;
+      pendingRestoreSearchRef.current = false;
+      pendingVehicleRef.current = null;
+      clearBookingDraft();
+      dispatchState({
+        type: "hydrate",
+        handoff,
+        packageDestination:
+          handoff.kind === "package"
+            ? packageLabels?.[handoff.packageId]
+            : undefined,
+      });
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDraftHydrated(true);
+      return;
+    }
+
+    const stored = loadBookingDraft();
+    if (!stored) {
+      setDraftHydrated(true);
+      return;
+    }
+    pendingDraftRef.current = stored;
   }, [packageLabels]);
+
+  const sessionStatus = session?.status ?? null;
+  const sessionUserId =
+    session?.status === "authenticated" && session.user
+      ? session.user.id
+      : null;
+
+  // Finalize draft restoration once session status is resolved (and fleet
+  // capacity is ready for steps past "trip").
+  useEffect(() => {
+    if (draftHydrated) return;
+    const stored = pendingDraftRef.current;
+    if (!stored) return;
+    if (sessionStatus === "loading") return;
+
+    const currentUserId =
+      sessionStatus === "authenticated" ? sessionUserId : null;
+    if (
+      (sessionStatus === "error" && stored.ownerUserId !== null) ||
+      stored.ownerUserId !== currentUserId
+    ) {
+      pendingDraftRef.current = null;
+      clearBookingDraft();
+      setDraftHydrated(true);
+      return;
+    }
+
+    if (stored.step === "trip") {
+      pendingDraftRef.current = null;
+      dispatchState({
+        type: "restoreDraft",
+        step: "trip",
+        trip: stored.trip,
+        packageId: stored.packageId,
+      });
+      setDraftHydrated(true);
+      return;
+    }
+
+    if (capacityLoading) return;
+
+    pendingDraftRef.current = null;
+    const tripErrors = validateTrip(stored.trip, Date.now(), fleetCapacity);
+    if (Object.keys(tripErrors).length > 0) {
+      pendingVehicleRef.current = null;
+      pendingRestoreSearchRef.current = false;
+      dispatchState({
+        type: "restoreDraft",
+        step: "trip",
+        trip: stored.trip,
+        packageId: stored.packageId,
+      });
+      setDraftHydrated(true);
+      return;
+    }
+
+    pendingVehicleRef.current = stored.vehicle ?? null;
+    pendingRestoreSearchRef.current = true;
+    dispatchState({
+      type: "restoreDraft",
+      step: "vehicle",
+      trip: stored.trip,
+      packageId: stored.packageId,
+    });
+    setDraftHydrated(true);
+  }, [
+    capacityLoading,
+    draftHydrated,
+    fleetCapacity,
+    sessionStatus,
+    sessionUserId,
+  ]);
 
   const runVehicleSearch = useCallback(async () => {
     const requestId = searchRequestId.current + 1;
@@ -368,6 +503,105 @@ export function useBookingJourney({
       }
     }
   }, [locale, packageId, searchVehicles, trip]);
+
+  // Run a fresh live vehicle search after restoring a draft to the vehicle step.
+  useEffect(() => {
+    if (!pendingRestoreSearchRef.current || step !== "vehicle") return;
+    pendingRestoreSearchRef.current = false;
+    void runVehicleSearch();
+  }, [runVehicleSearch, step]);
+
+  // Re-apply a previously selected non-PII vehicle choice only when the fresh
+  // live search confirms it is still available and capacity-eligible.
+  useEffect(() => {
+    const savedVehicle = pendingVehicleRef.current;
+    if (!savedVehicle || searchLoading || !searchResult) return;
+    if (step !== "vehicle") {
+      pendingVehicleRef.current = null;
+      return;
+    }
+    pendingVehicleRef.current = null;
+    if (searchResult.status !== "ready") return;
+    const matchedClass = searchResult.classes.find(
+      (item) => item.id === savedVehicle.classId,
+    );
+    if (
+      !matchedClass ||
+      !matchedClass.available ||
+      !matchedClass.eligibleForCapacity
+    ) {
+      return;
+    }
+    if (savedVehicle.kind === "model") {
+      if (trip.timing !== "scheduled") return;
+      const matchedModel = matchedClass.models.find(
+        (model) => model.id === savedVehicle.modelId,
+      );
+      if (!matchedModel || !matchedModel.available) return;
+      dispatchState({
+        type: "selectVehicle",
+        selection: savedVehicle,
+        quote: {
+          classId: matchedClass.id,
+          className: matchedClass.localizedName,
+          modelId: matchedModel.id,
+          modelName: matchedModel.name,
+          amount: matchedModel.amount,
+          fareCents: matchedModel.fareCents,
+          currency: matchedClass.currency,
+          pricingKind: matchedClass.pricingKind,
+        },
+        available: matchedModel.available,
+        eligibleForCapacity: matchedClass.eligibleForCapacity,
+      });
+      return;
+    }
+    dispatchState({
+      type: "selectVehicle",
+      selection: savedVehicle,
+      quote: {
+        classId: matchedClass.id,
+        className: matchedClass.localizedName,
+        amount: matchedClass.amount,
+        fareCents: matchedClass.fareCents,
+        currency: matchedClass.currency,
+        pricingKind: matchedClass.pricingKind,
+      },
+      available: matchedClass.available,
+      eligibleForCapacity: matchedClass.eligibleForCapacity,
+    });
+  }, [searchLoading, searchResult, step, trip.timing]);
+
+  // Persist strictly non-PII draft state to sessionStorage only after initial
+  // handoff/restore completes and auth state is settled.
+  useEffect(() => {
+    if (!draftHydrated) return;
+    if (step === "confirmation" || confirmation !== null) {
+      clearBookingDraft();
+      return;
+    }
+    if (suppressSaveUntilEditRef.current) return;
+    if (sessionStatus === "loading" || sessionStatus === "error") return;
+    if (step === "trip" && isEmptyBookingDraft(trip, packageId)) {
+      return;
+    }
+    saveBookingDraft({
+      ownerUserId: sessionStatus === "authenticated" ? sessionUserId : null,
+      step,
+      trip,
+      packageId,
+      vehicle,
+    });
+  }, [
+    confirmation,
+    draftHydrated,
+    packageId,
+    sessionStatus,
+    sessionUserId,
+    step,
+    trip,
+    vehicle,
+  ]);
 
   // Proactive read-only revalidation on entering review or retrying after an error.
   useEffect(() => {

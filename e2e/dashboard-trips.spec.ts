@@ -359,4 +359,39 @@ test.describe("corporate trips and trip detail", () => {
       await expectCleanTripsUrl(page, locale);
     });
   }
+
+  test("keeps corporate trips read-only and shows clean empty state for symbols-only search", async ({
+    page,
+  }) => {
+    await setupCorporateSession(page, E2E_ADMIN_USER);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/en/dashboard/trips");
+    const firstRow = page.locator("[data-trip-row]").first();
+    await expect(firstRow).toBeVisible();
+
+    // Corporate trip detail remains strictly read-only with no cancel control
+    await firstRow.locator("[data-trip-details-trigger]").click();
+    const dialog = page.locator("[data-trip-dialog]");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator("[data-booking-cancel-trigger]")).toHaveCount(
+      0,
+    );
+    await expect(dialog.getByRole("button", { name: /cancel/i })).toHaveCount(
+      0,
+    );
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    const search = page.locator("[data-trip-search]");
+    for (const term of ["-", "!!!"]) {
+      await search.fill(term);
+      await expect(
+        page.getByText(en.dashboard.trips.noMatchesTitle),
+      ).toBeVisible();
+      await expect(
+        page.locator("[data-workspace-pagination='trips']"),
+      ).toHaveCount(0);
+      await expect(page.locator("main")).not.toContainText("Page 1 of 0");
+    }
+  });
 });
