@@ -11,4 +11,12 @@ afterEach(() => {
       // Ignore storage access errors in restricted environments.
     }
   }
+  if (typeof document !== "undefined") {
+    try {
+      document.cookie = "masar_auth_hint=; Max-Age=0; Path=/; SameSite=Lax";
+    } catch {
+      // Ignore cookie access errors in restricted environments.
+    }
+    delete document.documentElement?.dataset.authHint;
+  }
 });

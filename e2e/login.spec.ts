@@ -146,10 +146,12 @@ test("delayed /auth/me never flashes Sign in in the header for a signed-in visit
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/en", { waitUntil: "domcontentloaded" });
   const header = page.getByRole("banner");
-  await expect(header.locator("[data-header-auth-loading]")).toBeVisible();
+  const loading = header.locator("[data-header-auth-loading]");
+  await expect(loading).toBeVisible();
+  await expect(loading.locator("[data-auth-skeleton-item]")).toHaveCount(3);
   await expect(header.locator('a[href="/en/login"]')).toHaveCount(0);
   await expect(header.locator('a[href="/en/account"]')).toBeVisible();
-  await expect(header.locator("[data-header-auth-loading]")).toHaveCount(0);
+  await expect(loading).toHaveCount(0);
 });
 
 test("transient /auth/me failures stay neutral, show a retry card, and recover without flashing Sign in", async ({
@@ -179,10 +181,38 @@ test("transient /auth/me failures stay neutral, show a retry card, and recover w
   await expect(
     header.getByRole("link", { name: en.nav.login, exact: true }),
   ).toHaveCount(0);
-  await expect(header.locator("[data-header-auth-loading]")).toBeVisible();
+  const loading = header.locator("[data-header-auth-loading]");
+  await expect(loading).toBeVisible();
+  await expect(loading.locator("[data-auth-skeleton-item]")).toHaveCount(3);
 
   await main.getByRole("button", { name: en.auth.sessionRetry }).click();
   await expect(page).toHaveURL(/\/en\/dashboard$/);
+});
+
+test("logged-out visitor refreshing /ar with delayed 401 /auth/me sees Sign in directly with no header skeleton", async ({
+  page,
+}) => {
+  await installAuthApiMock(page, {
+    initialUser: null,
+    meDelayMs: 800,
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ar", { waitUntil: "domcontentloaded" });
+  const header = page.getByRole("banner");
+  const loginLink = header.locator('a[href="/ar/login"]');
+
+  await expect(loginLink).toBeVisible();
+  await expect(loginLink).toHaveText(ar.nav.login);
+  await expect(header.locator("[data-header-auth-loading]")).toHaveCount(0);
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(loginLink).toBeVisible();
+  await expect(header.locator("[data-header-auth-loading]")).toHaveCount(0);
+  const storage = await page.evaluate(() => ({
+    local: window.localStorage.length,
+    session: window.sessionStorage.length,
+  }));
+  expect(storage).toEqual({ local: 0, session: 0 });
 });
 
 test("authenticated corporate visitor on /login sees a neutral session check and is redirected to /dashboard", async ({

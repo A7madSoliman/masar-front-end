@@ -8,10 +8,12 @@ import type * as NavigationModule from "@/lib/i18n/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 import type { NavLinkItem } from "@/components/layout/nav-config";
+import type { AuthHint } from "@/lib/auth/auth-hint";
 
 const sessionState = vi.hoisted(() => ({
   value: null as null | {
     status: "loading" | "authenticated" | "unauthenticated" | "error";
+    authHint?: AuthHint;
     user: { id: string; email: string; fullName: string } | null;
     hasCorporateAccess?: boolean;
     signOut: () => Promise<boolean>;
@@ -76,49 +78,96 @@ beforeEach(() => {
 });
 
 describe("MobileNavDrawer", () => {
-  it("shows a neutral auth skeleton instead of a sign-in link while the session is loading", () => {
-    sessionState.value = {
-      status: "loading",
-      user: null,
-      signOut: vi.fn().mockResolvedValue(true),
-    };
-    render(
-      <NextIntlClientProvider locale="en" messages={{}}>
-        <MobileNavDrawer {...DRAWER_LABELS} />
-      </NextIntlClientProvider>,
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Open navigation menu" }),
-    );
-    expect(document.querySelector("[data-header-auth-loading]")).not.toBeNull();
-    expect(document.querySelector('a[href="/login"]')).toBeNull();
-    expect(screen.getByRole("link", { name: "Book now" })).toBeInTheDocument();
+  it("renders Sign in directly without a skeleton when loading or errored with no auth hint", () => {
+    for (const status of ["loading", "error"] as const) {
+      sessionState.value = {
+        status,
+        authHint: "none",
+        user: null,
+        signOut: vi.fn().mockResolvedValue(true),
+      };
+      const { unmount } = render(
+        <NextIntlClientProvider locale="en" messages={{}}>
+          <MobileNavDrawer {...DRAWER_LABELS} />
+        </NextIntlClientProvider>,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Open navigation menu" }),
+      );
+      expect(document.querySelector("[data-header-auth-loading]")).toBeNull();
+      expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+        "href",
+        "/login",
+      );
+      expect(
+        screen.getByRole("link", { name: "Book now" }),
+      ).toBeInTheDocument();
+      unmount();
+    }
   });
 
-  it("keeps the neutral auth skeleton instead of showing Sign in after a transient session error", () => {
-    sessionState.value = {
-      status: "error",
-      user: null,
-      signOut: vi.fn().mockResolvedValue(true),
-    };
-    render(
-      <NextIntlClientProvider locale="en" messages={{}}>
-        <MobileNavDrawer {...DRAWER_LABELS} />
-      </NextIntlClientProvider>,
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Open navigation menu" }),
-    );
-    expect(document.querySelector("[data-header-auth-loading]")).not.toBeNull();
-    expect(document.querySelector('a[href="/login"]')).toBeNull();
-    expect(
-      screen.queryByRole("link", { name: "Sign in" }),
-    ).not.toBeInTheDocument();
+  it("shows 2 matched skeleton pills instead of Sign in when loading or errored with a personal hint", () => {
+    for (const status of ["loading", "error"] as const) {
+      sessionState.value = {
+        status,
+        authHint: "personal",
+        user: null,
+        signOut: vi.fn().mockResolvedValue(true),
+      };
+      const { unmount } = render(
+        <NextIntlClientProvider locale="en" messages={{}}>
+          <MobileNavDrawer {...DRAWER_LABELS} />
+        </NextIntlClientProvider>,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Open navigation menu" }),
+      );
+      const loading = document.querySelector("[data-header-auth-loading]");
+      expect(loading).not.toBeNull();
+      expect(
+        loading?.querySelectorAll("[data-auth-skeleton-item]"),
+      ).toHaveLength(2);
+      expect(document.querySelector('a[href="/login"]')).toBeNull();
+      expect(
+        screen.getByRole("link", { name: "Book now" }),
+      ).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("shows 3 matched skeleton pills instead of Sign in when loading or errored with a corporate hint", () => {
+    for (const status of ["loading", "error"] as const) {
+      sessionState.value = {
+        status,
+        authHint: "corporate",
+        user: null,
+        signOut: vi.fn().mockResolvedValue(true),
+      };
+      const { unmount } = render(
+        <NextIntlClientProvider locale="en" messages={{}}>
+          <MobileNavDrawer {...DRAWER_LABELS} />
+        </NextIntlClientProvider>,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Open navigation menu" }),
+      );
+      const loading = document.querySelector("[data-header-auth-loading]");
+      expect(loading).not.toBeNull();
+      expect(
+        loading?.querySelectorAll("[data-auth-skeleton-item]"),
+      ).toHaveLength(3);
+      expect(document.querySelector('a[href="/login"]')).toBeNull();
+      expect(
+        screen.queryByRole("link", { name: "Sign in" }),
+      ).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("renders account, dashboard and sign-out controls for an authenticated user", () => {
     sessionState.value = {
       status: "authenticated",
+      authHint: "corporate",
       user: {
         id: "usr_1",
         email: "layla@nukhba.example",

@@ -2,7 +2,19 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/api/auth";
+import { readAuthHintCookie, writeAuthHintCookie } from "@/lib/auth/auth-hint";
 import { AuthSessionProvider, useAuthSession } from "./session-context";
+
+const personalUser: AuthUser = {
+  id: "usr_pers_1",
+  email: "tarek@example.com",
+  fullName: "Tarek El-Masry",
+  phone: "+201005551234",
+  emailVerified: true,
+  emailVerifiedAt: "2026-11-01T09:00:00.000Z",
+  createdAt: "2026-11-01T09:00:00.000Z",
+  memberships: [],
+};
 
 const corporateUser: AuthUser = {
   id: "usr_corp_1",
@@ -28,6 +40,7 @@ function SessionProbe() {
   const {
     user,
     status,
+    authHint,
     hasCorporateAccess,
     memberships,
     signOut,
@@ -38,6 +51,7 @@ function SessionProbe() {
   return (
     <div>
       <span data-testid="status">{status}</span>
+      <span data-testid="hint">{authHint}</span>
       <span data-testid="email">{user?.email ?? "none"}</span>
       <span data-testid="corporate">{String(hasCorporateAccess)}</span>
       <span data-testid="count">{memberships.length}</span>
@@ -477,5 +491,120 @@ describe("AuthSessionProvider", () => {
         "layla@nukhba.example",
       );
     });
+  });
+
+  it("syncs masar_auth_hint cookie on /auth/me success and clears it on sign-out and 401", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse({ status: "success", data: { user: personalUser } }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          status: "success",
+          data: { message: "Signed out successfully" },
+        }),
+      );
+
+    const first = render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
+    });
+    expect(screen.getByTestId("hint")).toHaveTextContent("personal");
+    expect(readAuthHintCookie()).toBe("personal");
+    expect(document.documentElement.dataset.authHint).toBe("personal");
+
+    fireEvent.click(screen.getByRole("button", { name: "sign-out" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("unauthenticated");
+    });
+    expect(screen.getByTestId("hint")).toHaveTextContent("none");
+    expect(readAuthHintCookie()).toBe("none");
+    expect(document.documentElement.dataset.authHint).toBeUndefined();
+    first.unmount();
+
+    // Seed a corporate hint and confirm an explicit 401 clears it.
+    writeAuthHintCookie("corporate");
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: { code: "UNAUTHORIZED", message: "Authentication required" },
+        },
+        401,
+      ),
+    );
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("unauthenticated");
+    });
+    expect(screen.getByTestId("hint")).toHaveTextContent("none");
+    expect(readAuthHintCookie()).toBe("none");
+    expect(document.documentElement.dataset.authHint).toBeUndefined();
+  });
+
+  it("retains the existing masar_auth_hint cookie on transient /auth/me failures and failed sign-out", async () => {
+    writeAuthHintCookie("corporate");
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(
+      new TypeError("Failed to fetch"),
+    );
+
+    const first = render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("status")).toHaveTextContent("error");
+      },
+      { timeout: 2500 },
+    );
+    expect(screen.getByTestId("hint")).toHaveTextContent("corporate");
+    expect(readAuthHintCookie()).toBe("corporate");
+    expect(document.documentElement.dataset.authHint).toBe("corporate");
+    first.unmount();
+
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse({ status: "success", data: { user: corporateUser } }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            status: "fail",
+            data: { code: "NETWORK_ERROR", message: "Logout failed" },
+          },
+          500,
+        ),
+      );
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
+    });
+    fireEvent.click(screen.getByRole("button", { name: "sign-out" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("sign-out-error")).toHaveTextContent("true");
+    });
+    expect(screen.getByTestId("hint")).toHaveTextContent("corporate");
+    expect(readAuthHintCookie()).toBe("corporate");
+    expect(document.documentElement.dataset.authHint).toBe("corporate");
   });
 });
