@@ -155,6 +155,62 @@ for (const [width, height] of [
   }
 }
 
+async function attemptUnrecoverableAccount(
+  page: Page,
+  emailAddress: string,
+): Promise<string> {
+  const labels = en.auth;
+  await page.goto("/en/forgot-password");
+  const main = page.getByRole("main");
+
+  await main.locator("#email").fill(emailAddress);
+  await main
+    .getByRole("button", { name: labels.recovery.sendCode, exact: true })
+    .click();
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(
+    labels.verificationTitle,
+  );
+  await expect(main.locator("#otp-1")).toBeFocused();
+
+  await page.keyboard.type("123456");
+  await expect(main.locator("#otp-6")).toHaveValue("6");
+  await main.getByRole("button", { name: labels.verify, exact: true }).click();
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(
+    labels.recovery.resetTitle,
+  );
+
+  await main.locator("#password").fill(newPassword);
+  await main.locator("#confirmPassword").fill(newPassword);
+  await main.getByRole("button", { name: labels.verify, exact: true }).click();
+
+  const alert = main.getByRole("alert");
+  await expect(alert).toContainText(labels.invalidCode);
+  await expect(main.getByText(labels.errors.demoAccountRestricted)).toHaveCount(
+    0,
+  );
+  await expect(
+    main.getByRole("button", { name: labels.recovery.backToCode, exact: true }),
+  ).toBeVisible();
+  return ((await alert.textContent()) ?? "").trim();
+}
+
+test("protected demo recovery matches an unknown email identically without leaking demo restrictions", async ({
+  page,
+}) => {
+  const protectedEmail = "portfolio.demo@masar.example";
+  const unknownEmail = "unknown-recovery@example.com";
+  await installAuthApiMock(page, { protectedDemoEmails: [protectedEmail] });
+
+  const protectedAlert = await attemptUnrecoverableAccount(
+    page,
+    protectedEmail,
+  );
+  const unknownAlert = await attemptUnrecoverableAccount(page, unknownEmail);
+
+  expect(protectedAlert).toBe(unknownAlert);
+  expect(protectedAlert).toContain(en.auth.invalidCode);
+});
+
 test("rate-limited forgot-password request shows localized alert and retries cleanly", async ({
   page,
 }) => {

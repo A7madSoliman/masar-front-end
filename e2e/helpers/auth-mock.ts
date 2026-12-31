@@ -46,6 +46,10 @@ export interface AuthMockOptions {
   googleError?: AuthMockGoogleError | null;
   /** Artificial latency applied to GET /api/v1/auth/me to exercise session loading states. */
   meDelayMs?: number;
+  /** Emails accepted by the mocked password-recovery flow. Defaults to the main E2E fixture account. */
+  recoveryEmails?: string[];
+  /** Protected demo emails that must return the same recovery responses as unknown/protected accounts. */
+  protectedDemoEmails?: string[];
 }
 
 function corsHeaders(route: Route): Record<string, string> {
@@ -94,6 +98,16 @@ export async function installAuthApiMock(
   let googleUser: AuthUser | null = options.googleUser ?? null;
   let googleError: AuthMockGoogleError | null = options.googleError ?? null;
   const meDelayMs = options.meDelayMs ?? 0;
+  const recoveryEmails = new Set(
+    (options.recoveryEmails ?? ["private-recovery@example.com"]).map((email) =>
+      email.trim().toLowerCase(),
+    ),
+  );
+  const protectedDemoEmails = new Set(
+    (options.protectedDemoEmails ?? []).map((email) =>
+      email.trim().toLowerCase(),
+    ),
+  );
   const googleRequests: Array<Record<string, unknown>> = [];
 
   await page.route("**/api/v1/auth/**", async (route) => {
@@ -273,7 +287,12 @@ export async function installAuthApiMock(
       request.method() === "POST"
     ) {
       const code = typeof body.code === "string" ? body.code : "";
-      if (code !== expectedOtp) {
+      const recoveryEmail =
+        typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      const isRecoverable =
+        recoveryEmails.has(recoveryEmail) &&
+        !protectedDemoEmails.has(recoveryEmail);
+      if (code !== expectedOtp || !isRecoverable) {
         await fulfillJson(route, 400, {
           status: "fail",
           data: {

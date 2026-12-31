@@ -87,8 +87,9 @@ const LIVE_CATALOG: PublicPackagesResponse = {
 describe("HomePackages", () => {
   it("renders active DB packages with live formatted fares, DB names, and extra package row", async () => {
     const view = await HomePackages({ catalogOverride: LIVE_CATALOG });
-    render(view);
+    const { container } = render(view);
 
+    expect(container.querySelector("section#packages")).not.toBeNull();
     expect(screen.getAllByRole("link")).toHaveLength(3);
     expect(screen.getByText("$120")).toBeInTheDocument();
     expect(screen.getByText("Ramses DB Custom Title")).toBeInTheDocument();

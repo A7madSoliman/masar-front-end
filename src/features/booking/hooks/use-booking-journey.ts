@@ -72,6 +72,7 @@ export function useBookingJourney({
       hold,
       payment,
       paymentErrorCode,
+      paymentFieldErrors,
       confirmation,
       corporate,
     },
@@ -584,6 +585,7 @@ export function useBookingJourney({
           action = {
             type: "paymentFailed",
             errorCode: result.errorCode,
+            ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}),
           };
         }
       } else if (result.status === "cancelled") {
@@ -632,6 +634,7 @@ export function useBookingJourney({
     hold,
     payment,
     paymentErrorCode,
+    paymentFieldErrors,
     confirmation,
     corporate,
     paymentLocked,

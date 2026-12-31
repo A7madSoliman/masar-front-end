@@ -182,6 +182,17 @@ export const TERMINAL_RELEASE_ERROR_CODES = new Set([
   "HOLD_ALREADY_CONSUMED",
 ]);
 
+export function mapCardLast4FieldError(
+  fieldErrors: Record<string, string[] | undefined> | null | undefined,
+  labels: Labels,
+): string | null {
+  const messages = [
+    ...(fieldErrors?.["paymentMethod.last4"] ?? []),
+    ...(fieldErrors?.last4 ?? []),
+  ];
+  return messages.length > 0 ? labels.errors.cardLast4Invalid : null;
+}
+
 export function mapBookingErrorCode(
   code: string | undefined | null,
   labels: Labels,

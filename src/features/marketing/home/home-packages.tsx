@@ -151,6 +151,7 @@ export async function HomePackages({
 
   return (
     <section
+      id="packages"
       aria-labelledby="packages-title"
       className={packagesStyles.packages}
     >

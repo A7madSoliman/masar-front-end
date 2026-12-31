@@ -368,7 +368,12 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         return state;
       }
       if (!state.hold || state.hold.status !== "active") return state;
-      return { ...state, payment: "processing", paymentErrorCode: null };
+      return {
+        ...state,
+        payment: "processing",
+        paymentErrorCode: null,
+        paymentFieldErrors: undefined,
+      };
     case "paymentPending":
       if (step !== "payment") return state;
       if (
@@ -402,6 +407,9 @@ export function journeyReducer(state: Journey, action: Action): Journey {
             ...state,
             payment: "failed",
             paymentErrorCode: action.errorCode ?? null,
+            ...(action.fieldErrors
+              ? { paymentFieldErrors: action.fieldErrors }
+              : {}),
           }
         : state;
     case "paymentCancelled":

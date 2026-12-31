@@ -93,7 +93,7 @@ export interface SubmitSimulatedPaymentInput {
   paymentMethod?: {
     type: "card";
     brand?: "visa" | "mastercard" | "amex" | "card";
-    last4?: string;
+    last4: string;
   };
 }
 
@@ -122,7 +122,12 @@ export type SimulatedPaymentResult =
       errorCode?: string;
       reconciliationRequired?: boolean;
     }
-  | { status: "failed"; errorCode?: string; isNetworkError?: boolean }
+  | {
+      status: "failed";
+      errorCode?: string;
+      isNetworkError?: boolean;
+      fieldErrors?: Record<string, string[] | undefined>;
+    }
   | { status: "cancelled"; errorCode?: string }
   | { status: "expired"; errorCode?: string };
 

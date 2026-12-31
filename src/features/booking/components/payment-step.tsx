@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CreditCard, Timer } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +38,7 @@ export function PaymentStep({
   hold,
   payment,
   errorMessage,
+  serverCardLast4Error,
   releaseErrorMessage,
   syncingHold = false,
   renewing,
@@ -51,6 +52,7 @@ export function PaymentStep({
   hold: JourneyHold;
   payment: PaymentStatus;
   errorMessage?: string | null;
+  serverCardLast4Error?: string | null;
   releaseErrorMessage?: string | null;
   syncingHold?: boolean;
   renewing: boolean;
@@ -66,6 +68,8 @@ export function PaymentStep({
   const [outcome, setOutcome] = useState<SimulatedPaymentOutcome>("success");
   const [cardBrand, setCardBrand] = useState<SafeCardBrand>("visa");
   const [cardLast4, setCardLast4] = useState("4242");
+  const [cardLast4Error, setCardLast4Error] = useState<string | null>(null);
+  const cardLast4InputRef = useRef<HTMLInputElement>(null);
   const [now, setNow] = useState(() => Date.now());
   const simulationEnabled = isPaymentSimulationEnabled();
   const effectiveOutcome: SimulatedPaymentOutcome = simulationEnabled
@@ -110,13 +114,31 @@ export function PaymentStep({
   ];
   const warmHeader = lowTime || expired;
 
-  function buildPaymentMethod(): SubmitSimulatedPaymentInput["paymentMethod"] {
-    const cleaned = cardLast4.replace(/\D/g, "").slice(0, 4);
+  const displayedCardLast4Error =
+    cardLast4Error ?? serverCardLast4Error ?? null;
+
+  function buildPaymentMethod(
+    last4: string,
+  ): NonNullable<SubmitSimulatedPaymentInput["paymentMethod"]> {
     return {
       type: "card",
       brand: cardBrand,
-      ...(cleaned.length === 4 ? { last4: cleaned } : {}),
+      last4,
     };
+  }
+
+  function handlePay() {
+    if (pending && onCheckStatus) {
+      onCheckStatus();
+      return;
+    }
+    if (!/^\d{4}$/.test(cardLast4)) {
+      setCardLast4Error(l.errors.cardLast4Invalid);
+      cardLast4InputRef.current?.focus();
+      return;
+    }
+    setCardLast4Error(null);
+    onPay(effectiveOutcome, buildPaymentMethod(cardLast4));
   }
 
   return (
@@ -213,9 +235,15 @@ export function PaymentStep({
               id="card-last4"
               label={l.cardLast4Label}
               hint={l.cardLast4Hint}
+              error={displayedCardLast4Error}
             >
               <Input
-                {...getFieldA11yProps("card-last4", { hint: l.cardLast4Hint })}
+                {...getFieldA11yProps("card-last4", {
+                  hint: l.cardLast4Hint,
+                  error: displayedCardLast4Error,
+                })}
+                ref={cardLast4InputRef}
+                error={Boolean(displayedCardLast4Error)}
                 surface="dark"
                 type="text"
                 inputMode="numeric"
@@ -223,9 +251,18 @@ export function PaymentStep({
                 maxLength={4}
                 autoComplete="off"
                 value={cardLast4}
-                onChange={(event) =>
-                  setCardLast4(
-                    event.target.value.replace(/\D/g, "").slice(0, 4),
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setCardLast4(next);
+                  setCardLast4Error(
+                    /^\d{4}$/.test(next) ? null : l.errors.cardLast4Invalid,
+                  );
+                }}
+                onBlur={(event) =>
+                  setCardLast4Error(
+                    /^\d{4}$/.test(event.currentTarget.value)
+                      ? null
+                      : l.errors.cardLast4Invalid,
                   )
                 }
               />
@@ -323,11 +360,7 @@ export function PaymentStep({
               disabled={payDisabled}
               loading={processing}
               loadingLabel={l.paymentProcessingTitle}
-              onClick={() =>
-                pending && onCheckStatus
-                  ? onCheckStatus()
-                  : onPay(effectiveOutcome, buildPaymentMethod())
-              }
+              onClick={handlePay}
             >
               {pending
                 ? l.checkPaymentStatus

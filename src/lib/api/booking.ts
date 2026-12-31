@@ -225,7 +225,7 @@ export interface ReleaseBookingHoldResponse {
 export interface PaymentMethodPayload {
   type: "card";
   brand?: SafeCardBrand;
-  last4?: string;
+  last4: string;
   token?: string;
 }
 

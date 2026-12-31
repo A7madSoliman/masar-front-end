@@ -732,14 +732,14 @@ export async function installBookingApiMock(page: Page): Promise<{
       const suffix = String(tripSeq).padStart(4, "0");
       const bookingReference = `MSR-20261227-${suffix}`;
       const receiptReference = `RCP-202612-${suffix}`;
-      const paymentMethod = (body.paymentMethod ?? {}) as {
-        brand?: string;
-        last4?: string;
-      };
-      const card = {
-        brand: paymentMethod.brand ?? "visa",
-        last4: paymentMethod.last4 ?? "4242",
-      };
+      const paymentMethod = body.paymentMethod as
+        { brand?: string; last4?: string } | undefined;
+      const submittedLast4 =
+        typeof paymentMethod?.last4 === "string" ? paymentMethod.last4 : null;
+      const card =
+        submittedLast4 && /^\d{4}$/.test(submittedLast4)
+          ? { brand: paymentMethod?.brand ?? "card", last4: submittedLast4 }
+          : null;
       const responseData = {
         bookingReference,
         confirmedAt: nowIso,
@@ -816,8 +816,8 @@ export async function installBookingApiMock(page: Page): Promise<{
           snapshot: {
             organizationName:
               hold.scope === "corporate" ? "Nukhba Executive Group" : null,
-            cardBrand: card.brand,
-            cardLast4: card.last4,
+            cardBrand: card?.brand ?? null,
+            cardLast4: card?.last4 ?? null,
           },
         },
       };

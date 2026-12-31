@@ -1,9 +1,19 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import styles from "./home-hero.module.css";
 import { Button } from "@/components/ui/button";
 import { buildSearchHandoff, stageBookingHandoff } from "@/features/booking";
+import {
+  getCairoTodayDate,
+  getDefaultCairoPickupDate,
+} from "@/features/booking/model/cairo-schedule";
 import {
   formatBookingDate,
   formatBookingTime,
@@ -30,7 +40,6 @@ export interface HeroBookingBarLabels {
 }
 
 const subscribe = () => () => {};
-const DEFAULT_BOOKING_DATE = "2026-12-20";
 const DEFAULT_BOOKING_TIME = "09:00";
 
 function openNativePicker(input: HTMLInputElement) {
@@ -47,9 +56,13 @@ function openNativePicker(input: HTMLInputElement) {
 export function HeroBookingBar({
   labels,
   locale = "en",
+  defaultDate,
+  minDate,
 }: {
   labels: HeroBookingBarLabels;
   locale?: AppLocale;
+  defaultDate: string;
+  minDate: string;
 }) {
   const router = useRouter();
   const hydrated = useSyncExternalStore(
@@ -61,14 +74,30 @@ export function HeroBookingBar({
   const [pickupValue, setPickupValue] = useState("");
   const [destinationValue, setDestinationValue] = useState("");
   const [hoursValue, setHoursValue] = useState("");
-  const [dateValue, setDateValue] = useState(DEFAULT_BOOKING_DATE);
+  const [dateValue, setDateValue] = useState(defaultDate);
   const [timeValue, setTimeValue] = useState(DEFAULT_BOOKING_TIME);
+  const dateTouchedRef = useRef(false);
   const baseId = useId();
   const noticeId = `${baseId}-notice`;
   const hourly = mode === "hourly";
 
+  useEffect(() => {
+    if (dateTouchedRef.current) return;
+    const freshDefault = getDefaultCairoPickupDate();
+    if (freshDefault && freshDefault !== dateValue) {
+      // Refresh an ISR-cached date after Cairo midnight once the client mounts.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDateValue(freshDefault);
+    }
+  }, [dateValue]);
+
   const formattedDate = formatBookingDate(dateValue, locale);
   const formattedTime = formatBookingTime(timeValue, locale);
+
+  function handleDateInputChange(nextDate: string) {
+    dateTouchedRef.current = true;
+    setDateValue(nextDate);
+  }
 
   const fields = [
     {
@@ -121,13 +150,25 @@ export function HeroBookingBar({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    let submittedDate = dateValue;
+    if (!dateTouchedRef.current) {
+      const freshToday = getCairoTodayDate();
+      const freshDefault = getDefaultCairoPickupDate();
+      if (
+        freshDefault &&
+        (dateValue < freshToday || dateValue !== freshDefault)
+      ) {
+        submittedDate = freshDefault;
+        setDateValue(freshDefault);
+      }
+    }
     stageBookingHandoff(
       buildSearchHandoff({
         service: mode,
         pickup: pickupValue,
         destination: destinationValue,
         hours: hoursValue,
-        date: dateValue,
+        date: submittedDate,
         time: timeValue,
       }),
     );
@@ -206,7 +247,12 @@ export function HeroBookingBar({
                 id={fieldId}
                 type={field.type}
                 value={field.value}
-                onChange={(event) => field.onChange(event.target.value)}
+                min={field.name === "date" ? minDate : undefined}
+                onChange={(event) =>
+                  field.name === "date"
+                    ? handleDateInputChange(event.target.value)
+                    : field.onChange(event.target.value)
+                }
                 onClick={(event) => openNativePicker(event.currentTarget)}
                 className={styles.nativePicker}
               />

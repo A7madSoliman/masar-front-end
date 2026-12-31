@@ -2,6 +2,7 @@
   container-type: inline-size;
   overflow-wrap: anywhere;
   padding: 40px 16px;
+  scroll-margin-top: 96px;
   background: var(--color-canvas);
   text-align: center;
   color: white;

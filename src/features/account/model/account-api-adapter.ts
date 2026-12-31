@@ -237,7 +237,7 @@ export function formatCardSummary(
   cardLast4: string | null | undefined,
 ): string | null {
   const last4 = cardLast4?.trim();
-  if (!last4) {
+  if (!last4 || !/^\d{4}$/.test(last4)) {
     return null;
   }
   const normalizedBrand = cardBrand?.trim().toLowerCase() ?? "";

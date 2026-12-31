@@ -2,7 +2,9 @@
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import ar from "../../../../messages/ar.json";
 import en from "../../../../messages/en.json";
+import fr from "../../../../messages/fr.json";
 import { PaymentStep } from "./payment-step";
 import type { JourneyHold, PaymentStatus } from "../model/journey";
 
@@ -28,16 +30,21 @@ function setup({
   hold = makeHold(),
   payment = "idle",
   renewing = false,
+  labels = l,
+  serverCardLast4Error = null,
 }: {
   hold?: JourneyHold;
   payment?: PaymentStatus;
   renewing?: boolean;
+  labels?: typeof l;
+  serverCardLast4Error?: string | null;
 } = {}) {
   const props = {
-    labels: l,
+    labels,
     hold,
     payment,
     renewing,
+    serverCardLast4Error,
     onPay: vi.fn(),
     onExpireNow: vi.fn(),
     onRenew: vi.fn(),
@@ -114,6 +121,76 @@ describe("PaymentStep", () => {
 
     fireEvent.click(screen.getByRole("button", { name: l.expireHoldNow }));
     expect(props.onExpireNow).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the sandbox 4242 prefill, validates cards inline, blocks invalid submission, and submits the entered 4 digits verbatim", () => {
+    const props = setup();
+    const input = document.getElementById("card-last4") as HTMLInputElement;
+    expect(input).toHaveValue("4242");
+    expect(
+      screen.queryByText(l.errors.cardLast4Invalid),
+    ).not.toBeInTheDocument();
+
+    for (const invalid of ["12ab", "12", ""]) {
+      fireEvent.change(input, { target: { value: invalid } });
+      expect(input).toHaveValue(invalid);
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(screen.getByText(l.errors.cardLast4Invalid)).toBeVisible();
+
+      input.blur();
+      fireEvent.click(screen.getByRole("button", { name: l.payNow }));
+      expect(props.onPay).not.toHaveBeenCalled();
+      expect(input).toHaveFocus();
+    }
+
+    fireEvent.change(input, { target: { value: "5555" } });
+    expect(input).not.toHaveAttribute("aria-invalid");
+    expect(
+      screen.queryByText(l.errors.cardLast4Invalid),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: l.payNow }));
+    expect(props.onPay).toHaveBeenCalledTimes(1);
+    expect(props.onPay).toHaveBeenCalledWith("success", {
+      type: "card",
+      brand: "visa",
+      last4: "5555",
+    });
+  });
+
+  it("shows invalid-card errors on blur and renders localized inline errors in Arabic and French", () => {
+    for (const [labels] of [
+      [ar.deferred.booking.journey],
+      [fr.deferred.booking.journey],
+    ] as const) {
+      const view = render(
+        <PaymentStep
+          labels={labels}
+          hold={makeHold()}
+          payment="idle"
+          renewing={false}
+          onPay={vi.fn()}
+          onExpireNow={vi.fn()}
+          onRenew={vi.fn()}
+          onBack={vi.fn()}
+        />,
+      );
+      const input = view.container.querySelector(
+        "#card-last4",
+      ) as HTMLInputElement;
+      fireEvent.change(input, { target: { value: "12" } });
+      fireEvent.blur(input);
+      expect(view.getByText(labels.errors.cardLast4Invalid)).toBeVisible();
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      view.unmount();
+    }
+  });
+
+  it("renders a backend last4 field error inline without fabricating a value", () => {
+    setup({ serverCardLast4Error: l.errors.cardLast4Invalid });
+    const input = document.getElementById("card-last4") as HTMLInputElement;
+    expect(input).toHaveValue("4242");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(l.errors.cardLast4Invalid)).toBeVisible();
   });
 
   it("locks pay, back, outcome and expiry controls while processing and ignores countdown expiry", () => {
