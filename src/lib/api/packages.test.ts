@@ -5,6 +5,7 @@ import {
   listPublicPackages,
   resolveLocalizedPackageName,
   resolvePackageImageUrl,
+  splitPackageRoute,
   type PublicPackagesResponse,
 } from "./packages";
 import { fetchPublicPackagesServer } from "./packages.server";
@@ -117,6 +118,51 @@ describe("packages API helpers", () => {
         "ar",
       ),
     ).toBe("custom-empty-name");
+  });
+
+  it("splits localized package route titles into pickup and destination safely", () => {
+    expect(splitPackageRoute("مطار القاهرة - أهرامات الجيزة")).toEqual({
+      pickup: "مطار القاهرة",
+      destination: "أهرامات الجيزة",
+    });
+    expect(splitPackageRoute("Cairo Airport - Giza Pyramids")).toEqual({
+      pickup: "Cairo Airport",
+      destination: "Giza Pyramids",
+    });
+    expect(splitPackageRoute("Aéroport du Caire - Pyramides de Gizeh")).toEqual(
+      {
+        pickup: "Aéroport du Caire",
+        destination: "Pyramides de Gizeh",
+      },
+    );
+    expect(splitPackageRoute("  Cairo Airport  –  North Coast  ")).toEqual({
+      pickup: "Cairo Airport",
+      destination: "North Coast",
+    });
+    expect(splitPackageRoute("Cairo Airport — Alexandria")).toEqual({
+      pickup: "Cairo Airport",
+      destination: "Alexandria",
+    });
+    expect(splitPackageRoute("Cairo Airport - Port-Said")).toEqual({
+      pickup: "Cairo Airport",
+      destination: "Port-Said",
+    });
+    expect(splitPackageRoute("Cairo Airport - Hotel - West Wing")).toEqual({
+      pickup: "Cairo Airport",
+      destination: "Hotel - West Wing",
+    });
+    expect(splitPackageRoute("Ramses DB Custom Title")).toEqual({
+      pickup: "",
+      destination: "Ramses DB Custom Title",
+    });
+    expect(splitPackageRoute("Port-Said")).toEqual({
+      pickup: "",
+      destination: "Port-Said",
+    });
+    expect(splitPackageRoute("   ")).toEqual({
+      pickup: "",
+      destination: "",
+    });
   });
 
   it("validates PublicPackagesResponse payloads strictly", () => {

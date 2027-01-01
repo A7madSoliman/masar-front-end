@@ -105,6 +105,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
               ...initialJourney.draft.trip,
               service: "pointToPoint",
               timing: "scheduled",
+              pickup: action.packagePickup ?? "",
               destination: action.packageDestination ?? "",
             },
             packageId: action.handoff.packageId,

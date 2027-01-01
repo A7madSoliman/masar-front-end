@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useOptionalAuthSession } from "@/features/auth";
+import { splitPackageRoute } from "@/lib/api/packages";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
 import {
@@ -490,13 +491,19 @@ export function useBookingJourney({
       pendingDraftRef.current = null;
       needsVehicleSearchOnBackRef.current = false;
       clearBookingDraft();
+      const packageRoute =
+        handoff.kind === "package"
+          ? splitPackageRoute(packageLabels?.[handoff.packageId] ?? "")
+          : undefined;
       dispatchState({
         type: "hydrate",
         handoff,
-        packageDestination:
-          handoff.kind === "package"
-            ? packageLabels?.[handoff.packageId]
-            : undefined,
+        ...(packageRoute
+          ? {
+              packagePickup: packageRoute.pickup,
+              packageDestination: packageRoute.destination,
+            }
+          : {}),
       });
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setDraftHydrated(true);

@@ -114,12 +114,16 @@ test("homepage search bar and package cards transfer valid context without URL l
     .click();
   await expect(page).toHaveURL(/\/en\/booking$/);
   expect(new URL(page.url()).search).toBe("");
-  await expect(page.locator("main")).toContainText(labels.packageSelected);
-  await expect(
-    page
-      .locator("main form")
-      .getByRole("textbox", { name: labels.destination }),
-  ).toHaveValue(packages.pyramids);
+  const packageBanner = page
+    .locator("main")
+    .locator("div", {
+      has: page.getByRole("button", { name: labels.clearPackage }),
+    })
+    .last();
+  await expect(packageBanner).toContainText(labels.packageSelected);
+  await expect(packageBanner).toContainText(packages.pyramids);
+  await expect(page.locator("#trip-pickup")).toHaveValue("Cairo Airport");
+  await expect(page.locator("#trip-destination")).toHaveValue("Giza Pyramids");
 });
 
 test.describe("without JavaScript", () => {

@@ -118,7 +118,7 @@ describe("BookingJourney", () => {
 
   it("consumes staged package handoff and displays fixed package fare", async () => {
     stageBookingHandoff({ kind: "package", packageId: "pyramids" });
-    render(
+    const { container } = render(
       <BookingJourney
         authLabels={en.auth}
         labels={labels}
@@ -129,10 +129,29 @@ describe("BookingJourney", () => {
       />,
     );
 
-    expect(screen.getByDisplayValue(en.home.packages.pyramids)).toBeVisible();
-    fireEvent.change(screen.getByLabelText(labels.pickup, { exact: false }), {
-      target: { value: "Downtown Cairo" },
+    const pickupInput = container.querySelector(
+      "#trip-pickup",
+    ) as HTMLInputElement;
+    const destinationInput = container.querySelector(
+      "#trip-destination",
+    ) as HTMLInputElement;
+    expect(pickupInput).toHaveValue("Cairo Airport");
+    expect(destinationInput).toHaveValue("Giza Pyramids");
+
+    const clearPackageButton = screen.getByRole("button", {
+      name: labels.clearPackage,
     });
+    const packageBanner = clearPackageButton.closest("div");
+    expect(packageBanner).toHaveTextContent(labels.packageSelected);
+    expect(packageBanner).toHaveTextContent(en.home.packages.pyramids);
+
+    // Refining pickup keeps the fixed-package context active
+    fireEvent.change(pickupInput, {
+      target: { value: "Cairo Airport Terminal 3" },
+    });
+    expect(
+      screen.getByRole("button", { name: labels.clearPackage }),
+    ).toBeVisible();
     fireEvent.change(screen.getByLabelText(labels.date, { exact: false }), {
       target: { value: "2028-12-22" },
     });

@@ -104,6 +104,33 @@ export function resolveLocalizedPackageName(
   return fallbackLabels?.[pkg.slug] || pkg.nameEn.trim() || pkg.slug;
 }
 
+const PACKAGE_ROUTE_SEPARATOR = /\s+[-–—]\s+/;
+
+/**
+ * Splits a localized package route title (e.g. `"Cairo Airport - Giza Pyramids"`)
+ * on the first whitespace-surrounded dash into separate `pickup` and `destination`
+ * fields. Preserves in-word hyphens and falls back to `{ pickup: "", destination }`
+ * for single-segment custom package titles.
+ */
+export function splitPackageRoute(label: string): {
+  pickup: string;
+  destination: string;
+} {
+  const trimmed = label.trim();
+  if (!trimmed) {
+    return { pickup: "", destination: "" };
+  }
+  const match = PACKAGE_ROUTE_SEPARATOR.exec(trimmed);
+  if (match) {
+    const pickup = trimmed.slice(0, match.index).trim();
+    const destination = trimmed.slice(match.index + match[0].length).trim();
+    if (pickup && destination) {
+      return { pickup, destination };
+    }
+  }
+  return { pickup: "", destination: trimmed };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
