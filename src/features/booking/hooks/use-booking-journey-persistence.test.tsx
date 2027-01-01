@@ -8,8 +8,10 @@ import type {
   RevalidateBookingService,
 } from "../model/checkout";
 import {
+  BOOKING_DRAFT_STORAGE_KEY,
   clearBookingDraft,
   loadBookingDraft,
+  peekBookingDraftStep,
   saveBookingDraft,
 } from "../model/draft-storage";
 import { clearBookingHandoff, stageBookingHandoff } from "../model/handoff";
@@ -73,6 +75,7 @@ const validRevalidate: RevalidateBookingService = async (input) => ({
 afterEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
+  delete document.documentElement.dataset.bookingDraftStep;
   clearBookingHandoff();
   mockSession.status = "unauthenticated";
   mockSession.user = null;
@@ -752,5 +755,180 @@ describe("useBookingJourney exact step & hold persistence", () => {
 
     expect(loadBookingDraft()).toBeNull();
     clearBookingDraft();
+  });
+
+  it("clears stored draft when Step 1 fields are cleared back to defaults (single-shot and char-by-char) so remount starts empty", async () => {
+    // 1. Single-shot clear across pickup, destination, and passengers
+    const first = renderHook(() =>
+      useBookingJourney({
+        labels,
+        packageLabels,
+        fleetCapacity: testFleetCapacity,
+        capacityLoading: false,
+        searchVehicles: instantSearch,
+      }),
+    );
+
+    act(() => {
+      first.result.current.dispatch({
+        type: "edit",
+        changes: {
+          pickup: "Cairo International Airport",
+          destination: "Four Seasons Nile Plaza",
+          passengers: "3",
+        },
+      });
+    });
+
+    await waitFor(() => {
+      expect(loadBookingDraft()?.trip.pickup).toBe(
+        "Cairo International Airport",
+      );
+    });
+    document.documentElement.dataset.bookingDraftStep = "trip";
+
+    act(() => {
+      first.result.current.dispatch({
+        type: "edit",
+        changes: {
+          pickup: "",
+          destination: "",
+          passengers: "1",
+        },
+      });
+    });
+
+    await waitFor(() => {
+      expect(loadBookingDraft()).toBeNull();
+    });
+    expect(peekBookingDraftStep()).toBeNull();
+    expect(window.sessionStorage.getItem(BOOKING_DRAFT_STORAGE_KEY)).toBeNull();
+    expect(document.documentElement.dataset.bookingDraftStep).toBeUndefined();
+    first.unmount();
+
+    const remountedAfterSingleShot = renderHook(() =>
+      useBookingJourney({
+        labels,
+        packageLabels,
+        fleetCapacity: testFleetCapacity,
+        capacityLoading: false,
+        searchVehicles: instantSearch,
+      }),
+    );
+    expect(remountedAfterSingleShot.result.current.isRestoringDraft).toBe(
+      false,
+    );
+    expect(remountedAfterSingleShot.result.current.step).toBe("trip");
+    expect(remountedAfterSingleShot.result.current.trip).toEqual(
+      initialJourney.draft.trip,
+    );
+
+    // 2. Character-by-character backspace down to empty string
+    act(() => {
+      remountedAfterSingleShot.result.current.dispatch({
+        type: "edit",
+        changes: { pickup: "Cairo" },
+      });
+    });
+    await waitFor(() => {
+      expect(loadBookingDraft()?.trip.pickup).toBe("Cairo");
+    });
+    document.documentElement.dataset.bookingDraftStep = "trip";
+
+    for (const partial of ["Cair", "Cai", "Ca", "C"]) {
+      act(() => {
+        remountedAfterSingleShot.result.current.dispatch({
+          type: "edit",
+          changes: { pickup: partial },
+        });
+      });
+      await waitFor(() => {
+        expect(loadBookingDraft()?.trip.pickup).toBe(partial);
+      });
+    }
+
+    act(() => {
+      remountedAfterSingleShot.result.current.dispatch({
+        type: "edit",
+        changes: { pickup: "" },
+      });
+    });
+
+    await waitFor(() => {
+      expect(loadBookingDraft()).toBeNull();
+    });
+    expect(peekBookingDraftStep()).toBeNull();
+    expect(window.sessionStorage.getItem(BOOKING_DRAFT_STORAGE_KEY)).toBeNull();
+    expect(document.documentElement.dataset.bookingDraftStep).toBeUndefined();
+    remountedAfterSingleShot.unmount();
+
+    const remountedAfterBackspace = renderHook(() =>
+      useBookingJourney({
+        labels,
+        packageLabels,
+        fleetCapacity: testFleetCapacity,
+        capacityLoading: false,
+        searchVehicles: instantSearch,
+      }),
+    );
+    expect(remountedAfterBackspace.result.current.isRestoringDraft).toBe(false);
+    expect(remountedAfterBackspace.result.current.step).toBe("trip");
+    expect(remountedAfterBackspace.result.current.trip.pickup).toBe("");
+  });
+
+  it("clears a restored guest Step 1 draft when emptied even while sessionStatus is error", async () => {
+    mockSession.status = "error";
+    mockSession.user = null;
+    saveBookingDraft({
+      ownerUserId: null,
+      step: "trip",
+      trip: {
+        ...initialJourney.draft.trip,
+        pickup: "Cairo International Airport",
+      },
+    });
+    document.documentElement.dataset.bookingDraftStep = "trip";
+
+    const { result, unmount } = renderHook(() =>
+      useBookingJourney({
+        labels,
+        packageLabels,
+        fleetCapacity: testFleetCapacity,
+        capacityLoading: false,
+        searchVehicles: instantSearch,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.isRestoringDraft).toBe(false);
+    });
+    expect(result.current.step).toBe("trip");
+    expect(result.current.trip.pickup).toBe("Cairo International Airport");
+
+    act(() => {
+      result.current.dispatch({
+        type: "edit",
+        changes: { pickup: "" },
+      });
+    });
+
+    await waitFor(() => {
+      expect(loadBookingDraft()).toBeNull();
+    });
+    expect(peekBookingDraftStep()).toBeNull();
+    expect(document.documentElement.dataset.bookingDraftStep).toBeUndefined();
+    unmount();
+
+    const remounted = renderHook(() =>
+      useBookingJourney({
+        labels,
+        packageLabels,
+        fleetCapacity: testFleetCapacity,
+        capacityLoading: false,
+        searchVehicles: instantSearch,
+      }),
+    );
+    expect(remounted.result.current.isRestoringDraft).toBe(false);
+    expect(remounted.result.current.trip.pickup).toBe("");
   });
 });

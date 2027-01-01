@@ -290,9 +290,17 @@ export function TripStepForm({
       }}
     >
       {!hydrated && (
-        <p className="rounded-[var(--radius-sm)] border border-border bg-surface-elevated p-4 text-sm text-foreground-muted">
-          {labels.noJs}
-        </p>
+        <>
+          <noscript>
+            <style>{`[data-booking-no-js]{display:block!important}`}</style>
+          </noscript>
+          <p
+            data-booking-no-js=""
+            className="hidden rounded-[var(--radius-sm)] border border-border bg-surface-elevated p-4 text-sm text-foreground-muted"
+          >
+            {labels.noJs}
+          </p>
+        </>
       )}
       <fieldset disabled={!hydrated} className="min-w-0 space-y-5">
         <legend className="sr-only">{labels.trip}</legend>

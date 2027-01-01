@@ -2,11 +2,19 @@
 
 import type { ReactNode } from "react";
 import type * as NavigationModule from "@/lib/i18n/navigation";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import {
   PERSISTED_BOOKING_STEPS,
+  loadBookingDraft,
+  peekBookingDraftStep,
   saveBookingDraft,
 } from "../model/draft-storage";
 import { initialJourney } from "../model/journey-types";
@@ -76,6 +84,21 @@ describe("BookingRestoreSkeleton and zero-flash BookingJourney gate", () => {
       expect(
         container.querySelector("[data-booking-skeleton-summary]"),
       ).not.toBeNull();
+      if (step === "trip") {
+        expect(
+          container.querySelectorAll("[data-booking-skeleton-summary-row]"),
+        ).toHaveLength(8);
+        expect(
+          container.querySelector("[data-booking-skeleton-summary-total]"),
+        ).toBeNull();
+      } else {
+        expect(
+          container.querySelectorAll("[data-booking-skeleton-summary-row]"),
+        ).toHaveLength(5);
+        expect(
+          container.querySelector("[data-booking-skeleton-summary-total]"),
+        ).not.toBeNull();
+      }
       if (step === "vehicle") {
         expect(
           container.querySelectorAll("[data-booking-skeleton-vehicle-card]"),
@@ -186,5 +209,68 @@ describe("BookingRestoreSkeleton and zero-flash BookingJourney gate", () => {
       container.querySelector('[data-booking-restore-notice="detailsPrivacy"]'),
     ).toHaveTextContent(labels.restoreDetailsPrivacyNotice);
     expect(container.querySelector("#passengerName")).not.toBeNull();
+  });
+
+  it("clears the stored draft when Step 1 is emptied so remounting skips BookingRestoreSkeleton", async () => {
+    const first = render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
+        searchVehicles={instantSearch}
+      />,
+    );
+
+    const pickup =
+      first.container.querySelector<HTMLInputElement>("#trip-pickup")!;
+    const destination =
+      first.container.querySelector<HTMLInputElement>("#trip-destination")!;
+    fireEvent.change(pickup, {
+      target: { value: "Cairo International Airport" },
+    });
+    fireEvent.change(destination, {
+      target: { value: "Four Seasons Nile Plaza" },
+    });
+
+    await waitFor(() => {
+      expect(loadBookingDraft()?.trip.pickup).toBe(
+        "Cairo International Airport",
+      );
+    });
+
+    fireEvent.change(pickup, { target: { value: "" } });
+    fireEvent.change(destination, { target: { value: "" } });
+
+    await waitFor(() => {
+      expect(loadBookingDraft()).toBeNull();
+    });
+    expect(peekBookingDraftStep()).toBeNull();
+    expect(document.documentElement.dataset.bookingDraftStep).toBeUndefined();
+    first.unmount();
+
+    const remounted = render(
+      <BookingJourney
+        authLabels={en.auth}
+        labels={labels}
+        locale="en"
+        packageLabels={packageLabels}
+        fleetCapacity={testFleetCapacity}
+        searchVehicles={instantSearch}
+      />,
+    );
+
+    expect(
+      remounted.container.querySelector("[data-booking-restore-skeleton]"),
+    ).toBeNull();
+    expect(
+      remounted.container.querySelector("[data-booking-live-shell]"),
+    ).not.toBeNull();
+    expect(remounted.container.querySelector("#trip-pickup")).toHaveValue("");
+    expect(remounted.container.querySelector("#trip-destination")).toHaveValue(
+      "",
+    );
+    expect(window.localStorage.length).toBe(0);
   });
 });

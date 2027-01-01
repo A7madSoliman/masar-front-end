@@ -1226,10 +1226,11 @@ export function useBookingJourney({
       return;
     }
     if (suppressSaveUntilEditRef.current) return;
-    if (sessionStatus === "loading" || sessionStatus === "error") return;
     if (step === "trip" && isEmptyBookingDraft(trip, packageId)) {
+      clearBookingDraft();
       return;
     }
+    if (sessionStatus === "loading" || sessionStatus === "error") return;
     saveBookingDraft({
       ownerUserId: sessionStatus === "authenticated" ? sessionUserId : null,
       step,

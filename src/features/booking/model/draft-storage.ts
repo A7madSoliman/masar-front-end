@@ -547,6 +547,8 @@ export function parseBookingDraft(
 
 /**
  * Returns `true` when the trip has no meaningful user input or package context yet.
+ * Ignores inactive `hours` when `service === "pointToPoint"` so hidden stale hourly
+ * values cannot keep an otherwise empty point-to-point draft alive.
  */
 export function isEmptyBookingDraft(
   trip: Trip,
@@ -560,7 +562,6 @@ export function isEmptyBookingDraft(
     trip.timing === "scheduled" &&
     trip.pickup.trim() === "" &&
     trip.destination.trim() === "" &&
-    trip.hours.trim() === "" &&
     trip.date.trim() === "" &&
     trip.time.trim() === "" &&
     trip.passengers.trim() === "1" &&
@@ -570,7 +571,8 @@ export function isEmptyBookingDraft(
 
 /**
  * Saves strictly non-PII booking draft fields to `window.sessionStorage`.
- * Never stores PII or `guestHoldToken`. `"confirmation"` clears the draft.
+ * Never stores PII or `guestHoldToken`. `"confirmation"` and empty Step 1
+ * drafts clear the draft.
  */
 export function saveBookingDraft(input: SaveBookingDraftInput): boolean {
   const storage = getSessionStorage();
@@ -624,6 +626,11 @@ export function saveBookingDraft(input: SaveBookingDraftInput): boolean {
     activeHold,
     nowMs,
   });
+
+  if (normalized.step === "trip" && isEmptyBookingDraft(trip, packageId)) {
+    clearBookingDraft();
+    return false;
+  }
 
   const payload: PersistedBookingDraft = {
     version: BOOKING_DRAFT_VERSION,
