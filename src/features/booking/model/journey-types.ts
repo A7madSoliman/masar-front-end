@@ -137,6 +137,7 @@ export type Action =
   | {
       type: "hydrate";
       handoff: BookingHandoff;
+      packagePickup?: string;
       packageDestination?: string;
     }
   | {
