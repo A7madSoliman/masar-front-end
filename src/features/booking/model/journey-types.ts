@@ -4,6 +4,7 @@ import type {
   RevalidationResult,
 } from "./checkout";
 import type { FleetCapacity } from "./cairo-schedule";
+import type { PersistedBookingStep } from "./draft-storage";
 import type { Access, Details } from "./identity";
 import type { BookingHandoff, PackageId } from "./handoff";
 import type { Trip } from "./trip";
@@ -140,9 +141,17 @@ export type Action =
     }
   | {
       type: "restoreDraft";
-      step: "trip" | "vehicle";
+      step: PersistedBookingStep;
       trip: Trip;
       packageId?: PackageId;
+      vehicle?: VehicleSelection;
+      quote?: VehicleQuote;
+      access?: Access;
+      details?: Details;
+      revalidation?: RevalidationState;
+      revalidationResult?: RevalidationResult;
+      hold?: JourneyHold | null;
+      corporate?: CorporateContext | null;
     }
   | { type: "clearPackage" }
   | {

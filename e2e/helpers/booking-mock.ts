@@ -193,12 +193,19 @@ interface StoredHold {
   vehicleModel: (typeof FLEET)[number]["models"][number] | null;
 }
 
-export async function installBookingApiMock(page: Page): Promise<{
+export async function installBookingApiMock(
+  page: Page,
+  options?: { getCurrentUser?: () => { id: string } | null },
+): Promise<{
   state: BookingMockState;
   expireNextPayment: () => void;
   failNextPayment: () => void;
   cancelNextPayment: () => void;
   setSoldOutClasses: (slugs: string[]) => void;
+  expireActiveHolds: () => void;
+  releaseActiveHolds: () => void;
+  consumeActiveHolds: () => void;
+  deleteActiveHolds: () => void;
 }> {
   const state: BookingMockState = {
     releasedHoldIds: [],
@@ -455,7 +462,17 @@ export async function installBookingApiMock(page: Page): Promise<{
       holdSeq += 1;
       const id = `00000000-0000-4000-8000-${String(holdSeq).padStart(12, "0")}`;
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-      const guestHoldToken = `guest-hmac-token-${String(holdSeq).padStart(8, "0")}`;
+      const cookieHeader = request.headers()["cookie"] ?? "";
+      const hasAuthCookie =
+        /(?:^|;\s*)masar_auth_hint=(?:personal|corporate)(?:;|$)/.test(
+          cookieHeader,
+        );
+      const isAuthenticated = Boolean(
+        options?.getCurrentUser?.() || hasAuthCookie,
+      );
+      const guestHoldToken = isAuthenticated
+        ? null
+        : `guest-hmac-token-${String(holdSeq).padStart(8, "0")}`;
       const scope = body.scope === "corporate" ? "corporate" : "personal";
       const organizationId =
         scope === "corporate" && typeof body.organizationId === "string"
@@ -844,6 +861,32 @@ export async function installBookingApiMock(page: Page): Promise<{
     },
     setSoldOutClasses: (slugs: string[]) => {
       state.soldOutClassSlugs = [...slugs];
+    },
+    expireActiveHolds: () => {
+      const pastIso = new Date(Date.now() - 60_000).toISOString();
+      for (const hold of holds.values()) {
+        if (hold.status === "active") {
+          hold.status = "expired";
+          hold.expiresAt = pastIso;
+        }
+      }
+    },
+    releaseActiveHolds: () => {
+      for (const hold of holds.values()) {
+        if (hold.status === "active") {
+          hold.status = "released";
+        }
+      }
+    },
+    consumeActiveHolds: () => {
+      for (const hold of holds.values()) {
+        if (hold.status === "active") {
+          hold.status = "consumed";
+        }
+      }
+    },
+    deleteActiveHolds: () => {
+      holds.clear();
     },
   };
 }

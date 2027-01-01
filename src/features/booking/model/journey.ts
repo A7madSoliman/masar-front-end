@@ -140,19 +140,32 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       };
     }
     case "restoreDraft": {
-      return {
+      const baseRestored: Journey = {
         step: action.step,
         draft: {
           trip: action.trip,
-          access: state.draft.access,
-          details: state.draft.details,
+          access:
+            action.access !== undefined ? action.access : state.draft.access,
+          details:
+            action.details !== undefined ? action.details : state.draft.details,
           packageId: action.packageId,
-          vehicle: undefined,
-          quote: undefined,
+          vehicle: action.vehicle,
+          quote: action.quote,
         },
         ...freshCheckout(),
-        corporate: state.corporate,
+        ...(action.revalidation !== undefined
+          ? { revalidation: action.revalidation }
+          : action.step === "review"
+            ? { revalidation: { status: "loading" } }
+            : {}),
+        ...(action.hold !== undefined ? { hold: action.hold } : {}),
+        corporate:
+          action.corporate !== undefined ? action.corporate : state.corporate,
       };
+      if (action.revalidationResult) {
+        return applyRevalidation(baseRestored, action.revalidationResult);
+      }
+      return baseRestored;
     }
     case "clearPackage":
       if (isPaymentLocked(state.payment)) return state;

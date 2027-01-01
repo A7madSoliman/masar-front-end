@@ -1,7 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Route } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { AuthLabels } from "@/features/auth";
 import {
   getBookingFleetCapacity,
@@ -10,23 +17,32 @@ import {
 } from "@/lib/api/booking";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
-import { useBookingJourney } from "../hooks/use-booking-journey";
+import {
+  useBookingJourney,
+  type BookingRestoreNotice,
+} from "../hooks/use-booking-journey";
 import { mapBookingErrorCode } from "../model/booking-api-adapter";
 import { mapCardLast4FieldError } from "../model/booking-adapter-helpers";
 import type {
   CreateBookingHoldService,
   ReleaseBookingHoldService,
+  RestoreBookingHoldService,
   RevalidateBookingService,
   SubmitSimulatedPaymentService,
   SyncBookingHoldService,
 } from "../model/checkout";
 import type { FleetCapacity } from "../model/cairo-schedule";
+import { clearBookingDraftDataset } from "../model/draft-storage";
 import type { PackageId } from "../model/handoff";
 import type { VehicleSearchService } from "../model/vehicle-search";
 import {
   BookingContextBanners,
   BookingStepper,
 } from "./booking-journey-chrome";
+import {
+  BookingPreloadSkeletons,
+  BookingRestoreSkeleton,
+} from "./booking-restore-skeleton";
 import { BookingSummary, MobileSummaryBar } from "./booking-summary";
 import { ConfirmationStep } from "./confirmation-step";
 import { Gateway } from "./gateway";
@@ -38,6 +54,32 @@ import { VehicleSelectionStep } from "./vehicle-selection-step";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
 type PackageLabels = Partial<Record<PackageId, string>>;
+
+const subscribeHydrated = () => () => {};
+
+function mapRestoreNoticeMessage(
+  notice: BookingRestoreNotice,
+  labels: Labels,
+): string {
+  switch (notice.kind) {
+    case "detailsPrivacy":
+      return labels.restoreDetailsPrivacyNotice;
+    case "passengerPrivacy":
+      return labels.restorePassengerPrivacyNotice;
+    case "guestPaymentPrivacy":
+      return labels.restoreGuestPaymentPrivacyNotice;
+    case "holdExpired":
+      return labels.errors.holdExpired;
+    case "holdReleased":
+      return labels.errors.holdReleased;
+    case "holdNotFound":
+      return labels.errors.holdNotFound;
+    case "holdAlreadyConsumed":
+      return labels.errors.holdAlreadyConsumed;
+    case "holdRestoreError":
+      return labels.errors.networkError;
+  }
+}
 
 function adaptFleetCapacity(dto: BookingFleetCapacityApiDto): FleetCapacity {
   return {
@@ -92,9 +134,15 @@ export function BookingJourney({
     createHold?: CreateBookingHoldService;
     releaseHold?: ReleaseBookingHoldService;
     syncHold?: SyncBookingHoldService;
+    restoreHold?: RestoreBookingHoldService;
     pay?: SubmitSimulatedPaymentService;
   };
 }) {
+  const hydrated = useSyncExternalStore(
+    subscribeHydrated,
+    () => true,
+    () => false,
+  );
   const [fallbackCapacity, setFallbackCapacity] = useState<
     { status: "ready"; capacity: FleetCapacity } | { status: "error" } | null
   >(null);
@@ -129,6 +177,9 @@ export function BookingJourney({
     searchLoading,
     searchResult,
     serverTripErrors,
+    isRestoringDraft,
+    restoringStep,
+    restoreNotice,
     holdCreating,
     renewingHold,
     releasingBack,
@@ -155,10 +206,17 @@ export function BookingJourney({
   const heading = useRef<HTMLHeadingElement>(null);
   const previous = useRef(step);
 
+  useLayoutEffect(() => {
+    if (hydrated && !isRestoringDraft) {
+      clearBookingDraftDataset();
+    }
+  }, [hydrated, isRestoringDraft]);
+
   useEffect(() => {
+    if (isRestoringDraft) return;
     if (previous.current !== step) heading.current?.focus();
     previous.current = step;
-  }, [step]);
+  }, [isRestoringDraft, step]);
 
   // SSR fleet-capacity can time out on a cold backend; retry from the browser
   // while keeping Step-1 fail-closed (loading / inline error + Retry) until
@@ -244,7 +302,10 @@ export function BookingJourney({
         1,
         Number.parseInt(trip.passengers.trim(), 10) || 1,
       );
-      const luggage = Math.max(0, Number.parseInt(trip.luggage.trim(), 10) || 0);
+      const luggage = Math.max(
+        0,
+        Number.parseInt(trip.luggage.trim(), 10) || 0,
+      );
       return (
         <VehicleSelectionStep
           onNext={() => dispatch({ type: "next" })}
@@ -336,8 +397,19 @@ export function BookingJourney({
     return null;
   }
 
-  return (
-    <div className="space-y-6">
+  // Post-hydration active restore: render ONLY the single matched step skeleton
+  // until session, fleet capacity, search/quote, or hold restoration settles.
+  if (hydrated && isRestoringDraft && restoringStep) {
+    return (
+      <div data-booking-restore-skeleton="active" aria-busy="true">
+        <span className="sr-only">{labels.restoringDraft}</span>
+        <BookingRestoreSkeleton step={restoringStep} labels={labels} />
+      </div>
+    );
+  }
+
+  const liveShell = (
+    <div className="space-y-6" data-booking-live-shell="">
       <BookingStepper step={step} labels={labels} />
       <BookingContextBanners
         session={session}
@@ -387,6 +459,17 @@ export function BookingJourney({
               >
                 {labels[step]}
               </h2>
+              {restoreNotice ? (
+                <Alert
+                  variant={restoreNotice.variant}
+                  data-booking-restore-notice={restoreNotice.kind}
+                  className="mb-5"
+                >
+                  <AlertDescription>
+                    {mapRestoreNoticeMessage(restoreNotice, labels)}
+                  </AlertDescription>
+                </Alert>
+              ) : null}
               {renderStep()}
             </div>
           </div>
@@ -415,4 +498,19 @@ export function BookingJourney({
       )}
     </div>
   );
+
+  // Pre-hydration: render CSS-gated live shell alongside step-matched preload
+  // skeletons so fresh visitors / <noscript> paint Step 1 immediately while
+  // reloads with a valid draft paint ONLY the matched step skeleton before
+  // first paint with zero hydration warnings.
+  if (!hydrated) {
+    return (
+      <>
+        {liveShell}
+        <BookingPreloadSkeletons labels={labels} />
+      </>
+    );
+  }
+
+  return liveShell;
 }

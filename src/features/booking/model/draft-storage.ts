@@ -1,3 +1,4 @@
+import { validateTripCore } from "./cairo-schedule";
 import type { PackageId } from "./handoff";
 import type { Step } from "./journey-types";
 import type { Service, Timing, Trip } from "./trip";
@@ -9,13 +10,34 @@ export const BOOKING_DRAFT_TTL_MS = 30 * 60 * 1000;
 const MAX_FUTURE_SKEW_MS = 60 * 1000;
 const MAX_PACKAGE_ID_LENGTH = 64;
 const MAX_MODEL_ID_LENGTH = 80;
+const MAX_HOLD_ID_LENGTH = 128;
+const MAX_EXPIRES_AT_LENGTH = 64;
 const MAX_TRIP_FIELD_LENGTH = 500;
 
-export type PersistedBookingStep = "trip" | "vehicle";
+export const PERSISTED_BOOKING_STEPS = [
+  "trip",
+  "vehicle",
+  "gateway",
+  "details",
+  "review",
+  "payment",
+] as const;
+
+export type PersistedBookingStep = (typeof PERSISTED_BOOKING_STEPS)[number];
+export type PersistedAccessKind = "customer" | "guest";
+
+/**
+ * Non-PII hold resume pointer persisted ONLY for authenticated (`customer`)
+ * sessions on the payment step. Never stores `guestHoldToken` or any PII.
+ */
+export interface PersistedActiveHold {
+  holdId: string;
+  expiresAt: string;
+}
 
 /**
  * Strictly non-PII booking draft stored in `window.sessionStorage` only.
- * Never persists contact/passenger details, holds, tokens, payment fields,
+ * Never persists contact/passenger details, guest hold tokens, payment fields,
  * booking references, quotes, or corporate organization identifiers.
  */
 export interface PersistedBookingDraft {
@@ -26,6 +48,9 @@ export interface PersistedBookingDraft {
   trip: Trip;
   packageId?: PackageId;
   vehicle?: VehicleSelection;
+  bookingForOther?: boolean;
+  accessKind?: PersistedAccessKind | null;
+  activeHold?: PersistedActiveHold | null;
 }
 
 export interface SaveBookingDraftInput {
@@ -34,11 +59,25 @@ export interface SaveBookingDraftInput {
   trip: Trip;
   packageId?: PackageId;
   vehicle?: VehicleSelection;
+  bookingForOther?: boolean;
+  accessKind?: PersistedAccessKind | null;
+  activeHold?: PersistedActiveHold | null;
   nowMs?: number;
 }
 
+/**
+ * Hardcoded pre-hydration inline script (zero dynamic interpolation) that reads
+ * the non-PII `masar.booking.draft.v1` entry from `sessionStorage` before first
+ * paint, verifies version, non-expired `savedAt`, and valid step, and mirrors
+ * `step` onto `document.documentElement.dataset.bookingDraftStep`.
+ */
+export const BOOKING_DRAFT_INLINE_SCRIPT =
+  "(function(){try{var raw=window.sessionStorage.getItem('masar.booking.draft.v1');if(!raw){delete document.documentElement.dataset.bookingDraftStep;return;}var d=JSON.parse(raw);var now=Date.now();if(d&&typeof d==='object'&&d.version===1&&typeof d.savedAt==='number'&&isFinite(d.savedAt)&&d.savedAt>0&&d.savedAt<=now+60000&&now-d.savedAt<=1800000&&typeof d.step==='string'&&/^(?:trip|vehicle|gateway|details|review|payment)$/.test(d.step)){document.documentElement.dataset.bookingDraftStep=d.step;}else{delete document.documentElement.dataset.bookingDraftStep;}}catch(e){try{delete document.documentElement.dataset.bookingDraftStep;}catch(_){}}})();";
+
+const VALID_STEPS = new Set<PersistedBookingStep>(PERSISTED_BOOKING_STEPS);
 const VALID_SERVICES = new Set<Service>(["pointToPoint", "hourly"]);
 const VALID_TIMINGS = new Set<Timing>(["scheduled", "onDemand"]);
+const VALID_ACCESS_KINDS = new Set<PersistedAccessKind>(["customer", "guest"]);
 const VALID_CLASS_IDS = new Set<VehicleClassId>([
   "executive-sedan",
   "luxury-sedan",
@@ -52,6 +91,9 @@ const ALLOWED_TOP_LEVEL_KEYS = new Set([
   "trip",
   "packageId",
   "vehicle",
+  "bookingForOther",
+  "accessKind",
+  "activeHold",
 ]);
 const ALLOWED_TRIP_KEYS = new Set([
   "service",
@@ -65,25 +107,36 @@ const ALLOWED_TRIP_KEYS = new Set([
   "luggage",
 ]);
 const ALLOWED_VEHICLE_KEYS = new Set(["kind", "classId", "modelId"]);
+const ALLOWED_ACTIVE_HOLD_KEYS = new Set(["holdId", "expiresAt"]);
 const FORBIDDEN_PII_KEYS = new Set([
   "details",
   "access",
   "hold",
   "guestHoldToken",
+  "holdToken",
+  "token",
   "revalidation",
   "payment",
+  "paymentMethod",
   "cardLast4",
+  "cardBrand",
+  "idempotencyKey",
   "confirmation",
   "reference",
+  "bookingReference",
   "receiptReference",
   "name",
   "fullName",
+  "contactName",
   "email",
+  "contactEmail",
   "phone",
+  "contactPhone",
   "passengerName",
   "passengerPhone",
   "flight",
   "flightNumber",
+  "password",
   "corporate",
   "organizationId",
   "organizationName",
@@ -105,18 +158,21 @@ function getSessionStorage(): Storage | null {
   }
 }
 
-function clampPersistedStep(step: unknown): PersistedBookingStep | null {
-  if (step === "trip") {
-    return "trip";
+function containsForbiddenKey(record: Record<string, unknown>): boolean {
+  for (const key of Object.keys(record)) {
+    if (FORBIDDEN_PII_KEYS.has(key)) {
+      return true;
+    }
   }
+  return false;
+}
+
+function parsePersistedStep(step: unknown): PersistedBookingStep | null {
   if (
-    step === "vehicle" ||
-    step === "gateway" ||
-    step === "details" ||
-    step === "review" ||
-    step === "payment"
+    typeof step === "string" &&
+    VALID_STEPS.has(step as PersistedBookingStep)
   ) {
-    return "vehicle";
+    return step as PersistedBookingStep;
   }
   return null;
 }
@@ -182,16 +238,19 @@ function sanitizeTrip(raw: unknown): Trip | null {
 function sanitizeVehicle(
   raw: unknown,
   timing: Timing,
-): VehicleSelection | undefined {
+): { ok: true; value: VehicleSelection | undefined } | { ok: false } {
   if (raw === undefined) {
-    return undefined;
+    return { ok: true, value: undefined };
   }
   if (!isPlainRecord(raw)) {
-    return undefined;
+    return { ok: true, value: undefined };
   }
   for (const key of Object.keys(raw)) {
-    if (FORBIDDEN_PII_KEYS.has(key) || !ALLOWED_VEHICLE_KEYS.has(key)) {
-      return undefined;
+    if (FORBIDDEN_PII_KEYS.has(key)) {
+      return { ok: false };
+    }
+    if (!ALLOWED_VEHICLE_KEYS.has(key)) {
+      return { ok: true, value: undefined };
     }
   }
   const { kind, classId, modelId } = raw;
@@ -199,10 +258,10 @@ function sanitizeVehicle(
     typeof classId !== "string" ||
     !VALID_CLASS_IDS.has(classId as VehicleClassId)
   ) {
-    return undefined;
+    return { ok: true, value: undefined };
   }
   if (kind === "class") {
-    return { kind: "class", classId: classId as VehicleClassId };
+    return { ok: true, value: { kind: "class", classId: classId as VehicleClassId } };
   }
   if (kind === "model") {
     if (
@@ -211,15 +270,18 @@ function sanitizeVehicle(
       !modelId.trim() ||
       modelId.length > MAX_MODEL_ID_LENGTH
     ) {
-      return undefined;
+      return { ok: true, value: undefined };
     }
     return {
-      kind: "model",
-      classId: classId as VehicleClassId,
-      modelId: modelId.trim(),
+      ok: true,
+      value: {
+        kind: "model",
+        classId: classId as VehicleClassId,
+        modelId: modelId.trim(),
+      },
     };
   }
-  return undefined;
+  return { ok: true, value: undefined };
 }
 
 function sanitizePackageId(raw: unknown): PackageId | undefined {
@@ -233,18 +295,158 @@ function sanitizePackageId(raw: unknown): PackageId | undefined {
   return trimmed;
 }
 
-function containsForbiddenKey(record: Record<string, unknown>): boolean {
-  for (const key of Object.keys(record)) {
-    if (FORBIDDEN_PII_KEYS.has(key)) {
-      return true;
+function sanitizeAccessKind(
+  raw: unknown,
+): { ok: true; value: PersistedAccessKind | null } | { ok: false } {
+  if (raw === undefined || raw === null) {
+    return { ok: true, value: null };
+  }
+  if (
+    typeof raw === "string" &&
+    VALID_ACCESS_KINDS.has(raw as PersistedAccessKind)
+  ) {
+    return { ok: true, value: raw as PersistedAccessKind };
+  }
+  return { ok: false };
+}
+
+function sanitizeActiveHold(
+  raw: unknown,
+  allowHold: boolean,
+): { ok: true; value: PersistedActiveHold | null } | { ok: false } {
+  if (raw === undefined || raw === null) {
+    return { ok: true, value: null };
+  }
+  if (!isPlainRecord(raw)) {
+    return { ok: false };
+  }
+  for (const key of Object.keys(raw)) {
+    if (FORBIDDEN_PII_KEYS.has(key) || !ALLOWED_ACTIVE_HOLD_KEYS.has(key)) {
+      return { ok: false };
     }
   }
-  return false;
+  if (!allowHold) {
+    // Guests may never persist or restore holds from sessionStorage.
+    return { ok: true, value: null };
+  }
+  const { holdId, expiresAt } = raw;
+  if (
+    typeof holdId !== "string" ||
+    !holdId.trim() ||
+    holdId.trim().length > MAX_HOLD_ID_LENGTH ||
+    typeof expiresAt !== "string" ||
+    !expiresAt.trim() ||
+    expiresAt.trim().length > MAX_EXPIRES_AT_LENGTH ||
+    Number.isNaN(Date.parse(expiresAt.trim()))
+  ) {
+    return { ok: true, value: null };
+  }
+  return {
+    ok: true,
+    value: {
+      holdId: holdId.trim(),
+      expiresAt: expiresAt.trim(),
+    },
+  };
+}
+
+function enforceStepInvariants(input: {
+  step: PersistedBookingStep;
+  ownerUserId: string | null;
+  trip: Trip;
+  vehicle?: VehicleSelection;
+  accessKind: PersistedAccessKind | null;
+  activeHold: PersistedActiveHold | null;
+  nowMs: number;
+}): {
+  step: PersistedBookingStep;
+  vehicle?: VehicleSelection;
+  accessKind: PersistedAccessKind | null;
+  activeHold: PersistedActiveHold | null;
+} {
+  let step = input.step;
+  const vehicle = input.vehicle;
+  let accessKind = input.accessKind;
+  let activeHold = input.activeHold;
+
+  if (step !== "trip") {
+    const tripErrors = validateTripCore(input.trip, input.nowMs);
+    if (Object.keys(tripErrors).length > 0) {
+      return {
+        step: "trip",
+        vehicle: undefined,
+        accessKind,
+        activeHold: null,
+      };
+    }
+  }
+
+  if (step === "trip") {
+    return {
+      step: "trip",
+      vehicle: undefined,
+      accessKind,
+      activeHold: null,
+    };
+  }
+
+  const requiresVehicle =
+    step === "gateway" ||
+    step === "details" ||
+    step === "review" ||
+    step === "payment";
+  if (requiresVehicle && !vehicle) {
+    step = "vehicle";
+    activeHold = null;
+  }
+
+  if (step === "vehicle") {
+    return {
+      step: "vehicle",
+      vehicle,
+      accessKind,
+      activeHold: null,
+    };
+  }
+
+  // Authenticated drafts always belong to customer mode; unauthenticated drafts
+  // cannot advance past gateway without explicit guest mode.
+  if (input.ownerUserId !== null && accessKind === null) {
+    accessKind = "customer";
+  }
+
+  const requiresAccess =
+    step === "details" || step === "review" || step === "payment";
+  if (requiresAccess && input.ownerUserId === null && accessKind !== "guest") {
+    return {
+      step: "gateway",
+      vehicle,
+      accessKind: null,
+      activeHold: null,
+    };
+  }
+
+  if (step !== "payment") {
+    activeHold = null;
+  } else if (input.ownerUserId !== null) {
+    if (accessKind !== "customer" || !activeHold) {
+      step = "review";
+      activeHold = null;
+    }
+  } else {
+    // Guest payment reloads never store a hold token; retain step="payment"
+    // with activeHold=null so the hook can show the guest privacy notice while
+    // falling back cleanly to details.
+    activeHold = null;
+  }
+
+  return { step, vehicle, accessKind, activeHold };
 }
 
 /**
  * Checks whether a parsed object matches the strict non-PII draft schema,
- * enforces the 30-minute TTL, and clamps steps past `"vehicle"` back to `"vehicle"`.
+ * enforces the 30-minute TTL, rejects any PII/token keys, and clamps steps
+ * whose prerequisite invariants are not met.
  */
 export function parseBookingDraft(
   raw: unknown,
@@ -285,24 +487,58 @@ export function parseBookingDraft(
   } else {
     return null;
   }
-  const step = clampPersistedStep(raw.step);
-  if (!step) {
+  const rawStep = parsePersistedStep(raw.step);
+  if (!rawStep) {
     return null;
   }
   const trip = sanitizeTrip(raw.trip);
   if (!trip) {
     return null;
   }
+  if (
+    raw.bookingForOther !== undefined &&
+    typeof raw.bookingForOther !== "boolean"
+  ) {
+    return null;
+  }
+  const bookingForOther = Boolean(raw.bookingForOther);
+  const accessKindResult = sanitizeAccessKind(raw.accessKind);
+  if (!accessKindResult.ok) {
+    return null;
+  }
+  const vehicleResult = sanitizeVehicle(raw.vehicle, trip.timing);
+  if (!vehicleResult.ok) {
+    return null;
+  }
+  const allowHold =
+    ownerUserId !== null && accessKindResult.value === "customer";
+  const activeHoldResult = sanitizeActiveHold(raw.activeHold, allowHold);
+  if (!activeHoldResult.ok) {
+    return null;
+  }
+
   const packageId = sanitizePackageId(raw.packageId);
-  const vehicle = sanitizeVehicle(raw.vehicle, trip.timing);
+  const normalized = enforceStepInvariants({
+    step: rawStep,
+    ownerUserId,
+    trip,
+    vehicle: vehicleResult.value,
+    accessKind: accessKindResult.value,
+    activeHold: activeHoldResult.value,
+    nowMs,
+  });
+
   return {
     version: BOOKING_DRAFT_VERSION,
     savedAt: raw.savedAt,
     ownerUserId,
-    step,
+    step: normalized.step,
     trip,
     ...(packageId ? { packageId } : {}),
-    ...(vehicle ? { vehicle } : {}),
+    ...(normalized.vehicle ? { vehicle: normalized.vehicle } : {}),
+    bookingForOther,
+    accessKind: normalized.accessKind,
+    activeHold: normalized.activeHold,
   };
 }
 
@@ -330,9 +566,8 @@ export function isEmptyBookingDraft(
 }
 
 /**
- * Saves only non-PII booking draft fields to `window.sessionStorage`.
- * Steps beyond `"vehicle"` are clamped to `"vehicle"`; `"confirmation"` clears
- * the stored draft instead of saving it.
+ * Saves strictly non-PII booking draft fields to `window.sessionStorage`.
+ * Never stores PII or `guestHoldToken`. `"confirmation"` clears the draft.
  */
 export function saveBookingDraft(input: SaveBookingDraftInput): boolean {
   const storage = getSessionStorage();
@@ -343,10 +578,11 @@ export function saveBookingDraft(input: SaveBookingDraftInput): boolean {
     clearBookingDraft();
     return false;
   }
-  const clampedStep = clampPersistedStep(input.step);
-  if (!clampedStep) {
+  const rawStep = parsePersistedStep(input.step);
+  if (!rawStep) {
     return false;
   }
+  const nowMs = input.nowMs ?? Date.now();
   const trip = sanitizeTrip({
     service: input.trip.service,
     timing: input.trip.timing,
@@ -361,24 +597,42 @@ export function saveBookingDraft(input: SaveBookingDraftInput): boolean {
   if (!trip) {
     return false;
   }
-  const packageId = sanitizePackageId(input.packageId);
-  const vehicle =
-    clampedStep === "vehicle"
-      ? sanitizeVehicle(input.vehicle, trip.timing)
-      : undefined;
   const ownerUserId =
     input.ownerUserId && input.ownerUserId.trim().length > 0
       ? input.ownerUserId.trim()
       : null;
+  const packageId = sanitizePackageId(input.packageId);
+  const bookingForOther = Boolean(input.bookingForOther);
+  const accessKindResult = sanitizeAccessKind(input.accessKind);
+  const accessKind = accessKindResult.ok ? accessKindResult.value : null;
+  const vehicleResult = sanitizeVehicle(input.vehicle, trip.timing);
+  const vehicle = vehicleResult.ok ? vehicleResult.value : undefined;
+  const allowHold =
+    ownerUserId !== null && accessKind === "customer" && rawStep === "payment";
+  const activeHoldResult = sanitizeActiveHold(input.activeHold, allowHold);
+  const activeHold = activeHoldResult.ok ? activeHoldResult.value : null;
+
+  const normalized = enforceStepInvariants({
+    step: rawStep,
+    ownerUserId,
+    trip,
+    vehicle,
+    accessKind,
+    activeHold,
+    nowMs,
+  });
 
   const payload: PersistedBookingDraft = {
     version: BOOKING_DRAFT_VERSION,
-    savedAt: input.nowMs ?? Date.now(),
+    savedAt: nowMs,
     ownerUserId,
-    step: clampedStep,
+    step: normalized.step,
     trip,
     ...(packageId ? { packageId } : {}),
-    ...(vehicle ? { vehicle } : {}),
+    ...(normalized.vehicle ? { vehicle: normalized.vehicle } : {}),
+    bookingForOther,
+    accessKind: normalized.accessKind,
+    activeHold: normalized.activeHold,
   };
 
   try {
@@ -424,9 +678,48 @@ export function loadBookingDraft(
 }
 
 /**
- * Removes any stored booking draft from `window.sessionStorage`.
+ * Synchronously peeks the valid persisted booking step without mutating storage.
+ * Safe for `useSyncExternalStore` client snapshots.
+ */
+export function peekBookingDraftStep(
+  nowMs: number = Date.now(),
+): PersistedBookingStep | null {
+  const storage = getSessionStorage();
+  if (!storage) {
+    return null;
+  }
+  try {
+    const rawText = storage.getItem(BOOKING_DRAFT_STORAGE_KEY);
+    if (!rawText) {
+      return null;
+    }
+    const parsed: unknown = JSON.parse(rawText);
+    return parseBookingDraft(parsed, nowMs)?.step ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Removes `data-booking-draft-step` from `<html>` once restoration settles.
+ */
+export function clearBookingDraftDataset(): void {
+  if (typeof document === "undefined") {
+    return;
+  }
+  const root = document.documentElement;
+  if (!root) {
+    return;
+  }
+  delete root.dataset.bookingDraftStep;
+}
+
+/**
+ * Removes any stored booking draft from `window.sessionStorage` and clears
+ * `data-booking-draft-step` from `<html>`.
  */
 export function clearBookingDraft(): void {
+  clearBookingDraftDataset();
   const storage = getSessionStorage();
   if (!storage) {
     return;

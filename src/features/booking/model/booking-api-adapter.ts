@@ -5,6 +5,7 @@ import {
   revalidateBookingSelection,
   searchBookingFleet,
   submitBookingPayment,
+  type BookingHoldApiDto,
 } from "@/lib/api/booking";
 import { ApiClientError } from "@/lib/api/client";
 import type { AppLocale } from "@/lib/i18n/routing";
@@ -25,6 +26,8 @@ import {
   type ConfirmedBooking,
   type CreateBookingHoldInput,
   type ReleaseBookingHoldResult,
+  type RestoredHoldSnapshot,
+  type RestoreBookingHoldResult,
   type RevalidateBookingInput,
   type RevalidationResult,
   type SimulatedPaymentResult,
@@ -279,6 +282,150 @@ export async function syncBookingHoldLive(
     };
   } catch {
     return null;
+  }
+}
+
+function buildRestoredHoldSnapshot(
+  hold: BookingHoldApiDto,
+  locale: AppLocale,
+): RestoredHoldSnapshot {
+  const classId = normalizeClassId(hold.vehicleClass.slug);
+  const className = resolveLocalizedClassName(hold.vehicleClass, locale);
+  const isOther =
+    Boolean(hold.passengerPhone) ||
+    hold.passengerName.trim().toLowerCase() !==
+      hold.contactName.trim().toLowerCase();
+  const vehicle: RestoredHoldSnapshot["vehicle"] =
+    hold.timing === "scheduled" && hold.vehicleModel
+      ? {
+          kind: "model",
+          classId,
+          modelId: hold.vehicleModel.slug,
+        }
+      : {
+          kind: "class",
+          classId,
+        };
+  const quote: VehicleQuote = {
+    classId,
+    className,
+    ...(hold.timing === "scheduled" && hold.vehicleModel
+      ? {
+          modelId: hold.vehicleModel.slug,
+          modelName: hold.vehicleModel.displayName,
+        }
+      : {}),
+    amount: hold.quotedFareCents / 100,
+    fareCents: hold.quotedFareCents,
+    currency: (hold.currency || "USD").trim(),
+    pricingKind: hold.pricingKind,
+  };
+
+  return {
+    trip: {
+      service: hold.service,
+      timing: hold.timing,
+      pickup: hold.pickupLocation,
+      destination: hold.dropoffLocation ?? "",
+      hours: hold.hours != null ? String(hold.hours) : "",
+      date:
+        hold.timing === "scheduled" ? extractCairoIsoDate(hold.scheduledAt) : "",
+      time:
+        hold.timing === "scheduled" ? extractCairoIsoTime(hold.scheduledAt) : "",
+      passengers: String(Math.max(1, hold.passengers)),
+      luggage: String(Math.max(0, hold.luggage)),
+    },
+    ...(hold.packageId ? { packageId: hold.packageId } : {}),
+    vehicle,
+    quote,
+    details: {
+      name: hold.contactName,
+      phone: hold.contactPhone,
+      email: hold.contactEmail,
+      other: isOther,
+      passengerName: isOther ? hold.passengerName : "",
+      passengerPhone: isOther ? (hold.passengerPhone ?? "") : "",
+      airport: hold.isAirportPickup,
+      flight: hold.flightNumber ?? "",
+    },
+    scope: hold.scope,
+    organizationId: hold.organizationId,
+  };
+}
+
+/**
+ * Restores an authenticated customer booking hold via `GET /api/v1/booking/holds/:id`
+ * without using any persisted `guestHoldToken`.
+ */
+export async function restoreBookingHoldLive(
+  holdId: string,
+  locale: AppLocale = "en",
+  signal?: AbortSignal,
+): Promise<RestoreBookingHoldResult> {
+  try {
+    const response = await getBookingHold(holdId, null, signal);
+    const { hold } = response;
+    const snapshot = buildRestoredHoldSnapshot(hold, locale);
+    const parsedExpiresAt = Date.parse(hold.expiresAt);
+    const expiresAt = Number.isNaN(parsedExpiresAt)
+      ? Date.now() + hold.expiresInMs
+      : parsedExpiresAt;
+
+    if (hold.status === "consumed") {
+      return { status: "consumed" };
+    }
+    if (hold.status === "released") {
+      return { status: "released", snapshot };
+    }
+    if (hold.status === "expired" || expiresAt <= Date.now()) {
+      return { status: "expired", snapshot };
+    }
+
+    return {
+      status: "active",
+      hold: {
+        holdId: hold.id,
+        quote: snapshot.quote,
+        expiresAt,
+        guestHoldToken: null,
+        quotedFareCents: hold.quotedFareCents,
+        scope: hold.scope,
+        organizationId: hold.organizationId,
+      },
+      snapshot,
+    };
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error;
+    }
+    if (error instanceof ApiClientError) {
+      if (error.code === "HOLD_ALREADY_CONSUMED") {
+        return { status: "consumed" };
+      }
+      if (error.code === "HOLD_EXPIRED" || error.statusCode === 410) {
+        return { status: "expired" };
+      }
+      if (error.code === "HOLD_RELEASED") {
+        return { status: "released" };
+      }
+      if (
+        error.statusCode === 404 ||
+        error.statusCode === 403 ||
+        error.statusCode === 409 ||
+        error.code === "HOLD_NOT_FOUND" ||
+        error.code === "HOLD_FORBIDDEN"
+      ) {
+        return { status: "not_found" };
+      }
+      return {
+        status: "network_error",
+        errorCode: error.code,
+      };
+    }
+    return {
+      status: "network_error",
+      errorCode: "NETWORK_ERROR",
+    };
   }
 }
 

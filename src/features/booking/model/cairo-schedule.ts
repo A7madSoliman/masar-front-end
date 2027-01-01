@@ -260,11 +260,14 @@ export function activeFields(trip: Trip): Field[] {
   return [...fields, "passengers", "luggage"];
 }
 
-export function validateTrip(
+/**
+ * Validates required trip fields, numeric counts, Cairo schedule validity/past
+ * skew, and distinct pickup/dropoff locations without requiring fleet capacity.
+ */
+export function validateTripCore(
   trip: Trip,
   nowMs: number = Date.now(),
-  fleetCapacity?: FleetCapacity | null,
-) {
+): Partial<Record<Field, TripIssue>> {
   const errors: Partial<Record<Field, TripIssue>> = {};
   for (const field of activeFields(trip)) {
     const value = trip[field].trim();
@@ -316,6 +319,16 @@ export function validateTrip(
   ) {
     errors.destination = "sameLocation";
   }
+
+  return errors;
+}
+
+export function validateTrip(
+  trip: Trip,
+  nowMs: number = Date.now(),
+  fleetCapacity?: FleetCapacity | null,
+) {
+  const errors = validateTripCore(trip, nowMs);
 
   if (!errors.passengers && !errors.luggage) {
     const passengers = Number(trip.passengers.trim());

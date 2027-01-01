@@ -635,6 +635,10 @@
         "viewAccountBookings": "Voir mes réservations",
         "viewCorporateTrips": "Voir les trajets entreprise",
         "holdIdLabel": "ID d’option",
+        "restoringDraft": "Restauration de votre réservation…",
+        "restoreDetailsPrivacyNotice": "Pour votre confidentialité, vos coordonnées et les informations du passager ne sont pas enregistrées dans le navigateur. Veuillez les saisir à nouveau pour continuer.",
+        "restorePassengerPrivacyNotice": "Pour votre confidentialité, les informations du passager ne sont pas enregistrées dans le navigateur. Veuillez saisir à nouveau le nom et le téléphone du passager pour continuer.",
+        "restoreGuestPaymentPrivacyNotice": "Pour votre confidentialité et votre sécurité, les options de paiement et coordonnées invité ne sont pas restaurées après un rafraîchissement. Veuillez saisir vos coordonnées à nouveau pour continuer.",
         "errors": {
           "cardLast4Invalid": "Saisissez exactement 4 chiffres (0-9) pour les 4 derniers chiffres de la carte.",
           "holdExpired": "Cette option a expiré. Revérifiez les disponibilités et créez une nouvelle option pour continuer.",

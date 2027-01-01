@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useOptionalAuthSession } from "@/features/auth";
 import type { AppMessages } from "@/lib/i18n/messages";
 import type { AppLocale } from "@/lib/i18n/routing";
@@ -8,6 +15,7 @@ import {
   createBookingHoldLive,
   mapTripFieldErrors,
   releaseBookingHoldLive,
+  restoreBookingHoldLive,
   revalidateBookingLive,
   searchBookingVehiclesLive,
   submitBookingPaymentLive,
@@ -17,23 +25,41 @@ import type { Field, FleetCapacity, TripIssue } from "../model/cairo-schedule";
 import { validateTrip } from "../model/cairo-schedule";
 import {
   clearBookingDraft,
+  clearBookingDraftDataset,
   isEmptyBookingDraft,
   loadBookingDraft,
+  peekBookingDraftStep,
   saveBookingDraft,
   type PersistedBookingDraft,
+  type PersistedBookingStep,
 } from "../model/draft-storage";
 import {
   BookingHoldRejectedError,
   type CreateBookingHoldService,
   type ReleaseBookingHoldService,
+  type RestoreBookingHoldService,
   type RevalidateBookingService,
+  type RevalidationResult,
   type SimulatedPaymentOutcome,
   type SubmitSimulatedPaymentInput,
   type SubmitSimulatedPaymentService,
   type SyncBookingHoldService,
 } from "../model/checkout";
-import { consumeBookingHandoff, type PackageId } from "../model/handoff";
-import { initialJourney, journeyReducer, type Action } from "../model/journey";
+import {
+  consumeBookingHandoff,
+  hasPendingBookingHandoff,
+  type PackageId,
+} from "../model/handoff";
+import { emptyDetails, issues, type Details } from "../model/identity";
+import {
+  initialJourney,
+  journeyReducer,
+  type Action,
+  type CorporateContext,
+  type Timing,
+  type Trip,
+  type VehicleQuote,
+} from "../model/journey";
 import {
   buildVehicleSearchQuery,
   type VehicleSearchResult,
@@ -43,6 +69,92 @@ import {
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
 type PackageLabels = Partial<Record<PackageId, string>>;
+
+export type BookingRestoreNoticeKind =
+  | "detailsPrivacy"
+  | "passengerPrivacy"
+  | "guestPaymentPrivacy"
+  | "holdExpired"
+  | "holdReleased"
+  | "holdNotFound"
+  | "holdAlreadyConsumed"
+  | "holdRestoreError";
+
+export interface BookingRestoreNotice {
+  kind: BookingRestoreNoticeKind;
+  variant: "info" | "warning" | "danger";
+}
+
+const subscribeNoop = () => () => {};
+
+function readInitialDraftStepHint(): PersistedBookingStep | null {
+  if (hasPendingBookingHandoff()) {
+    return null;
+  }
+  return peekBookingDraftStep();
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    (error instanceof DOMException && error.name === "AbortError") ||
+    (error instanceof Error && error.name === "AbortError")
+  );
+}
+
+function matchVehicleFromSearch(
+  result: VehicleSearchResult,
+  savedVehicle: VehicleSelection | undefined,
+  timing: Timing,
+): { selection: VehicleSelection; quote: VehicleQuote } | null {
+  if (!savedVehicle || result.status !== "ready") {
+    return null;
+  }
+  const matchedClass = result.classes.find(
+    (item) => item.id === savedVehicle.classId,
+  );
+  if (
+    !matchedClass ||
+    !matchedClass.available ||
+    !matchedClass.eligibleForCapacity
+  ) {
+    return null;
+  }
+  if (savedVehicle.kind === "model") {
+    if (timing !== "scheduled") {
+      return null;
+    }
+    const matchedModel = matchedClass.models.find(
+      (model) => model.id === savedVehicle.modelId,
+    );
+    if (!matchedModel || !matchedModel.available) {
+      return null;
+    }
+    return {
+      selection: savedVehicle,
+      quote: {
+        classId: matchedClass.id,
+        className: matchedClass.localizedName,
+        modelId: matchedModel.id,
+        modelName: matchedModel.name,
+        amount: matchedModel.amount,
+        fareCents: matchedModel.fareCents,
+        currency: matchedClass.currency,
+        pricingKind: matchedClass.pricingKind,
+      },
+    };
+  }
+  return {
+    selection: savedVehicle,
+    quote: {
+      classId: matchedClass.id,
+      className: matchedClass.localizedName,
+      amount: matchedClass.amount,
+      fareCents: matchedClass.fareCents,
+      currency: matchedClass.currency,
+      pricingKind: matchedClass.pricingKind,
+    },
+  };
+}
 
 let paymentKeySequence = 0;
 
@@ -75,6 +187,7 @@ export function useBookingJourney({
     createHold?: CreateBookingHoldService;
     releaseHold?: ReleaseBookingHoldService;
     syncHold?: SyncBookingHoldService;
+    restoreHold?: RestoreBookingHoldService;
     pay?: SubmitSimulatedPaymentService;
   };
 }) {
@@ -99,6 +212,7 @@ export function useBookingJourney({
   const releaseHoldService = services.releaseHold ?? releaseBookingHoldLive;
   const syncHoldService =
     services.syncHold ?? (services.pay ? undefined : syncBookingHoldLive);
+  const restoreHoldService = services.restoreHold ?? restoreBookingHoldLive;
   const payService = services.pay ?? submitBookingPaymentLive;
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchResult, setSearchResult] = useState<VehicleSearchResult | null>(
@@ -107,6 +221,8 @@ export function useBookingJourney({
   const [serverTripErrors, setServerTripErrors] = useState<
     Partial<Record<Field, TripIssue>> | undefined
   >(undefined);
+  const [restoreNotice, setRestoreNotice] =
+    useState<BookingRestoreNotice | null>(null);
   const [holdCreating, setHoldCreating] = useState(false);
   const [renewingHold, setRenewingHold] = useState(false);
   const [releasingBack, setReleasingBack] = useState(false);
@@ -145,11 +261,20 @@ export function useBookingJourney({
   const syncHoldServiceRef = useRef(syncHoldService);
   const initStartedRef = useRef(false);
   const pendingDraftRef = useRef<PersistedBookingDraft | null>(null);
-  const pendingRestoreSearchRef = useRef(false);
-  const pendingVehicleRef = useRef<VehicleSelection | null>(null);
+  const needsVehicleSearchOnBackRef = useRef(false);
   const suppressSaveUntilEditRef = useRef(false);
   const prevAuthStatusRef = useRef(session?.status ?? null);
+
+  const initialDraftStepHint = useSyncExternalStore<PersistedBookingStep | null>(
+    subscribeNoop,
+    readInitialDraftStepHint,
+    () => null,
+  );
   const [draftHydrated, setDraftHydrated] = useState(false);
+  const isRestoringDraft = !draftHydrated && initialDraftStepHint !== null;
+  const restoringStep: PersistedBookingStep | null = isRestoringDraft
+    ? initialDraftStepHint
+    : null;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -216,9 +341,23 @@ export function useBookingJourney({
       }
       if (action.type === "newBooking") {
         suppressSaveUntilEditRef.current = false;
-        pendingVehicleRef.current = null;
-        pendingRestoreSearchRef.current = false;
+        needsVehicleSearchOnBackRef.current = false;
+        setRestoreNotice(null);
         clearBookingDraft();
+      }
+      if (
+        action.type === "next" ||
+        action.type === "back" ||
+        action.type === "editTrip" ||
+        action.type === "changeVehicle" ||
+        action.type === "editDetails" ||
+        action.type === "openGateway" ||
+        action.type === "hydrate" ||
+        action.type === "clearPackage" ||
+        action.type === "holdCreated" ||
+        action.type === "paymentStart"
+      ) {
+        setRestoreNotice(null);
       }
       if (
         action.type === "edit" ||
@@ -285,36 +424,9 @@ export function useBookingJourney({
     [],
   );
 
+  // Preserve holds across browser reloads (do NOT destroy holds on pagehide);
+  // keep bfcache pageshow synchronization for active payment holds.
   useEffect(() => {
-    const canReleaseOnLeave = () => {
-      const current = activeHoldRef.current;
-      if (!current) return false;
-      if (stepRef.current === "confirmation") return false;
-      const status = paymentStatusRef.current;
-      if (
-        paymentInFlight.current ||
-        status === "processing" ||
-        status === "pending" ||
-        status === "reconciliationPending"
-      ) {
-        return false;
-      }
-      return true;
-    };
-
-    const releaseOnLeave = (event?: PageTransitionEvent) => {
-      if (event?.persisted) return;
-      if (!canReleaseOnLeave()) return;
-      const current = activeHoldRef.current;
-      if (!current) return;
-      activeHoldRef.current = null;
-      void releaseHoldServiceRef.current(
-        current.holdId,
-        current.guestHoldToken,
-        { keepalive: true },
-      );
-    };
-
     const handlePageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
       if (stepRef.current !== "payment") return;
@@ -323,17 +435,14 @@ export function useBookingJourney({
       void refreshHoldAfterOutcome(current.holdId, current.guestHoldToken);
     };
 
-    window.addEventListener("pagehide", releaseOnLeave);
     window.addEventListener("pageshow", handlePageShow);
     return () => {
-      window.removeEventListener("pagehide", releaseOnLeave);
       window.removeEventListener("pageshow", handlePageShow);
-      releaseOnLeave();
     };
   }, [refreshHoldAfterOutcome]);
 
   // Hydrate authenticated Single Identity session into the booking draft, and
-  // return to an editable guest email if the session signs out pre-checkout.
+  // explicitly release any active hold + clear stored draft on Sign-Out.
   useEffect(() => {
     const nextStatus = session?.status ?? null;
     const prevStatus = prevAuthStatusRef.current;
@@ -355,11 +464,18 @@ export function useBookingJourney({
     if (session?.status === "unauthenticated") {
       if (prevStatus === "authenticated") {
         suppressSaveUntilEditRef.current = true;
+        if (
+          activeHoldRef.current &&
+          !paymentLocked &&
+          !paymentInFlight.current
+        ) {
+          releaseActiveHold();
+        }
         clearBookingDraft();
       }
       dispatchState({ type: "clearSessionAccess" });
     }
-  }, [session?.status, session?.user, step]);
+  }, [paymentLocked, releaseActiveHold, session?.status, session?.user, step]);
 
   // Consume any one-shot in-memory handoff from homepage search bar or package
   // cards first (always overrides stored drafts), otherwise stage a stored
@@ -371,8 +487,7 @@ export function useBookingJourney({
     const handoff = consumeBookingHandoff();
     if (handoff) {
       pendingDraftRef.current = null;
-      pendingRestoreSearchRef.current = false;
-      pendingVehicleRef.current = null;
+      needsVehicleSearchOnBackRef.current = false;
       clearBookingDraft();
       dispatchState({
         type: "hydrate",
@@ -389,6 +504,7 @@ export function useBookingJourney({
 
     const stored = loadBookingDraft();
     if (!stored) {
+      clearBookingDraftDataset();
       setDraftHydrated(true);
       return;
     }
@@ -396,80 +512,646 @@ export function useBookingJourney({
   }, [packageLabels]);
 
   const sessionStatus = session?.status ?? null;
-  const sessionUserId =
-    session?.status === "authenticated" && session.user
-      ? session.user.id
-      : null;
+  const sessionUser = session?.status === "authenticated" ? session.user : null;
+  const sessionUserId = sessionUser?.id ?? null;
+  const sessionMemberships = session?.memberships;
 
-  // Finalize draft restoration once session status is resolved (and fleet
-  // capacity is ready for steps past "trip").
+  // Finalize exact step & hold restoration once session status and fleet
+  // capacity are ready. Keeps `isRestoringDraft` true until all required
+  // search/revalidation/hold requests settle so zero Step 1 flash occurs.
   useEffect(() => {
     if (draftHydrated) return;
     const stored = pendingDraftRef.current;
     if (!stored) return;
     if (sessionStatus === "loading") return;
+    if (stored.step !== "trip" && capacityLoading) return;
 
-    const currentUserId =
-      sessionStatus === "authenticated" ? sessionUserId : null;
-    if (
-      (sessionStatus === "error" && stored.ownerUserId !== null) ||
-      stored.ownerUserId !== currentUserId
-    ) {
+    let cancelled = false;
+    const controller = new AbortController();
+
+    const finishRestore = () => {
+      if (cancelled) return;
       pendingDraftRef.current = null;
-      clearBookingDraft();
+      clearBookingDraftDataset();
       setDraftHydrated(true);
-      return;
-    }
+    };
 
-    if (stored.step === "trip") {
-      pendingDraftRef.current = null;
-      dispatchState({
-        type: "restoreDraft",
-        step: "trip",
-        trip: stored.trip,
-        packageId: stored.packageId,
-      });
-      setDraftHydrated(true);
-      return;
-    }
+    const resolveCorporateContext = (
+      scope: "personal" | "corporate",
+      organizationId: string | null,
+    ): CorporateContext | null => {
+      if (scope !== "corporate" || !organizationId) return null;
+      const membership = sessionMemberships?.find(
+        (item) => item.organizationId === organizationId,
+      );
+      return membership
+        ? {
+            organizationId: membership.organizationId,
+            organizationName: membership.organizationName,
+          }
+        : null;
+    };
 
-    if (capacityLoading) return;
+    const buildCustomerAccess = () =>
+      sessionUser
+        ? {
+            kind: "customer" as const,
+            email: sessionUser.email,
+          }
+        : null;
 
-    pendingDraftRef.current = null;
-    const tripErrors = validateTrip(stored.trip, Date.now(), fleetCapacity);
-    if (Object.keys(tripErrors).length > 0) {
-      pendingVehicleRef.current = null;
-      pendingRestoreSearchRef.current = false;
-      dispatchState({
-        type: "restoreDraft",
-        step: "trip",
-        trip: stored.trip,
-        packageId: stored.packageId,
-      });
-      setDraftHydrated(true);
-      return;
-    }
-
-    pendingVehicleRef.current = stored.vehicle ?? null;
-    pendingRestoreSearchRef.current = true;
-    dispatchState({
-      type: "restoreDraft",
-      step: "vehicle",
-      trip: stored.trip,
-      packageId: stored.packageId,
+    const buildCustomerDetails = (bookingForOther: boolean): Details => ({
+      ...emptyDetails,
+      name: sessionUser?.fullName ?? "",
+      phone: sessionUser?.phone ?? "",
+      email: sessionUser?.email ?? "",
+      other: bookingForOther,
     });
-    setDraftHydrated(true);
+
+    const runRestoreSearch = async (
+      tripToSearch: Trip,
+      pkgId?: PackageId,
+    ): Promise<VehicleSearchResult> => {
+      const query = buildVehicleSearchQuery(tripToSearch, pkgId);
+      try {
+        return searchVehicles
+          ? await searchVehicles(query)
+          : await searchBookingVehiclesLive(query, locale, controller.signal);
+      } catch (error) {
+        if (isAbortError(error)) {
+          throw error;
+        }
+        return {
+          status: "error",
+          code: "SERVICE_UNAVAILABLE",
+          errorCode: "NETWORK_ERROR",
+        };
+      }
+    };
+
+    const runRestoreRevalidate = async (input: {
+      trip: Trip;
+      packageId?: PackageId;
+      vehicle: VehicleSelection;
+      quote: VehicleQuote;
+      details: Details;
+    }): Promise<RevalidationResult> => {
+      try {
+        return await revalidateService(input);
+      } catch (error) {
+        if (isAbortError(error)) {
+          throw error;
+        }
+        return { status: "error", errorCode: "NETWORK_ERROR" };
+      }
+    };
+
+    const restore = async () => {
+      const currentUserId =
+        sessionStatus === "authenticated" ? sessionUserId : null;
+      if (
+        (sessionStatus === "error" && stored.ownerUserId !== null) ||
+        stored.ownerUserId !== currentUserId
+      ) {
+        clearBookingDraft();
+        finishRestore();
+        return;
+      }
+
+      if (stored.step === "trip") {
+        dispatchState({
+          type: "restoreDraft",
+          step: "trip",
+          trip: stored.trip,
+          packageId: stored.packageId,
+        });
+        finishRestore();
+        return;
+      }
+
+      const tripErrors = validateTrip(stored.trip, Date.now(), fleetCapacity);
+      if (Object.keys(tripErrors).length > 0) {
+        dispatchState({
+          type: "restoreDraft",
+          step: "trip",
+          trip: stored.trip,
+          packageId: stored.packageId,
+        });
+        finishRestore();
+        return;
+      }
+
+      const bookingForOther = Boolean(stored.bookingForOther);
+      const customerAccess = buildCustomerAccess();
+
+      // Payment step restoration
+      if (stored.step === "payment") {
+        if (customerAccess && stored.activeHold?.holdId) {
+          let holdResult;
+          try {
+            holdResult = await restoreHoldService(
+              stored.activeHold.holdId,
+              locale,
+              controller.signal,
+            );
+          } catch (error) {
+            if (isAbortError(error)) return;
+            holdResult = {
+              status: "network_error" as const,
+              errorCode: "NETWORK_ERROR",
+            };
+          }
+          if (cancelled) return;
+
+          if (holdResult.status === "active") {
+            const matchedCorporate = resolveCorporateContext(
+              holdResult.snapshot.scope,
+              holdResult.snapshot.organizationId,
+            );
+            needsVehicleSearchOnBackRef.current = true;
+            activeHoldRef.current = {
+              holdId: holdResult.hold.holdId,
+              guestHoldToken: null,
+            };
+            currentHoldRef.current = activeHoldRef.current;
+            dispatchState({
+              type: "restoreDraft",
+              step: "payment",
+              trip: holdResult.snapshot.trip,
+              packageId: holdResult.snapshot.packageId ?? stored.packageId,
+              vehicle: holdResult.snapshot.vehicle,
+              quote: holdResult.snapshot.quote,
+              access: customerAccess,
+              details: holdResult.snapshot.details,
+              revalidation: {
+                status: "valid",
+                quote: holdResult.snapshot.quote,
+              },
+              hold: {
+                status: "active",
+                holdId: holdResult.hold.holdId,
+                quote: holdResult.hold.quote,
+                expiresAt: holdResult.hold.expiresAt,
+                guestHoldToken: null,
+                quotedFareCents: holdResult.hold.quotedFareCents,
+                scope: holdResult.hold.scope,
+                organizationId: holdResult.hold.organizationId,
+              },
+              corporate: matchedCorporate,
+            });
+            finishRestore();
+            return;
+          }
+
+          if (holdResult.status === "consumed") {
+            suppressSaveUntilEditRef.current = true;
+            clearBookingDraft();
+            setRestoreNotice({
+              kind: "holdAlreadyConsumed",
+              variant: "info",
+            });
+            dispatchState({
+              type: "restoreDraft",
+              step: "trip",
+              trip: initialJourney.draft.trip,
+              packageId: undefined,
+              vehicle: undefined,
+              quote: undefined,
+              hold: null,
+            });
+            finishRestore();
+            return;
+          }
+
+          const notice: BookingRestoreNotice =
+            holdResult.status === "expired"
+              ? { kind: "holdExpired", variant: "warning" }
+              : holdResult.status === "released"
+                ? { kind: "holdReleased", variant: "warning" }
+                : holdResult.status === "not_found"
+                  ? { kind: "holdNotFound", variant: "warning" }
+                  : { kind: "holdRestoreError", variant: "danger" };
+
+          if (
+            (holdResult.status === "expired" ||
+              holdResult.status === "released") &&
+            holdResult.snapshot
+          ) {
+            const snap = holdResult.snapshot;
+            const matchedCorporate = resolveCorporateContext(
+              snap.scope,
+              snap.organizationId,
+            );
+            needsVehicleSearchOnBackRef.current = true;
+            const canReview = !Object.values(issues(snap.details)).some(
+              Boolean,
+            );
+            if (canReview) {
+              const revalidationResult = await runRestoreRevalidate({
+                trip: snap.trip,
+                ...(snap.packageId ? { packageId: snap.packageId } : {}),
+                vehicle: snap.vehicle,
+                quote: snap.quote,
+                details: snap.details,
+              });
+              if (cancelled) return;
+              setRestoreNotice(notice);
+              dispatchState({
+                type: "restoreDraft",
+                step: "review",
+                trip: snap.trip,
+                packageId: snap.packageId ?? stored.packageId,
+                vehicle: snap.vehicle,
+                quote: snap.quote,
+                access: customerAccess,
+                details: snap.details,
+                revalidationResult,
+                hold: null,
+                corporate: matchedCorporate,
+              });
+              finishRestore();
+              return;
+            }
+            setRestoreNotice(notice);
+            dispatchState({
+              type: "restoreDraft",
+              step: "details",
+              trip: snap.trip,
+              packageId: snap.packageId ?? stored.packageId,
+              vehicle: snap.vehicle,
+              quote: snap.quote,
+              access: customerAccess,
+              details: snap.details,
+              hold: null,
+              corporate: matchedCorporate,
+            });
+            finishRestore();
+            return;
+          }
+
+          // Expired/not_found/network_error without snapshot: refresh search
+          // and fall back cleanly to review (if details complete) or details.
+          let fallbackSearch: VehicleSearchResult;
+          try {
+            fallbackSearch = await runRestoreSearch(
+              stored.trip,
+              stored.packageId,
+            );
+          } catch (error) {
+            if (isAbortError(error)) return;
+            fallbackSearch = {
+              status: "error",
+              code: "SERVICE_UNAVAILABLE",
+              errorCode: "NETWORK_ERROR",
+            };
+          }
+          if (cancelled) return;
+          setSearchResult(fallbackSearch);
+          const matched = matchVehicleFromSearch(
+            fallbackSearch,
+            stored.vehicle,
+            stored.trip.timing,
+          );
+          if (!matched) {
+            setRestoreNotice(notice);
+            dispatchState({
+              type: "restoreDraft",
+              step: "vehicle",
+              trip: stored.trip,
+              packageId: stored.packageId,
+              hold: null,
+            });
+            finishRestore();
+            return;
+          }
+          const customerDetails = buildCustomerDetails(bookingForOther);
+          const canReview =
+            !bookingForOther &&
+            !Object.values(issues(customerDetails)).some(Boolean);
+          if (canReview) {
+            const revalidationResult = await runRestoreRevalidate({
+              trip: stored.trip,
+              ...(stored.packageId ? { packageId: stored.packageId } : {}),
+              vehicle: matched.selection,
+              quote: matched.quote,
+              details: customerDetails,
+            });
+            if (cancelled) return;
+            setRestoreNotice(notice);
+            dispatchState({
+              type: "restoreDraft",
+              step: "review",
+              trip: stored.trip,
+              packageId: stored.packageId,
+              vehicle: matched.selection,
+              quote: matched.quote,
+              access: customerAccess,
+              details: customerDetails,
+              revalidationResult,
+              hold: null,
+            });
+            finishRestore();
+            return;
+          }
+          setRestoreNotice(notice);
+          dispatchState({
+            type: "restoreDraft",
+            step: "details",
+            trip: stored.trip,
+            packageId: stored.packageId,
+            vehicle: matched.selection,
+            quote: matched.quote,
+            access: customerAccess,
+            details: customerDetails,
+            hold: null,
+          });
+          finishRestore();
+          return;
+        }
+
+        // Guest payment reload (no guestHoldToken persisted) -> fall back to details
+        let guestSearch: VehicleSearchResult;
+        try {
+          guestSearch = await runRestoreSearch(stored.trip, stored.packageId);
+        } catch (error) {
+          if (isAbortError(error)) return;
+          guestSearch = {
+            status: "error",
+            code: "SERVICE_UNAVAILABLE",
+            errorCode: "NETWORK_ERROR",
+          };
+        }
+        if (cancelled) return;
+        if (guestSearch.status === "error") {
+          const mapped = mapTripFieldErrors(guestSearch.fieldErrors);
+          if (Object.keys(mapped).length > 0) {
+            setServerTripErrors(mapped);
+            dispatchState({
+              type: "restoreDraft",
+              step: "trip",
+              trip: stored.trip,
+              packageId: stored.packageId,
+            });
+            finishRestore();
+            return;
+          }
+        }
+        setSearchResult(guestSearch);
+        const matched = matchVehicleFromSearch(
+          guestSearch,
+          stored.vehicle,
+          stored.trip.timing,
+        );
+        if (!matched) {
+          dispatchState({
+            type: "restoreDraft",
+            step: "vehicle",
+            trip: stored.trip,
+            packageId: stored.packageId,
+          });
+          finishRestore();
+          return;
+        }
+        setRestoreNotice({
+          kind: customerAccess ? "holdNotFound" : "guestPaymentPrivacy",
+          variant: "warning",
+        });
+        dispatchState({
+          type: "restoreDraft",
+          step: "details",
+          trip: stored.trip,
+          packageId: stored.packageId,
+          vehicle: matched.selection,
+          quote: matched.quote,
+          access: customerAccess ?? { kind: "guest" },
+          details: customerAccess
+            ? buildCustomerDetails(bookingForOther)
+            : { ...emptyDetails, other: bookingForOther },
+          hold: null,
+        });
+        finishRestore();
+        return;
+      }
+
+      // vehicle | gateway | details | review: refresh live search/quote first
+      let freshSearch: VehicleSearchResult;
+      try {
+        freshSearch = await runRestoreSearch(stored.trip, stored.packageId);
+      } catch (error) {
+        if (isAbortError(error)) return;
+        freshSearch = {
+          status: "error",
+          code: "SERVICE_UNAVAILABLE",
+          errorCode: "NETWORK_ERROR",
+        };
+      }
+      if (cancelled) return;
+
+      if (freshSearch.status === "error") {
+        const mapped = mapTripFieldErrors(freshSearch.fieldErrors);
+        if (Object.keys(mapped).length > 0) {
+          setServerTripErrors(mapped);
+          dispatchState({
+            type: "restoreDraft",
+            step: "trip",
+            trip: stored.trip,
+            packageId: stored.packageId,
+          });
+          finishRestore();
+          return;
+        }
+      }
+
+      setSearchResult(freshSearch);
+      const matched = matchVehicleFromSearch(
+        freshSearch,
+        stored.vehicle,
+        stored.trip.timing,
+      );
+
+      if (stored.step === "vehicle" || !matched) {
+        dispatchState({
+          type: "restoreDraft",
+          step: "vehicle",
+          trip: stored.trip,
+          packageId: stored.packageId,
+          ...(matched
+            ? { vehicle: matched.selection, quote: matched.quote }
+            : {}),
+        });
+        finishRestore();
+        return;
+      }
+
+      if (stored.step === "gateway") {
+        if (customerAccess) {
+          dispatchState({
+            type: "restoreDraft",
+            step: "details",
+            trip: stored.trip,
+            packageId: stored.packageId,
+            vehicle: matched.selection,
+            quote: matched.quote,
+            access: customerAccess,
+            details: buildCustomerDetails(bookingForOther),
+          });
+        } else {
+          dispatchState({
+            type: "restoreDraft",
+            step: "gateway",
+            trip: stored.trip,
+            packageId: stored.packageId,
+            vehicle: matched.selection,
+            quote: matched.quote,
+          });
+        }
+        finishRestore();
+        return;
+      }
+
+      if (stored.step === "details") {
+        if (customerAccess) {
+          if (bookingForOther) {
+            setRestoreNotice({ kind: "passengerPrivacy", variant: "info" });
+          }
+          dispatchState({
+            type: "restoreDraft",
+            step: "details",
+            trip: stored.trip,
+            packageId: stored.packageId,
+            vehicle: matched.selection,
+            quote: matched.quote,
+            access: customerAccess,
+            details: buildCustomerDetails(bookingForOther),
+          });
+          finishRestore();
+          return;
+        }
+        if (stored.accessKind === "guest") {
+          setRestoreNotice({ kind: "detailsPrivacy", variant: "info" });
+          dispatchState({
+            type: "restoreDraft",
+            step: "details",
+            trip: stored.trip,
+            packageId: stored.packageId,
+            vehicle: matched.selection,
+            quote: matched.quote,
+            access: { kind: "guest" },
+            details: { ...emptyDetails, other: bookingForOther },
+          });
+          finishRestore();
+          return;
+        }
+        dispatchState({
+          type: "restoreDraft",
+          step: "gateway",
+          trip: stored.trip,
+          packageId: stored.packageId,
+          vehicle: matched.selection,
+          quote: matched.quote,
+        });
+        finishRestore();
+        return;
+      }
+
+      // stored.step === "review"
+      if (customerAccess) {
+        const customerDetails = buildCustomerDetails(bookingForOther);
+        const canEnterReview =
+          !bookingForOther &&
+          !Object.values(issues(customerDetails)).some(Boolean);
+        if (canEnterReview) {
+          const revalidationResult = await runRestoreRevalidate({
+            trip: stored.trip,
+            ...(stored.packageId ? { packageId: stored.packageId } : {}),
+            vehicle: matched.selection,
+            quote: matched.quote,
+            details: customerDetails,
+          });
+          if (cancelled) return;
+          dispatchState({
+            type: "restoreDraft",
+            step: "review",
+            trip: stored.trip,
+            packageId: stored.packageId,
+            vehicle: matched.selection,
+            quote: matched.quote,
+            access: customerAccess,
+            details: customerDetails,
+            revalidationResult,
+          });
+          finishRestore();
+          return;
+        }
+        setRestoreNotice({
+          kind: bookingForOther ? "passengerPrivacy" : "detailsPrivacy",
+          variant: "info",
+        });
+        dispatchState({
+          type: "restoreDraft",
+          step: "details",
+          trip: stored.trip,
+          packageId: stored.packageId,
+          vehicle: matched.selection,
+          quote: matched.quote,
+          access: customerAccess,
+          details: customerDetails,
+        });
+        finishRestore();
+        return;
+      }
+
+      if (stored.accessKind === "guest") {
+        setRestoreNotice({ kind: "detailsPrivacy", variant: "info" });
+        dispatchState({
+          type: "restoreDraft",
+          step: "details",
+          trip: stored.trip,
+          packageId: stored.packageId,
+          vehicle: matched.selection,
+          quote: matched.quote,
+          access: { kind: "guest" },
+          details: { ...emptyDetails, other: bookingForOther },
+        });
+        finishRestore();
+        return;
+      }
+
+      dispatchState({
+        type: "restoreDraft",
+        step: "gateway",
+        trip: stored.trip,
+        packageId: stored.packageId,
+        vehicle: matched.selection,
+        quote: matched.quote,
+      });
+      finishRestore();
+    };
+
+    void restore();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [
     capacityLoading,
     draftHydrated,
     fleetCapacity,
+    locale,
+    restoreHoldService,
+    revalidateService,
+    searchVehicles,
+    sessionMemberships,
     sessionStatus,
+    sessionUser,
     sessionUserId,
   ]);
 
   const runVehicleSearch = useCallback(async () => {
     const requestId = searchRequestId.current + 1;
     searchRequestId.current = requestId;
+    needsVehicleSearchOnBackRef.current = false;
     setSearchLoading(true);
     setSearchResult(null);
     setServerTripErrors(undefined);
@@ -504,76 +1186,36 @@ export function useBookingJourney({
     }
   }, [locale, packageId, searchVehicles, trip]);
 
-  // Run a fresh live vehicle search after restoring a draft to the vehicle step.
+  // If the user restored directly into payment/review via server hold snapshot
+  // and then navigates back to vehicle selection, load the live vehicle list.
   useEffect(() => {
-    if (!pendingRestoreSearchRef.current || step !== "vehicle") return;
-    pendingRestoreSearchRef.current = false;
-    void runVehicleSearch();
-  }, [runVehicleSearch, step]);
-
-  // Re-apply a previously selected non-PII vehicle choice only when the fresh
-  // live search confirms it is still available and capacity-eligible.
-  useEffect(() => {
-    const savedVehicle = pendingVehicleRef.current;
-    if (!savedVehicle || searchLoading || !searchResult) return;
-    if (step !== "vehicle") {
-      pendingVehicleRef.current = null;
-      return;
-    }
-    pendingVehicleRef.current = null;
-    if (searchResult.status !== "ready") return;
-    const matchedClass = searchResult.classes.find(
-      (item) => item.id === savedVehicle.classId,
-    );
+    if (!draftHydrated) return;
     if (
-      !matchedClass ||
-      !matchedClass.available ||
-      !matchedClass.eligibleForCapacity
+      needsVehicleSearchOnBackRef.current &&
+      step === "vehicle" &&
+      !searchLoading &&
+      searchResult === null
     ) {
-      return;
+      needsVehicleSearchOnBackRef.current = false;
+      void runVehicleSearch();
     }
-    if (savedVehicle.kind === "model") {
-      if (trip.timing !== "scheduled") return;
-      const matchedModel = matchedClass.models.find(
-        (model) => model.id === savedVehicle.modelId,
-      );
-      if (!matchedModel || !matchedModel.available) return;
-      dispatchState({
-        type: "selectVehicle",
-        selection: savedVehicle,
-        quote: {
-          classId: matchedClass.id,
-          className: matchedClass.localizedName,
-          modelId: matchedModel.id,
-          modelName: matchedModel.name,
-          amount: matchedModel.amount,
-          fareCents: matchedModel.fareCents,
-          currency: matchedClass.currency,
-          pricingKind: matchedClass.pricingKind,
-        },
-        available: matchedModel.available,
-        eligibleForCapacity: matchedClass.eligibleForCapacity,
-      });
-      return;
-    }
-    dispatchState({
-      type: "selectVehicle",
-      selection: savedVehicle,
-      quote: {
-        classId: matchedClass.id,
-        className: matchedClass.localizedName,
-        amount: matchedClass.amount,
-        fareCents: matchedClass.fareCents,
-        currency: matchedClass.currency,
-        pricingKind: matchedClass.pricingKind,
-      },
-      available: matchedClass.available,
-      eligibleForCapacity: matchedClass.eligibleForCapacity,
-    });
-  }, [searchLoading, searchResult, step, trip.timing]);
+  }, [draftHydrated, runVehicleSearch, searchLoading, searchResult, step]);
 
   // Persist strictly non-PII draft state to sessionStorage only after initial
   // handoff/restore completes and auth state is settled.
+  const bookingForOther = Boolean(details?.other);
+  const accessKind = access?.kind ?? null;
+  const persistedHoldId =
+    step === "payment" &&
+    sessionStatus === "authenticated" &&
+    accessKind === "customer" &&
+    hold &&
+    (hold.status === "active" || hold.status === "expired")
+      ? hold.holdId
+      : null;
+  const persistedHoldExpiresAt =
+    persistedHoldId && hold ? new Date(hold.expiresAt).toISOString() : null;
+
   useEffect(() => {
     if (!draftHydrated) return;
     if (step === "confirmation" || confirmation !== null) {
@@ -591,11 +1233,21 @@ export function useBookingJourney({
       trip,
       packageId,
       vehicle,
+      bookingForOther,
+      accessKind,
+      activeHold:
+        persistedHoldId && persistedHoldExpiresAt
+          ? { holdId: persistedHoldId, expiresAt: persistedHoldExpiresAt }
+          : null,
     });
   }, [
+    accessKind,
+    bookingForOther,
     confirmation,
     draftHydrated,
     packageId,
+    persistedHoldExpiresAt,
+    persistedHoldId,
     sessionStatus,
     sessionUserId,
     step,
@@ -790,6 +1442,7 @@ export function useBookingJourney({
         : null);
     if (!current) {
       setReleaseError(null);
+      setRestoreNotice(null);
       dispatchState({ type: "back" });
       return;
     }
@@ -821,6 +1474,7 @@ export function useBookingJourney({
       }
       activeHoldRef.current = null;
       clearPendingPaymentAttempt();
+      setRestoreNotice(null);
       dispatchState({ type: "back" });
     } finally {
       setReleasingBack(false);
@@ -927,6 +1581,7 @@ export function useBookingJourney({
       void refreshHoldAfterOutcome(hold.holdId, hold.guestHoldToken);
     }
   }
+
   function handleCheckPaymentStatus() {
     const attempt = lastPaymentAttemptRef.current;
     if (!pendingIdempotencyRef.current || !attempt) return;
@@ -953,6 +1608,9 @@ export function useBookingJourney({
     searchLoading,
     searchResult,
     serverTripErrors,
+    isRestoringDraft,
+    restoringStep,
+    restoreNotice,
     holdCreating,
     renewingHold,
     releasingBack,

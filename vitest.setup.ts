@@ -18,5 +18,6 @@ afterEach(() => {
       // Ignore cookie access errors in restricted environments.
     }
     delete document.documentElement?.dataset.authHint;
+    delete document.documentElement?.dataset.bookingDraftStep;
   }
 });
