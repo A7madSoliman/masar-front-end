@@ -458,14 +458,28 @@ describe("booking journey", () => {
     const fromPackage = journeyReducer(fromSearch, {
       type: "hydrate",
       handoff: { kind: "package", packageId: "alexandria" },
+      packagePickup: "Cairo Airport",
       packageDestination: "Alexandria",
     });
     expect(fromPackage.draft.packageId).toBe("alexandria");
     expect(fromPackage.draft.trip.service).toBe("pointToPoint");
+    expect(fromPackage.draft.trip.pickup).toBe("Cairo Airport");
     expect(fromPackage.draft.trip.destination).toBe("Alexandria");
 
+    // Refining pickup preserves the fixed-package context
+    const editedPickup = journeyReducer(fromPackage, {
+      type: "edit",
+      changes: { pickup: "Cairo Airport Terminal 3" },
+    });
+    expect(editedPickup.draft.packageId).toBe("alexandria");
+    expect(editedPickup.draft.trip.pickup).toBe("Cairo Airport Terminal 3");
+    expect(editedPickup.draft.trip.destination).toBe("Alexandria");
+
+    // Clearing package drops packageId while preserving both route endpoints
     const cleared = journeyReducer(fromPackage, { type: "clearPackage" });
     expect(cleared.draft.packageId).toBeUndefined();
+    expect(cleared.draft.trip.pickup).toBe("Cairo Airport");
+    expect(cleared.draft.trip.destination).toBe("Alexandria");
 
     // Editing destination invalidates package context and any fixed-package quote
     const withQuote: Journey = {
