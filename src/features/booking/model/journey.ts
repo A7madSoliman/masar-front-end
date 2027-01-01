@@ -1,5 +1,12 @@
 import type { RevalidationResult } from "./checkout";
-import { emptyDetails, issues, type Details } from "./identity";
+import {
+  applyLockedCustomerDetails,
+  emptyDetails,
+  issues,
+  resolveCustomerContactLocks,
+  type Access,
+  type Details,
+} from "./identity";
 import { activeFields, validateTrip } from "./cairo-schedule";
 import {
   freshCheckout,
@@ -140,14 +147,20 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       };
     }
     case "restoreDraft": {
+      const resolvedAccess =
+        action.access !== undefined ? action.access : state.draft.access;
+      const rawDetails =
+        action.details !== undefined ? action.details : state.draft.details;
+      const resolvedDetails =
+        rawDetails && action.step !== "payment"
+          ? applyLockedCustomerDetails(rawDetails, resolvedAccess)
+          : rawDetails;
       const baseRestored: Journey = {
         step: action.step,
         draft: {
           trip: action.trip,
-          access:
-            action.access !== undefined ? action.access : state.draft.access,
-          details:
-            action.details !== undefined ? action.details : state.draft.details,
+          access: resolvedAccess,
+          details: resolvedDetails,
           packageId: action.packageId,
           vehicle: action.vehicle,
           quote: action.quote,
@@ -238,17 +251,14 @@ export function journeyReducer(state: Journey, action: Action): Journey {
     }
     case "access": {
       if (step !== "gateway" || !draft.vehicle || !draft.quote) return state;
-      const details = draft.details ?? emptyDetails;
+      const baseDetails = draft.details ?? emptyDetails;
       return {
         step: "details",
         draft: {
           ...draft,
           access: action.access,
-          // Signed-in customers always book under their session account email.
-          details:
-            action.access.kind === "customer"
-              ? { ...details, email: action.access.email }
-              : details,
+          // Signed-in customers always book with their locked account contact fields.
+          details: applyLockedCustomerDetails(baseDetails, action.access),
         },
         ...freshCheckout(),
         corporate: state.corporate,
@@ -260,10 +270,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
             ...state,
             draft: {
               ...draft,
-              details:
-                draft.access?.kind === "customer"
-                  ? { ...action.details, email: draft.access.email }
-                  : action.details,
+              details: applyLockedCustomerDetails(action.details, draft.access),
             },
             ...freshCheckout(),
           }
@@ -494,18 +501,47 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       if (step === "payment" || state.hold || isPaymentLocked(state.payment)) {
         return state;
       }
-      const existingDetails = draft.details ?? emptyDetails;
-      const nextDetails: Details = {
-        ...existingDetails,
-        name: existingDetails.name.trim()
-          ? existingDetails.name
-          : (action.access.fullName ?? ""),
-        // The authenticated session email always wins over any stale guest email.
+      const sameCustomer =
+        draft.access?.kind === "customer" &&
+        draft.access.email === action.access.email;
+      const nextFullName =
+        action.access.fullName !== undefined
+          ? action.access.fullName
+          : sameCustomer && draft.access?.kind === "customer"
+            ? draft.access.fullName
+            : undefined;
+      const nextPhone =
+        action.access.phone !== undefined
+          ? action.access.phone
+          : sameCustomer && draft.access?.kind === "customer"
+            ? draft.access.phone
+            : undefined;
+      const nextAccess: Access = {
+        kind: "customer",
         email: action.access.email,
-        phone: existingDetails.phone.trim()
-          ? existingDetails.phone
-          : (action.access.phone ?? ""),
+        ...(nextFullName !== undefined ? { fullName: nextFullName } : {}),
+        ...(nextPhone !== undefined ? { phone: nextPhone } : {}),
       };
+      const prevLocks = resolveCustomerContactLocks(draft.access);
+      const nextLocks = resolveCustomerContactLocks(nextAccess);
+      const existingDetails = draft.details ?? emptyDetails;
+      const baseDetails: Details = {
+        ...existingDetails,
+        name:
+          prevLocks.nameLocked &&
+          !nextLocks.nameLocked &&
+          existingDetails.name === prevLocks.lockedName
+            ? ""
+            : existingDetails.name,
+        phone:
+          prevLocks.phoneLocked &&
+          !nextLocks.phoneLocked &&
+          existingDetails.phone === prevLocks.lockedPhone
+            ? ""
+            : existingDetails.phone,
+      };
+      const nextDetails = applyLockedCustomerDetails(baseDetails, nextAccess);
+
       // A freshly hydrated authenticated session skips the booking gateway,
       // matching the explicit customer-access flow.
       if (step === "gateway" && draft.vehicle && draft.quote) {
@@ -513,7 +549,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           step: "details",
           draft: {
             ...draft,
-            access: { kind: "customer", email: action.access.email },
+            access: nextAccess,
             details: nextDetails,
           },
           ...freshCheckout(),
@@ -522,7 +558,9 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       }
       const alreadySynced =
         draft.access?.kind === "customer" &&
-        draft.access.email === action.access.email &&
+        draft.access.email === nextAccess.email &&
+        draft.access.fullName === nextAccess.fullName &&
+        draft.access.phone === nextAccess.phone &&
         existingDetails.name === nextDetails.name &&
         existingDetails.email === nextDetails.email &&
         existingDetails.phone === nextDetails.phone;
@@ -533,7 +571,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
         ...state,
         draft: {
           ...draft,
-          access: { kind: "customer", email: action.access.email },
+          access: nextAccess,
           details: nextDetails,
         },
       };
@@ -592,7 +630,7 @@ export function journeyReducer(state: Journey, action: Action): Journey {
           ...initialJourney.draft,
           access,
           details: access
-            ? { ...emptyDetails, email: access.email }
+            ? applyLockedCustomerDetails(emptyDetails, access)
             : undefined,
         },
         ...freshCheckout(),
@@ -610,20 +648,16 @@ export function journeyReducer(state: Journey, action: Action): Journey {
       if (step === "vehicle") {
         if (!draft.vehicle || !draft.quote) return state;
         if (draft.access) {
-          const existingDetails =
-            draft.details ??
-            (draft.access.kind === "customer"
-              ? { ...emptyDetails, email: draft.access.email }
-              : emptyDetails);
+          const existingDetails = draft.details ?? emptyDetails;
           return {
             ...state,
             step: "details",
             draft: {
               ...draft,
-              details:
-                draft.access.kind === "customer"
-                  ? { ...existingDetails, email: draft.access.email }
-                  : existingDetails,
+              details: applyLockedCustomerDetails(
+                existingDetails,
+                draft.access,
+              ),
             },
             ...freshCheckout(),
           };

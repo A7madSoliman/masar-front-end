@@ -557,6 +557,8 @@ export function useBookingJourney({
         ? {
             kind: "customer" as const,
             email: sessionUser.email,
+            fullName: sessionUser.fullName,
+            phone: sessionUser.phone,
           }
         : null;
 

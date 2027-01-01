@@ -132,7 +132,12 @@ export function Gateway({
         if (!active.current) return;
         session?.setAuthenticatedUser(res.user);
         setBusy(false);
-        onAccess({ kind: "customer", email: res.user.email });
+        onAccess({
+          kind: "customer",
+          email: res.user.email,
+          fullName: res.user.fullName,
+          phone: res.user.phone,
+        });
         return;
       }
       const rawPassword = password.current?.value ?? "";
@@ -145,11 +150,17 @@ export function Gateway({
         if (!active.current) return;
         session?.setAuthenticatedUser(res.user);
         setBusy(false);
+        const customerAccess: Customer = {
+          kind: "customer",
+          email: res.user.email,
+          fullName: res.user.fullName,
+          phone: res.user.phone,
+        };
         if (res.user.emailVerified) {
-          onAccess({ kind: "customer", email: res.user.email });
+          onAccess(customerAccess);
           return;
         }
-        setPendingCustomer({ kind: "customer", email: res.user.email });
+        setPendingCustomer(customerAccess);
         return;
       }
 
@@ -160,7 +171,12 @@ export function Gateway({
       if (!active.current) return;
       session?.setAuthenticatedUser(res.user);
       setBusy(false);
-      onAccess({ kind: "customer", email: res.user.email });
+      onAccess({
+        kind: "customer",
+        email: res.user.email,
+        fullName: res.user.fullName,
+        phone: res.user.phone,
+      });
     } catch (err) {
       if (!active.current) return;
       setBusy(false);
@@ -187,6 +203,12 @@ export function Gateway({
             onVerifyCode={async (code) => {
               const res = await verifyEmail({ code });
               session?.setAuthenticatedUser(res.user);
+              setPendingCustomer({
+                kind: "customer",
+                email: res.user.email,
+                fullName: res.user.fullName,
+                phone: res.user.phone,
+              });
             }}
             onResendCode={async () => {
               await resendVerificationOtp();
