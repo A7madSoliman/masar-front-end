@@ -79,7 +79,7 @@ export interface SearchVehicleClassApiDto {
   nameFr: string;
   maxPassengers: number;
   maxLuggage: number;
-  eligibleForCapacity: true;
+  eligibleForCapacity: boolean;
   available: boolean;
   availableUnits: number;
   fareCents: number;

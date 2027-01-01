@@ -1,4 +1,5 @@
 export {
+  BOOKING_DRAFT_INLINE_SCRIPT,
   BOOKING_DRAFT_STORAGE_KEY,
   clearBookingDraft,
 } from "./model/draft-storage";

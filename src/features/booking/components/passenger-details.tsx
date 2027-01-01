@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { LogIn, Plane } from "lucide-react";
+import { Lock, LogIn, Plane } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormField, getFieldA11yProps } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { Link } from "@/lib/i18n/navigation";
 import type { AppMessages } from "@/lib/i18n/messages";
 import {
   combinePhoneValue,
@@ -14,9 +15,18 @@ import {
   validatePhoneNumber,
 } from "@/lib/validation/phone";
 import { cn } from "@/lib/utils";
-import { issues, type Access, type Details } from "../model/identity";
+import {
+  applyLockedCustomerDetails,
+  issues,
+  resolveCustomerContactLocks,
+  type Access,
+  type Details,
+} from "../model/identity";
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
+
+const LOCKED_INPUT_CLASS =
+  "cursor-not-allowed border-border bg-surface-subtle/80 text-foreground-muted hover:border-border focus:border-border";
 
 export function PassengerDetails({
   labels: l,
@@ -36,18 +46,20 @@ export function PassengerDetails({
   next: () => void;
 }) {
   const [checked, setChecked] = useState(false);
+  const locks = resolveCustomerContactLocks(access);
+  const effectiveDetails = applyLockedCustomerDetails(d, access);
   const [contactPhoneState, setContactPhoneState] = useState(() => {
-    const parsed = splitInternationalPhone(d.phone);
+    const parsed = splitInternationalPhone(effectiveDetails.phone);
     return {
-      raw: d.phone,
+      raw: effectiveDetails.phone,
       countryCode: parsed.countryCode,
       localNumber: parsed.localNumber,
     };
   });
   const [passengerPhoneState, setPassengerPhoneState] = useState(() => {
-    const parsed = splitInternationalPhone(d.passengerPhone);
+    const parsed = splitInternationalPhone(effectiveDetails.passengerPhone);
     return {
-      raw: d.passengerPhone,
+      raw: effectiveDetails.passengerPhone,
       countryCode: parsed.countryCode,
       localNumber: parsed.localNumber,
     };
@@ -58,7 +70,7 @@ export function PassengerDetails({
     countryCode: string;
     localNumber: string;
   } {
-    const rawValue = d[key];
+    const rawValue = effectiveDetails[key];
     const current = key === "phone" ? contactPhoneState : passengerPhoneState;
     if (current.raw === rawValue) {
       return current;
@@ -73,26 +85,38 @@ export function PassengerDetails({
 
   const activeContactPhone = resolvePhoneState("phone");
   const activePassengerPhone = resolvePhoneState("passengerPhone");
-  const errors = issues(d, {
+  const errors = issues(effectiveDetails, {
     phone: activeContactPhone.countryCode,
     passengerPhone: activePassengerPhone.countryCode,
   });
-  const emailLocked = access?.kind === "customer";
+  const isSignedInCustomer = access?.kind === "customer";
+
   function change(patch: Partial<Details>) {
     setChecked(false);
-    // Signed-in customers cannot edit the booking email; it is bound to their
-    // session account email.
-    const next =
-      emailLocked && patch.email !== undefined && access?.kind === "customer"
-        ? { ...patch, email: access.email }
-        : patch;
-    update({ ...d, ...next });
+    update(
+      applyLockedCustomerDetails({ ...effectiveDetails, ...patch }, access),
+    );
+  }
+
+  function renderLabel(labelText: string, locked: boolean) {
+    if (!locked) return labelText;
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <span>{labelText}</span>
+        <Lock
+          aria-hidden="true"
+          className="size-3.5 text-foreground-muted"
+          data-field-lock-icon=""
+        />
+      </span>
+    );
   }
 
   function renderPhoneField(
     key: "phone" | "passengerPhone",
     autoComplete: string,
   ) {
+    const isLocked = key === "phone" && locks.phoneLocked;
     const current = key === "phone" ? activeContactPhone : activePassengerPhone;
     const setPhoneState =
       key === "phone" ? setContactPhoneState : setPassengerPhoneState;
@@ -113,66 +137,86 @@ export function PassengerDetails({
         : undefined;
 
     return (
-      <FormField
-        id={key}
-        label={l[key]}
-        required
-        error={error}
-        className="min-w-0"
-      >
-        <PhoneInput
-          {...getFieldA11yProps(key, { error })}
+      <div className="min-w-0 space-y-1.5">
+        <FormField
+          id={key}
+          label={renderLabel(l[key], isLocked)}
           required
-          autoComplete={autoComplete}
-          error={Boolean(error)}
-          surface="dark"
-          shape="rounded"
-          countryCode={activeCode}
-          onCountryCodeChange={(nextCode) => {
-            if (localValue.trim()) {
-              const combined = combinePhoneValue(nextCode, localValue);
+          error={error}
+          className="min-w-0"
+        >
+          <PhoneInput
+            {...getFieldA11yProps(key, { error })}
+            required
+            locked={isLocked}
+            autoComplete={autoComplete}
+            error={Boolean(error)}
+            surface="dark"
+            shape="rounded"
+            countryCode={activeCode}
+            onCountryCodeChange={(nextCode) => {
+              if (isLocked) return;
+              if (localValue.trim()) {
+                const combined = combinePhoneValue(nextCode, localValue);
+                setPhoneState({
+                  raw: combined,
+                  countryCode: nextCode,
+                  localNumber: localValue,
+                });
+                change({ [key]: combined });
+                return;
+              }
               setPhoneState({
-                raw: combined,
+                raw: effectiveDetails[key],
                 countryCode: nextCode,
                 localNumber: localValue,
               });
+            }}
+            countryLabel={l.countryCode}
+            placeholder={l.phonePlaceholder}
+            value={localValue}
+            onChange={(e) => {
+              if (isLocked) return;
+              const nextInput = e.target.value;
+              const normalizedInput = normalizePhoneDigits(nextInput).trim();
+              const hasInternationalPrefix =
+                normalizedInput.startsWith("+") ||
+                /^00\s*\d/.test(normalizedInput);
+              const combined = combinePhoneValue(activeCode, nextInput);
+              if (hasInternationalPrefix && combined.startsWith("+")) {
+                const split = splitInternationalPhone(combined, activeCode);
+                setPhoneState({
+                  raw: combined,
+                  countryCode: split.countryCode,
+                  localNumber: split.localNumber,
+                });
+              } else {
+                setPhoneState({
+                  raw: combined,
+                  countryCode: activeCode,
+                  localNumber: nextInput,
+                });
+              }
               change({ [key]: combined });
-              return;
-            }
-            setPhoneState({
-              raw: d[key],
-              countryCode: nextCode,
-              localNumber: localValue,
-            });
-          }}
-          countryLabel={l.countryCode}
-          placeholder={l.phonePlaceholder}
-          value={localValue}
-          onChange={(e) => {
-            const nextInput = e.target.value;
-            const normalizedInput = normalizePhoneDigits(nextInput).trim();
-            const hasInternationalPrefix =
-              normalizedInput.startsWith("+") ||
-              /^00\s*\d/.test(normalizedInput);
-            const combined = combinePhoneValue(activeCode, nextInput);
-            if (hasInternationalPrefix && combined.startsWith("+")) {
-              const split = splitInternationalPhone(combined, activeCode);
-              setPhoneState({
-                raw: combined,
-                countryCode: split.countryCode,
-                localNumber: split.localNumber,
-              });
-            } else {
-              setPhoneState({
-                raw: combined,
-                countryCode: activeCode,
-                localNumber: nextInput,
-              });
-            }
-            change({ [key]: combined });
-          }}
-        />
-      </FormField>
+            }}
+          />
+        </FormField>
+        {key === "phone" && isSignedInCustomer && !isLocked ? (
+          <p
+            data-booking-phone-profile-hint
+            className="masar-caption text-foreground-muted"
+          >
+            {l.phoneMissingProfileHint}
+            <Link
+              href="/account/profile"
+              className="font-medium text-brand-primary underline underline-offset-4 hover:text-brand-secondary"
+            >
+              {l.contactProfileLink}
+            </Link>
+            .
+          </p>
+        ) : null}
+      </div>
     );
   }
 
@@ -187,12 +231,22 @@ export function PassengerDetails({
     const issue = errors[key];
     const error = checked && issue ? l[issue] : undefined;
     const required = key !== "flight";
-    const locked = key === "email" && emailLocked;
-    const hint = locked ? l.emailLockedHint : undefined;
+    const locked =
+      (key === "email" && locks.emailLocked) ||
+      (key === "name" && locks.nameLocked);
+    const hint =
+      key === "email" && locks.emailLocked ? l.emailLockedHint : undefined;
+    const value =
+      key === "email" && locks.emailLocked && locks.lockedEmail
+        ? locks.lockedEmail
+        : key === "name" && locks.nameLocked && locks.lockedName
+          ? locks.lockedName
+          : effectiveDetails[key];
+
     return (
       <FormField
         id={key}
-        label={l[key]}
+        label={renderLabel(l[key], locked)}
         hint={hint}
         required={required}
         error={error}
@@ -209,15 +263,20 @@ export function PassengerDetails({
           spellCheck={type === "email" ? false : undefined}
           readOnly={locked || undefined}
           aria-readonly={locked ? "true" : undefined}
-          className={locked ? "cursor-default opacity-90" : undefined}
+          data-locked={locked ? "true" : undefined}
+          className={locked ? LOCKED_INPUT_CLASS : undefined}
           error={!!error}
           surface="dark"
-          value={locked && access?.kind === "customer" ? access.email : d[key]}
-          onChange={(e) => change({ [key]: e.target.value })}
+          value={value}
+          onChange={(e) => {
+            if (locked) return;
+            change({ [key]: e.target.value });
+          }}
         />
       </FormField>
     );
   }
+
   return (
     <form
       method="dialog"
@@ -233,29 +292,34 @@ export function PassengerDetails({
             ?.focus();
           return;
         }
-        const normalizedContact = validatePhoneNumber(d.phone, {
+        const normalizedContact = validatePhoneNumber(effectiveDetails.phone, {
           countryCode: activeContactPhone.countryCode,
           required: true,
         });
-        const normalizedPassenger = d.other
-          ? validatePhoneNumber(d.passengerPhone, {
+        const normalizedPassenger = effectiveDetails.other
+          ? validatePhoneNumber(effectiveDetails.passengerPhone, {
               countryCode: activePassengerPhone.countryCode,
               required: true,
             })
           : null;
         if (
           normalizedContact.ok &&
-          (normalizedContact.e164 !== d.phone ||
+          (normalizedContact.e164 !== effectiveDetails.phone ||
             (normalizedPassenger?.ok &&
-              normalizedPassenger.e164 !== d.passengerPhone))
+              normalizedPassenger.e164 !== effectiveDetails.passengerPhone))
         ) {
-          update({
-            ...d,
-            phone: normalizedContact.e164,
-            ...(normalizedPassenger?.ok
-              ? { passengerPhone: normalizedPassenger.e164 }
-              : {}),
-          });
+          update(
+            applyLockedCustomerDetails(
+              {
+                ...effectiveDetails,
+                phone: normalizedContact.e164,
+                ...(normalizedPassenger?.ok
+                  ? { passengerPhone: normalizedPassenger.e164 }
+                  : {}),
+              },
+              access,
+            ),
+          );
         }
         next();
       }}
@@ -287,7 +351,7 @@ export function PassengerDetails({
           </legend>
           <div className="inline-flex w-full max-w-md rounded-[var(--radius-pill)] border border-border bg-surface p-1">
             {(["self", "other"] as const).map((key) => {
-              const active = d.other === (key === "other");
+              const active = effectiveDetails.other === (key === "other");
               return (
                 <Button
                   key={key}
@@ -314,6 +378,27 @@ export function PassengerDetails({
         <legend className="mb-3 text-sm font-semibold text-foreground-strong">
           {l.contact}
         </legend>
+        {isSignedInCustomer ? (
+          <div
+            data-booking-contact-locked-note
+            className="mb-4 flex items-start gap-2 rounded-[var(--radius-sm)] border border-border bg-surface/70 px-3 py-2.5 text-xs leading-relaxed text-foreground-muted"
+          >
+            <Lock
+              aria-hidden="true"
+              className="mt-0.5 size-3.5 shrink-0 text-brand-primary"
+            />
+            <p>
+              {l.contactLockedNote}
+              <Link
+                href="/account/profile"
+                className="font-medium text-brand-primary underline underline-offset-4 hover:text-brand-secondary"
+              >
+                {l.contactProfileLink}
+              </Link>
+              .
+            </p>
+          </div>
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
           {field("name", "text", "section-contact name")}
           {field("phone", "tel", "section-contact tel-national")}
@@ -323,7 +408,7 @@ export function PassengerDetails({
         </div>
       </fieldset>
 
-      {d.other && (
+      {effectiveDetails.other && (
         <fieldset className="min-w-0 rounded-[var(--radius-md)] border border-border bg-surface-elevated p-4 sm:p-5">
           <legend className="mb-3 text-sm font-semibold text-foreground-strong">
             {l.details}
@@ -344,11 +429,13 @@ export function PassengerDetails({
           <Checkbox
             id="airport"
             label={l.airport}
-            checked={d.airport}
+            checked={effectiveDetails.airport}
             onChange={(e) => change({ airport: e.target.checked })}
           />
         </div>
-        {d.airport && <div className="max-w-sm sm:ms-6">{field("flight")}</div>}
+        {effectiveDetails.airport && (
+          <div className="max-w-sm sm:ms-6">{field("flight")}</div>
+        )}
       </div>
 
       <div className="flex flex-wrap justify-between gap-3">

@@ -183,7 +183,7 @@ describe("booking journey", () => {
     );
   });
 
-  it("skips the gateway when an authenticated session hydrates and freezes session access once a hold exists", () => {
+  it("skips the gateway when an authenticated session hydrates, overwrites stale guest contact, syncs profile updates, and freezes session access once a hold exists", () => {
     const gateway: Journey = { ...ready, step: "gateway" };
     const synced = journeyReducer(gateway, {
       type: "syncSessionAccess",
@@ -198,12 +198,63 @@ describe("booking journey", () => {
     expect(synced.draft.access).toEqual({
       kind: "customer",
       email: "session@example.com",
+      fullName: "Salma Mansour",
+      phone: "+201001112222",
     });
     expect(synced.draft.details).toMatchObject({
       name: "Salma Mansour",
       email: "session@example.com",
       phone: "+201001112222",
     });
+
+    // Reducer enforces all locked fields against details tampering
+    const tampered = journeyReducer(synced, {
+      type: "details",
+      details: {
+        ...synced.draft.details!,
+        name: "Tampered Name",
+        phone: "+201099999999",
+        email: "tampered@example.com",
+      },
+    });
+    expect(tampered.draft.details).toMatchObject({
+      name: "Salma Mansour",
+      phone: "+201001112222",
+      email: "session@example.com",
+    });
+
+    // Profile edit (name/phone updated) syncs immediately into locked contact fields
+    const profileUpdated = journeyReducer(synced, {
+      type: "syncSessionAccess",
+      access: {
+        kind: "customer",
+        email: "session@example.com",
+        fullName: "Salma El-Sherif",
+        phone: "+201009998877",
+      },
+    });
+    expect(profileUpdated.draft.details).toMatchObject({
+      name: "Salma El-Sherif",
+      phone: "+201009998877",
+      email: "session@example.com",
+    });
+
+    // Clearing phone in profile unlocks phone and clears stale locked account phone
+    const phoneCleared = journeyReducer(profileUpdated, {
+      type: "syncSessionAccess",
+      access: {
+        kind: "customer",
+        email: "session@example.com",
+        fullName: "Salma El-Sherif",
+        phone: null,
+      },
+    });
+    expect(phoneCleared.draft.details?.phone).toBe("");
+    const phoneEntered = journeyReducer(phoneCleared, {
+      type: "details",
+      details: { ...phoneCleared.draft.details!, phone: "+201005556677" },
+    });
+    expect(phoneEntered.draft.details?.phone).toBe("+201005556677");
 
     // Re-syncing the same authenticated identity is referentially stable.
     expect(
@@ -212,6 +263,36 @@ describe("booking journey", () => {
         access: { kind: "customer", email: "session@example.com" },
       }),
     ).toBe(synced);
+
+    // Switching from guest with stale inputs overwrites name, phone, and email
+    const staleGuest: Journey = {
+      ...ready,
+      step: "details",
+      draft: {
+        ...ready.draft,
+        access: { kind: "guest" },
+        details: {
+          ...emptyDetails,
+          name: "Stale Guest",
+          phone: "+201000000001",
+          email: "guest@example.com",
+        },
+      },
+    };
+    const switched = journeyReducer(staleGuest, {
+      type: "syncSessionAccess",
+      access: {
+        kind: "customer",
+        email: "session@example.com",
+        fullName: "Salma Mansour",
+        phone: "+201001112222",
+      },
+    });
+    expect(switched.draft.details).toMatchObject({
+      name: "Salma Mansour",
+      phone: "+201001112222",
+      email: "session@example.com",
+    });
 
     const inPayment: Journey = {
       ...ready,

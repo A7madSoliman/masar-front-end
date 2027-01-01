@@ -11,6 +11,7 @@ export interface BookingMockState {
   expireNextPayment: boolean;
   failNextPayment: boolean;
   cancelNextPayment: boolean;
+  soldOutClassSlugs: string[];
 }
 
 const PACKAGE_BASE_CENTS: Record<string, number> = {
@@ -192,11 +193,19 @@ interface StoredHold {
   vehicleModel: (typeof FLEET)[number]["models"][number] | null;
 }
 
-export async function installBookingApiMock(page: Page): Promise<{
+export async function installBookingApiMock(
+  page: Page,
+  options?: { getCurrentUser?: () => { id: string } | null },
+): Promise<{
   state: BookingMockState;
   expireNextPayment: () => void;
   failNextPayment: () => void;
   cancelNextPayment: () => void;
+  setSoldOutClasses: (slugs: string[]) => void;
+  expireActiveHolds: () => void;
+  releaseActiveHolds: () => void;
+  consumeActiveHolds: () => void;
+  deleteActiveHolds: () => void;
 }> {
   const state: BookingMockState = {
     releasedHoldIds: [],
@@ -205,6 +214,7 @@ export async function installBookingApiMock(page: Page): Promise<{
     expireNextPayment: false,
     failNextPayment: false,
     cancelNextPayment: false,
+    soldOutClassSlugs: [],
   };
 
   let holdSeq = 0;
@@ -234,31 +244,13 @@ export async function installBookingApiMock(page: Page): Promise<{
       const passengers = Number(body.passengers ?? 1);
       const luggage = Number(body.luggage ?? 0);
       const timing = String(body.timing ?? "scheduled");
-      const eligible = FLEET.filter(
-        (item) =>
-          item.maxPassengers >= passengers && item.maxLuggage >= luggage,
-      );
+      const soldOut = new Set(state.soldOutClassSlugs);
 
-      if (eligible.length === 0) {
-        await fulfillJson(route, 200, {
-          status: "success",
-          data: {
-            resultStatus: "empty",
-            emptyReason: "capacity",
-            pricingKind: body.packageId ? "fixedPackage" : "customQuote",
-            packageId: body.packageId ?? null,
-            currency: "USD",
-            service: body.service ?? "pointToPoint",
-            timing,
-            scheduledAt: body.scheduledAt ?? nowIso,
-            quoteGeneratedAt: nowIso,
-            classes: [],
-          },
-        });
-        return;
-      }
-
-      const classes = eligible.map((item) => {
+      const classes = FLEET.map((item) => {
+        const eligibleForCapacity =
+          item.maxPassengers >= passengers && item.maxLuggage >= luggage;
+        const available = eligibleForCapacity && !soldOut.has(item.slug);
+        const availableUnits = available ? item.models.length : 0;
         const classFare = computeFareCents(item, body, 0, false);
         const models =
           timing === "scheduled"
@@ -283,7 +275,7 @@ export async function installBookingApiMock(page: Page): Promise<{
                     modelDeltaCents: model.priceDeltaCents,
                     totalCents: modelFare.fareCents,
                   },
-                  available: true,
+                  available,
                 };
               })
             : [];
@@ -296,9 +288,9 @@ export async function installBookingApiMock(page: Page): Promise<{
           nameFr: item.nameFr,
           maxPassengers: item.maxPassengers,
           maxLuggage: item.maxLuggage,
-          eligibleForCapacity: true,
-          available: true,
-          availableUnits: item.models.length,
+          eligibleForCapacity,
+          available,
+          availableUnits,
           fareCents: classFare.fareCents,
           fareBreakdown: {
             baseCents: classFare.fareCents,
@@ -314,11 +306,21 @@ export async function installBookingApiMock(page: Page): Promise<{
         };
       });
 
+      const hasAnyEligible = classes.some((item) => item.eligibleForCapacity);
+      const hasAnyAvailable = classes.some(
+        (item) => item.eligibleForCapacity && item.available,
+      );
+      const emptyReason = !hasAnyEligible
+        ? "capacity"
+        : hasAnyAvailable
+          ? null
+          : "availability";
+
       await fulfillJson(route, 200, {
         status: "success",
         data: {
-          resultStatus: "ready",
-          emptyReason: null,
+          resultStatus: hasAnyAvailable ? "ready" : "empty",
+          emptyReason,
           pricingKind: body.packageId ? "fixedPackage" : "customQuote",
           packageId: body.packageId ?? null,
           currency: "USD",
@@ -460,7 +462,17 @@ export async function installBookingApiMock(page: Page): Promise<{
       holdSeq += 1;
       const id = `00000000-0000-4000-8000-${String(holdSeq).padStart(12, "0")}`;
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-      const guestHoldToken = `guest-hmac-token-${String(holdSeq).padStart(8, "0")}`;
+      const cookieHeader = request.headers()["cookie"] ?? "";
+      const hasAuthCookie =
+        /(?:^|;\s*)masar_auth_hint=(?:personal|corporate)(?:;|$)/.test(
+          cookieHeader,
+        );
+      const isAuthenticated = Boolean(
+        options?.getCurrentUser?.() || hasAuthCookie,
+      );
+      const guestHoldToken = isAuthenticated
+        ? null
+        : `guest-hmac-token-${String(holdSeq).padStart(8, "0")}`;
       const scope = body.scope === "corporate" ? "corporate" : "personal";
       const organizationId =
         scope === "corporate" && typeof body.organizationId === "string"
@@ -846,6 +858,35 @@ export async function installBookingApiMock(page: Page): Promise<{
     },
     cancelNextPayment: () => {
       state.cancelNextPayment = true;
+    },
+    setSoldOutClasses: (slugs: string[]) => {
+      state.soldOutClassSlugs = [...slugs];
+    },
+    expireActiveHolds: () => {
+      const pastIso = new Date(Date.now() - 60_000).toISOString();
+      for (const hold of holds.values()) {
+        if (hold.status === "active") {
+          hold.status = "expired";
+          hold.expiresAt = pastIso;
+        }
+      }
+    },
+    releaseActiveHolds: () => {
+      for (const hold of holds.values()) {
+        if (hold.status === "active") {
+          hold.status = "released";
+        }
+      }
+    },
+    consumeActiveHolds: () => {
+      for (const hold of holds.values()) {
+        if (hold.status === "active") {
+          hold.status = "consumed";
+        }
+      }
+    },
+    deleteActiveHolds: () => {
+      holds.clear();
     },
   };
 }

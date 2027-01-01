@@ -3,7 +3,12 @@ import { isValidLoginPassword } from "@/lib/validation/fields";
 import { isValidPhoneNumber } from "@/lib/validation/phone";
 
 export type AuthLabels = AppMessages["auth"];
-export type Customer = { kind: "customer"; email: string };
+export type Customer = {
+  kind: "customer";
+  email: string;
+  fullName?: string;
+  phone?: string | null;
+};
 export const OTP_SECONDS = 60;
 
 export function validEmail(value: string) {

@@ -15,6 +15,7 @@ import type {
   CreateBookingHoldInput,
   RevalidateBookingInput,
 } from "./checkout";
+import { resolveCustomerContactLocks } from "./identity";
 import {
   buildVehicleSearchQuery,
   type VehicleClassId,
@@ -130,15 +131,25 @@ export function buildCreateHoldPayload(
       ? input.quote.fareCents
       : Math.max(1, Math.round(input.expectedTotal * 100));
 
-  // Signed-in customers always submit their session account email; guests keep
-  // whatever verified booking contact they entered.
+  // Signed-in customers always submit their locked account contact fields;
+  // unlocked fields (e.g. phone-less Google accounts) and guest checkouts use
+  // the validated details entered in the form.
+  const locks = resolveCustomerContactLocks(input.access);
+  const contactName =
+    locks.nameLocked && locks.lockedName
+      ? locks.lockedName
+      : input.details.name;
   const contactEmail =
-    input.access?.kind === "customer"
-      ? input.access.email
+    locks.emailLocked && locks.lockedEmail
+      ? locks.lockedEmail
       : input.details.email;
+  const contactPhone =
+    locks.phoneLocked && locks.lockedPhone
+      ? locks.lockedPhone
+      : input.details.phone;
   const passengerName = input.details.other
     ? input.details.passengerName.trim()
-    : input.details.name.trim();
+    : contactName.trim();
   const passengerPhone =
     input.details.other && input.details.passengerPhone.trim()
       ? input.details.passengerPhone.trim()
@@ -159,9 +170,9 @@ export function buildCreateHoldPayload(
     ...(scope === "corporate" && input.organizationId
       ? { organizationId: input.organizationId }
       : {}),
-    contactName: input.details.name.trim(),
+    contactName: contactName.trim(),
     contactEmail: contactEmail.trim().toLowerCase(),
-    contactPhone: input.details.phone.trim(),
+    contactPhone: contactPhone.trim(),
     passengerName,
     passengerPhone,
     isAirportPickup: input.details.airport,

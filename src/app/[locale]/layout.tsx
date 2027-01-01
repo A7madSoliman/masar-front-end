@@ -4,6 +4,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import "@/app/globals.css";
 import { AuthSessionProvider } from "@/features/auth/session-context";
+import { BOOKING_DRAFT_INLINE_SCRIPT } from "@/features/booking/model/draft-storage";
 import { AUTH_HINT_INLINE_SCRIPT } from "@/lib/auth/auth-hint";
 import { fontVariablesClassName } from "@/lib/fonts";
 import {
@@ -97,6 +98,10 @@ export default async function LocaleLayout({
         <script
           id="masar-auth-hint-init"
           dangerouslySetInnerHTML={{ __html: AUTH_HINT_INLINE_SCRIPT }}
+        />
+        <script
+          id="masar-booking-draft-init"
+          dangerouslySetInnerHTML={{ __html: BOOKING_DRAFT_INLINE_SCRIPT }}
         />
       </head>
       <body className="flex min-h-dvh flex-col bg-canvas text-foreground">

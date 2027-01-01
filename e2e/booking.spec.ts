@@ -390,12 +390,23 @@ test("authenticated corporate member books scheduled model under corporate scope
   await main.getByRole("button", { name: /Mercedes-Benz E-Class/ }).click();
   await button(l.continueNextMilestone).click();
 
-  // Signed-in corporate user skips gateway and sees locked, prefilled contact fields.
+  // Signed-in corporate user skips gateway and sees locked, greyed-out prefilled contact fields.
   await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+  await expect(main.locator("#name")).toHaveValue(MOCK_CORPORATE_USER.fullName);
+  await expect(main.locator("#name")).toHaveAttribute("readonly", "");
+  await expect(main.locator("#name")).toHaveAttribute("data-locked", "true");
+  await expect(main.locator("#phone")).toHaveAttribute("readonly", "");
+  await expect(main.locator("#phone")).toHaveAttribute("data-locked", "true");
+  await expect(main.locator("#phone-country")).toBeDisabled();
   await expect(main.locator("#email")).toHaveValue(MOCK_CORPORATE_USER.email);
   await expect(main.locator("#email")).toHaveAttribute("readonly", "");
   await expect(main.locator("#email")).toHaveAttribute("aria-readonly", "true");
   await expect(main.getByText(l.emailLockedHint)).toBeVisible();
+  await expect(
+    main.locator(
+      '[data-booking-contact-locked-note] a[href$="/account/profile"]',
+    ),
+  ).toBeVisible();
   await button(l.check).click();
 
   await expect(main.getByRole("heading", { name: l.review })).toBeFocused();
@@ -506,10 +517,13 @@ test("review quick edit links, guest gateway skip and guest sign-in switch", asy
   await main.locator("#password").fill("StrongPass123");
   await button(l.login).click();
   await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
-  // Signing in overwrites the stale guest email with the locked account email.
+  // Signing in overwrites stale guest name, phone, and email with locked account values.
   await expect(main.locator("#email")).toHaveValue("omar@example.com");
   await expect(main.locator("#email")).toHaveAttribute("readonly", "");
   await expect(main.locator("#email")).toHaveAttribute("aria-readonly", "true");
+  await expect(main.locator("#name")).toHaveAttribute("readonly", "");
+  await expect(main.locator("#phone")).toHaveAttribute("readonly", "");
+  await expect(main.locator("#phone-country")).toBeDisabled();
 });
 
 test("delayed /auth/me gates the booking gateway, then auto-advances to details with a locked account email", async ({
@@ -653,20 +667,195 @@ test("localizes Arabic Step 1 schedule overlay, formats USD with $/no double par
   await expect(main.locator("#phone")).toHaveValue("01000000000");
 });
 
-test("persists non-PII draft across reload, clamps details step to vehicle with fresh search, and stores no PII", async ({
+test("shows all 3 vehicle cards with disabled ineligible sedans, accurate capacity reasons, and selectable SUV", async ({
+  page,
+}) => {
+  await installAuthApiMock(page);
+  const { setSoldOutClasses } = await installBookingApiMock(page);
+  const l = en.deferred.booking.journey;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/en/booking");
+  const main = page.locator("main");
+  const button = (name: string) =>
+    main.getByRole("button", { name, exact: true }).first();
+
+  // 4 passengers & 2 bags -> both sedans disabled for passengers, SUV selectable
+  await main.locator("#trip-pickup").fill("Cairo International Airport");
+  await main.locator("#trip-destination").fill("Four Seasons Nile Plaza");
+  await main.locator("#trip-date").fill("2028-08-15");
+  await main.locator("#trip-time").fill("14:30");
+  await main.locator("#trip-passengers").fill("4");
+  await main.locator("#trip-luggage").fill("2");
+  await button(l.next).click();
+
+  await expect(main.getByRole("heading", { name: l.vehicle })).toBeFocused();
+  await expect(main.locator("[data-vehicle-class]")).toHaveCount(3);
+  await expect(main.locator("[data-vehicle-criteria-summary]")).toContainText(
+    "4 passengers and 2 bags",
+  );
+  await expect(main.locator("[data-vehicle-criteria-summary]")).toContainText(
+    l.vehicleCriteriaDisabledNote,
+  );
+
+  const execSedan = main.locator('[data-vehicle-class="executive-sedan"]');
+  const luxSedan = main.locator('[data-vehicle-class="luxury-sedan"]');
+  const suv = main.locator('[data-vehicle-class="executive-suv"]');
+
+  await expect(execSedan).toHaveAttribute("data-disabled", "true");
+  await expect(execSedan).toContainText("Does not fit 4 passengers");
+  await expect(execSedan.getByRole("button")).toBeDisabled();
+
+  await expect(luxSedan).toHaveAttribute("data-disabled", "true");
+  await expect(luxSedan).toContainText("Does not fit 4 passengers");
+  await expect(luxSedan.getByRole("button")).toBeDisabled();
+
+  await expect(suv).not.toHaveAttribute("data-disabled");
+  await expect(suv).toContainText(l.available);
+  await suv.getByRole("button", { name: l.selectClass }).click();
+  await expect(suv).toHaveAttribute("data-selected", "true");
+
+  // Back -> test luggage overflow (2 passengers, 3 bags) + sold-out eligible class badge
+  await button(l.back).click();
+  await main.locator("#trip-passengers").fill("2");
+  await main.locator("#trip-luggage").fill("3");
+  setSoldOutClasses(["luxury-sedan"]);
+  await button(l.next).click();
+
+  await expect(main.locator("[data-vehicle-class]")).toHaveCount(3);
+  await expect(execSedan).toHaveAttribute("data-disabled", "true");
+  await expect(execSedan).toContainText("Does not fit 3 bags");
+  await expect(luxSedan).toHaveAttribute("data-disabled", "true");
+  await expect(luxSedan).toContainText(l.unavailable);
+  await expect(luxSedan).not.toContainText(l.capacityExceeded);
+  await expect(suv).not.toHaveAttribute("data-disabled");
+});
+
+for (const locale of ["ar", "en", "fr"] as const) {
+  test(`restores exact step without Step 1 flash or PII leakage across details, review, and payment reloads in ${locale}`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const authMock = await installAuthApiMock(page, {
+      initialUser: MOCK_CORPORATE_USER,
+    });
+    const { state, expireActiveHolds } = await installBookingApiMock(page, {
+      getCurrentUser: authMock.getCurrentUser,
+    });
+    const l = { ar, en, fr }[locale].deferred.booking.journey;
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    // 1. Fresh visit with no draft opens Step 1 directly with zero restore skeleton
+    await page.goto(`/${locale}/booking`);
+    const main = page.locator("main");
+    const button = (name: string) =>
+      main.getByRole("button", { name, exact: true }).first();
+    await expect(main.locator("[data-booking-restore-skeleton]")).toHaveCount(
+      0,
+    );
+    await expect(main.locator("#trip-pickup")).toBeVisible();
+
+    await main.locator("#trip-pickup").fill("Cairo International Airport");
+    await main.locator("#trip-destination").fill("Four Seasons Nile Plaza");
+    await main.locator("#trip-date").fill("2028-08-15");
+    await main.locator("#trip-time").fill("14:30");
+    await button(l.next).click();
+    await expect(main.getByRole("heading", { name: l.vehicle })).toBeFocused();
+    await button(l.selectClass).click();
+    await button(l.continueNextMilestone).click();
+
+    // 2. Signed-in self on details: locked contact + reload stays on details
+    await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+    await expect(main.locator("#name")).toHaveAttribute("readonly", "");
+    await expect(main.locator("#phone")).toHaveAttribute("readonly", "");
+    await expect(main.locator("#phone-country")).toBeDisabled();
+    await expect(main.locator("#email")).toHaveAttribute("readonly", "");
+
+    // Toggle "For someone else": Booking Contact stays locked while separate Passenger fields are editable
+    await button(l.other).click();
+    await expect(main.locator("#passengerName")).not.toHaveAttribute(
+      "readonly",
+    );
+    await expect(main.locator("#passengerPhone")).not.toHaveAttribute(
+      "readonly",
+    );
+    await expect(main.locator("#passengerPhone-country")).not.toBeDisabled();
+    const secretPassenger = "Nadia Mansour";
+    const secretPhone = "+201009998877";
+    await main.locator("#passengerName").fill(secretPassenger);
+    await main.locator("#passengerPhone").fill(secretPhone);
+
+    // Zero PII in storage before reload
+    const storedOnOther = await page.evaluate(() =>
+      JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
+    );
+    expect(storedOnOther).not.toContain(secretPassenger);
+    expect(storedOnOther).not.toContain(secretPhone);
+    expect(storedOnOther).not.toContain(MOCK_CORPORATE_USER.email);
+    expect(storedOnOther).not.toContain(MOCK_CORPORATE_USER.fullName);
+    expect(await page.evaluate(() => window.localStorage.length)).toBe(0);
+
+    // Reload on details ("other"): stays on details with toggle preserved + passenger privacy notice
+    await page.reload();
+    await expect(main.getByRole("heading", { name: l.details })).toBeVisible();
+    await expect(
+      main.locator('[data-booking-restore-notice="passengerPrivacy"]'),
+    ).toBeVisible();
+    await expect(main.locator("#passengerName")).toHaveValue("");
+    await expect(main.locator("#name")).toHaveValue(
+      MOCK_CORPORATE_USER.fullName,
+    );
+
+    // Switch back to "For myself" -> advance to Review -> reload stays directly on Review
+    await button(l.self).click();
+    await button(l.check).click();
+    await expect(main.getByRole("heading", { name: l.review })).toBeFocused();
+    await expect(main.getByText(l.revalidationReadyTitle)).toBeVisible();
+
+    await page.reload();
+    await expect(main.getByRole("heading", { name: l.review })).toBeVisible();
+    await expect(main.getByText(l.revalidationReadyTitle)).toBeVisible();
+    await expect(main).toContainText(MOCK_CORPORATE_USER.email);
+    await expect(main.locator("[data-booking-summary-desktop]")).toContainText(
+      "Cairo International Airport",
+    );
+
+    // 3. Create authenticated hold -> enter Payment -> reload stays directly on Payment with active countdown & zero hold DELETE
+    await button(l.createHold).click();
+    await expect(main.getByRole("heading", { name: l.payment })).toBeFocused();
+    await expect(main.getByText(l.holdActiveLabel)).toBeVisible();
+    const releasesBeforeReload = state.releasedHoldIds.length;
+
+    const storedOnPayment = await page.evaluate(() =>
+      JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
+    );
+    expect(storedOnPayment).not.toContain("guestHoldToken");
+    expect(storedOnPayment).not.toContain(MOCK_CORPORATE_USER.email);
+    expect(storedOnPayment).not.toContain("4242");
+    expect(await page.evaluate(() => window.localStorage.length)).toBe(0);
+
+    await page.reload();
+    await expect(main.getByRole("heading", { name: l.payment })).toBeVisible();
+    await expect(main.getByText(l.holdActiveLabel)).toBeVisible();
+    await expect(main.getByRole("timer")).toBeVisible();
+    expect(state.releasedHoldIds.length).toBe(releasesBeforeReload);
+
+    // 4. Expire active hold on backend -> reload falls back cleanly to Review with expiry notice
+    expireActiveHolds();
+    await page.reload();
+    await expect(main.getByRole("heading", { name: l.review })).toBeVisible();
+    await expect(
+      main.locator('[data-booking-restore-notice="holdExpired"]'),
+    ).toContainText(l.errors.holdExpired);
+  });
+}
+
+test("guest reload on details stays on details with privacy notice and zero PII in Web Storage", async ({
   page,
 }) => {
   await installAuthApiMock(page);
   await installBookingApiMock(page);
-  let searchRequestCount = 0;
-  page.on("request", (req) => {
-    if (
-      req.method() === "POST" &&
-      req.url().includes("/api/v1/booking/search")
-    ) {
-      searchRequestCount += 1;
-    }
-  });
   const l = en.deferred.booking.journey;
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -680,27 +869,16 @@ test("persists non-PII draft across reload, clamps details step to vehicle with 
   await main.locator("#trip-date").fill("2028-08-15");
   await main.locator("#trip-time").fill("14:30");
   await button(l.next).click();
-  await expect(main.getByRole("heading", { name: l.vehicle })).toBeFocused();
-  const initialSearchCount = searchRequestCount;
-  expect(initialSearchCount).toBeGreaterThanOrEqual(1);
-
-  // Reloading at Step 2 restores the trip and triggers a fresh vehicle search
-  await page.reload();
-  await expect(main.getByRole("heading", { name: l.vehicle })).toBeVisible();
-  await expect(main.locator("[data-booking-summary-desktop]")).toContainText(
-    "Cairo International Airport",
-  );
-  await expect(main.locator("[data-booking-summary-desktop]")).toContainText(
-    "Four Seasons Nile Plaza",
-  );
-  await expect
-    .poll(() => searchRequestCount)
-    .toBeGreaterThan(initialSearchCount);
-
-  // Advance to details and enter PII, then reload: must clamp back to vehicle with ZERO PII stored
   await button(l.selectClass).click();
   await button(l.continueNextMilestone).click();
   await button(l.guest).click();
+
+  // Guest contact fields remain 100% editable and unlocked
+  await expect(main.locator("#name")).not.toHaveAttribute("readonly");
+  await expect(main.locator("#phone")).not.toHaveAttribute("readonly");
+  await expect(main.locator("#phone-country")).not.toBeDisabled();
+  await expect(main.locator("#email")).not.toHaveAttribute("readonly");
+
   const contactName = "Nadia Mansour";
   const contactEmail = "nadia@example.com";
   const contactPhone = "+201009998877";
@@ -717,7 +895,12 @@ test("persists non-PII draft across reload, clamps details step to vehicle with 
   expect(await page.evaluate(() => window.localStorage.length)).toBe(0);
 
   await page.reload();
-  await expect(main.getByRole("heading", { name: l.vehicle })).toBeVisible();
+  await expect(main.getByRole("heading", { name: l.details })).toBeVisible();
+  await expect(
+    main.locator('[data-booking-restore-notice="detailsPrivacy"]'),
+  ).toBeVisible();
+  await expect(main.locator("#name")).toHaveValue("");
+  await expect(main.locator("#email")).toHaveValue("");
   await expect(main.locator("[data-booking-summary-desktop]")).toContainText(
     "Cairo International Airport",
   );

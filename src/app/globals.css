@@ -362,6 +362,41 @@ html[data-auth-hint] [data-header-auth-guest] {
   }
 }
 
+/* Pre-hydration booking draft restore gate keyed on html[data-booking-draft-step] */
+html:not([data-booking-draft-step]) [data-booking-restore-skeleton="preload"],
+[data-booking-restore-skeleton="preload"] [data-booking-skeleton-step] {
+  display: none;
+}
+
+html[data-booking-draft-step] [data-booking-live-shell] {
+  display: none !important;
+}
+
+html[data-booking-draft-step] [data-booking-restore-skeleton="preload"] {
+  display: block;
+}
+
+html[data-booking-draft-step="trip"]
+  [data-booking-restore-skeleton="preload"]
+  [data-booking-skeleton-step="trip"],
+html[data-booking-draft-step="vehicle"]
+  [data-booking-restore-skeleton="preload"]
+  [data-booking-skeleton-step="vehicle"],
+html[data-booking-draft-step="gateway"]
+  [data-booking-restore-skeleton="preload"]
+  [data-booking-skeleton-step="gateway"],
+html[data-booking-draft-step="details"]
+  [data-booking-restore-skeleton="preload"]
+  [data-booking-skeleton-step="details"],
+html[data-booking-draft-step="review"]
+  [data-booking-restore-skeleton="preload"]
+  [data-booking-skeleton-step="review"],
+html[data-booking-draft-step="payment"]
+  [data-booking-restore-skeleton="preload"]
+  [data-booking-skeleton-step="payment"] {
+  display: block;
+}
+
 @media print {
   @page {
     size: A4;

@@ -46,6 +46,13 @@ export function stageBookingHandoff(handoff: BookingHandoff): void {
 }
 
 /**
+ * Returns `true` when an in-memory booking handoff is waiting to be consumed.
+ */
+export function hasPendingBookingHandoff(): boolean {
+  return pendingHandoff !== null;
+}
+
+/**
  * Consumes and clears any staged in-memory booking handoff.
  */
 export function consumeBookingHandoff(): BookingHandoff | null {

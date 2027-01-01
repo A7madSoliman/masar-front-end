@@ -175,6 +175,43 @@ export type SyncBookingHoldService = (
   guestHoldToken?: string | null,
 ) => Promise<SyncedBookingHold | null>;
 
+export interface RestoredHoldSnapshot {
+  trip: Trip;
+  packageId?: PackageId;
+  vehicle: VehicleSelection;
+  quote: VehicleQuote;
+  details: Details;
+  scope: "personal" | "corporate";
+  organizationId: string | null;
+}
+
+export type RestoreBookingHoldResult =
+  | {
+      status: "active";
+      hold: BookingHold;
+      snapshot: RestoredHoldSnapshot;
+    }
+  | {
+      status: "expired" | "released";
+      snapshot?: RestoredHoldSnapshot;
+    }
+  | {
+      status: "not_found";
+    }
+  | {
+      status: "consumed";
+    }
+  | {
+      status: "network_error";
+      errorCode?: string;
+    };
+
+export type RestoreBookingHoldService = (
+  holdId: string,
+  locale?: "ar" | "en" | "fr",
+  signal?: AbortSignal,
+) => Promise<RestoreBookingHoldResult>;
+
 function delay(ms: number): Promise<void> {
   return ms > 0
     ? new Promise((resolve) => setTimeout(resolve, ms))
