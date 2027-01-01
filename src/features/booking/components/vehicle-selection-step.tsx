@@ -19,10 +19,101 @@ import type {
 
 type Labels = AppMessages["deferred"]["booking"]["journey"];
 
+function formatLocalizedPassengerCount(
+  count: number,
+  locale: AppLocale,
+  labels: Labels,
+): string {
+  const safeCount = Math.max(1, Math.trunc(count));
+  const mod100 = safeCount % 100;
+  let template: string;
+  if (safeCount === 1) {
+    template = labels.capacityCountPassengersOne;
+  } else if (safeCount === 2) {
+    template = labels.capacityCountPassengersTwo;
+  } else if (locale === "ar" && mod100 >= 3 && mod100 <= 10) {
+    template = labels.capacityCountPassengersFew;
+  } else {
+    template = labels.capacityCountPassengersMany;
+  }
+  return template.replace("{count}", String(safeCount));
+}
+
+function formatLocalizedBagCount(
+  count: number,
+  locale: AppLocale,
+  labels: Labels,
+): string {
+  const safeCount = Math.max(0, Math.trunc(count));
+  const mod100 = safeCount % 100;
+  let template: string;
+  if (safeCount === 0) {
+    template = labels.capacityCountBagsZero;
+  } else if (safeCount === 1) {
+    template = labels.capacityCountBagsOne;
+  } else if (safeCount === 2) {
+    template = labels.capacityCountBagsTwo;
+  } else if (locale === "ar" && mod100 >= 3 && mod100 <= 10) {
+    template = labels.capacityCountBagsFew;
+  } else {
+    template = labels.capacityCountBagsMany;
+  }
+  return template.replace("{count}", String(safeCount));
+}
+
+function resolveVehicleCardStatus(
+  item: SimulatedVehicleClass,
+  passengers: number,
+  luggage: number,
+  locale: AppLocale,
+  labels: Labels,
+): { reason: "available" | "capacity" | "unavailable"; label: string } {
+  if (!item.eligibleForCapacity) {
+    const exceedsPassengers = passengers > item.maxPassengers;
+    const exceedsLuggage = luggage > item.maxLuggage;
+    const passengerLabel = formatLocalizedPassengerCount(
+      passengers,
+      locale,
+      labels,
+    );
+    const luggageLabel = formatLocalizedBagCount(luggage, locale, labels);
+    if (exceedsPassengers && exceedsLuggage) {
+      return {
+        reason: "capacity",
+        label: labels.doesNotFitBoth
+          .replace("{passengers}", passengerLabel)
+          .replace("{luggage}", luggageLabel),
+      };
+    }
+    if (exceedsPassengers) {
+      return {
+        reason: "capacity",
+        label: labels.doesNotFitPassengers.replace(
+          "{passengers}",
+          passengerLabel,
+        ),
+      };
+    }
+    if (exceedsLuggage) {
+      return {
+        reason: "capacity",
+        label: labels.doesNotFitLuggage.replace("{luggage}", luggageLabel),
+      };
+    }
+    return { reason: "capacity", label: labels.capacityExceeded };
+  }
+  if (!item.available) {
+    return { reason: "unavailable", label: labels.unavailable };
+  }
+  return { reason: "available", label: labels.available };
+}
+
 export function VehicleSelectionStep({
   labels,
   locale,
   timing,
+  passengers = 1,
+  luggage = 0,
   loading,
   result,
   selection,
@@ -34,6 +125,8 @@ export function VehicleSelectionStep({
   labels: Labels;
   locale: AppLocale;
   timing: Timing;
+  passengers?: number;
+  luggage?: number;
   loading: boolean;
   result: VehicleSearchResult | null;
   selection?: VehicleSelection;
@@ -119,6 +212,21 @@ export function VehicleSelectionStep({
     );
   }
 
+  const normalizedPassengers = Math.max(1, Math.trunc(passengers));
+  const normalizedLuggage = Math.max(0, Math.trunc(luggage));
+  const hasCapacityDisabledClasses = result.classes.some(
+    (item) => !item.eligibleForCapacity,
+  );
+  const criteriaSummaryText = labels.vehicleCriteriaSummary
+    .replace(
+      "{passengers}",
+      formatLocalizedPassengerCount(normalizedPassengers, locale, labels),
+    )
+    .replace(
+      "{luggage}",
+      formatLocalizedBagCount(normalizedLuggage, locale, labels),
+    );
+
   const renderClassCard = (item: SimulatedVehicleClass) => {
     const classSelected =
       selection?.kind === "class" && selection.classId === item.id;
@@ -126,6 +234,13 @@ export function VehicleSelectionStep({
       selection?.kind === "model" && selection.classId === item.id;
     const isCardActive = classSelected || anyModelSelected;
     const disabled = !item.available || !item.eligibleForCapacity;
+    const status = resolveVehicleCardStatus(
+      item,
+      normalizedPassengers,
+      normalizedLuggage,
+      locale,
+      labels,
+    );
     const classLabel = item.localizedName ?? labels.classes[item.id];
     const formattedClassFare =
       item.fareCents !== undefined
@@ -137,12 +252,14 @@ export function VehicleSelectionStep({
         key={item.id}
         data-vehicle-class={item.id}
         data-selected={isCardActive ? "true" : undefined}
+        data-disabled={disabled ? "true" : undefined}
         className={cn(
           "rounded-[var(--radius-md)] border bg-surface-elevated p-4 transition-[border-color,box-shadow,background-color] duration-[var(--duration-fast)] sm:p-5",
-          isCardActive
-            ? "border-brand-primary shadow-[var(--shadow-gold-glow)]"
-            : "border-border hover:border-border-gold",
-          disabled && "opacity-65",
+          disabled
+            ? "cursor-not-allowed border-border opacity-65"
+            : isCardActive
+              ? "border-brand-primary shadow-[var(--shadow-gold-glow)]"
+              : "border-border hover:border-border-gold",
         )}
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -161,8 +278,14 @@ export function VehicleSelectionStep({
                 <h3 className="text-base font-semibold text-foreground-strong">
                   {classLabel}
                 </h3>
-                <Badge variant={disabled ? "neutral" : "brand"}>
-                  {disabled ? labels.capacityExceeded : labels.available}
+                <Badge
+                  variant={disabled ? "neutral" : "brand"}
+                  data-vehicle-status-reason={status.reason}
+                  className={
+                    disabled ? "whitespace-normal text-start" : undefined
+                  }
+                >
+                  {status.label}
                 </Badge>
                 {!disabled && item.availableUnits !== undefined && (
                   <Badge variant="neutral">
@@ -294,6 +417,18 @@ export function VehicleSelectionStep({
             ? labels.fixedPackageFare
             : labels.customFare}
         </Badge>
+      </div>
+
+      <div
+        data-vehicle-criteria-summary
+        className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[var(--radius-sm)] border border-border bg-surface-elevated px-4 py-2.5 text-sm text-foreground-muted"
+      >
+        <span className="font-medium text-foreground">
+          {criteriaSummaryText}
+        </span>
+        {hasCapacityDisabledClasses && (
+          <span>{labels.vehicleCriteriaDisabledNote}</span>
+        )}
       </div>
 
       {timing === "onDemand" && (

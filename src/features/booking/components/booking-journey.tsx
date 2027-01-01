@@ -240,12 +240,19 @@ export function BookingJourney({
       ) : null;
     }
     if (step === "vehicle") {
+      const passengers = Math.max(
+        1,
+        Number.parseInt(trip.passengers.trim(), 10) || 1,
+      );
+      const luggage = Math.max(0, Number.parseInt(trip.luggage.trim(), 10) || 0);
       return (
         <VehicleSelectionStep
           onNext={() => dispatch({ type: "next" })}
           labels={labels}
           locale={locale}
           timing={trip.timing}
+          passengers={passengers}
+          luggage={luggage}
           loading={searchLoading}
           result={searchResult}
           selection={vehicle}
