@@ -96,7 +96,7 @@ function TripStepSkeleton() {
         {[0, 1].map((index) => (
           <div key={index} className="space-y-2">
             <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-10 w-full rounded-[var(--radius-pill)]" />
+            <Skeleton className="h-12 w-full rounded-[var(--radius-pill)]" />
           </div>
         ))}
       </div>
@@ -296,7 +296,16 @@ function PaymentStepSkeleton() {
   );
 }
 
-function SummarySidebarSkeleton({ labels }: { labels: Labels }) {
+function SummarySidebarSkeleton({
+  step,
+  labels,
+}: {
+  step: PersistedBookingStep;
+  labels: Labels;
+}) {
+  const isTripStep = step === "trip";
+  const rows = isTripStep ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 1, 2, 3, 4];
+
   return (
     <div
       className="hidden lg:sticky lg:top-[calc(var(--site-header-height)+1rem)] lg:block"
@@ -308,16 +317,25 @@ function SummarySidebarSkeleton({ labels }: { labels: Labels }) {
           <span>{labels.summary}</span>
         </div>
         <div className="space-y-3">
-          {[0, 1, 2, 3, 4].map((row) => (
-            <div key={row} className="space-y-1.5">
+          {rows.map((row) => (
+            <div
+              key={row}
+              data-booking-skeleton-summary-row=""
+              className="space-y-1.5"
+            >
               <Skeleton className="h-3.5 w-24" />
               <Skeleton className="h-4 w-40" />
             </div>
           ))}
-          <div className="space-y-1.5 border-t border-border pt-3">
-            <Skeleton className="h-3.5 w-24" />
-            <Skeleton className="h-5 w-28" />
-          </div>
+          {!isTripStep ? (
+            <div
+              data-booking-skeleton-summary-total=""
+              className="space-y-1.5 border-t border-border pt-3"
+            >
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton className="h-5 w-28" />
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
@@ -371,7 +389,7 @@ export function BookingRestoreSkeleton({
             {renderStepSkeletonBody(step)}
           </div>
         </div>
-        <SummarySidebarSkeleton labels={labels} />
+        <SummarySidebarSkeleton step={step} labels={labels} />
       </div>
     </div>
   );
