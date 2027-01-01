@@ -139,6 +139,59 @@ test("Google sign-in on /signup skips OTP and /booking gateway advances after GI
 
   await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
   await expect(main.locator("#email")).toHaveValue(MOCK_PERSONAL_USER.email);
+  await expect(main.locator("#name")).toHaveAttribute("readonly", "");
+  await expect(main.locator("#phone")).toHaveAttribute("readonly", "");
+  await expect(main.locator("#phone-country")).toBeDisabled();
+});
+
+test("Google sign-in user with phone: null keeps booking phone editable while locking name and email", async ({
+  page,
+}) => {
+  await installMockGoogleGsi(page, {
+    credential: "e2e-nophone-id-token",
+    buttonLabel: en.auth.google,
+  });
+  const googleNoPhoneUser = {
+    ...MOCK_PERSONAL_USER,
+    id: "usr_e2e_google_nophone",
+    email: "google-nophone@example.com",
+    fullName: "Nour El-Din",
+    phone: null,
+  };
+  await installAuthApiMock(page, {
+    initialUser: googleNoPhoneUser,
+    googleUser: googleNoPhoneUser,
+  });
+  await installBookingApiMock(page);
+  const l = en.deferred.booking.journey;
+
+  await page.goto("/en/booking");
+  const main = page.locator("main");
+  await main.locator("#trip-pickup").fill("Cairo Airport");
+  await main.locator("#trip-destination").fill("Zamalek");
+  await main.getByRole("button", { name: l.onDemand, exact: true }).click();
+  await main.getByRole("button", { name: l.next, exact: true }).click();
+  await main.getByRole("button", { name: l.selectClass }).first().click();
+  await main.getByRole("button", { name: l.continueNextMilestone }).click();
+
+  await expect(main.getByRole("heading", { name: l.details })).toBeFocused();
+  await expect(main.locator("#name")).toHaveValue("Nour El-Din");
+  await expect(main.locator("#name")).toHaveAttribute("readonly", "");
+  await expect(main.locator("#email")).toHaveValue(
+    "google-nophone@example.com",
+  );
+  await expect(main.locator("#email")).toHaveAttribute("readonly", "");
+  await expect(main.locator("#phone")).not.toHaveAttribute("readonly");
+  await expect(main.locator("#phone-country")).not.toBeDisabled();
+  await expect(
+    main.locator(
+      '[data-booking-phone-profile-hint] a[href$="/account/profile"]',
+    ),
+  ).toBeVisible();
+
+  await main.locator("#phone").fill("01001234567");
+  await main.getByRole("button", { name: l.check, exact: true }).click();
+  await expect(main.getByRole("heading", { name: l.review })).toBeFocused();
 });
 
 test("Google sign-in shows localized googleLoadFailed and recovers on retry when GIS fails to load", async ({

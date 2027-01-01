@@ -206,7 +206,7 @@ describe("BookingJourney", () => {
     ).toBeEnabled();
   });
 
-  it("releases an active idle hold with keepalive on pagehide", async () => {
+  it("does NOT destroy an active hold on browser reload (pagehide), while explicit Back release still deletes it", async () => {
     const revalidate: RevalidateBookingService = async (input) => ({
       status: "valid",
       quote: input.quote,
@@ -267,9 +267,21 @@ describe("BookingJourney", () => {
       expect(screen.getByText(labels.holdActiveLabel)).toBeVisible();
     });
 
-    window.dispatchEvent(new Event("pagehide"));
-    expect(releaseHold).toHaveBeenCalledWith("HLD-LEAVE-1", "guest-tok-leave", {
-      keepalive: true,
+    const reloadPageHide = new Event("pagehide");
+    Object.defineProperty(reloadPageHide, "persisted", { value: false });
+    window.dispatchEvent(reloadPageHide);
+    expect(releaseHold).not.toHaveBeenCalled();
+
+    // Explicit Back action still releases the active hold
+    click(labels.back);
+    await waitFor(() => {
+      expect(releaseHold).toHaveBeenCalledWith(
+        "HLD-LEAVE-1",
+        "guest-tok-leave",
+        {
+          keepalive: true,
+        },
+      );
     });
   });
 

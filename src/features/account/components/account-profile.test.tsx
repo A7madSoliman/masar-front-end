@@ -6,6 +6,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ar from "../../../../messages/ar.json";
 import en from "../../../../messages/en.json";
+import fr from "../../../../messages/fr.json";
 import { ApiClientError } from "@/lib/api/client";
 import type { PersonalProfile } from "../model/profile";
 import { AccountProfile, type AccountProfileData } from "./account-profile";
@@ -197,6 +198,16 @@ describe("AccountProfile", () => {
     expect(
       screen.getByText(copy.profileCard.singleIdentityNotice),
     ).toBeVisible();
+    // Email immutability copy must not imply it can be changed elsewhere
+    expect(en.account.profile.profileCard.singleIdentityNotice).not.toContain(
+      "here",
+    );
+    expect(ar.account.profile.profileCard.singleIdentityNotice).not.toContain(
+      "من هنا",
+    );
+    expect(fr.account.profile.profileCard.singleIdentityNotice).not.toContain(
+      "ici",
+    );
 
     fill(
       inputData<HTMLInputElement>("[data-profile-full-name]"),

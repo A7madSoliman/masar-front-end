@@ -136,7 +136,9 @@ export function buildCreateHoldPayload(
   // the validated details entered in the form.
   const locks = resolveCustomerContactLocks(input.access);
   const contactName =
-    locks.nameLocked && locks.lockedName ? locks.lockedName : input.details.name;
+    locks.nameLocked && locks.lockedName
+      ? locks.lockedName
+      : input.details.name;
   const contactEmail =
     locks.emailLocked && locks.lockedEmail
       ? locks.lockedEmail

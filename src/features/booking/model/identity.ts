@@ -56,7 +56,8 @@ export function resolveCustomerContactLocks(
 
   const rawName = access.fullName?.trim() ?? "";
   const nameLocked =
-    rawName.length > 0 && validateFullName(rawName, { required: true }) === null;
+    rawName.length > 0 &&
+    validateFullName(rawName, { required: true }) === null;
 
   const rawPhone = access.phone?.trim() ?? "";
   const phoneResult = rawPhone
@@ -73,7 +74,9 @@ export function resolveCustomerContactLocks(
     phoneLocked,
     lockedEmail: access.email,
     ...(nameLocked ? { lockedName: rawName } : {}),
-    ...(phoneLocked && phoneResult?.ok ? { lockedPhone: phoneResult.e164 } : {}),
+    ...(phoneLocked && phoneResult?.ok
+      ? { lockedPhone: phoneResult.e164 }
+      : {}),
   };
 }
 

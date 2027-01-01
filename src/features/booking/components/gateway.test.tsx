@@ -107,6 +107,8 @@ describe("Booking Gateway (BE-002 Auth Integration)", () => {
       expect(access).toHaveBeenCalledWith({
         kind: "customer",
         email: "test@example.com",
+        fullName: "Test Traveler",
+        phone: "+201005551234",
       });
     });
   });
@@ -162,6 +164,8 @@ describe("Booking Gateway (BE-002 Auth Integration)", () => {
       expect(access).toHaveBeenCalledExactlyOnceWith({
         kind: "customer",
         email: "test@example.com",
+        fullName: "Test Traveler",
+        phone: "+201005551234",
       });
     });
   });
@@ -209,6 +213,8 @@ describe("Booking Gateway (BE-002 Auth Integration)", () => {
       expect(access).toHaveBeenCalledExactlyOnceWith({
         kind: "customer",
         email: mockUser.email,
+        fullName: mockUser.fullName,
+        phone: mockUser.phone,
       });
     });
   });
@@ -239,6 +245,8 @@ describe("Booking Gateway (BE-002 Auth Integration)", () => {
     expect(access).toHaveBeenCalledExactlyOnceWith({
       kind: "customer",
       email: "test@example.com",
+      fullName: "Test Traveler",
+      phone: "+201005551234",
     });
   });
 

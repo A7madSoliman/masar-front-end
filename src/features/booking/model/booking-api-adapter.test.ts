@@ -6,6 +6,7 @@ import {
   createBookingHoldLive,
   mapBookingErrorCode,
   releaseBookingHoldLive,
+  restoreBookingHoldLive,
   revalidateBookingLive,
   searchBookingVehiclesLive,
   submitBookingPaymentLive,
@@ -833,5 +834,173 @@ describe("booking-api-adapter (Audit Round 3)", () => {
       String(fetchSpy.mock.calls[0]?.[1]?.body ?? "{}"),
     ) as Record<string, unknown>;
     expect(sentBody.contactEmail).toBe("account@example.com");
+  });
+
+  it("buildCreateHoldPayload enforces locked customer fullName, phone, and email while keeping unlocked phone-less customer values editable", () => {
+    const lockedPayload = buildCreateHoldPayload({
+      ...baseInput,
+      access: {
+        kind: "customer",
+        email: "Account@Example.com",
+        fullName: "Layla Mansour",
+        phone: "+201001112201",
+      },
+      details: {
+        ...baseInput.details,
+        name: "Tampered Name",
+        phone: "+201099999999",
+        email: "tampered@example.com",
+      },
+    });
+    expect(lockedPayload.contactName).toBe("Layla Mansour");
+    expect(lockedPayload.contactPhone).toBe("+201001112201");
+    expect(lockedPayload.contactEmail).toBe("account@example.com");
+    expect(lockedPayload.passengerName).toBe("Layla Mansour");
+
+    const phoneLessPayload = buildCreateHoldPayload({
+      ...baseInput,
+      access: {
+        kind: "customer",
+        email: "google@example.com",
+        fullName: "Google User",
+        phone: null,
+      },
+      details: {
+        ...baseInput.details,
+        name: "Ignored Name",
+        phone: "+201005551234",
+        email: "ignored@example.com",
+      },
+    });
+    expect(phoneLessPayload.contactName).toBe("Google User");
+    expect(phoneLessPayload.contactPhone).toBe("+201005551234");
+    expect(phoneLessPayload.contactEmail).toBe("google@example.com");
+  });
+
+  it("restoreBookingHoldLive restores active, expired, released, not_found, consumed, and network_error without sending X-Hold-Token", async () => {
+    const futureIso = new Date(Date.now() + 8 * 60 * 1000).toISOString();
+    const fullHoldDto = {
+      id: "hld-restore-1",
+      scope: "corporate",
+      organizationId: "org-1",
+      status: "active",
+      service: "pointToPoint",
+      timing: "scheduled",
+      pickupLocation: "Cairo Airport",
+      dropoffLocation: "Four Seasons",
+      hours: null,
+      scheduledAt: "2028-07-10T09:00:00.000Z",
+      passengers: 2,
+      luggage: 1,
+      pricingKind: "customQuote",
+      packageId: null,
+      quotedFareCents: 18500,
+      currency: "USD",
+      contactName: "Layla Mansour",
+      contactEmail: "layla@nukhba.example",
+      contactPhone: "+201001112201",
+      passengerName: "Tarek El-Masry",
+      passengerPhone: "+201005551234",
+      isAirportPickup: true,
+      flightNumber: "MS123",
+      expiresAt: futureIso,
+      expiresInMs: 480000,
+      vehicleClass: {
+        id: "cls-suv",
+        slug: "executive-suv",
+        nameEn: "Executive SUV",
+        nameAr: "دفع رباعي تنفيذية",
+        nameFr: "SUV exécutif",
+      },
+      vehicleModel: {
+        id: "mdl-v",
+        slug: "mercedes-v-class",
+        displayName: "Mercedes-Benz V-Class",
+        priceDeltaCents: 2000,
+      },
+      createdAt: "2028-07-01T10:00:00.000Z",
+    };
+
+    // 1. Active hold
+    const activeSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse({ status: "success", data: { hold: fullHoldDto } }),
+      );
+    const active = await restoreBookingHoldLive("hld-restore-1", "ar");
+    expect(active.status).toBe("active");
+    if (active.status === "active") {
+      expect(active.hold.holdId).toBe("hld-restore-1");
+      expect(active.hold.guestHoldToken).toBeNull();
+      expect(active.hold.scope).toBe("corporate");
+      expect(active.snapshot.quote.className).toBe("دفع رباعي تنفيذية");
+      expect(active.snapshot.details).toMatchObject({
+        name: "Layla Mansour",
+        other: true,
+        passengerName: "Tarek El-Masry",
+        passengerPhone: "+201005551234",
+        airport: true,
+        flight: "MS123",
+      });
+    }
+    const headers = activeSpy.mock.calls[0]?.[1]?.headers as Headers;
+    expect(headers?.get("X-Hold-Token")).toBeNull();
+
+    // 2. Expired hold returns snapshot
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({
+        status: "success",
+        data: { hold: { ...fullHoldDto, status: "expired" } },
+      }),
+    );
+    const expired = await restoreBookingHoldLive("hld-restore-1", "en");
+    expect(expired.status).toBe("expired");
+    if (expired.status === "expired") {
+      expect(expired.snapshot?.trip.pickup).toBe("Cairo Airport");
+    }
+
+    // 3. Released hold returns snapshot
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({
+        status: "success",
+        data: { hold: { ...fullHoldDto, status: "released" } },
+      }),
+    );
+    const released = await restoreBookingHoldLive("hld-restore-1", "en");
+    expect(released.status).toBe("released");
+
+    // 4. Consumed hold
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({
+        status: "success",
+        data: { hold: { ...fullHoldDto, status: "consumed" } },
+      }),
+    );
+    expect(await restoreBookingHoldLive("hld-restore-1", "en")).toEqual({
+      status: "consumed",
+    });
+
+    // 5. 404 not_found
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse(
+        {
+          status: "fail",
+          data: { code: "HOLD_NOT_FOUND", message: "Missing" },
+        },
+        404,
+      ),
+    );
+    expect(await restoreBookingHoldLive("hld-missing", "en")).toEqual({
+      status: "not_found",
+    });
+
+    // 6. Network error
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
+      new TypeError("Network down"),
+    );
+    expect(await restoreBookingHoldLive("hld-net", "en")).toEqual({
+      status: "network_error",
+      errorCode: "NETWORK_ERROR",
+    });
   });
 });

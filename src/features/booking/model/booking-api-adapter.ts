@@ -329,9 +329,13 @@ function buildRestoredHoldSnapshot(
       destination: hold.dropoffLocation ?? "",
       hours: hold.hours != null ? String(hold.hours) : "",
       date:
-        hold.timing === "scheduled" ? extractCairoIsoDate(hold.scheduledAt) : "",
+        hold.timing === "scheduled"
+          ? extractCairoIsoDate(hold.scheduledAt)
+          : "",
       time:
-        hold.timing === "scheduled" ? extractCairoIsoTime(hold.scheduledAt) : "",
+        hold.timing === "scheduled"
+          ? extractCairoIsoTime(hold.scheduledAt)
+          : "",
       passengers: String(Math.max(1, hold.passengers)),
       luggage: String(Math.max(0, hold.luggage)),
     },

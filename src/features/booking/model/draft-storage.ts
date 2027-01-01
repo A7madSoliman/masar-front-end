@@ -261,7 +261,10 @@ function sanitizeVehicle(
     return { ok: true, value: undefined };
   }
   if (kind === "class") {
-    return { ok: true, value: { kind: "class", classId: classId as VehicleClassId } };
+    return {
+      ok: true,
+      value: { kind: "class", classId: classId as VehicleClassId },
+    };
   }
   if (kind === "model") {
     if (

@@ -265,11 +265,12 @@ export function useBookingJourney({
   const suppressSaveUntilEditRef = useRef(false);
   const prevAuthStatusRef = useRef(session?.status ?? null);
 
-  const initialDraftStepHint = useSyncExternalStore<PersistedBookingStep | null>(
-    subscribeNoop,
-    readInitialDraftStepHint,
-    () => null,
-  );
+  const initialDraftStepHint =
+    useSyncExternalStore<PersistedBookingStep | null>(
+      subscribeNoop,
+      readInitialDraftStepHint,
+      () => null,
+    );
   const [draftHydrated, setDraftHydrated] = useState(false);
   const isRestoringDraft = !draftHydrated && initialDraftStepHint !== null;
   const restoringStep: PersistedBookingStep | null = isRestoringDraft

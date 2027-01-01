@@ -460,7 +460,12 @@ describe("checkout journey state machine", () => {
     const customerGateway: Journey = { ...ready, step: "gateway" };
     const signed = journeyReducer(customerGateway, {
       type: "access",
-      access: { kind: "customer", email: "demo@example.com" },
+      access: {
+        kind: "customer",
+        email: "demo@example.com",
+        fullName: "Demo Customer",
+        phone: "+201001234567",
+      },
     });
     const signedDetails = journeyReducer(signed, {
       type: "details",
@@ -484,9 +489,13 @@ describe("checkout journey state machine", () => {
     expect(reset.draft.access).toEqual({
       kind: "customer",
       email: "demo@example.com",
+      fullName: "Demo Customer",
+      phone: "+201001234567",
     });
     expect(reset.draft.details).toEqual({
       ...emptyDetails,
+      name: "Demo Customer",
+      phone: "+201001234567",
       email: "demo@example.com",
     });
     expect(reset.confirmation).toBeNull();

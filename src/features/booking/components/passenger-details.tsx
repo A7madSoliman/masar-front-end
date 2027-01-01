@@ -93,7 +93,9 @@ export function PassengerDetails({
 
   function change(patch: Partial<Details>) {
     setChecked(false);
-    update(applyLockedCustomerDetails({ ...effectiveDetails, ...patch }, access));
+    update(
+      applyLockedCustomerDetails({ ...effectiveDetails, ...patch }, access),
+    );
   }
 
   function renderLabel(labelText: string, locked: boolean) {
