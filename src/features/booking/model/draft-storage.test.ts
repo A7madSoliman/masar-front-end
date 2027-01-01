@@ -403,9 +403,73 @@ describe("draft-storage (non-PII sessionStorage)", () => {
 
   it("detects empty drafts accurately", () => {
     expect(isEmptyBookingDraft(initialJourney.draft.trip)).toBe(true);
+    expect(
+      isEmptyBookingDraft({
+        ...initialJourney.draft.trip,
+        pickup: "   ",
+        destination: "\t ",
+      }),
+    ).toBe(true);
+    expect(
+      isEmptyBookingDraft({
+        ...initialJourney.draft.trip,
+        service: "pointToPoint",
+        hours: "4",
+      }),
+    ).toBe(true);
+    expect(
+      isEmptyBookingDraft({
+        ...initialJourney.draft.trip,
+        service: "hourly",
+        hours: "4",
+      }),
+    ).toBe(false);
     expect(isEmptyBookingDraft(initialJourney.draft.trip, "pyramids")).toBe(
       false,
     );
     expect(isEmptyBookingDraft(sampleTrip)).toBe(false);
+  });
+
+  it("clears existing draft and dataset when saving an empty Step 1 draft (including whitespace-only or stale hidden hours)", () => {
+    const nowMs = Date.parse("2028-07-01T10:00:00.000Z");
+    const emptyVariants = [
+      initialJourney.draft.trip,
+      {
+        ...initialJourney.draft.trip,
+        pickup: "   ",
+        destination: "  ",
+      },
+      {
+        ...initialJourney.draft.trip,
+        service: "pointToPoint" as const,
+        hours: "5",
+      },
+    ];
+
+    for (const emptyTrip of emptyVariants) {
+      saveBookingDraft({
+        ownerUserId: null,
+        step: "trip",
+        trip: sampleTrip,
+        nowMs,
+      });
+      document.documentElement.dataset.bookingDraftStep = "trip";
+      expect(
+        window.sessionStorage.getItem(BOOKING_DRAFT_STORAGE_KEY),
+      ).not.toBeNull();
+
+      const saved = saveBookingDraft({
+        ownerUserId: null,
+        step: "trip",
+        trip: emptyTrip,
+        nowMs: nowMs + 1000,
+      });
+
+      expect(saved).toBe(false);
+      expect(
+        window.sessionStorage.getItem(BOOKING_DRAFT_STORAGE_KEY),
+      ).toBeNull();
+      expect(document.documentElement.dataset.bookingDraftStep).toBeUndefined();
+    }
   });
 });

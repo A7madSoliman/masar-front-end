@@ -905,3 +905,54 @@ test("guest reload on details stays on details with privacy notice and zero PII 
     "Cairo International Airport",
   );
 });
+
+test("clearing Step 1 inputs removes the stored draft so reload stays empty without a restore skeleton", async ({
+  page,
+}) => {
+  await installAuthApiMock(page);
+  await installBookingApiMock(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/en/booking");
+
+  const main = page.locator("main");
+  const pickup = main.locator("#trip-pickup");
+  const destination = main.locator("#trip-destination");
+
+  await pickup.fill("Cairo International Airport");
+  await destination.fill("Four Seasons Nile Plaza");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.sessionStorage.getItem("masar.booking.draft.v1"),
+      ),
+    )
+    .not.toBeNull();
+
+  await pickup.fill("");
+  await destination.fill("");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.sessionStorage.getItem("masar.booking.draft.v1"),
+      ),
+    )
+    .toBeNull();
+
+  await page.reload();
+  await expect(main.locator("[data-booking-restore-skeleton]")).toHaveCount(0);
+  await expect(pickup).toBeVisible();
+  await expect(pickup).toHaveValue("");
+  await expect(destination).toHaveValue("");
+  expect(
+    await page.evaluate(() =>
+      window.sessionStorage.getItem("masar.booking.draft.v1"),
+    ),
+  ).toBeNull();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.dataset.bookingDraftStep,
+    ),
+  ).toBeUndefined();
+  expect(await page.evaluate(() => window.localStorage.length)).toBe(0);
+});
